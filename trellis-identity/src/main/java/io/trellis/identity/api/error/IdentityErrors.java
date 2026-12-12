@@ -50,6 +50,12 @@ public final class IdentityErrors {
         "At least one sign-in method must remain enabled");
   }
 
+  public static TrellisException authPasswordRequired() {
+    return new TrellisException(
+        IdentityErrorCode.AUTH_PASSWORD_REQUIRED,
+        "Password sign-in cannot be turned off until Google sign-in works end to end");
+  }
+
   public static TrellisException authProviderNotConfigured() {
     return new TrellisException(
         IdentityErrorCode.AUTH_PROVIDER_NOT_CONFIGURED,

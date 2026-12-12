@@ -14,6 +14,7 @@ public enum IdentityErrorCode implements ErrorCode {
   AUTH_METHOD_DISABLED(ErrorCategory.FORBIDDEN, "Sign-in method disabled"),
   AUTH_LAST_METHOD_REQUIRED(
       ErrorCategory.VALIDATION, "At least one sign-in method must remain enabled"),
+  AUTH_PASSWORD_REQUIRED(ErrorCategory.VALIDATION, "Password sign-in cannot be turned off yet"),
   AUTH_PROVIDER_NOT_CONFIGURED(ErrorCategory.VALIDATION, "Sign-in provider is not configured"),
   AUTH_SETTINGS_CONFLICT(ErrorCategory.CONFLICT, "Sign-in settings changed concurrently");
 

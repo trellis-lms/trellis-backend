@@ -238,6 +238,8 @@ Bổ sung điều khiển bật/tắt hai cơ chế đăng nhập ở màn **Adm
 | Chống khoá (đã triển khai) | `trellis.identity.google-idp-configured` (`TRELLIS_IDENTITY_GOOGLE_IDP_CONFIGURED`, mặc định `false`) phải bật thì mới bật được Google (kèm có nguồn khoá JWT), nên không thể tắt mật khẩu để chuyển sang một phương thức chưa chạy. `trellis.identity.break-glass-emails` (`TRELLIS_IDENTITY_BREAK_GLASS_EMAILS`, phân tách bằng dấu phẩy) là danh sách email vẫn đăng nhập được bằng mật khẩu khi mật khẩu đang tắt; register/forgot/reset vẫn bị khoá. Với `google = false`, token Keycloak vẫn hợp lệ ở backend (Keycloak tự quyết Google IdP); chỉ phương thức mật khẩu được backend chặn trực tiếp |
 | Tích hợp Google | Dùng **Google IdP qua Keycloak OIDC** (gắn TL-13, `kc_idp_hint=google` để chuyển thẳng sang Google; `Actor.id()` dạng `oidc-user:<sha256>` đã khớp X1; đã chốt ở Q12) |
 
+> Điều chỉnh sau review (2026-12-12): tạm thời không cho tắt đăng nhập mật khẩu (`422 AUTH_PASSWORD_REQUIRED`) cho tới khi đăng nhập Google qua OIDC chạy end-to-end, vì nút Google trên web mới là chỗ giữ chỗ.
+
 #### Web (`trellis-web`)
 
 | Thay đổi | Chi tiết |

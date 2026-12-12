@@ -37,6 +37,11 @@ public class AuthMethodRulesValidator implements CommandValidator<UpdateAuthMeth
     if (!command.password() && !command.google()) {
       throw IdentityErrors.authLastMethodRequired();
     }
+    // No client can complete a Google sign-in yet, so without passwords nobody could sign in,
+    // break-glass accounts included: the sign-in screen offers no other form.
+    if (!command.password()) {
+      throw IdentityErrors.authPasswordRequired();
+    }
     if (command.google() && !providerReadiness.isGoogleConfigured()) {
       throw IdentityErrors.authProviderNotConfigured();
     }

@@ -29,7 +29,8 @@ environment variable, changes a URL, or requires a manual migration step.
   `learnerKey` fields, and the `trellis.video.practice.accept-client-user-id`
   (`TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`) setting has been removed. `GET /api/app-config`
   now includes `authMethods` (`password` and `google`), and platform administrators can inspect and
-  toggle enabled sign-in methods through `/api/admin/settings/auth-methods`.
+  toggle enabled sign-in methods through `/api/admin/settings/auth-methods`. Password sign-in cannot be
+  turned off yet (`AUTH_PASSWORD_REQUIRED`), because Google sign-in is not finished.
 - **Who is affected:** Clients calling video transcript or practice endpoints without an access
   token or sending the removed `userId` / `learnerKey` fields, and local environments setting
   `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`.
