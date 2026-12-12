@@ -38,4 +38,33 @@ public final class IdentityErrors {
     return new TrellisException(
         IdentityErrorCode.ACTION_TOKEN_INVALID, "Action token is invalid or expired");
   }
+
+  public static TrellisException authMethodDisabled() {
+    return new TrellisException(
+        IdentityErrorCode.AUTH_METHOD_DISABLED, "This sign-in method is currently disabled");
+  }
+
+  public static TrellisException authLastMethodRequired() {
+    return new TrellisException(
+        IdentityErrorCode.AUTH_LAST_METHOD_REQUIRED,
+        "At least one sign-in method must remain enabled");
+  }
+
+  public static TrellisException authPasswordRequired() {
+    return new TrellisException(
+        IdentityErrorCode.AUTH_PASSWORD_REQUIRED,
+        "Password sign-in cannot be turned off until Google sign-in works end to end");
+  }
+
+  public static TrellisException authProviderNotConfigured() {
+    return new TrellisException(
+        IdentityErrorCode.AUTH_PROVIDER_NOT_CONFIGURED,
+        "Google sign-in requires an OIDC issuer or JWK set URI to be configured");
+  }
+
+  public static TrellisException authSettingsConflict() {
+    return new TrellisException(
+        IdentityErrorCode.AUTH_SETTINGS_CONFLICT,
+        "Sign-in method settings were updated by another administrator");
+  }
 }
