@@ -135,6 +135,33 @@ Configuration, also mandatory:
 | `hibernate.jdbc.batch_size` | `50` | Batches inserts and updates |
 | `hibernate.order_inserts`, `order_updates` | `true` | Required for batching to take effect |
 
+## Amendment (2026-12-13): reads may skip the domain
+
+Accepted by the owner on 2026-12-13. First applied to the auth-method settings flow; the other identity REST flows already fit it.
+
+A read may go from the entity straight to an `application/view` record, without building a domain
+object, when all of these hold:
+
+- the use case only reads and enforces no business rule;
+- authorization stays in the use case (`@RequiresPermission`, `@Transactional(readOnly = true)`), never in
+  the adapter;
+- the SQL is still native and runs through the entity's Spring Data repository, as above.
+
+The use case is where the flow is read: validation, queries, composition and mapping to the response are
+written directly in `execute` plus a few private helpers. A static `of`/`from` factory or nested view
+records are not required and are added only when the same mapping is reused in two or more places.
+
+SQL always stays in the infrastructure adapter. The port is `<Aggregate>Queries` in `application/port`, its
+methods return views from `application/view`, and the adapter is `Jpa<Aggregate>Queries` in
+`infrastructure/persistence`. Queries page and join in the database: no loading all rows then paging in
+memory, and no per-row lookup inside a loop (N+1); related data comes from one query or one batched query.
+These two rules, with the ban on a catch-all `catch (Exception)` (throw a `TrellisException` with an
+`ErrorCode`) and on magic numbers or strings, exist because of a familiar counter-example: a long
+transaction-script use case that loads every row, pages in memory and looks up related rows per item.
+
+Writes always go through the domain: load the aggregate, apply the transition, save. The write use case
+maps the new state to its response itself, the same way.
+
 ## Consequences
 
 - Simple lookups become a method signature with the statement next to it; what disappears is the parameter

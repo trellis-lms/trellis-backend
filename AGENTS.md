@@ -307,6 +307,22 @@ lists just to construct a pipeline. Keep `trellis-common` validation framework-f
 Application service/helper constructors assign ready collaborators. Build lookup registries and
 collection indexes in configuration/factories, not by streaming or grouping inside constructors.
 
+**Reads may skip the domain; the use case tells the flow (ADR 0004 amendment).** A read use case
+may go from a query straight to its response when it is read-only, applies no business rule, and
+authorization stays in the use case (`@RequiresPermission`, `@Transactional(readOnly = true)`). Writes
+still go through the domain.
+
+- Validation, the queries, composition and mapping to the response are written in `execute` and a few
+  private helpers, so one class reads top to bottom. A static `of`/`from` factory or nested view records
+  are not required; add them only when the same mapping is reused in two or more places.
+- SQL stays in the infrastructure adapter: native, through the entity's Spring Data repository, behind an
+  `application/port` `<Aggregate>Queries` interface whose methods return `application/view` records.
+- Page and join in the database. Never load every row and page in memory, and never look up related rows
+  inside a loop (N+1): fetch them in one query or one batched query. This is the failure of a long
+  transaction-script use case that loads all rows, pages in memory and queries related rows per item.
+- No catch-all `catch (Exception)` that hides errors; throw a `TrellisException` with an `ErrorCode`. No
+  magic numbers or strings (see "No magic strings").
+
 ## REST, GraphQL and generated clients (decision T12)
 
 - **REST** (`web/rest`) is for ordinary reads, commands, integrations, workers and ops: RFC 7807 errors, `ETag`/`If-Match` on
