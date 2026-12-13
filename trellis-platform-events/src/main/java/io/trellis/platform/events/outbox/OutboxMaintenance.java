@@ -3,15 +3,16 @@ package io.trellis.platform.events.outbox;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.platform.events.EventsProperties;
-import java.sql.Timestamp;
+import io.trellis.platform.events.persistence.*;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.ToIntBiFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
@@ -29,33 +30,21 @@ public class OutboxMaintenance {
   private static final Logger log = LoggerFactory.getLogger(OutboxMaintenance.class);
   private static final String[] STATUSES = {"NEW", "PUBLISHED", "FAILED"};
 
-  private static final String OLDEST_NEW_AGE =
-      """
-            SELECT COALESCE(EXTRACT(EPOCH FROM (:now - MIN(created_at))), 0)::bigint
-              FROM outbox_event WHERE status = 'NEW'
-            """;
-  private static final String COUNT_BY_STATUS =
-      "SELECT status, count(*) AS n FROM outbox_event GROUP BY status";
-  private static final String PURGE_PUBLISHED =
-      """
-            DELETE FROM outbox_event WHERE id IN (
-                SELECT id FROM outbox_event WHERE status = 'PUBLISHED' AND created_at < :before LIMIT :batch)
-            """;
-  private static final String PURGE_PROCESSED =
-      """
-            DELETE FROM processed_event WHERE (consumer_name, event_id) IN (
-                SELECT consumer_name, event_id FROM processed_event WHERE processed_at < :before LIMIT :batch)
-            """;
-
-  private final JdbcClient jdbc;
+  private final OutboxEventRepository outbox;
+  private final ProcessedEventRepository inbox;
   private final EventsProperties.Retention retention;
   private final Clock clock;
   private final AtomicLong oldestNewAge = new AtomicLong();
   private final Map<String, AtomicLong> rows = new ConcurrentHashMap<>();
 
   OutboxMaintenance(
-      JdbcClient jdbc, EventsProperties.Retention retention, MeterRegistry meters, Clock clock) {
-    this.jdbc = jdbc;
+      OutboxEventRepository outbox,
+      ProcessedEventRepository inbox,
+      EventsProperties.Retention retention,
+      MeterRegistry meters,
+      Clock clock) {
+    this.outbox = outbox;
+    this.inbox = inbox;
     this.retention = retention;
     this.clock = clock;
     Gauge.builder("outbox.oldest.new.age", oldestNewAge, AtomicLong::get)
@@ -70,39 +59,29 @@ public class OutboxMaintenance {
 
   @Scheduled(fixedDelayString = "${trellis.events.relay.metrics-interval:PT15S}")
   public void refreshGauges() {
-    oldestNewAge.set(
-        jdbc.sql(OLDEST_NEW_AGE)
-            .param("now", Timestamp.from(clock.instant()))
-            .query(Long.class)
-            .single());
+    oldestNewAge.set(outbox.oldestNewAge(clock.instant()));
     rows.values().forEach(v -> v.set(0));
-    jdbc.sql(COUNT_BY_STATUS)
-        .query(
-            (rs, i) -> {
-              rows.computeIfAbsent(rs.getString("status"), s -> new AtomicLong())
-                  .set(rs.getLong("n"));
-              return null;
-            })
-        .list();
+    for (var count : outbox.countByStatus()) {
+      rows.computeIfAbsent(count.getStatus(), s -> new AtomicLong()).set(count.getN());
+    }
   }
 
   @Scheduled(cron = "${trellis.events.retention.cron:0 41 3 * * *}")
   public void purge() {
-    long published = purgeLoop(PURGE_PUBLISHED, retention.publishedFor());
-    long processed = purgeLoop(PURGE_PROCESSED, retention.processedFor());
+    long published = purgeLoop(outbox::purgePublished, retention.publishedFor());
+    long processed = purgeLoop(inbox::purgeProcessed, retention.processedFor());
     log.atInfo()
         .addKeyValue("outbox_rows", published)
         .addKeyValue("inbox_rows", processed)
         .log("Event retention finished");
   }
 
-  private long purgeLoop(String sql, Duration keep) {
-    Timestamp before = Timestamp.from(clock.instant().minus(keep));
+  private long purgeLoop(ToIntBiFunction<Instant, Integer> delete, Duration keep) {
+    Instant before = clock.instant().minus(keep);
     long total = 0;
     int deleted;
     do {
-      deleted =
-          jdbc.sql(sql).param("before", before).param("batch", retention.batchSize()).update();
+      deleted = delete.applyAsInt(before, retention.batchSize());
       total += deleted;
     } while (deleted == retention.batchSize());
     return total;

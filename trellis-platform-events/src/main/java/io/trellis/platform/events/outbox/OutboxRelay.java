@@ -4,17 +4,16 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.trellis.common.retry.Backoff;
 import io.trellis.platform.events.EventsProperties;
+import io.trellis.platform.events.persistence.*;
 import io.trellis.platform.events.transport.EventTransport;
 import io.trellis.platform.events.transport.OutboundEvent;
 import io.trellis.platform.events.transport.SendOutcome;
-import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -49,33 +48,7 @@ public class OutboxRelay {
   private static final int LAST_ERROR_MAX = 2000;
   private static final String TRANSPORT_DOWN = "transport unavailable: ";
 
-  private static final String CLAIM_SHARD = "SELECT pg_try_advisory_xact_lock(:lockId)";
-  private static final String DUE_HEADS =
-      """
-            SELECT o.id, o.event_id, o.event_type, o.event_version, o.aggregate_type, o.aggregate_id,
-                   o.partition_key, o.topic, o.payload::text AS payload, o.headers::text AS headers,
-                   o.created_at, o.attempts
-              FROM outbox_event o
-             WHERE o.shard = :shard AND o.status = 'NEW' AND o.next_attempt_at <= :now
-               AND NOT EXISTS (SELECT 1 FROM outbox_event p
-                                WHERE p.partition_key = o.partition_key AND p.id < o.id
-                                  AND p.status IN ('NEW', 'FAILED'))
-             ORDER BY o.id
-             LIMIT :batch
-            """;
-  private static final String MARK_PUBLISHED =
-      "UPDATE outbox_event SET status = 'PUBLISHED', published_at = :now WHERE id IN (:ids)";
-  private static final String RECORD_REJECTED =
-      """
-            UPDATE outbox_event
-               SET attempts = attempts + 1, last_error = :error, next_attempt_at = :next,
-                   status = CASE WHEN attempts + 1 >= :maxAttempts THEN 'FAILED' ELSE 'NEW' END
-             WHERE id = :id
-            """;
-  private static final String DEFER =
-      "UPDATE outbox_event SET last_error = :error, next_attempt_at = :next WHERE id IN (:ids)";
-
-  private final JdbcClient jdbc;
+  private final OutboxEventRepository events;
   private final TransactionTemplate tx;
   private final EventTransport transport;
   private final EnvelopeCodec codec;
@@ -86,14 +59,14 @@ public class OutboxRelay {
   private final Clock clock;
 
   OutboxRelay(
-      JdbcClient jdbc,
+      OutboxEventRepository events,
       TransactionTemplate tx,
       EventTransport transport,
       EnvelopeCodec codec,
       EventsProperties.Relay properties,
       MeterRegistry meters,
       Clock clock) {
-    this.jdbc = jdbc;
+    this.events = events;
     this.tx = tx;
     this.transport = transport;
     this.codec = codec;
@@ -119,19 +92,12 @@ public class OutboxRelay {
 
   /** One transaction per shard pass: the advisory lock lives exactly as long as the pass. */
   int onePass(int shard) {
-    Boolean claimed =
-        jdbc.sql(CLAIM_SHARD).param("lockId", LOCK_BASE + shard).query(Boolean.class).single();
-    if (!Boolean.TRUE.equals(claimed)) {
+    if (!events.lockShard(LOCK_BASE + shard)) {
       return 0;
     }
     Instant now = clock.instant();
     List<PendingRow> heads =
-        jdbc.sql(DUE_HEADS)
-            .param("shard", shard)
-            .param("now", Timestamp.from(now))
-            .param("batch", properties.batchSize())
-            .query(PendingRow.MAPPER)
-            .list();
+        events.dueHeads(shard, now, properties.batchSize()).stream().map(PendingRow::from).toList();
     if (heads.isEmpty()) {
       return 0;
     }
@@ -157,14 +123,11 @@ public class OutboxRelay {
     }
     // A DB error below rolls the pass back; the rows are sent again next pass (at-least-once).
     if (!published.isEmpty()) {
-      jdbc.sql(MARK_PUBLISHED).param("ids", published).param("now", Timestamp.from(now)).update();
+      events.markPublished(published, now);
     }
     if (!deferred.isEmpty()) {
-      jdbc.sql(DEFER)
-          .param("ids", deferred)
-          .param("error", truncate(TRANSPORT_DOWN + downError))
-          .param("next", Timestamp.from(now.plus(properties.baseBackoff())))
-          .update();
+      events.defer(
+          deferred, truncate(TRANSPORT_DOWN + downError), now.plus(properties.baseBackoff()));
       log.atWarn()
           .addKeyValue("deferred", deferred.size())
           .addKeyValue("error", downError)
@@ -177,12 +140,11 @@ public class OutboxRelay {
   }
 
   private void recordRejected(PendingRow row, String error, Instant now) {
-    jdbc.sql(RECORD_REJECTED)
-        .param("id", row.id())
-        .param("error", truncate(error))
-        .param("next", Timestamp.from(now.plus(backoff.delay(row.attempts()))))
-        .param("maxAttempts", properties.maxAttempts())
-        .update();
+    events.recordRejected(
+        row.id(),
+        truncate(error),
+        now.plus(backoff.delay(row.attempts())),
+        properties.maxAttempts());
     log.atWarn()
         .addKeyValue("event_id", row.eventId())
         .addKeyValue("event_type", row.eventType())

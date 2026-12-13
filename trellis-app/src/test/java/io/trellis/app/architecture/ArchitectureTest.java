@@ -421,6 +421,7 @@ class ArchitectureTest {
             "..infrastructure.persistence..",
             "io.trellis.platform.audit.persistence..",
             "io.trellis.platform.aspect.idempotency.persistence..",
+            "io.trellis.platform.events.persistence..",
             "io.trellis.platform.security.audit.persistence..")
         .should()
         .dependOnClassesThat()

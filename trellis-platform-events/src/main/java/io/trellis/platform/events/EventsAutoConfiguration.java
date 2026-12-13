@@ -8,12 +8,13 @@ import io.trellis.platform.events.consumer.EventDispatcher;
 import io.trellis.platform.events.consumer.EventHandler;
 import io.trellis.platform.events.consumer.InMemoryConsumers;
 import io.trellis.platform.events.consumer.InboxGuard;
-import io.trellis.platform.events.consumer.JdbcInboxGuard;
+import io.trellis.platform.events.consumer.JpaInboxGuard;
 import io.trellis.platform.events.consumer.KafkaConsumers;
-import io.trellis.platform.events.outbox.JdbcOutboxWriter;
+import io.trellis.platform.events.outbox.JpaOutboxWriter;
 import io.trellis.platform.events.outbox.OutboxRelays;
 import io.trellis.platform.events.outbox.OutboxWriter;
 import io.trellis.platform.events.outbox.TopicResolver;
+import io.trellis.platform.events.persistence.*;
 import io.trellis.platform.events.replay.DeadLetterReplayer;
 import io.trellis.platform.events.replay.InMemoryDeadLetterReplayer;
 import io.trellis.platform.events.replay.KafkaDeadLetterReplayer;
@@ -35,7 +36,6 @@ import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -59,14 +59,14 @@ public class EventsAutoConfiguration {
 
   @Bean
   OutboxWriter outboxWriter(
-      JdbcClient jdbc,
+      OutboxEventRepository outbox,
       JsonMapper json,
       TopicResolver topics,
       ObjectProvider<TraceContextAccessor> trace,
       EventsProperties properties,
       Clock clock) {
-    return new JdbcOutboxWriter(
-        jdbc,
+    return new JpaOutboxWriter(
+        outbox,
         json,
         topics,
         trace.getIfAvailable(() -> TraceContextAccessor.NOOP),
@@ -75,8 +75,8 @@ public class EventsAutoConfiguration {
   }
 
   @Bean
-  InboxGuard inboxGuard(JdbcClient jdbc, MeterRegistry meters, Clock clock) {
-    return new JdbcInboxGuard(jdbc, meters, clock);
+  InboxGuard inboxGuard(ProcessedEventRepository inbox, MeterRegistry meters, Clock clock) {
+    return new JpaInboxGuard(inbox, meters, clock);
   }
 
   @Bean

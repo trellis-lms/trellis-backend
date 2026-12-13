@@ -7,18 +7,19 @@ import org.springframework.data.repository.Repository;
 
 public interface IdempotencyRecordRepository
     extends Repository<IdempotencyRecordEntity, IdempotencyRecordKey> {
+
   @Modifying
   @Query(
       nativeQuery = true,
       value =
           """
-INSERT INTO idempotency_record (scope, idem_key, status, created_at, updated_at, expires_at)
-            VALUES (:scope, :key, :inProgress, :now, :now, :expiresAt)
-            ON CONFLICT (scope, idem_key) DO UPDATE
-               SET status = EXCLUDED.status, response = NULL, created_at = :now, updated_at = :now,
-                   expires_at = :expiresAt
-             WHERE idempotency_record.expires_at <= :now
-""")
+        INSERT INTO idempotency_record (scope, idem_key, status, created_at, updated_at, expires_at)
+                    VALUES (:scope, :key, :inProgress, :now, :now, :expiresAt)
+                    ON CONFLICT (scope, idem_key) DO UPDATE
+                       SET status = EXCLUDED.status, response = NULL, created_at = :now, updated_at = :now,
+                           expires_at = :expiresAt
+                     WHERE idempotency_record.expires_at <= :now
+        """)
   int claim(String scope, String key, String inProgress, Instant now, Instant expiresAt);
 
   @Query(

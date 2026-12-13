@@ -6,6 +6,7 @@ plugins {
 dependencies {
   api(project(":trellis-common"))
   api(project(":trellis-platform"))
+  implementation(libs.spring.boot.starter.data.jpa)
   implementation("tools.jackson.core:jackson-databind")
   implementation("io.micrometer:micrometer-core")
   api(libs.spring.boot.starter.kafka)

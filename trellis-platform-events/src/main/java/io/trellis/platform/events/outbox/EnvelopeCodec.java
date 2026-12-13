@@ -26,9 +26,9 @@ final class EnvelopeCodec {
 
   OutboundEvent toOutbound(PendingRow row) {
     Map<String, String> stored = json.readValue(row.headers(), STRING_MAP);
-    String correlationId = stored.get(JdbcOutboxWriter.HEADER_CORRELATION_ID);
-    String traceparent = stored.get(JdbcOutboxWriter.HEADER_TRACEPARENT);
-    String actorType = stored.get(JdbcOutboxWriter.HEADER_ACTOR_TYPE);
+    String correlationId = stored.get(JpaOutboxWriter.HEADER_CORRELATION_ID);
+    String traceparent = stored.get(JpaOutboxWriter.HEADER_TRACEPARENT);
+    String actorType = stored.get(JpaOutboxWriter.HEADER_ACTOR_TYPE);
     EventEnvelope envelope =
         new EventEnvelope(
             row.eventId(),
@@ -44,8 +44,7 @@ final class EnvelopeCodec {
             actorType == null
                 ? null
                 : new EventOriginator(
-                    OriginatorType.valueOf(actorType),
-                    stored.get(JdbcOutboxWriter.HEADER_ACTOR_ID)),
+                    OriginatorType.valueOf(actorType), stored.get(JpaOutboxWriter.HEADER_ACTOR_ID)),
             json.readTree(row.payload()));
 
     Map<String, String> headers = new LinkedHashMap<>();

@@ -9,6 +9,7 @@ import io.trellis.platform.persistence.keyset.KeyType;
 import io.trellis.platform.persistence.keyset.KeysetQuery;
 import io.trellis.platform.persistence.keyset.KeysetQuery.SortKey;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.sql.Timestamp;
 import java.util.List;
 
@@ -28,11 +29,10 @@ public final class JpaAuditEventStore implements AuditEventStore {
   private static final String OCCURRED_TO = "occurred_at < :occurredTo";
   private static final KeysetQuery KEYSET = KeysetQuery.descending(SortKey.of("id", KeyType.LONG));
 
-  private final EntityManager entities;
+  @PersistenceContext private EntityManager entities;
   private final CursorCodec cursors;
 
-  public JpaAuditEventStore(final EntityManager entities, final CursorCodec cursors) {
-    this.entities = entities;
+  public JpaAuditEventStore(final CursorCodec cursors) {
     this.cursors = cursors;
   }
 
