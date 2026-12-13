@@ -37,7 +37,9 @@ databaseChangeLog:
   - include:
       file: db/changelog/notification/001-notification.sql
   - include:
-      file: db/changelog/notification/002-notification-roles.sql
+      file: db/changelog/notification/002-notification-stats.sql
+  - include:
+      file: db/changelog/notification/003-notification-roles.sql
   - include:
       file: db/changelog/learning-content/001-course.sql
   - include:
