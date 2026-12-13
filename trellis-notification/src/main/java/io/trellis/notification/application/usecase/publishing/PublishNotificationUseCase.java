@@ -9,10 +9,10 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.notification.api.event.NotificationPublishedV1;
 import io.trellis.notification.api.security.NotificationPermissions;
+import io.trellis.notification.application.mapper.NotificationMapper;
 import io.trellis.notification.application.port.NotificationRepository;
 import io.trellis.notification.application.support.NotificationLoader;
 import io.trellis.notification.application.view.NotificationView;
-import io.trellis.notification.application.view.NotificationViews;
 import io.trellis.notification.domain.model.Notification;
 import io.trellis.platform.events.outbox.OutboxMessage;
 import io.trellis.platform.events.outbox.OutboxWriter;
@@ -72,6 +72,6 @@ public class PublishNotificationUseCase {
 
     outboxWriter.append(ctx, outboxMessage);
 
-    return NotificationViews.view(publishedNotification);
+    return NotificationMapper.toNotificationView(publishedNotification);
   }
 }

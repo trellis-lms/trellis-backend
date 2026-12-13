@@ -10,10 +10,10 @@ import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.notification.api.error.NotificationErrorCode;
 import io.trellis.notification.api.security.NotificationPermissions;
+import io.trellis.notification.application.mapper.NotificationMapper;
 import io.trellis.notification.application.port.NotificationRepository;
 import io.trellis.notification.application.support.NotificationLoader;
 import io.trellis.notification.application.view.NotificationView;
-import io.trellis.notification.application.view.NotificationViews;
 import io.trellis.notification.domain.model.Notification;
 import io.trellis.notification.domain.model.NotificationContent;
 import java.time.Clock;
@@ -66,6 +66,6 @@ public class UpdateNotificationUseCase {
     final Notification updatedNotification = currentNotification.edit(content, clock.instant());
     notificationRepository.update(updatedNotification);
 
-    return NotificationViews.view(updatedNotification);
+    return NotificationMapper.toNotificationView(updatedNotification);
   }
 }

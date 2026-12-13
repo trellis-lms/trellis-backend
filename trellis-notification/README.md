@@ -22,7 +22,8 @@ io.trellis.notification
     command/      NotificationCommands                                    writes: tx, outbox, AOP stack
     query/        NotificationQueries, ListNotificationsQuery, NotificationAccess     reads: read-only tx, views
     port/         NotificationRepository, NotificationStatsRepository, NotificationFilter
-    view/         NotificationView, NotificationSummary, NotificationStatsView, NotificationViews (mapper)
+    view/         NotificationView, NotificationSummary, NotificationStatsView
+    mapper/       NotificationMapper
     validation/   NotificationContentValidator                            CommandValidator
   infrastructure/
     persistence/  JpaNotificationRepository, JpaNotificationStatsRepository     entities, native SQL, version, keyset
@@ -112,3 +113,5 @@ Permissions and roles (seeded by `trellis-app/.../db/changelog/schema/notificati
 Tests (decision T5): only `NotificationFlowTest` in `trellis-app` (the template's reference flow: REST publish -> outbox ->
 relay -> projection exactly once, idempotent replay, STAFF 404, GraphQL stats). A copied module does not copy
 that test unless the owner asks for feature tests.
+
+View mapping uses hand-written static `to<Target>` methods in application mapper classes. Entity-to-view mapping stays in infrastructure EntityMapper classes. REST response mapping lives in web/rest/mapper; GraphQL uses the same application views.

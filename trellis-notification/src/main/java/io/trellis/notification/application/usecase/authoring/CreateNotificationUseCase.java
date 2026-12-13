@@ -9,9 +9,9 @@ import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.notification.api.security.NotificationPermissions;
+import io.trellis.notification.application.mapper.NotificationMapper;
 import io.trellis.notification.application.port.NotificationRepository;
 import io.trellis.notification.application.view.NotificationView;
-import io.trellis.notification.application.view.NotificationViews;
 import io.trellis.notification.domain.model.Notification;
 import io.trellis.notification.domain.model.NotificationContent;
 import io.trellis.notification.domain.value.NotificationCode;
@@ -52,6 +52,6 @@ public class CreateNotificationUseCase {
 
     final Notification draftNotification = notificationRepository.create(draft);
 
-    return NotificationViews.view(draftNotification);
+    return NotificationMapper.toNotificationView(draftNotification);
   }
 }

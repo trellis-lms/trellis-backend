@@ -1,12 +1,14 @@
-package io.trellis.notification.application.view;
+package io.trellis.notification.application.mapper;
 
+import io.trellis.notification.application.view.NotificationSummary;
+import io.trellis.notification.application.view.NotificationView;
 import io.trellis.notification.domain.model.Notification;
 
 /** Aggregate to views. Kept in one place so REST and GraphQL can never disagree on a field. */
-public final class NotificationViews {
-  private NotificationViews() {}
+public final class NotificationMapper {
+  private NotificationMapper() {}
 
-  public static NotificationView view(Notification n) {
+  public static NotificationView toNotificationView(final Notification n) {
     return new NotificationView(
         n.code().value(),
         n.content().title(),
@@ -21,7 +23,7 @@ public final class NotificationViews {
         n.archivedAt());
   }
 
-  public static NotificationSummary summary(Notification n) {
+  public static NotificationSummary toNotificationSummary(final Notification n) {
     return new NotificationSummary(
         n.code().value(),
         n.content().title(),

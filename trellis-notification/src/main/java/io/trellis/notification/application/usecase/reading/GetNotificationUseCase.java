@@ -6,9 +6,9 @@ import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.notification.api.security.NotificationPermissions;
+import io.trellis.notification.application.mapper.NotificationMapper;
 import io.trellis.notification.application.support.NotificationLoader;
 import io.trellis.notification.application.view.NotificationView;
-import io.trellis.notification.application.view.NotificationViews;
 import io.trellis.notification.domain.model.Notification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +27,6 @@ public class GetNotificationUseCase {
   @Observed(name = "notification.get")
   public NotificationView execute(final RequestContext ctx, final String code) {
     final Notification visibleNotification = notificationLoader.loadVisible(ctx, code);
-    return NotificationViews.view(visibleNotification);
+    return NotificationMapper.toNotificationView(visibleNotification);
   }
 }

@@ -10,8 +10,8 @@ import io.trellis.app.support.TestJwtIssuer;
 import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.notification.api.dto.NotificationAudience;
 import io.trellis.notification.api.dto.NotificationSeverity;
+import io.trellis.notification.application.mapper.NotificationStatsMapper;
 import io.trellis.notification.application.port.NotificationStatsRepository;
-import io.trellis.notification.application.view.NotificationStatsView;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
@@ -217,7 +217,7 @@ class NotificationFlowTest {
   private int publishCount(final String code) {
     return stats
         .findByCodes(List.of(code))
-        .getOrDefault(code, NotificationStatsView.empty(code))
+        .getOrDefault(code, NotificationStatsMapper.toNotificationStatsView(code))
         .publishCount();
   }
 

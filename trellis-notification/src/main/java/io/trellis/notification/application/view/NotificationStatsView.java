@@ -12,8 +12,4 @@ public record NotificationStatsView(
     @NotNull String notificationCode,
     @NotNull int publishCount,
     Instant firstPublishedAt,
-    Instant lastPublishedAt) {
-  public static NotificationStatsView empty(String notificationCode) {
-    return new NotificationStatsView(notificationCode, 0, null, null);
-  }
-}
+    Instant lastPublishedAt) {}

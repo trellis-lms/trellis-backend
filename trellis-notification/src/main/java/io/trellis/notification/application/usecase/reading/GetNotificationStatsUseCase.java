@@ -6,6 +6,7 @@ import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.notification.api.security.NotificationPermissions;
+import io.trellis.notification.application.mapper.NotificationStatsMapper;
 import io.trellis.notification.application.port.NotificationStatsRepository;
 import io.trellis.notification.application.view.NotificationStatsView;
 import java.util.Collection;
@@ -37,7 +38,9 @@ public class GetNotificationStatsUseCase {
     final Map<String, NotificationStatsView> statsByCode = new LinkedHashMap<>();
     for (String code : codes) {
       statsByCode.put(
-          code, storedStatsByCode.getOrDefault(code, NotificationStatsView.empty(code)));
+          code,
+          storedStatsByCode.getOrDefault(
+              code, NotificationStatsMapper.toNotificationStatsView(code)));
     }
     return statsByCode;
   }
