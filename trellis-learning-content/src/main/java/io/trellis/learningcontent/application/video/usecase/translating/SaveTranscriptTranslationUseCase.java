@@ -9,10 +9,10 @@ import io.trellis.common.validation.Violations;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
-import io.trellis.learningcontent.application.video.view.TranscriptViews;
 import io.trellis.learningcontent.application.video.view.TranslationView;
 import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
@@ -77,7 +77,7 @@ public class SaveTranscriptTranslationUseCase {
             command.segments(),
             clock.instant(),
             learners.resolve(ctx).id());
-    return TranscriptViews.view(
+    return TranscriptMapper.toTranslationView(
         translationRepository
             .createIfAbsent(translation)
             .or(() -> translationRepository.find(transcript.id(), target))

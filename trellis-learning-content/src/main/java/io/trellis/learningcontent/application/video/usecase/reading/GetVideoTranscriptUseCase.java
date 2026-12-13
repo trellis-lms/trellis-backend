@@ -6,10 +6,10 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
 import io.trellis.learningcontent.application.video.view.TranscriptView;
-import io.trellis.learningcontent.application.video.view.TranscriptViews;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,6 +31,7 @@ public class GetVideoTranscriptUseCase {
   @Observed(name = "video.transcript.get")
   public TranscriptView execute(final RequestContext ctx, final String id) {
     final VideoTranscript transcript = transcriptLoader.load(id);
-    return TranscriptViews.view(transcript, translationRepository.targetsOf(transcript.id()));
+    return TranscriptMapper.toTranscriptView(
+        transcript, translationRepository.targetsOf(transcript.id()));
   }
 }

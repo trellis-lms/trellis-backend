@@ -1,6 +1,5 @@
 package io.trellis.notification.web.rest.dto.reading;
 
-import io.trellis.common.page.CursorPage;
 import io.trellis.notification.application.view.NotificationSummary;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -11,8 +10,4 @@ import java.util.List;
  * false.
  */
 public record NotificationPage(
-    @NotNull List<NotificationSummary> items, String nextCursor, @NotNull boolean hasNext) {
-  public static NotificationPage of(CursorPage<NotificationSummary> page) {
-    return new NotificationPage(page.items(), page.nextCursor(), page.hasNext());
-  }
-}
+    @NotNull List<NotificationSummary> items, String nextCursor, @NotNull boolean hasNext) {}

@@ -4,9 +4,11 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.identity.api.security.IdentityPermissions;
-import io.trellis.identity.application.port.AuthMethodSettingsRepository;
+import io.trellis.identity.application.mapper.AuthMethodSettingsMapper;
+import io.trellis.identity.application.port.AuthMethodSettingsQueries;
 import io.trellis.identity.application.port.AuthProviderReadiness;
 import io.trellis.identity.application.view.AdminAuthMethodSettingsView;
+import io.trellis.identity.application.view.AuthMethodSettingsCurrentView;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,16 +19,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetAuthMethodSettingsUseCase {
   static final int HISTORY_LIMIT = 50;
 
-  private final AuthMethodSettingsRepository settingsRepository;
+  private final AuthMethodSettingsQueries queries;
   private final AuthProviderReadiness providerReadiness;
 
   @RequiresPermission(anyOf = IdentityPermissions.SETTINGS_READ)
   @Transactional(readOnly = true)
   @Observed(name = "identity.settings.auth-methods.get")
   public AdminAuthMethodSettingsView execute(final RequestContext ctx) {
-    return AdminAuthMethodSettingsView.of(
-        settingsRepository.load(),
-        providerReadiness.isGoogleConfigured(),
-        settingsRepository.listHistory(HISTORY_LIMIT));
+    final AuthMethodSettingsCurrentView current = queries.current();
+    return AuthMethodSettingsMapper.toAdminAuthMethodSettingsView(
+        current, providerReadiness.isGoogleConfigured(), queries.recentHistory(HISTORY_LIMIT));
   }
 }

@@ -10,7 +10,7 @@ import io.trellis.common.validation.Violation;
 import io.trellis.learningcontent.application.course.usecase.authoring.CreateCourseUseCase;
 import io.trellis.learningcontent.application.course.usecase.authoring.UpdateCourseUseCase;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
-import io.trellis.learningcontent.infrastructure.persistence.CourseJpaRepository;
+import io.trellis.learningcontent.infrastructure.persistence.course.CourseJpaRepository;
 import io.trellis.notification.api.dto.NotificationAudience;
 import io.trellis.notification.api.dto.NotificationSeverity;
 import io.trellis.notification.application.usecase.authoring.CreateNotificationUseCase;

@@ -13,7 +13,7 @@ import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.domain.course.model.Course;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import io.trellis.learningcontent.domain.course.value.CourseCode;
-import io.trellis.learningcontent.infrastructure.persistence.CourseJpaRepository;
+import io.trellis.learningcontent.infrastructure.persistence.course.CourseJpaRepository;
 import io.trellis.notification.api.dto.NotificationAudience;
 import io.trellis.notification.api.dto.NotificationSeverity;
 import io.trellis.notification.application.port.NotificationRepository;

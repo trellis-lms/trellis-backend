@@ -8,7 +8,7 @@ import io.trellis.__PKG__.api.security.__AGG__Permissions;
 import io.trellis.__PKG__.application.port.__AGG__Repository;
 import io.trellis.__PKG__.application.support.__AGG__Loader;
 import io.trellis.__PKG__.application.view.__AGG__View;
-import io.trellis.__PKG__.application.view.__AGG__Views;
+import io.trellis.__PKG__.application.mapper.__AGG__Mapper;
 import io.trellis.__PKG__.domain.model.__AGG__;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +32,6 @@ public class Activate__AGG__UseCase {
     public __AGG__View execute(RequestContext ctx, String code) {
         __AGG__ next = loader.loadVisible(ctx, code).activate(clock.instant());
         __PLURAL__.update(next);
-        return __AGG__Views.view(next);
+        return __AGG__Mapper.to__AGG__View(next);
     }
 }

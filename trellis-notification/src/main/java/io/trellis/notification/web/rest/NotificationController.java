@@ -16,6 +16,7 @@ import io.trellis.notification.application.usecase.reading.ListNotificationsUseC
 import io.trellis.notification.application.view.NotificationView;
 import io.trellis.notification.web.rest.dto.authoring.NotificationContentRequest;
 import io.trellis.notification.web.rest.dto.reading.NotificationPage;
+import io.trellis.notification.web.rest.mapper.NotificationResponseMapper;
 import io.trellis.platform.web.rest.VersionETags;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -69,7 +70,7 @@ class NotificationController {
       @RequestParam(required = false) String after,
       @RequestParam(required = false) NotificationAudience audience,
       @RequestParam(required = false) String query) {
-    return NotificationPage.of(
+    return NotificationResponseMapper.toNotificationPage(
         listNotifications.execute(ctx, new ListNotificationsQuery(first, after, audience, query)));
   }
 

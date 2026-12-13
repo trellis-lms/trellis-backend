@@ -1,6 +1,5 @@
 package io.trellis.app.platform.dto.audit;
 
-import io.trellis.platform.audit.AuditEventRecord;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 
@@ -15,18 +14,4 @@ public record AuditEventView(
     @NotNull String aggregateType,
     String aggregateId,
     @NotNull String correlationId,
-    String traceId) {
-  public static AuditEventView of(AuditEventRecord event) {
-    return new AuditEventView(
-        event.id(),
-        Long.toString(event.id()),
-        event.occurredAt(),
-        event.actorType(),
-        event.actorId(),
-        event.action(),
-        event.aggregateType(),
-        event.aggregateId(),
-        event.correlationId(),
-        event.traceId());
-  }
-}
+    String traceId) {}

@@ -11,7 +11,7 @@ import io.trellis.__PKG__.api.security.__AGG__Permissions;
 import io.trellis.__PKG__.application.port.__AGG__Repository;
 import io.trellis.__PKG__.application.support.__AGG__Loader;
 import io.trellis.__PKG__.application.view.__AGG__View;
-import io.trellis.__PKG__.application.view.__AGG__Views;
+import io.trellis.__PKG__.application.mapper.__AGG__Mapper;
 import io.trellis.__PKG__.domain.model.__AGG__;
 import io.trellis.__PKG__.domain.model.__AGG__Details;
 import java.time.Clock;
@@ -48,6 +48,6 @@ public class Update__AGG__UseCase {
         validation.validate(ctx, details);
         __AGG__ next = current.edit(details, clock.instant());
         __PLURAL__.update(next);
-        return __AGG__Views.view(next);
+        return __AGG__Mapper.to__AGG__View(next);
     }
 }

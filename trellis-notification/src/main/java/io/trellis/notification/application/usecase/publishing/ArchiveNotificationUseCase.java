@@ -7,10 +7,10 @@ import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.notification.api.security.NotificationPermissions;
+import io.trellis.notification.application.mapper.NotificationMapper;
 import io.trellis.notification.application.port.NotificationRepository;
 import io.trellis.notification.application.support.NotificationLoader;
 import io.trellis.notification.application.view.NotificationView;
-import io.trellis.notification.application.view.NotificationViews;
 import io.trellis.notification.domain.model.Notification;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +43,6 @@ public class ArchiveNotificationUseCase {
 
     notificationRepository.update(archivedNotification);
 
-    return NotificationViews.view(archivedNotification);
+    return NotificationMapper.toNotificationView(archivedNotification);
   }
 }

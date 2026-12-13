@@ -29,7 +29,7 @@ XxxEntity.class)`. There is no `JdbcClient`, `JdbcTemplate` or hand-written `Row
 | Was on `JdbcClient` | Now |
 | --- | --- |
 | Keyset pagination (`KeysetQuery`, signed cursors) | `KeysetQuery`/`FilteredSelect` still build the SQL and the signed cursor; the adapter runs it with `EntityManager.createNativeQuery(sql, XxxEntity.class)` and maps the entities. Spring Data's offset paging is still not used |
-| `GrantPredicate` | `GrantScopeSql` in `identity/api/authorization`: identity owns `role_grant`, so identity publishes the `EXISTS` fragment and a business repository splices it into its own native query |
+| `GrantPredicate` | `GrantScopeSql` in `identity/api/security`: identity owns `role_grant`, so identity publishes the `EXISTS` fragment and a business repository splices it into its own native query |
 | Outbox, inbox | `OutboxEventEntity`, `ProcessedEventEntity` in `trellis-platform-events`; relay and purge keep `FOR UPDATE SKIP LOCKED` and bulk native `@Modifying` statements, with `clearAutomatically` so a batch does not grow the persistence context |
 | Idempotency, audit, security events | `IdempotencyRecordEntity`, `AuditEventEntity`, `SecurityEventEntity` in `trellis-platform`; `security_event` stays in platform because it records the outcome for every module |
 | `role`, `role_permission`, `role_grant` | `RoleEntity`, `RolePermissionEntity`, `RoleGrantEntity` in `trellis-identity`, which owns roles, permissions and grants; platform keeps only the `PermissionResolver` seam |
@@ -42,7 +42,7 @@ the table. An entity would map a table Java never queries. The exception is name
 `PersistenceGuardrailTest.TABLES_WITHOUT_ENTITY` with this reason; any other table without an entity fails the
 test, and so does a stale exception.
 
-Entities live in `<module>/infrastructure/persistence/entity`, never in `domain`: the domain keeps its
+Entities live in `<module>/infrastructure/persistence` (grouped by capability in a multi-feature module: `persistence/course`, `persistence/video`), never in `domain`: the domain keeps its
 immutable records, and a mapper converts. Platform modules, which have no domain layer, keep theirs in a
 `persistence` package next to the store (`platform.audit.persistence`, `platform.events.persistence`, ...).
 `jakarta.persistence` and `org.hibernate` are allowed only under `..infrastructure.persistence..` and those
@@ -134,6 +134,42 @@ Configuration, also mandatory:
 | `spring.jpa.hibernate.ddl-auto` | `validate` | Liquibase owns the schema. Validation turns an entity that disagrees with its table into a startup failure instead of a runtime error |
 | `hibernate.jdbc.batch_size` | `50` | Batches inserts and updates |
 | `hibernate.order_inserts`, `order_updates` | `true` | Required for batching to take effect |
+
+## Amendment (2026-12-13): reads may skip the domain
+
+Accepted by the owner on 2026-12-13. First applied to the auth-method settings flow; the other identity REST flows already fit it.
+
+A read may go from the entity straight to an `application/view` record, without building a domain
+object, when all of these hold:
+
+- the use case only reads and enforces no business rule;
+- authorization stays in the use case (`@RequiresPermission`, `@Transactional(readOnly = true)`), never in
+  the adapter;
+- the SQL is still native and runs through the entity's Spring Data repository, as above.
+
+The use case is where the flow is read: validation, queries and composition are written in `execute`.
+Mapping is not: it goes into hand-written mapper classes (owner decision, 2026-12-13). MapStruct and any
+reflection-based mapper are rejected: the field-by-field copy stays visible, debuggable and checked by
+the compiler.
+
+- `application/mapper/<Aggregate>Mapper` is a `final` class with a private constructor and static
+  `to<Target>(source...)` methods, one per source-to-target pair. It builds a response view from domain
+  state or other views and is called by the use case.
+- Entities never leave `infrastructure`, so the adapter maps entity to view through a package-private
+  `<Aggregate>EntityMapper` in `infrastructure/persistence/<cap>/` (not "RowMapper": that wording is banned).
+- A REST response record built from an application type is mapped in `web/rest/mapper/<Aggregate>ResponseMapper`, named apart from the application `<Aggregate>Mapper`.
+- View and response records are plain data and carry no static `of`/`from` factories.
+
+SQL always stays in the infrastructure adapter. The port is `<Aggregate>Queries` in `application/port`, its
+methods return views from `application/view`, and the adapter is `Jpa<Aggregate>Queries` in
+`infrastructure/persistence`. Queries page and join in the database: no loading all rows then paging in
+memory, and no per-row lookup inside a loop (N+1); related data comes from one query or one batched query.
+These two rules, with the ban on a catch-all `catch (Exception)` (throw a `TrellisException` with an
+`ErrorCode`) and on magic numbers or strings, exist because of a familiar counter-example: a long
+transaction-script use case that loads every row, pages in memory and looks up related rows per item.
+
+Writes always go through the domain: load the aggregate, apply the transition, save. The write use case
+maps the new state to its response through the same mapper.
 
 ## Consequences
 

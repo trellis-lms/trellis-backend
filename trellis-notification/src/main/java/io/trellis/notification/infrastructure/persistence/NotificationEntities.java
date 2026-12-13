@@ -3,7 +3,6 @@ package io.trellis.notification.infrastructure.persistence;
 import io.trellis.notification.domain.model.Notification;
 import io.trellis.notification.domain.model.NotificationContent;
 import io.trellis.notification.domain.value.NotificationCode;
-import io.trellis.notification.infrastructure.persistence.entity.NotificationEntity;
 
 /** The one place that converts between the immutable aggregate and the mutable row (ADR 0004). */
 final class NotificationEntities {

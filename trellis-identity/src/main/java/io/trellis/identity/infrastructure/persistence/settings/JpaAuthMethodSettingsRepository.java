@@ -2,9 +2,7 @@ package io.trellis.identity.infrastructure.persistence.settings;
 
 import io.trellis.identity.api.dto.AuthMethods;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
-import io.trellis.identity.domain.settings.AuthMethodSettingRevision;
 import io.trellis.identity.domain.settings.AuthMethodSettings;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -31,13 +29,6 @@ class JpaAuthMethodSettingsRepository implements AuthMethodSettingsRepository {
         .orElseThrow(
             () ->
                 new IllegalStateException("Singleton auth_method_setting row (id = 1) is missing"));
-  }
-
-  @Override
-  public List<AuthMethodSettingRevision> listHistory(final int limit) {
-    return history.findRecent(limit).stream()
-        .map(JpaAuthMethodSettingsRepository::toRevision)
-        .toList();
   }
 
   @Override
@@ -71,15 +62,5 @@ class JpaAuthMethodSettingsRepository implements AuthMethodSettingsRepository {
         row.getVersion(),
         row.getUpdatedAt(),
         row.getUpdatedBy());
-  }
-
-  private static AuthMethodSettingRevision toRevision(final AuthMethodSettingHistoryEntity row) {
-    return new AuthMethodSettingRevision(
-        row.getRevision(),
-        row.isPasswordEnabled(),
-        row.isGoogleEnabled(),
-        row.getReason(),
-        row.getChangedBy(),
-        row.getChangedAt());
   }
 }

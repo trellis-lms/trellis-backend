@@ -1,6 +1,7 @@
 package io.trellis.app.ops;
 
 import io.trellis.app.ops.application.OpsGate;
+import io.trellis.app.ops.mapper.OpsMapper;
 import io.trellis.common.context.RequestContext;
 import io.trellis.platform.events.application.EventOperations;
 import java.util.List;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping(OpsController.BASE)
-class OpsController {
+public class OpsController {
   static final String BASE = "/api/ops";
   private static final String DEFAULT_REPLAY_MAX = "100";
 
@@ -35,7 +36,7 @@ class OpsController {
       @PathVariable final String eventType,
       @RequestParam(defaultValue = DEFAULT_REPLAY_MAX) final int max) {
     gate.check();
-    return new ReplayResponse(eventType, operations.replayDeadLetters(ctx, eventType, max));
+    return OpsMapper.toReplayResponse(eventType, operations.replayDeadLetters(ctx, eventType, max));
   }
 
   @GetMapping("/read-models")
@@ -47,10 +48,10 @@ class OpsController {
   @PostMapping("/read-models/{name}/rebuild")
   RebuildResponse rebuild(final RequestContext ctx, @PathVariable final String name) {
     gate.check();
-    return new RebuildResponse(name, operations.rebuildReadModel(ctx, name));
+    return OpsMapper.toRebuildResponse(name, operations.rebuildReadModel(ctx, name));
   }
 
-  record ReplayResponse(String eventType, int replayed) {}
+  public record ReplayResponse(String eventType, int replayed) {}
 
-  record RebuildResponse(String readModel, long processed) {}
+  public record RebuildResponse(String readModel, long processed) {}
 }

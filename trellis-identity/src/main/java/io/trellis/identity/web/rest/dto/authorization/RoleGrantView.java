@@ -1,6 +1,5 @@
 package io.trellis.identity.web.rest.dto.authorization;
 
-import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.platform.security.authz.GrantSubjectType;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
@@ -15,17 +14,4 @@ public record RoleGrantView(
     @NotNull String scopeId,
     @NotNull Instant grantedAt,
     @NotNull String grantedBy,
-    Instant expiresAt) {
-  public static RoleGrantView of(RoleGrant grant) {
-    return new RoleGrantView(
-        grant.id(),
-        grant.subjectType(),
-        grant.subjectId(),
-        grant.role(),
-        grant.scope().type(),
-        grant.scope().id(),
-        grant.grantedAt(),
-        grant.grantedBy(),
-        grant.expiresAt());
-  }
-}
+    Instant expiresAt) {}

@@ -7,6 +7,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.PracticeAnswerMapper;
 import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
@@ -70,6 +71,6 @@ public class RecordPracticeAnswerUseCase {
                 command.score(),
                 now,
                 studyDate));
-    return new PracticeAnswerView(String.valueOf(saved.id()), saved.answeredAt());
+    return PracticeAnswerMapper.toPracticeAnswerView(saved);
   }
 }

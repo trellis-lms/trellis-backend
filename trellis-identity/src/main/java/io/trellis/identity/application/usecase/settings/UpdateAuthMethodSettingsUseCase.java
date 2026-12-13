@@ -8,6 +8,8 @@ import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.api.security.IdentityPermissions;
+import io.trellis.identity.application.mapper.AuthMethodSettingsMapper;
+import io.trellis.identity.application.port.AuthMethodSettingsQueries;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.AuthProviderReadiness;
 import io.trellis.identity.application.view.AdminAuthMethodSettingsView;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UpdateAuthMethodSettingsUseCase {
   private final AuthMethodSettingsRepository settingsRepository;
+  private final AuthMethodSettingsQueries queries;
   private final AuthProviderReadiness providerReadiness;
   private final ValidationPipeline<UpdateAuthMethodSettingsCommand> validationPipeline;
   private final Clock clock;
@@ -55,9 +58,7 @@ public class UpdateAuthMethodSettingsUseCase {
     if (!settingsRepository.update(next, command.expectedRevision(), command.reason().trim())) {
       throw IdentityErrors.authSettingsConflict();
     }
-    return AdminAuthMethodSettingsView.of(
-        next,
-        googleConfigured,
-        settingsRepository.listHistory(GetAuthMethodSettingsUseCase.HISTORY_LIMIT));
+    return AuthMethodSettingsMapper.toAdminAuthMethodSettingsView(
+        next, googleConfigured, queries.recentHistory(GetAuthMethodSettingsUseCase.HISTORY_LIMIT));
   }
 }
