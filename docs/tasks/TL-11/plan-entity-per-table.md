@@ -4,7 +4,7 @@ Jira: [TL-11](https://tama-nguyen.atlassian.net/browse/TL-11) (task sở hữu n
 liên quan [TL-128](https://tama-nguyen.atlassian.net/browse/TL-128) quản lý role và grant,
 [TL-163](https://tama-nguyen.atlassian.net/browse/TL-163) gộp changelog).
 
-- Trạng thái: **owner duyệt hướng ngày 2026-12-13, chưa triển khai.** Codex làm, Claude review.
+- Trạng thái: **đã triển khai trên branch `feat/TL-163-single-active-session` (chưa push), trừ phần event id của envelope (xem "Bỏ UUID").** Codex bắt đầu, Claude hoàn tất.
 - Baseline: branch `feat/TL-163-single-active-session`, **sau** các commit gộp changelog thành
   baseline (`refactor(db)!: consolidate ...`). Không bắt đầu trước khi các commit đó có trên branch.
 
@@ -197,3 +197,71 @@ Mỗi commit một chủ đề và **ít nhất 5 file**. Mỗi commit phải co
 | D1 | `security_event` ở platform hay identity? | Platform: nó ghi kết quả bảo mật của mọi module (course, notification, video), không chỉ đăng nhập |
 | D2 | Lọc list theo grant: giữ đoạn SQL `EXISTS` (chủ sở hữu là identity, public qua `api/`) hay lấy danh sách id từ identity rồi `IN (...)`? | Giữ đoạn SQL; danh sách id phá keyset khi lớn |
 | D3 | Cấm `JdbcClient` tuyệt đối, hay chừa ngoại lệ cho setup job? | Cấm trong `src/main`; chỉ chừa nếu Codex tìm thấy chỗ không thay được, kèm lý do |
+
+## 9. Kết quả triển khai (2026-12-13)
+
+| # | Commit | Ghi chú lệch so với §6 |
+| --- | --- | --- |
+| 1 | `7e2e938` platform: audit, security, idempotency qua entity | đúng kế hoạch |
+| 2 | `49ea315` platform-events: outbox, inbox qua entity | đúng kế hoạch |
+| 3 | `165c895` identity sở hữu role, permission, grant | gộp luôn đổi `role.id` sang Long (quyết định bỏ UUID); seed role tìm theo tên |
+| 4 | `24a3e70` role grant administration chuyển sang identity | `GrantPredicate` thành `identity/api/authorization/GrantScopeSql`; `PageSize` sang `trellis-common`; mã lỗi grant sang `IdentityErrorCode` giữ nguyên tên; `checkApiContracts` qua không cần export lại |
+| 5 | `1aa2980` notification_stats qua entity | keyset (`CourseListQuery`, `NotificationListQuery`, role grant, audit) đã chạy qua `EntityManager` + entity từ trước, nên commit này chỉ còn `notification_stats` và dọn `JdbcSupport` |
+| 6 | `741580d` cấm `JdbcClient`, mỗi bảng một entity | `PersistenceGuardrailTest`, ADR 0004 viết lại, AGENTS và guide |
+| 7 | `d22dc24` Long cho role và bản ghi platform | xem mục "Bỏ UUID" |
+
+D1, D2, D3 theo đề xuất. Với D3: không còn `JdbcClient`/`JdbcTemplate` trong `src/main` và không cần ngoại lệ;
+`PostgresAdvisoryLockProvider` dùng `DataSource` thô cho advisory lock theo session (không đụng bảng nào), nên
+không thuộc luật này.
+
+## Bỏ UUID
+
+**Quyết định của owner (2026-12-13):** dự án không dùng UUID nữa. Mọi định danh lưu trong database là `BIGINT`
+lấy từ sequence do chính cột sở hữu (cột identity, hoặc `DEFAULT nextval(...)` với sequence `OWNED BY`, increment 1,
+khớp ADR 0004). Id mới trên wire là chuỗi thập phân theo ADR 0004; chỗ nào đã là int64 thì giữ.
+
+### Đã làm (commit `165c895`, `d22dc24`)
+
+| Mục | Trước | Sau |
+| --- | --- | --- |
+| `role.id`, `role_permission.role_id`, `role_grant.role_id` | UUID, seed dùng id cố định | `BIGINT`, `role_id_seq`; seed `INSERT ... SELECT` tìm role theo tên (`tenant_id IS NULL AND name = ...`) ở identity, notification, learning-content, template module mới và `new-module.md` |
+| `security_event.id` | UUID do recorder sinh | `BIGINT GENERATED ALWAYS AS IDENTITY`, `SecurityEventEntity` dùng `IDENTITY` |
+| `audit_event.event_id` | cột UUID riêng, unique | bỏ cột; `id` (identity) chính là event id. `AuditEventView.eventId` giữ lại cho OpenAPI nhưng là chuỗi thập phân bằng `id` (kiểu đổi `uuid` -> `string`). Đề xuất sau này: bỏ hẳn `eventId` khỏi view vì trùng `id` |
+| `identity_mail_job.lease_id` | UUID | bỏ cột. Mỗi lần claim tăng `attempts`, nên `attempts` là fencing token: `complete` chỉ khớp `id` + `attempts` của claim mới nhất. `IdentityMailClaim(id, attempt, ...)`. Đơn giản hơn lease Long vì không cần sequence |
+| `prepare-principal-mapping.sql` `mapping_key` | UUID | `BIGINT` do operator chọn cho lần chạy (bảng tạm, không lưu) |
+
+Sửa thẳng changeset baseline (ADR 0010; schema chưa deploy): `identity/004`, `006`, `007`, `008`, `009`,
+`platform/aop/001`, `platform/security/003`, `notification/003`, `learning-content/005`. Local DB `trellis`
+trong `trellis-postgres-1` đã reset (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;`) và dựng lại bằng setup
+job. `pg_dump --schema-only` trước/sau chỉ khác đúng các điểm trên (kiểu cột, `role_id_seq`, identity của
+`security_event`, bỏ `event_id`, `lease_id` và `uq_audit_event_event_id`).
+
+### DỪNG: event id của envelope (outbox_event, processed_event)
+
+Owner đã duyệt đổi `eventId` và consumer sang Long, **nhưng** quy tắc kèm theo là dừng nếu envelope đã được
+publish. Đã publish: tag `contracts-v0.1.0-rc.1` (commit `55440cc`, merge PR #9) chạy workflow
+`release-contracts.yml` thành công, GitHub Release "Contracts 0.1.0-rc.1" (pre-release) chứa
+`events/envelope.schema.json` với `eventId` kiểu `string`, `format: uuid`. Vì vậy chưa đổi:
+`outbox_event.event_id`, `processed_event.event_id`, `EventEnvelope.eventId`, `OutboundEvent`, `InboxGuard`,
+`DeadLetterPublisher`, `contracts/events/envelope.schema.json`, examples, `EnvelopeContractTest`, phía Python
+(`trellis_events`, inbox, `contracts-snapshot`). trellis-ai chỉ consume, không phát event (`Envelope.new` chỉ cho
+test/tool), nên không có rủi ro hai producer trùng Long.
+
+Cách làm khi owner chốt (đã thiết kế, chưa làm): event id = giá trị `outbox_event.id` (bỏ cột `event_id`),
+envelope `eventId` là **chuỗi thập phân** (`pattern ^[1-9][0-9]*$`) để cùng quy tắc ADR 0004 và header Kafka
+`X-Event-Id` vẫn là chuỗi; `processed_event.event_id BIGINT`. Phương án phát hành: (a) phát hành `rc.2` với
+envelope sửa tại chỗ, ghi vào `breaking-changes.md`, vì rc là pre-release (chưa kiểm tra ai đã pin nó); (b) giữ v1 và thêm envelope v2 song song. Cần owner chọn.
+
+### Ngoài phạm vi, chỉ liệt kê (không sửa)
+
+| Nơi | Dùng | Phân loại |
+| --- | --- | --- |
+| `RequestContext`, `CorrelationIdFilter`, `SecurityProblemMapper`, `AspectContexts`, `EventDispatcher` (`UuidV7`) | correlation id | token request mờ đục, không phải khóa DB |
+| `Idempotency-Key` (header, `IdempotencyRecordKey`), test `UUID.randomUUID()` làm key/subject | idempotency key, subject giả của test | token do client chọn |
+| `DevPingService`, `DevOutboxController`, `DevPingHandler` | event id UUID, aggregate id UUIDv7 của endpoint dev | bám theo envelope; đổi cùng event id |
+| `StableId` + `contracts/testdata/stable-id.json`, `SharedVectorsTest` | UUIDv8 từ nội dung | chỉ dùng trong test chung với Python (`trellis_core.ids.stable_id`); không code production nào dùng. Đã nằm trong gói contract đã publish nên chưa xoá |
+| `UuidV7` | còn dùng cho correlation id và event id outbox | giữ đến khi hết hai chỗ trên |
+| trellis-ai: `trellis_core/ids.py` (`uuid7`, `stable_id`), inbox `event_id UUID` (`processed_event.dev.sql`, `inbox/*.py`), `Envelope.new` | consumer và công cụ test | theo event id envelope |
+| trellis-ai tests: `uuid.uuid4()` tên container/password, `str(uuid4())` làm idempotency key trong AGENTS | tên tạm, idempotency key | token mờ đục |
+| trellis-web: `src/shared/lib/id.ts`, `PracticeModeWorkspace.tsx`, `e2e/.../native-lifecycle.spec.ts` | id phía browser, email test | token client, không phải id DB |
+| `OidcPrincipalIdEncoder`, `EntityIdsTest`, `KeysetCursorValidationTest` | chuỗi UUID làm input không hợp lệ | dữ liệu test |
