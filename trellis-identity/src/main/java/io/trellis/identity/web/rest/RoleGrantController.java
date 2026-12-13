@@ -11,6 +11,7 @@ import io.trellis.identity.application.usecase.authorization.RevokeRoleGrantUseC
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantPage;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantView;
+import io.trellis.identity.web.rest.mapper.RoleGrantMapper;
 import io.trellis.platform.security.authz.GrantSubjectType;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +46,7 @@ class RoleGrantController {
       @RequestParam(required = false) String role,
       @RequestParam(required = false) String scopeType,
       @RequestParam(required = false) String scopeId) {
-    return RoleGrantPage.of(
+    return RoleGrantMapper.toRoleGrantPage(
         listRoleGrants.execute(
             ctx,
             new RoleGrantFilter(subjectType, subjectId, role, scopeType, scopeId),
@@ -59,7 +60,7 @@ class RoleGrantController {
       RequestContext ctx,
       @RequestHeader(HttpHeaderNames.IDEMPOTENCY_KEY) String idempotencyKey,
       @Valid @RequestBody RoleGrantRequest request) {
-    return RoleGrantView.of(
+    return RoleGrantMapper.toRoleGrantView(
         grantRole.execute(
             ctx,
             request.subjectType(),

@@ -6,6 +6,7 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.VideoLearnerMapper;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.view.VideoLearnerView;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,6 @@ public class GetVideoLearnerUseCase {
   @Transactional
   @Observed(name = "video.study.learner.get")
   public VideoLearnerView execute(final RequestContext ctx) {
-    return VideoLearnerView.of(learners.resolve(ctx));
+    return VideoLearnerMapper.toVideoLearnerView(learners.resolve(ctx));
   }
 }

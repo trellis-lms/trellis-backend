@@ -28,16 +28,21 @@ io.trellis.identity
               password/, profile/                    one class and execute method per use case
     support/  ActionTokens, SignInGuard               shared application rules
     port/     UserRepository, PasswordHasher, TokenCodec, UserMailSender
-    view/     AuthTokens, AuthenticatedUser
+    view/     AuthTokens, AuthenticatedUser         plain records returned by use cases
+    mapper/   SessionMapper, UserMapper,
+              AuthMethodSettingsMapper               static to<Target>(...) methods that build the views
   infrastructure/
     persistence/
+      settings/   settings entities, adapters and AuthMethodSettingEntityMapper (entity -> view)
       user/       JPA adapter, user/password entities and repositories
       session/    session entity and repository
       action/     one-time action-token entity and repository
     security/     BcryptPasswordHasher, SecureTokenCodec, NativeTokenAuthenticationProvider
-    mail/         SmtpUserMailSender
+    messaging/    IdentityMailWorker, IdentityMailCipher, QueuedUserMailSender, ExpiredSessionPurgeWorker
+    client/       SmtpUserMailSender
   web/rest/   AuthController                          /api/auth/*, one endpoint per use case
     dto/      LoginRequest, RegisterRequest, ...     request payloads, shape validation only
+    mapper/   RoleGrantMapper                        application result -> response record
 ```
 
 Its changesets live in `trellis-app/src/main/resources/db/changelog/schema/identity/` (ADR 0011).

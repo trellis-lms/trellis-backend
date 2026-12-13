@@ -7,11 +7,11 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.CursorPage;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.notification.api.security.NotificationPermissions;
+import io.trellis.notification.application.mapper.NotificationMapper;
 import io.trellis.notification.application.port.NotificationFilter;
 import io.trellis.notification.application.port.NotificationRepository;
 import io.trellis.notification.application.support.NotificationAccess;
 import io.trellis.notification.application.view.NotificationSummary;
-import io.trellis.notification.application.view.NotificationViews;
 import io.trellis.notification.domain.model.Notification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,6 +38,6 @@ public class ListNotificationsUseCase {
     final CursorPage<Notification> notificationPage =
         notificationRepository.page(notificationFilter, query.after(), query.first());
 
-    return notificationPage.map(NotificationViews::summary);
+    return notificationPage.map(NotificationMapper::toNotificationSummary);
   }
 }

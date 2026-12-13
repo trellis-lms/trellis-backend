@@ -7,7 +7,6 @@ import io.trellis.notification.application.port.NotificationFilter;
 import io.trellis.notification.application.port.NotificationRepository;
 import io.trellis.notification.domain.model.Notification;
 import io.trellis.notification.domain.value.NotificationCode;
-import io.trellis.notification.infrastructure.persistence.entity.NotificationEntity;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.persistence.keyset.KeyType;

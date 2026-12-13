@@ -8,7 +8,7 @@ import io.trellis.__PKG__.api.security.__AGG__Permissions;
 import io.trellis.__PKG__.application.port.__AGG__Repository;
 import io.trellis.__PKG__.application.support.__AGG__Access;
 import io.trellis.__PKG__.application.view.__AGG__Summary;
-import io.trellis.__PKG__.application.view.__AGG__Views;
+import io.trellis.__PKG__.application.mapper.__AGG__Mapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +27,6 @@ public class List__AGG__sUseCase {
     public CursorPage<__AGG__Summary> execute(RequestContext ctx, List__AGG__sQuery query) {
         return __PLURAL__
                 .page(access.listFilter(ctx, query), query.after(), query.first())
-                .map(__AGG__Views::summary);
+                .map(__AGG__Mapper::to__AGG__Summary);
     }
 }

@@ -7,6 +7,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.VideoLearnerMapper;
 import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.view.VideoLearnerView;
@@ -41,6 +42,6 @@ public class UpdateVideoLearnerSettingsUseCase {
             command.dailyReviewLimit(),
             clock.instant());
     learnerRepository.updateSettings(next);
-    return VideoLearnerView.of(next);
+    return VideoLearnerMapper.toVideoLearnerView(next);
   }
 }

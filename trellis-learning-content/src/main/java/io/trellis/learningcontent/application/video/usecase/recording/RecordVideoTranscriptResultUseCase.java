@@ -8,10 +8,10 @@ import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.dto.TranscriptOutcome;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
 import io.trellis.learningcontent.application.video.view.TranscriptView;
-import io.trellis.learningcontent.application.video.view.TranscriptViews;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +41,7 @@ public class RecordVideoTranscriptResultUseCase {
 
     final VideoTranscript current = transcriptLoader.load(id);
     if (!current.isPending()) {
-      return TranscriptViews.view(current);
+      return TranscriptMapper.toTranscriptView(current);
     }
 
     final VideoTranscript next =
@@ -55,9 +55,9 @@ public class RecordVideoTranscriptResultUseCase {
             : current.fail(command.failureCode(), command.video(), clock.instant());
 
     if (transcriptRepository.updateIfVersionMatches(next)) {
-      return TranscriptViews.view(next);
+      return TranscriptMapper.toTranscriptView(next);
     }
     // Lost the race to another answer: report whatever won.
-    return TranscriptViews.view(transcriptLoader.load(id));
+    return TranscriptMapper.toTranscriptView(transcriptLoader.load(id));
   }
 }

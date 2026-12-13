@@ -4,9 +4,9 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
+import io.trellis.learningcontent.application.course.mapper.CourseMapper;
 import io.trellis.learningcontent.application.course.support.CourseLoader;
 import io.trellis.learningcontent.application.course.view.CourseView;
-import io.trellis.learningcontent.application.course.view.CourseViews;
 import io.trellis.learningcontent.domain.course.model.Course;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +24,6 @@ public class GetCourseUseCase {
   @Observed(name = "course.get")
   public CourseView execute(final RequestContext ctx, final String code) {
     final Course visibleCourse = courseLoader.loadVisible(ctx, code);
-    return CourseViews.view(visibleCourse);
+    return CourseMapper.toCourseView(visibleCourse);
   }
 }

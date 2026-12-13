@@ -11,6 +11,7 @@ import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.event.IdentitySessionReplacedV1;
 import io.trellis.identity.api.security.IdentityAuditActions;
+import io.trellis.identity.application.mapper.SessionMapper;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec;
@@ -21,7 +22,6 @@ import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SignInGuard;
-import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.application.view.IssuedSession;
 import io.trellis.identity.domain.session.NewUserSession;
 import io.trellis.identity.domain.session.SessionClientMetadata;
@@ -151,10 +151,10 @@ public class LoginUseCase {
       recordReplacement(accountCtx, replacedSessionId.toString(), newSessionId.toString());
     }
 
-    return new IssuedSession(
+    return SessionMapper.toIssuedSession(
         account,
         newSessionId,
-        new AuthTokens(accessToken.raw(), refreshToken.raw(), !replacedSessionIds.isEmpty()));
+        SessionMapper.toAuthTokens(accessToken, refreshToken, !replacedSessionIds.isEmpty()));
   }
 
   /** The audit row and the event commit with the replacement itself, or not at all. */

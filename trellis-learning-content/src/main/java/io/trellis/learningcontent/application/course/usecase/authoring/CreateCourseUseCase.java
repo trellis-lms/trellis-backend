@@ -9,9 +9,9 @@ import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.security.CoursePermissions;
+import io.trellis.learningcontent.application.course.mapper.CourseMapper;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.application.course.view.CourseView;
-import io.trellis.learningcontent.application.course.view.CourseViews;
 import io.trellis.learningcontent.domain.course.model.Course;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import io.trellis.learningcontent.domain.course.value.CourseCode;
@@ -49,6 +49,6 @@ public class CreateCourseUseCase {
 
     final Course draftCourse = courseRepository.create(draft);
 
-    return CourseViews.view(draftCourse);
+    return CourseMapper.toCourseView(draftCourse);
   }
 }

@@ -5,11 +5,11 @@ import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.CursorPage;
 import io.trellis.common.security.SecurityAction;
+import io.trellis.learningcontent.application.course.mapper.CourseMapper;
 import io.trellis.learningcontent.application.course.port.CourseFilter;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.application.course.support.CourseAccess;
 import io.trellis.learningcontent.application.course.view.CourseSummary;
-import io.trellis.learningcontent.application.course.view.CourseViews;
 import io.trellis.learningcontent.domain.course.model.Course;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,6 +34,6 @@ public class ListCoursesUseCase {
     final CursorPage<Course> coursePage =
         courseRepository.page(courseFilter, query.after(), query.first());
 
-    return coursePage.map(CourseViews::summary);
+    return coursePage.map(CourseMapper::toCourseSummary);
   }
 }

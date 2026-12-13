@@ -7,9 +7,9 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
-import io.trellis.learningcontent.application.video.view.TranscriptViews;
 import io.trellis.learningcontent.application.video.view.TranslationView;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
@@ -35,7 +35,7 @@ public class GetTranscriptTranslationUseCase {
     }
     return translationRepository
         .find(transcript.id(), new LanguageCode(language))
-        .map(TranscriptViews::view)
+        .map(TranscriptMapper::toTranslationView)
         .orElseThrow(() -> VideoErrors.translationNotFound(id, language));
   }
 }

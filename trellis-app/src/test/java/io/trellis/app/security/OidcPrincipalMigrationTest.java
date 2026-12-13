@@ -23,7 +23,7 @@ import io.trellis.identity.application.port.UserRepository;
 import io.trellis.learningcontent.api.security.CoursePermissions;
 import io.trellis.learningcontent.application.course.usecase.reading.GetCourseUseCase;
 import io.trellis.learningcontent.application.course.view.CourseView;
-import io.trellis.learningcontent.infrastructure.persistence.CourseJpaRepository;
+import io.trellis.learningcontent.infrastructure.persistence.course.CourseJpaRepository;
 import io.trellis.notification.infrastructure.persistence.NotificationJpaRepository;
 import io.trellis.platform.security.authz.GrantSubjectType;
 import io.trellis.platform.security.authz.PermissionResolver;

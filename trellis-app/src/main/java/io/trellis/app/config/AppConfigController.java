@@ -1,5 +1,6 @@
 package io.trellis.app.config;
 
+import io.trellis.app.config.mapper.AppConfigMapper;
 import io.trellis.identity.api.dto.AuthMethods;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.platform.web.security.PublicEndpoint;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
  * before sign-in. Shape matches {@code AppConfig} in {@code web/src/shared/lib/featureFlags.ts}.
  */
 @RestController
-class AppConfigController {
+public class AppConfigController {
   static final String PATH = "/api/app-config";
   private static final Duration MAX_AGE = Duration.ofSeconds(60);
 
@@ -35,8 +36,10 @@ class AppConfigController {
   ResponseEntity<AppConfig> appConfig() {
     return ResponseEntity.ok()
         .cacheControl(CacheControl.maxAge(MAX_AGE).cachePublic())
-        .body(new AppConfig(flags.clientFlags(), authMethodSettings.currentMethods()));
+        .body(
+            AppConfigMapper.toAppConfig(flags.clientFlags(), authMethodSettings.currentMethods()));
   }
 
-  record AppConfig(@NotNull Map<String, Boolean> featureFlags, @NotNull AuthMethods authMethods) {}
+  public record AppConfig(
+      @NotNull Map<String, Boolean> featureFlags, @NotNull AuthMethods authMethods) {}
 }

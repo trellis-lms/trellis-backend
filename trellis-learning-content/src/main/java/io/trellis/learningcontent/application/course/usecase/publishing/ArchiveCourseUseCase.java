@@ -5,10 +5,10 @@ import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
+import io.trellis.learningcontent.application.course.mapper.CourseMapper;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.application.course.support.CourseLoader;
 import io.trellis.learningcontent.application.course.view.CourseView;
-import io.trellis.learningcontent.application.course.view.CourseViews;
 import io.trellis.learningcontent.domain.course.model.Course;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +38,6 @@ public class ArchiveCourseUseCase {
 
     courseRepository.update(archivedCourse);
 
-    return CourseViews.view(archivedCourse);
+    return CourseMapper.toCourseView(archivedCourse);
   }
 }

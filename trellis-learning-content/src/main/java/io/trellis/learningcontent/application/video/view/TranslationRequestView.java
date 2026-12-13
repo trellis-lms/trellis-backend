@@ -14,10 +14,4 @@ public record TranslationRequestView(
     @NotNull String transcriptId,
     @NotNull String targetLanguage,
     @NotNull TranscriptStatus status,
-    TranslationFailureCode failureCode) {
-
-  public static TranslationRequestView ready(final long transcriptId, final String targetLanguage) {
-    return new TranslationRequestView(
-        String.valueOf(transcriptId), targetLanguage, TranscriptStatus.READY, null);
-  }
-}
+    TranslationFailureCode failureCode) {}

@@ -115,6 +115,7 @@ trellis-learning-content/
     │   │   │   ├── support/                      CourseAccess, CourseLoader (dùng chung)
     │   │   │   ├── port/CourseRepository.java     interface, không biết SQL
     │   │   │   ├── view/CourseView.java, CourseSummary.java
+    │   │   │   ├── mapper/CourseMapper.java        static to<Target>(...), không phản chiếu
     │   │   │   └── validation/CourseValidator.java
     │   │   ├── lesson/, authoring/, publishing/    (chưa có class)
     │   ├── infrastructure/                phẳng: một bộ adapter cho cả module

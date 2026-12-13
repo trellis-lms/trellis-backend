@@ -10,11 +10,11 @@ import io.trellis.common.validation.Violations;
 import io.trellis.learningcontent.api.dto.TranscriptOutcome;
 import io.trellis.learningcontent.api.dto.TranslationEngine;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.port.TranslationRequestRepository;
 import io.trellis.learningcontent.application.video.support.TranslationRequestLoader;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
-import io.trellis.learningcontent.application.video.view.TranscriptViews;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
 import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
 import io.trellis.learningcontent.domain.video.model.TranslationRequest;
@@ -57,7 +57,7 @@ public class RecordTranslationResultUseCase {
     final VideoTranscript transcript = transcriptLoader.load(id);
     final TranslationRequest current = requestLoader.load(transcript, language);
     if (!current.isPending()) {
-      return TranscriptViews.view(current);
+      return TranscriptMapper.toTranslationRequestView(current);
     }
 
     final Instant now = clock.instant();
@@ -85,9 +85,9 @@ public class RecordTranslationResultUseCase {
     }
 
     if (requestRepository.updateIfVersionMatches(next)) {
-      return TranscriptViews.view(next);
+      return TranscriptMapper.toTranslationRequestView(next);
     }
     // Lost the race to another answer or a retry: report whatever is stored now.
-    return TranscriptViews.view(requestLoader.load(transcript, language));
+    return TranscriptMapper.toTranslationRequestView(requestLoader.load(transcript, language));
   }
 }

@@ -6,6 +6,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.id.EntityIds;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.application.mapper.UserMapper;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.view.AuthenticatedUser;
 import io.trellis.identity.domain.user.User;
@@ -47,7 +48,7 @@ public class GetCurrentUserUseCase {
             .sorted(Comparator.naturalOrder())
             .toList();
 
-    return new AuthenticatedUser(actor.id(), email, displayName, grantedPermissions);
+    return UserMapper.toAuthenticatedUser(actor, email, displayName, grantedPermissions);
   }
 
   private String displayNameFromClaims(final Actor actor, final String claimDisplayName) {

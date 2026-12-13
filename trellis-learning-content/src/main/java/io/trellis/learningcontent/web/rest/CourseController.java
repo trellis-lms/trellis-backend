@@ -15,6 +15,7 @@ import io.trellis.learningcontent.application.course.usecase.reading.ListCourses
 import io.trellis.learningcontent.application.course.view.CourseView;
 import io.trellis.learningcontent.web.rest.dto.authoring.CourseDetailsRequest;
 import io.trellis.learningcontent.web.rest.dto.reading.CoursePage;
+import io.trellis.learningcontent.web.rest.mapper.CourseMapper;
 import io.trellis.platform.web.rest.VersionETags;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -83,7 +84,7 @@ class CourseController {
       @RequestParam(required = false) String after,
       @RequestParam(required = false) CourseStatus status,
       @RequestParam(required = false) String query) {
-    return CoursePage.of(
+    return CourseMapper.toCoursePage(
         listCourses.execute(ctx, new ListCoursesQuery(first, after, status, query)));
   }
 

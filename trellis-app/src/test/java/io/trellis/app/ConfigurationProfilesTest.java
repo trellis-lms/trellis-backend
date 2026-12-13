@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.trellis.app.setup.SetupProperties;
-import io.trellis.identity.infrastructure.mail.IdentityMailWorker;
+import io.trellis.identity.infrastructure.messaging.IdentityMailWorker;
 import io.trellis.platform.events.ConditionalOnEventConsumers;
 import io.trellis.platform.events.ConditionalOnOutboxRelay;
 import java.util.Map;
