@@ -1,12 +1,10 @@
 package io.trellis.identity.application.view;
 
-import io.trellis.identity.api.dto.AuthMethods;
 import jakarta.validation.constraints.NotNull;
 
-/** Enabled user sign-in methods returned by admin settings endpoints. */
-public record AuthMethodsView(@NotNull boolean password, @NotNull boolean google) {
-
-  public static AuthMethodsView of(final AuthMethods methods) {
-    return new AuthMethodsView(methods.password(), methods.google());
-  }
-}
+/**
+ * Enabled user sign-in methods returned by admin settings endpoints. Kept apart from the {@code
+ * AuthMethods} of {@code GET /api/app-config} because both names are published OpenAPI schemas that
+ * generated clients already use.
+ */
+public record AuthMethodsView(@NotNull boolean password, @NotNull boolean google) {}
