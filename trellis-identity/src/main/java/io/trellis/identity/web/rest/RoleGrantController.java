@@ -13,6 +13,7 @@ import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantView;
 import io.trellis.platform.security.authz.GrantSubjectType;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,19 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 /** Operator surface for resource-scoped role grants. */
 @RestController
 @RequestMapping("/api/platform/role-grants")
+@RequiredArgsConstructor
 class RoleGrantController {
   private final ListRoleGrantsUseCase listRoleGrants;
   private final GrantRoleUseCase grantRole;
   private final RevokeRoleGrantUseCase revokeRoleGrant;
-
-  RoleGrantController(
-      ListRoleGrantsUseCase listRoleGrants,
-      GrantRoleUseCase grantRole,
-      RevokeRoleGrantUseCase revokeRoleGrant) {
-    this.listRoleGrants = listRoleGrants;
-    this.grantRole = grantRole;
-    this.revokeRoleGrant = revokeRoleGrant;
-  }
 
   @GetMapping
   RoleGrantPage list(
