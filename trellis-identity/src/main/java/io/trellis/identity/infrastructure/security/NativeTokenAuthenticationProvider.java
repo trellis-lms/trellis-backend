@@ -1,15 +1,13 @@
 package io.trellis.identity.infrastructure.security;
 
-import io.trellis.common.context.Actor;
-import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.domain.token.TokenType;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.platform.security.ActorBearerAuthenticationToken;
 import java.time.Clock;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AccountStatusException;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -26,7 +24,7 @@ public class NativeTokenAuthenticationProvider implements AuthenticationProvider
 
   private final UserRepository identities;
   private final TokenCodec tokens;
-  private final IdentityProperties properties;
+  private final NativeActors nativeActors;
   private final Clock clock;
 
   @Override
@@ -50,9 +48,7 @@ public class NativeTokenAuthenticationProvider implements AuthenticationProvider
       throw new NativeTokenRejectedException();
     }
 
-    Actor actor = Actor.user(user.id().toString(), Set.of(properties.defaultRole()), Set.of());
-
-    return new ActorBearerAuthenticationToken(actor);
+    return new ActorBearerAuthenticationToken(nativeActors.of(user));
   }
 
   /**

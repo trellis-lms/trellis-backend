@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.domain.token.TokenType;
 import java.time.Clock;
 import java.time.Instant;
@@ -31,7 +32,8 @@ class NativeTokenAuthenticationProviderTest {
     val users = mock(UserRepository.class);
     val oidc = mock(AuthenticationProvider.class);
     val nativeProvider =
-        new NativeTokenAuthenticationProvider(users, tokens, new IdentityProperties(), clock);
+        new NativeTokenAuthenticationProvider(
+            users, tokens, new NativeActors(new IdentityProperties()), clock);
     val manager = new ProviderManager(List.of(nativeProvider, oidc));
     val token = new BearerTokenAuthenticationToken("native-access");
     when(tokens.isType(token.getToken(), TokenType.ACCESS)).thenReturn(true);
