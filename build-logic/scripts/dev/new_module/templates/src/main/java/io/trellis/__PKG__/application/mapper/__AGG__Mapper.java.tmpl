@@ -1,12 +1,14 @@
-package io.trellis.__PKG__.application.view;
+package io.trellis.__PKG__.application.mapper;
+import io.trellis.__PKG__.application.view.__AGG__View;
+import io.trellis.__PKG__.application.view.__AGG__Summary;
 
 import io.trellis.__PKG__.domain.model.__AGG__;
 
 /** Aggregate to views. Kept in one place so REST and GraphQL can never disagree on a field. */
-public final class __AGG__Views {
-    private __AGG__Views() {}
+public final class __AGG__Mapper {
+    private __AGG__Mapper() {}
 
-    public static __AGG__View view(__AGG__ c) {
+    public static __AGG__View to__AGG__View(final __AGG__ c) {
         return new __AGG__View(
                 c.code().value(),
                 c.details().name(),
@@ -19,7 +21,7 @@ public final class __AGG__Views {
                 c.archivedAt());
     }
 
-    public static __AGG__Summary summary(__AGG__ c) {
+    public static __AGG__Summary to__AGG__Summary(final __AGG__ c) {
         return new __AGG__Summary(
                 c.code().value(), c.details().name(), c.status(), c.createdAt(), c.activatedAt());
     }
