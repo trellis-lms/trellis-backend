@@ -22,6 +22,8 @@ public final class SensitiveProperties {
           "trellis.rate-limit.redis.uri",
           "trellis.rate-limit.key-secret",
           "trellis.identity.mail.encryption-key",
+          // Names the administrators' recovery accounts, which an attacker would target first.
+          "trellis.identity.break-glass-emails",
           "trellis.storage.s3.secret-key");
 
   /** Safe to show to an operator. */
@@ -41,7 +43,15 @@ public final class SensitiveProperties {
           "trellis.security.public-paths",
           "trellis.security.cors.**",
           "trellis.security.headers.**",
-          "trellis.identity.*",
+          "trellis.identity.access-token-ttl",
+          "trellis.identity.refresh-token-ttl",
+          "trellis.identity.verify-email-token-ttl",
+          "trellis.identity.reset-password-code-ttl",
+          "trellis.identity.bcrypt-strength",
+          "trellis.identity.default-role",
+          "trellis.identity.verify-email-uri",
+          "trellis.identity.mail-from",
+          "trellis.identity.google-idp-configured",
           "trellis.identity.single-session.enabled",
           "trellis.identity.single-session.refresh-grace",
           "trellis.identity.session-purge.worker-enabled",

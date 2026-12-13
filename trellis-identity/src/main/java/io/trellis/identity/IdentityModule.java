@@ -7,6 +7,7 @@ import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.application.support.MultiSessionPolicy;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SingleSessionPolicy;
@@ -63,6 +64,11 @@ public class IdentityModule {
   ValidationPipeline<UpdateAuthMethodSettingsCommand> updateAuthMethodSettingsValidationPipeline(
       final List<CommandValidator<UpdateAuthMethodSettingsCommand>> validators) {
     return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  BreakGlassAccounts breakGlassAccounts(final IdentityProperties properties) {
+    return new BreakGlassAccounts(properties.breakGlassEmails());
   }
 
   /** The flag is read once here; retiring it later deletes one policy class and this branch. */

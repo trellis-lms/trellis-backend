@@ -8,6 +8,7 @@ import static io.trellis.identity.IdentityTestFixtures.user;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -25,6 +26,7 @@ import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.application.support.MultiSessionPolicy;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
@@ -59,6 +61,9 @@ class LoginUseCaseTest {
   private static final SessionClientMetadata CLIENT_METADATA =
       SessionClientMetadata.of("203.0.113.10", "TrellisTest/1.0");
 
+  private static final String BREAK_GLASS_EMAIL = "admin@example.test";
+  private static final AuthMethods PASSWORD_DISABLED = new AuthMethods(false, true);
+
   @Mock private UserRepository userRepository;
 
   @Mock private PasswordHasher passwordHasher;
@@ -78,14 +83,37 @@ class LoginUseCaseTest {
   @BeforeEach
   void setUp() {
     when(passwordHasher.hash("not-a-real-user-password")).thenReturn("absent-user-hash");
-    when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
+    // Not every path reaches the method check: credentials are verified first.
+    lenient().when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
     loginUseCase = newLoginUseCase(new MultiSessionPolicy());
   }
 
   @Test
-  void rejectsLoginWhenPasswordMethodDisabled() {
+  void passwordDisabledStillLetsBreakGlassAccountSignIn() {
     // Given
-    when(authMethodSettings.currentMethods()).thenReturn(new AuthMethods(false, true));
+    when(authMethodSettings.currentMethods()).thenReturn(PASSWORD_DISABLED);
+    val admin = userWithEmail(BREAK_GLASS_EMAIL);
+    givenValidCredentials(admin);
+    when(userSessionRepository.createSession(any())).thenReturn(5L);
+
+    // When
+    val issued =
+        loginUseCase.execute(
+            anonymousContext(), BREAK_GLASS_EMAIL, "correct-password", CLIENT_METADATA);
+
+    // Then
+    assertEquals(5L, issued.sessionId());
+    verify(passwordHasher).matches("correct-password", "stored-password-hash");
+  }
+
+  @Test
+  void passwordDisabledAnswersWrongPasswordAsInvalidCredentials() {
+    // Given
+    // The rejection must come before the method check, which is never consulted.
+    lenient().when(authMethodSettings.currentMethods()).thenReturn(PASSWORD_DISABLED);
+    val user = user(UserStatus.ACTIVE);
+    when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
 
     // When
     val failure =
@@ -93,11 +121,55 @@ class LoginUseCaseTest {
             TrellisException.class,
             () ->
                 loginUseCase.execute(
-                    anonymousContext(), "learner@example.test", "secret", CLIENT_METADATA));
+                    anonymousContext(), user.email(), "wrong-password", CLIENT_METADATA));
+
+    // Then
+    assertEquals(IdentityErrorCode.INVALID_CREDENTIALS, failure.errorCode());
+    verify(passwordHasher).matches("wrong-password", "stored-password-hash");
+    verifyNoInteractions(tokenCodec, userSessionRepository);
+  }
+
+  @Test
+  void passwordDisabledAnswersUnknownEmailAsInvalidCredentialsAfterDummyHash() {
+    // Given
+    // The rejection must come before the method check, which is never consulted.
+    lenient().when(authMethodSettings.currentMethods()).thenReturn(PASSWORD_DISABLED);
+    when(userRepository.credentialsByEmail(new EmailAddress("missing@example.test")))
+        .thenReturn(Optional.empty());
+
+    // When
+    val failure =
+        assertThrows(
+            TrellisException.class,
+            () ->
+                loginUseCase.execute(
+                    anonymousContext(), "missing@example.test", "guess", CLIENT_METADATA));
+
+    // Then
+    assertEquals(IdentityErrorCode.INVALID_CREDENTIALS, failure.errorCode());
+    verify(passwordHasher).matches("guess", "absent-user-hash");
+  }
+
+  @Test
+  void passwordDisabledRefusesCorrectPasswordOfOrdinaryAccount() {
+    // Given
+    when(authMethodSettings.currentMethods()).thenReturn(PASSWORD_DISABLED);
+    val user = user(UserStatus.ACTIVE);
+    when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
+    when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
+
+    // When
+    val failure =
+        assertThrows(
+            TrellisException.class,
+            () ->
+                loginUseCase.execute(
+                    anonymousContext(), user.email(), "correct-password", CLIENT_METADATA));
 
     // Then
     assertEquals(IdentityErrorCode.AUTH_METHOD_DISABLED, failure.errorCode());
-    verifyNoInteractions(userRepository, userSessionRepository, tokenCodec, auditRecorder);
+    verifyNoInteractions(tokenCodec, userSessionRepository, auditRecorder, outboxWriter);
   }
 
   @Test
@@ -272,6 +344,18 @@ class LoginUseCaseTest {
     verifyNoInteractions(tokenCodec, userSessionRepository, auditRecorder, outboxWriter);
   }
 
+  private static User userWithEmail(final String email) {
+    final User template = user(UserStatus.ACTIVE);
+    return new User(
+        template.id(),
+        email,
+        template.displayName(),
+        template.status(),
+        template.emailVerifiedAt(),
+        template.createdAt(),
+        template.updatedAt());
+  }
+
   private void givenValidCredentials(final User user) {
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
         .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
@@ -290,6 +374,7 @@ class LoginUseCaseTest {
         tokenCodec,
         PROPERTIES,
         authMethodSettings,
+        new BreakGlassAccounts(List.of(" Admin@Example.Test ")),
         policy,
         new NativeActors(PROPERTIES),
         auditRecorder,

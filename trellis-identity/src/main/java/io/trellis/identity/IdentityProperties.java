@@ -3,10 +3,6 @@ package io.trellis.identity;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -58,20 +54,4 @@ public final class IdentityProperties {
    */
   @Value("${trellis.identity.break-glass-emails:}")
   private List<String> breakGlassEmails = List.of();
-
-  /** Built once on first use; an initialized final field stays out of the generated constructor. */
-  private final AtomicReference<Set<String>> breakGlassIndex = new AtomicReference<>();
-
-  public boolean isBreakGlassEmail(final String canonicalEmail) {
-    Set<String> index = breakGlassIndex.get();
-    if (index == null) {
-      index =
-          breakGlassEmails.stream()
-              .map(email -> email.trim().toLowerCase(Locale.ROOT))
-              .filter(email -> !email.isEmpty())
-              .collect(Collectors.toUnmodifiableSet());
-      breakGlassIndex.set(index);
-    }
-    return index.contains(canonicalEmail);
-  }
 }

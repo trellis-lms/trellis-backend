@@ -18,6 +18,7 @@ import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SignInGuard;
@@ -60,6 +61,7 @@ public class LoginUseCase {
   private final TokenCodec tokenCodec;
   private final IdentityProperties identityProperties;
   private final AuthMethodSettingsRepository authMethodSettings;
+  private final BreakGlassAccounts breakGlassAccounts;
   private final SessionConcurrencyPolicy sessionConcurrencyPolicy;
   private final NativeActors nativeActors;
   private final AuditRecorder auditRecorder;
@@ -74,6 +76,7 @@ public class LoginUseCase {
       final TokenCodec tokenCodec,
       final IdentityProperties identityProperties,
       final AuthMethodSettingsRepository authMethodSettings,
+      final BreakGlassAccounts breakGlassAccounts,
       final SessionConcurrencyPolicy sessionConcurrencyPolicy,
       final NativeActors nativeActors,
       final AuditRecorder auditRecorder,
@@ -85,6 +88,7 @@ public class LoginUseCase {
     this.tokenCodec = tokenCodec;
     this.identityProperties = identityProperties;
     this.authMethodSettings = authMethodSettings;
+    this.breakGlassAccounts = breakGlassAccounts;
     this.sessionConcurrencyPolicy = sessionConcurrencyPolicy;
     this.nativeActors = nativeActors;
     this.auditRecorder = auditRecorder;
@@ -107,17 +111,19 @@ public class LoginUseCase {
       final String password,
       final SessionClientMetadata clientMetadata) {
     final EmailAddress emailAddress = EmailAddress.of(email);
-    // Break-glass accounts keep password sign-in so an administrator can undo a lockout.
-    if (!authMethodSettings.currentMethods().password()
-        && !identityProperties.isBreakGlassEmail(emailAddress.value())) {
-      throw IdentityErrors.authMethodDisabled();
-    }
     final Optional<UserCredentials> userCredentials =
         userRepository.credentialsByEmail(emailAddress);
     final String passwordHash =
         userCredentials.map(UserCredentials::passwordHash).orElse(absentUserPasswordHash);
     if (!passwordHasher.matches(password, passwordHash) || userCredentials.isEmpty()) {
       throw IdentityErrors.invalidCredentials();
+    }
+    // Checked only after the credentials, so every unproven caller pays the same hash and gets
+    // the same answer: refusing earlier would reveal which addresses are break-glass accounts.
+    // Break-glass accounts keep password sign-in so an administrator can undo a lockout.
+    if (!authMethodSettings.currentMethods().password()
+        && !breakGlassAccounts.contains(emailAddress.value())) {
+      throw IdentityErrors.authMethodDisabled();
     }
 
     final User signingInUser = userCredentials.orElseThrow().user();
