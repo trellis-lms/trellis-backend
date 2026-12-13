@@ -1,5 +1,6 @@
 package io.trellis.identity.application.port;
 
+import io.trellis.identity.domain.session.EndedAccessSession;
 import io.trellis.identity.domain.session.NewUserSession;
 import io.trellis.identity.domain.session.UserSession;
 import io.trellis.identity.domain.user.User;
@@ -32,6 +33,12 @@ public interface UserSessionRepository {
    * request that carries a native token.
    */
   Optional<User> userByActiveAccessToken(String accessTokenHash, Instant now);
+
+  /**
+   * The session behind an unexpired access token that no longer authenticates because the session
+   * ended. Only consulted after {@link #userByActiveAccessToken} found nothing.
+   */
+  Optional<EndedAccessSession> findEndedAccessSession(String accessTokenHash, Instant now);
 
   /**
    * Locks the unexpired session whose current or immediately previous refresh token has this hash,

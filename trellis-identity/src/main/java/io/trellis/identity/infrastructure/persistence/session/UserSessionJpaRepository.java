@@ -18,6 +18,20 @@ import org.springframework.data.repository.query.Param;
  */
 public interface UserSessionJpaRepository extends JpaRepository<UserSessionEntity, Long> {
 
+  /** Cold path of bearer authentication: an unexpired access token of an ended session. */
+  @Query(
+      value =
+          """
+        SELECT s.*
+          FROM user_session s
+         WHERE s.access_token_hash = :tokenHash
+           AND s.access_expires_at > :now
+           AND s.revoked_at IS NOT NULL
+        """,
+      nativeQuery = true)
+  Optional<UserSessionEntity> findEndedByAccessToken(
+      @Param("tokenHash") String tokenHash, @Param("now") Instant now);
+
   /**
    * Ends every other active session of the user as replaced by {@code newSessionId} and returns
    * their IDs. Runs while the caller holds the {@code users} row lock, so concurrent sign-ins of

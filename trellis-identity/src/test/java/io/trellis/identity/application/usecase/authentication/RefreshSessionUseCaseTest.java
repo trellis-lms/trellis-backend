@@ -2,9 +2,11 @@ package io.trellis.identity.application.usecase.authentication;
 
 import static io.trellis.identity.IdentityTestFixtures.NOW;
 import static io.trellis.identity.IdentityTestFixtures.PROPERTIES;
+import static io.trellis.identity.IdentityTestFixtures.REFRESH_GRACE;
 import static io.trellis.identity.IdentityTestFixtures.anonymousContext;
 import static io.trellis.identity.IdentityTestFixtures.user;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -15,11 +17,16 @@ import static org.mockito.Mockito.when;
 
 import io.trellis.common.error.TrellisException;
 import io.trellis.common.security.AttributedRejection;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
+import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.application.support.MultiSessionPolicy;
 import io.trellis.identity.application.support.NativeActors;
+import io.trellis.identity.application.support.SessionConcurrencyPolicy;
+import io.trellis.identity.application.support.SingleSessionPolicy;
 import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.domain.session.SessionEndReason;
 import io.trellis.identity.domain.session.UserSession;
@@ -38,6 +45,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class RefreshSessionUseCaseTest {
+  @Mock private UserRepository userRepository;
+
   @Mock private UserSessionRepository userSessionRepository;
 
   @Mock private TokenCodec tokenCodec;
@@ -46,7 +55,7 @@ class RefreshSessionUseCaseTest {
 
   @BeforeEach
   void setUp() {
-    refreshSessionUseCase = newRefreshUseCase();
+    refreshSessionUseCase = newRefreshUseCase(new MultiSessionPolicy());
   }
 
   @Test
@@ -79,7 +88,36 @@ class RefreshSessionUseCaseTest {
   }
 
   @Test
-  void rejectsEndedSessionAsInvalid() {
+  void rejectsReplacedSessionWithSessionReplacedForTheAccount() {
+    // Given
+    val singleSessionRefresh = newRefreshUseCase(singleSessionPolicy());
+    val user = user(UserStatus.ACTIVE);
+    givenSession(
+        "refresh",
+        new UserSession(
+            1L,
+            user,
+            "refresh-hash",
+            NOW.plusSeconds(300),
+            null,
+            NOW.minusSeconds(5),
+            SessionEndReason.REPLACED));
+
+    // When
+    val failure =
+        assertThrows(
+            TrellisException.class,
+            () -> singleSessionRefresh.execute(anonymousContext(), "refresh"));
+
+    // Then
+    assertEquals(IdentityErrorCode.SESSION_REPLACED, failure.errorCode());
+    assertEquals(
+        user.id().toString(),
+        assertInstanceOf(AttributedRejection.class, failure).attributedActor().id());
+  }
+
+  @Test
+  void rejectsReplacedSessionAsInvalidWhileSingleSessionIsOff() {
     // Given
     val user = user(UserStatus.ACTIVE);
     givenSession(
@@ -104,7 +142,44 @@ class RefreshSessionUseCaseTest {
   }
 
   @Test
-  void rejectsPreviousTokenAsInvalid() {
+  void returnsSupersededWithoutRevokingWithinGraceWindow() {
+    // Given
+    val singleSessionRefresh = newRefreshUseCase(singleSessionPolicy());
+    givenSession("previous-refresh", rotatedSession(1L, NOW.minus(REFRESH_GRACE)));
+
+    // When
+    val failure =
+        assertThrows(
+            TrellisException.class,
+            () -> singleSessionRefresh.execute(anonymousContext(), "previous-refresh"));
+
+    // Then
+    assertEquals(IdentityErrorCode.REFRESH_TOKEN_SUPERSEDED, failure.errorCode());
+    assertEquals(
+        Optional.empty(), assertInstanceOf(AttributedRejection.class, failure).attributedAction());
+    verify(userSessionRepository, never()).endSessionForReplay(any(), any());
+  }
+
+  @Test
+  void revokesSessionForReplayAfterGraceWindowExpires() {
+    // Given
+    val singleSessionRefresh = newRefreshUseCase(singleSessionPolicy());
+    givenSession("previous-refresh", rotatedSession(7L, NOW.minus(REFRESH_GRACE).minusSeconds(1)));
+
+    // When
+    val failure =
+        assertThrows(
+            RefreshSessionUseCase.RefreshReplayException.class,
+            () -> singleSessionRefresh.execute(anonymousContext(), "previous-refresh"));
+
+    // Then
+    assertEquals(IdentityErrorCode.REFRESH_TOKEN_INVALID, failure.errorCode());
+    assertEquals(Optional.of(SecurityAction.REFRESH_REPLAY), failure.attributedAction());
+    verify(userSessionRepository).endSessionForReplay(7L, NOW);
+  }
+
+  @Test
+  void rejectsPreviousTokenWithoutRevokingWhileSingleSessionIsOff() {
     // Given
     givenSession("previous-refresh", rotatedSession(7L, NOW.minus(Duration.ofHours(1))));
 
@@ -116,7 +191,8 @@ class RefreshSessionUseCaseTest {
 
     // Then
     assertEquals(IdentityErrorCode.REFRESH_TOKEN_INVALID, failure.errorCode());
-    verify(tokenCodec, never()).issue(any());
+    assertFalse(failure instanceof RefreshSessionUseCase.RefreshReplayException);
+    verify(userSessionRepository, never()).endSessionForReplay(any(), any());
   }
 
   @Test
@@ -217,8 +293,12 @@ class RefreshSessionUseCaseTest {
         null);
   }
 
-  private RefreshSessionUseCase newRefreshUseCase() {
+  private SessionConcurrencyPolicy singleSessionPolicy() {
+    return new SingleSessionPolicy(userRepository, userSessionRepository, REFRESH_GRACE);
+  }
+
+  private RefreshSessionUseCase newRefreshUseCase(final SessionConcurrencyPolicy policy) {
     return new RefreshSessionUseCase(
-        userSessionRepository, tokenCodec, PROPERTIES, new NativeActors(PROPERTIES));
+        userSessionRepository, tokenCodec, PROPERTIES, policy, new NativeActors(PROPERTIES));
   }
 }

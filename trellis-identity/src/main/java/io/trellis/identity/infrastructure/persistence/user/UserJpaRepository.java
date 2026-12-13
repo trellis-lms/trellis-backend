@@ -25,7 +25,8 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
 
   /**
    * Resolves the user behind a live access token in one statement. Kept as a join rather than two
-   * lookups because it runs on every request that carries a native token.
+   * lookups because it runs on every request that carries a native token; only a rejected token
+   * costs a second lookup ({@code UserSessionJpaRepository.findEndedByAccessToken}).
    */
   @Query(
       value =
