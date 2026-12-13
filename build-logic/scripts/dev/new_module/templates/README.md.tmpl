@@ -37,7 +37,8 @@ io.trellis.__PKG__
     rest/         __AGG__Controller, __AGG__DetailsRequest, __AGG__Page
     graphql/      __AGG__GraphQlController                 @QueryMapping
 resources/
-  db/changelog/__SLUG__/001-__NAME__.sql    Liquibase (included from the app's master changelog)
+  db/changelog/__SLUG__/001-__NAME__.sql    Liquibase: the table (included from the app's master changelog)
+  db/changelog/__SLUG__/002-__SLUG__-roles.sql    Liquibase: role_permission seed (platform-admin)
   graphql/__SLUG__/__NAME__.graphqls        this module's part of the GraphQL schema
   META-INF/spring/...AutoConfiguration.imports   registers __MOD__Module
 ```
@@ -67,11 +68,12 @@ Both APIs are part of the committed contracts, so after any change to an endpoin
 1. `domain/model/__AGG__.java` - the fields and the transitions. Everything decidable from the aggregate alone.
 2. `application/validation/__AGG__Validator.java` - the rules; they report violations, so the caller gets all of
    them at once.
-3. `api/security/__AGG__Permissions.java` plus a `role_permission` changeset mapping them to roles, in
-   `trellis-app/src/main/resources/application.yml`, and the realm roles in
+3. `api/security/__AGG__Permissions.java` plus the role mapping in
+   `src/main/resources/db/changelog/__SLUG__/002-__SLUG__-roles.sql`, and the realm roles in
    `build-logic/docker/keycloak/trellis-realm.json` for local runs. A permission nobody holds is a 403 on every call.
-4. `src/main/resources/db/changelog/__NAME__/001-__NAME__.sql` - while nothing has been applied anywhere you may
-   still edit this changeset; afterwards add `002-...` instead.
+4. `src/main/resources/db/changelog/__SLUG__/001-__NAME__.sql` - while nothing has been deployed you may
+   still edit this changeset; once it has run in a deployed environment it is immutable, so add the next
+   numbered file instead (ADR 0010).
 5. `web/rest/__AGG__Controller.java` and `resources/graphql/__NAME__/__NAME__.graphqls` - the shape clients see.
    Controllers stay thin: no rules, no authorization, no transactions (ArchUnit enforces it).
 

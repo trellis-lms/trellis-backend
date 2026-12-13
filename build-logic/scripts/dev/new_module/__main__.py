@@ -13,7 +13,7 @@ What it writes and changes:
   trellis-<name>/                         the module (build file, 17 packages, resources, README)
   settings.gradle.kts                     the project in `modules`
   trellis-app/build.gradle.kts            implementation(project(":trellis-<name>"))
-  .../db/changelog/db.changelog-schema.yaml   the include of the module's changeset
+  .../db/changelog/db.changelog-schema.yaml   the includes of the module's two changesets (table, roles)
   .../config/rate-limit.yml                  the REST create policy quota
 
 It does NOT grant the new permissions to anyone: a `role_permission` changeset of your own maps them to the roles of one
