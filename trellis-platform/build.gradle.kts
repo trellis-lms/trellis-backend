@@ -1,4 +1,4 @@
-// Base Spring infrastructure shared by every deployable: persistence (native SQL over JdbcClient),
+// Base Spring infrastructure shared by every deployable: persistence (entities and native SQL over JPA),
 // observability, authorization/actor resolution and the AOP aspects (decisions T18, T19). Deliberately free of
 // servlet, GraphQL and Kafka so a consumer or upgrade job can run without the HTTP edge.
 plugins {

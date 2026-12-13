@@ -25,7 +25,7 @@ io.trellis.notification
     view/         NotificationView, NotificationSummary, NotificationStatsView, NotificationViews (mapper)
     validation/   NotificationContentValidator                            CommandValidator
   infrastructure/
-    persistence/  JdbcNotificationRepository, JdbcNotificationStatsRepository   JdbcClient, version, keyset
+    persistence/  JpaNotificationRepository, JpaNotificationStatsRepository     entities, native SQL, version, keyset
     messaging/    NotificationStatsProjection, NotificationStatsRebuilder       EventHandler + ReadModelRebuilder
   web/
     rest/         NotificationController, NotificationContentRequest, NotificationPage
