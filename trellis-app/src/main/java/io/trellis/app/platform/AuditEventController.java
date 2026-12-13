@@ -2,6 +2,7 @@ package io.trellis.app.platform;
 
 import io.trellis.app.platform.application.usecase.audit.SearchAuditEventsUseCase;
 import io.trellis.app.platform.dto.audit.AuditEventPage;
+import io.trellis.app.platform.mapper.AuditEventMapper;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.PageSize;
 import io.trellis.platform.audit.AuditEventFilter;
@@ -32,7 +33,7 @@ class AuditEventController {
           Instant occurredFrom,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
           Instant occurredTo) {
-    return AuditEventPage.of(
+    return AuditEventMapper.toAuditEventPage(
         searchAuditEvents.execute(
             ctx,
             new AuditEventFilter(aggregateType, aggregateId, actorId, occurredFrom, occurredTo),
