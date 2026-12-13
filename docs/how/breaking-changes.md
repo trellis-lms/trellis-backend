@@ -36,8 +36,10 @@ environment variable, changes a URL, or requires a manual migration step.
   `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`.
 - **What to do:** Authenticate with an account granted `video-study:use` (included on `learner` and
   `platform-admin`), refresh generated OpenAPI clients, remove
-  `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`, and reset local development databases that hold
-  anonymous practice answers.
+  `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`, and expect every practice answer recorded before
+  this release to be gone: the database change (learning-content 008) deletes all existing practice
+  answers in every environment it runs in, not only on local machines, because the old rows cannot be
+  tied to a signed-in learner. Keep a backup first if those answers matter.
 
 ### Database change history is re-signed
 

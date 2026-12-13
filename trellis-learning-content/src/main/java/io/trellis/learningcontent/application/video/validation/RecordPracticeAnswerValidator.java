@@ -6,7 +6,6 @@ import io.trellis.common.validation.Violations;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Component;
  * entry) is accepted: an exercise the learner skipped or only revealed is not recorded.
  */
 @Component
-@RequiredArgsConstructor
 public class RecordPracticeAnswerValidator
     implements CommandValidator<RecordPracticeAnswerCommand> {
   static final int MAX_ANSWERS = 20;

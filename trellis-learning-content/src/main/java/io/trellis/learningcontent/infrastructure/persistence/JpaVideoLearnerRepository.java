@@ -39,14 +39,12 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
   @Override
   public void updateSettings(final VideoLearner next) {
     final int rows =
-        learners.updateSettingsIfVersionMatches(
+        learners.overwriteSettings(
             next.id(),
             next.timeZone(),
             next.dailyNewLimit(),
             next.dailyReviewLimit(),
-            next.updatedAt(),
-            next.version(),
-            next.version() - 1);
+            next.updatedAt());
     JdbcSupport.requireUpdated(rows, VideoLearner.AGGREGATE_TYPE, String.valueOf(next.id()));
   }
 
