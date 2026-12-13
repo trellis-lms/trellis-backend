@@ -6,10 +6,11 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
+import io.trellis.learningcontent.application.video.mapper.TranslationRequestMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.support.TranslationRequestLoader;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
-import io.trellis.learningcontent.application.video.view.TranscriptViews;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
@@ -37,8 +38,8 @@ public class GetTranslationRequestUseCase {
     final VideoTranscript transcript = transcriptLoader.load(id);
     if (LanguageCode.isSupported(language)
         && translationRepository.find(transcript.id(), new LanguageCode(language)).isPresent()) {
-      return TranslationRequestView.ready(transcript.id(), language);
+      return TranslationRequestMapper.toTranslationRequestView(transcript.id(), language);
     }
-    return TranscriptViews.view(requestLoader.load(transcript, language));
+    return TranscriptMapper.toTranslationRequestView(requestLoader.load(transcript, language));
   }
 }

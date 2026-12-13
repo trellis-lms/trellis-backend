@@ -1,5 +1,8 @@
-package io.trellis.learningcontent.application.video.view;
+package io.trellis.learningcontent.application.video.mapper;
 
+import io.trellis.learningcontent.application.video.view.TranscriptView;
+import io.trellis.learningcontent.application.video.view.TranslationRequestView;
+import io.trellis.learningcontent.application.video.view.TranslationView;
 import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
 import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
@@ -7,14 +10,14 @@ import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
 import java.util.List;
 
 /** Maps the transcript aggregate and its translations to their REST representations. */
-public final class TranscriptViews {
-  private TranscriptViews() {}
+public final class TranscriptMapper {
+  private TranscriptMapper() {}
 
-  public static TranscriptView view(final VideoTranscript transcript) {
-    return view(transcript, List.of());
+  public static TranscriptView toTranscriptView(final VideoTranscript transcript) {
+    return toTranscriptView(transcript, List.of());
   }
 
-  public static TranscriptView view(
+  public static TranscriptView toTranscriptView(
       final VideoTranscript transcript, final List<String> availableTranslations) {
     return new TranscriptView(
         String.valueOf(transcript.id()),
@@ -38,7 +41,7 @@ public final class TranscriptViews {
         List.copyOf(availableTranslations));
   }
 
-  public static TranslationView view(final TranscriptTranslation translation) {
+  public static TranslationView toTranslationView(final TranscriptTranslation translation) {
     return new TranslationView(
         String.valueOf(translation.transcriptId()),
         translation.targetLanguage().value(),
@@ -53,7 +56,7 @@ public final class TranscriptViews {
         .toList();
   }
 
-  public static TranslationRequestView view(final TranslationRequest request) {
+  public static TranslationRequestView toTranslationRequestView(final TranslationRequest request) {
     return new TranslationRequestView(
         String.valueOf(request.transcriptId()),
         request.targetLanguage().value(),

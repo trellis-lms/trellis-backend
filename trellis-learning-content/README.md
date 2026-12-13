@@ -29,7 +29,8 @@ io.trellis.learningcontent
     command/      CourseCommands                          writes: tx, audit, AOP stack
     query/        CourseQueries, ListCoursesQuery, CourseAccess
     port/         CourseRepository, CourseFilter
-    view/         CourseView, CourseSummary, CourseViews (mapper)
+    view/         CourseView, CourseSummary
+    mapper/       CourseMapper
     validation/   CourseValidator                         CommandValidator
   infrastructure/
     persistence/  course/ (JpaCourseRepository, CourseEntity), video/ (JpaVideo*Repository, Video*Entity)
@@ -81,3 +82,5 @@ Then: an event (`api/event` + outbox, write the JSON Schema first), a read model
 
 Tests (decision T5): none here. Only the platform and `trellis-notification`'s reference flow are tested; do not add
 feature tests unless the owner asks.
+
+View mapping uses hand-written static `to<Target>` methods in application mapper classes. Entity-to-view mapping stays in infrastructure EntityMapper classes. REST response mapping lives in web/rest/mapper; GraphQL uses the same application views.

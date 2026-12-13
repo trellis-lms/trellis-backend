@@ -10,11 +10,12 @@ import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.event.VideoTranscriptTranslationRequestedV1;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
+import io.trellis.learningcontent.application.video.mapper.TranslationRequestMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.port.TranslationRequestRepository;
 import io.trellis.learningcontent.application.video.support.TranslationRetryPolicy;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
-import io.trellis.learningcontent.application.video.view.TranscriptViews;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
 import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
@@ -74,7 +75,7 @@ public class RequestServerTranslationUseCase {
     violations.throwIfAny();
 
     if (translationRepository.find(transcript.id(), target).isPresent()) {
-      return TranslationRequestView.ready(transcript.id(), target.value());
+      return TranslationRequestMapper.toTranslationRequestView(transcript.id(), target.value());
     }
 
     final Instant now = clock.instant();
@@ -82,20 +83,20 @@ public class RequestServerTranslationUseCase {
         requestRepository.createIfAbsent(TranslationRequest.pending(transcript.id(), target, now));
     if (created.isPresent()) {
       requestWork(ctx, transcript, created.get());
-      return TranscriptViews.view(created.get());
+      return TranscriptMapper.toTranslationRequestView(created.get());
     }
 
     final TranslationRequest existing = findExisting(transcript, target);
     if (!retryPolicy.isDue(existing, now)) {
-      return TranscriptViews.view(existing);
+      return TranscriptMapper.toTranslationRequestView(existing);
     }
     final TranslationRequest retried = existing.retry(now);
     if (requestRepository.updateIfVersionMatches(retried)) {
       requestWork(ctx, transcript, retried);
-      return TranscriptViews.view(retried);
+      return TranscriptMapper.toTranslationRequestView(retried);
     }
     // Another caller queued the retry first; its event is the one the worker answers.
-    return TranscriptViews.view(findExisting(transcript, target));
+    return TranscriptMapper.toTranslationRequestView(findExisting(transcript, target));
   }
 
   private TranslationRequest findExisting(

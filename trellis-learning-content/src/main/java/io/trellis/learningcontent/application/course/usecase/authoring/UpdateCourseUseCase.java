@@ -8,10 +8,10 @@ import io.trellis.common.error.TrellisException;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.error.CourseErrorCode;
+import io.trellis.learningcontent.application.course.mapper.CourseMapper;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.application.course.support.CourseLoader;
 import io.trellis.learningcontent.application.course.view.CourseView;
-import io.trellis.learningcontent.application.course.view.CourseViews;
 import io.trellis.learningcontent.domain.course.model.Course;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import java.time.Clock;
@@ -60,6 +60,6 @@ public class UpdateCourseUseCase {
     final Course updatedCourse = currentCourse.edit(details, clock.instant());
     courseRepository.update(updatedCourse);
 
-    return CourseViews.view(updatedCourse);
+    return CourseMapper.toCourseView(updatedCourse);
   }
 }
