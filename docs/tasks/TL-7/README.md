@@ -34,3 +34,5 @@ Không thay đổi trạng thái Jira, không tạo ticket.
   cài đặt người học là ghi đè có chủ đích, không còn điều kiện version vô tác dụng, vì endpoint không
   có `If-Match` và thêm vào sẽ phá contract của web (commit `fix(learning-content)` kèm tài liệu
   này); dọn code thừa (cùng commit đó; `AuthMethodsView` trong `39a1d58`).
+
+**2026-12-13 — changelog consolidated (ADR 0010):** các migration `learning-content/002`–`009`, `dev/001` và `identity/005` nêu trong tài liệu dưới đây đã được gộp thành baseline trước khi deploy: `learning-content/001-course.sql` … `005-learning-content-roles.sql`, `learning-content/dev/001-transcript-worker-user.sql`, `identity/005-auth-method-setting.sql`, `identity/006-identity-roles.sql`. Lệnh `DELETE FROM video_practice_answer` của migration 008 không còn; bảng được tạo thẳng với `learner_id`/`study_date`. Nội dung plan giữ nguyên làm lịch sử.

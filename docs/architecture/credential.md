@@ -28,7 +28,7 @@ Hai điểm tôi ghi rõ trong tài liệu vì dễ hiểu nhầm:
 
 - Bảng **role → permission không nằm trong Keycloak**, và cũng không nằm trong file cấu hình: nó là bảng
   PostgreSQL `role_permission`, được seed bằng changeset Liquibase của từng module
-  (`security/002-platform-roles.sql`, `notification/002-notification-roles.sql`, `learning-content/002-course-roles.sql`).
+  (`platform/security/004-platform-roles.sql`, `identity/006-identity-roles.sql`, `notification/003-notification-roles.sql`, `learning-content/005-learning-content-roles.sql`).
   Keycloak chỉ cấp role, backend quyết role đó làm được gì.
 - Các giá trị này cố tình yếu và cố tình được commit, vì stack chỉ bind `127.0.0.1` (`TRELLIS_BIND`). Mỗi môi trường thật đặt giá trị riêng qua biến môi trường — cột cuối của bảng là tên biến tương ứng.
 
@@ -36,7 +36,7 @@ Hai điểm tôi ghi rõ trong tài liệu vì dễ hiểu nhầm:
 ## Tài khoản native (`trellis-identity`)
 
 Ngoài Keycloak, backend còn có đăng nhập email/mật khẩu của riêng nó (ADR 0003), lưu ở bảng `users`. Ba tài khoản dưới đây
-được seed bởi changeset `identity-005-dev-users`, chỉ nằm trong `db.changelog-dev.yaml` — master của `test`
+được seed bởi changeset `identity-dev-001-dev-users` (`identity/dev/001-dev-users.sql`), chỉ nằm trong `db.changelog-dev.yaml` — master của `test`
 và `prod` không include nó.
 
 | Email | Mật khẩu | Role được grant | Permission |
@@ -56,7 +56,7 @@ Hai điểm dễ hiểu nhầm:
 
 - **Token native không mang quyền.** `NativeTokenAuthenticationProvider` chỉ gắn đúng một role là
   `trellis.identity.default-role` (`learner`). Mọi quyền khác của ba tài khoản trên đến từ bảng `role_grant`,
-  do changeset `identity-006-dev-user-grants` seed. Đây cũng là ví dụ mẫu của mô hình grant: muốn thêm
+  do cùng changeset `identity-dev-001-dev-users` seed. Đây cũng là ví dụ mẫu của mô hình grant: muốn thêm
   quyền cho một tài khoản thì cấp grant, không sửa token.
 - Mật khẩu là bcrypt cost 12, cố tình yếu và cố tình commit — giống phần còn lại của local stack, vốn chỉ
   bind `127.0.0.1`.

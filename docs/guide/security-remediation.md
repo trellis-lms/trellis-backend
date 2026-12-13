@@ -120,10 +120,13 @@ Existing opaque grants are not rewritten or removed by the new validator.
 
 ## Schema and transaction changes
 
-Apply new Liquibase changesets through the deployment's schema workflow. The action-token
-serialization changeset retains only the newest outstanding user/type action, ordered by created_at
-and UUID. Inform support that older links/codes may become invalid. The unique index and user-row
-locking protocol must be deployed together. Rolling back the index does not restore consumed actions.
+Apply new Liquibase changesets through the deployment's schema workflow. The pre-deployment
+baseline (ADR 0010) creates `user_action_token` with the partial unique index
+`uq_user_action_token_outstanding` (one outstanding action per user and type) in
+`identity/003-user-action-token.sql`; the former data-fix changeset that retired older duplicates no
+longer exists, because no deployed database ever held them. The unique index and the user-row locking
+protocol work together: issuance retires the previous action under the lock, and the index rejects a
+second outstanding one that bypasses it.
 
 identity_mail_job and security_event are new tables. Enqueue and business mutation commit together.
 A send acknowledged by SMTP can repeat after a worker crash before completion. New issuance

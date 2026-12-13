@@ -16,3 +16,5 @@ Current hardening branch: `fix/TL-11-architecture-migration-safety`; no pull req
 
 Read the matching row before inspecting source. Verify current code and contracts because Jira's
 baseline task predates some of these refinements.
+
+**2026-12-13 — changelog consolidated (ADR 0010):** changeset files named in these documents (`platform/security/001-access-grant.sql`, `002-platform-roles.sql`, `003-security-event.sql`, `platform/events/001-outbox-and-inbox.sql`, `identity/002-dev-users.sql`, `identity/004-identity-mail-job.sql`) were consolidated into one pre-deployment baseline per module; see `docs/adr/0010-pre-deployment-changelog-baseline.md` for the new file list. The "keep all existing changesets unchanged" decision of MIG-01 applies from the first deployment on.

@@ -28,3 +28,5 @@ Verification: six existing identity unit tests passed. Integration-test assertio
 were inspected but not rerun; no new browser or scenario A–H end-to-end pass is
 claimed. All application source, schemas and generated contracts were left intact.
 The audit files are uncommitted; no new branch, push or external update was made.
+
+**2026-12-13 — changelog consolidated (ADR 0010):** evidence rows E05, E06, E12 and E57 cite changeset files that were consolidated into one pre-deployment baseline per module: now `platform/security/004-platform-roles.sql`, `learning-content/005-learning-content-roles.sql`, `platform/security/001-role.sql` + `002-role-grant.sql`, and `identity/001-user.sql`. The audited content is unchanged.

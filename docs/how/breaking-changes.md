@@ -21,6 +21,22 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### The database setup was rewritten before its first real use
+
+- **What changed:** The steps that build the database were tidied into one clean starting set per part
+  of the system, before any real environment was ever created. The resulting tables hold the same
+  information as before; only some internal names changed. The database tool records each step by
+  name, and those names changed too, so a database built with the old steps refuses to start.
+- **Who is affected:** Only developers and testers with a database on their own machine or in a
+  throwaway test setup created before this change. No live or shared environment existed, so no real
+  data is affected.
+- **What to do:** Delete and recreate your local database, then start the application once so it
+  builds the new tables. For the local stack, either run
+  `build-logic/scripts/dev/trellis-dev.sh reset --yes` (this empties every local service, not only
+  the database) or empty just the database with
+  `docker compose -f build-logic/docker/compose.yml exec postgres psql -U trellis -d trellis -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"`.
+  Sample sign-in accounts are recreated automatically. Anything you created by hand locally is lost.
+
 ### Video study endpoints require sign-in and app config adds sign-in methods
 
 - **What changed:** Learner video transcript, translation, and practice endpoints now require a
@@ -37,9 +53,9 @@ environment variable, changes a URL, or requires a manual migration step.
 - **What to do:** Authenticate with an account granted `video-study:use` (included on `learner` and
   `platform-admin`), refresh generated OpenAPI clients, remove
   `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`, and expect every practice answer recorded before
-  this release to be gone: the database change (learning-content 008) deletes all existing practice
-  answers in every environment it runs in, not only on local machines, because the old rows cannot be
-  tied to a signed-in learner. Keep a backup first if those answers matter.
+  this release to be gone, because the old rows cannot be tied to a signed-in learner. (The separate
+  step that deleted them was folded into the rewritten database setup above; recreating a local
+  database removes them anyway.)
 
 ### Database change history is re-signed
 

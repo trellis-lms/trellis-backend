@@ -387,8 +387,9 @@ before repository save; creation returns the saved aggregate. Password shared PK
 new-state tracking. Preserve technical UUIDs and JDBC role/security-event keys. Parse native IDs
 with EntityIds; new wire entity IDs are decimal strings (existing audit/role-grant int64 excepted).
 Keep sequence increment/allocation at 1 while native defaults share it. Preserve guarded updates.
-The owner-approved pre-production reset permits this refactor's baseline Liquibase edits; future
-shared/deployed migrations remain immutable and no infrastructure deletion is implied.
+The schema was consolidated into one baseline per module before first deployment (ADR 0010); from
+the first deployment on, applied changesets are immutable and every change is a new file. No
+infrastructure deletion is implied.
 
 - `@Transactional` goes on application-service methods, not on repositories or controllers.
 - `OutboxWriter.append(ctx, message)` is `Propagation.MANDATORY`: call it inside the business transaction, in
@@ -442,9 +443,10 @@ decision; `AspectOrderingTest` pins it.
   transaction; add the type to `trellis.setup.topics`. Consumers implement `EventHandler<T>` with a unique,
   stable `consumerName()`. Breaking payload change: new version, publish both during migration.
 - **A migration**: schema change = new formatted-SQL file under the owning module's
-  `src/main/resources/db/changelog/<module>/NNN-<change>.sql`, included at the end of the shared `db/changelog/db.changelog-schema.yaml` (each environment has its own master that includes it);
-  never edit an applied changeset. There is no backfill framework: a small data fix is a changeset; a
-  large or resumable one needs its own reviewed design.
+  `src/main/resources/db/changelog/<module>/NNN-<change>.sql`, included at the end of that module's section of the shared `db/changelog/db.changelog-schema.yaml` (each environment has its own master that includes it; dev-only seed data goes in `<module>/dev/` and `db.changelog-dev.yaml`).
+  One changeset per file, id `<module>-<NNN>-<change>` matching the file, author `tam.nguyenthanh`, a
+  `--comment` saying why and a working `--rollback` (ADR 0010). Never edit an applied changeset. There is
+  no backfill framework: a small data fix is a changeset; a large or resumable one needs its own reviewed design.
 - **A config property**: typed Spring `@Value` field in a plain properties class, key + comment in
   the owning `config/*.yml` file (imported by `application.yml`), classification in `SensitiveProperties`.
 - **A feature flag**: component in `FeatureFlags` with owner and sunset in `application.yml`; if the browser

@@ -56,3 +56,5 @@ tách từ `feat/TL-7-video-learner-progress` tại `a842b59`.
 
 Liên quan: TL-113 (session lifecycle), TL-164 (QA), TL-165 (admin recovery), TL-166 (gắn lượt thi
 với phiên), TL-167 (FE).
+
+**2026-12-13 — changelog consolidated (ADR 0010):** `identity/006-single-active-session.sql` (plan §5.1) đã được gộp vào `identity/002-user-session.sql`, nơi `user_session` được tạo thẳng ở dạng cuối cùng cùng `user_session_history`. Nội dung plan giữ nguyên làm lịch sử.

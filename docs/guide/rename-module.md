@@ -39,7 +39,7 @@ Thay thế đủ 3 dạng chữ (`old`, `Old`, `OLD`) trong nội dung, sau đó
 | Gradle | `settings.gradle.kts`, `trellis-app/build.gradle.kts`, comment trong `build.gradle.kts` |
 | Module | `trellis-<old>/`: package, `<Name>Module`, `AutoConfiguration.imports`, `db/changelog/<old>/`, `graphql/<old>/`, `README.md` |
 | Cấu hình app | `application.yml` (topic, feature flag), `config/rate-limit.yml`, `FeatureFlags.java` |
-| Database | `db.changelog-schema.yaml`, `trellis-platform/.../platform/security/002-platform-roles.sql`, `trellis-app/.../db/operations/identity/*.sql` |
+| Database | `db.changelog-schema.yaml`, `trellis-platform/.../platform/security/004-platform-roles.sql`, each module's `NNN-<module>-roles.sql`, `trellis-app/.../db/operations/identity/*.sql` |
 | Bảo mật | `SecurityAction.java`, `build-logic/docker/keycloak/trellis-realm.json` |
 | Test | `trellis-app/src/test/java/io/trellis/app/<old>/`, `ArchitectureTest`, `ContentValidationTest`, `OidcPrincipalMigrationTest`, `PrincipalMigrationFixtures`, `EnvelopeContractTest`, `GetCurrentUserUseCaseTest` |
 | CI, tooling | `.github/workflows/ci.yml`, `build-logic/scripts/dev/new_module.py` |
