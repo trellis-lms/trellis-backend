@@ -5,6 +5,11 @@ import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec;
+import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.application.support.MultiSessionPolicy;
+import io.trellis.identity.application.support.SessionConcurrencyPolicy;
+import io.trellis.identity.application.support.SingleSessionPolicy;
 import io.trellis.identity.application.usecase.settings.UpdateAuthMethodSettingsCommand;
 import io.trellis.identity.infrastructure.security.BcryptPasswordHasher;
 import io.trellis.identity.infrastructure.security.SecureTokenCodec;
@@ -21,7 +26,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
  * parallel.
  */
 @AutoConfiguration
-@Import({IdentityProperties.class, IdentityMailProperties.class})
+@Import({IdentityProperties.class, IdentityMailProperties.class, SingleSessionProperties.class})
 @ComponentScan(
     basePackages = {
       "io.trellis.identity.application",
@@ -53,5 +58,18 @@ public class IdentityModule {
   ValidationPipeline<UpdateAuthMethodSettingsCommand> updateAuthMethodSettingsValidationPipeline(
       final List<CommandValidator<UpdateAuthMethodSettingsCommand>> validators) {
     return new ValidationPipeline<>(validators);
+  }
+
+  /** The flag is read once here; retiring it later deletes one policy class and this branch. */
+  @Bean
+  SessionConcurrencyPolicy sessionConcurrencyPolicy(
+      final SingleSessionProperties singleSession,
+      final UserRepository userRepository,
+      final UserSessionRepository userSessionRepository) {
+    if (!singleSession.enabled()) {
+      return new MultiSessionPolicy();
+    }
+    return new SingleSessionPolicy(
+        userRepository, userSessionRepository, singleSession.refreshGrace());
   }
 }

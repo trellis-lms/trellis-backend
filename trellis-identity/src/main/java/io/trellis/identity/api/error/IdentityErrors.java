@@ -34,6 +34,18 @@ public final class IdentityErrors {
         IdentityErrorCode.REFRESH_TOKEN_INVALID, "Refresh token is invalid or expired");
   }
 
+  public static TrellisException refreshTokenSuperseded() {
+    return new TrellisException(
+        IdentityErrorCode.REFRESH_TOKEN_SUPERSEDED,
+        "Refresh token was superseded by a recent rotation");
+  }
+
+  public static TrellisException sessionReplaced() {
+    return new TrellisException(
+        IdentityErrorCode.SESSION_REPLACED,
+        "This session ended because the account signed in elsewhere");
+  }
+
   public static TrellisException actionTokenInvalid() {
     return new TrellisException(
         IdentityErrorCode.ACTION_TOKEN_INVALID, "Action token is invalid or expired");

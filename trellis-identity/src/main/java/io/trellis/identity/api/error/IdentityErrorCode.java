@@ -8,6 +8,8 @@ public enum IdentityErrorCode implements ErrorCode {
   INVALID_CREDENTIALS(ErrorCategory.UNAUTHENTICATED, "Invalid credentials"),
   EMAIL_NOT_VERIFIED(ErrorCategory.FORBIDDEN, "Email verification required"),
   REFRESH_TOKEN_INVALID(ErrorCategory.UNAUTHENTICATED, "Refresh token invalid"),
+  REFRESH_TOKEN_SUPERSEDED(ErrorCategory.UNAUTHENTICATED, "Refresh token superseded"),
+  SESSION_REPLACED(ErrorCategory.UNAUTHENTICATED, "Session replaced"),
   ACTION_TOKEN_INVALID(ErrorCategory.VALIDATION, "Action token invalid or expired"),
   USER_ALREADY_EXISTS(ErrorCategory.CONFLICT, "User already exists"),
   USER_DISABLED(ErrorCategory.FORBIDDEN, "User disabled"),

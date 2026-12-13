@@ -42,6 +42,8 @@ public final class SensitiveProperties {
           "trellis.security.cors.**",
           "trellis.security.headers.**",
           "trellis.identity.*",
+          "trellis.identity.single-session.enabled",
+          "trellis.identity.single-session.refresh-grace",
           "trellis.identity.mail.key-version",
           "trellis.identity.mail.lease",
           "trellis.identity.mail.retry-delay",
