@@ -188,6 +188,22 @@ class NativeAuthenticationTest {
         HttpStatus.OK.value(), api.profile(port, api.tokens(response).accessToken()).statusCode());
   }
 
+  @Test
+  void allowsConcurrentSessionsWhenSingleSessionToggleIsDisabled() throws Exception {
+    // Given
+    val user = fixtures.nativeUser(UserStatus.ACTIVE);
+
+    // When
+    val first = signIn(user);
+    val second = signIn(user);
+
+    // Then
+    assertFalse(first.previousSessionReplaced());
+    assertFalse(second.previousSessionReplaced());
+    assertEquals(HttpStatus.OK.value(), api.profile(port, first.accessToken()).statusCode());
+    assertEquals(HttpStatus.OK.value(), api.profile(port, second.accessToken()).statusCode());
+  }
+
   private AuthTokens signIn(final Long user) throws Exception {
     val response = api.login(port, fixtures.email(user), PASSWORD);
     assertEquals(HttpStatus.OK.value(), response.statusCode(), "session fixture must sign in");

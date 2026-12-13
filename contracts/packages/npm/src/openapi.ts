@@ -614,6 +614,7 @@ export interface components {
         };
         AuthTokens: {
             accessToken: string;
+            previousSessionReplaced?: boolean;
             refreshToken: string;
         };
         CourseDetailsRequest: {

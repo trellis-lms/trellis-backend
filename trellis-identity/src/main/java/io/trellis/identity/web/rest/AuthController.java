@@ -66,11 +66,13 @@ class AuthController {
       final ClientAddress clientAddress,
       final ClientUserAgent userAgent,
       @Valid @RequestBody final LoginRequest request) {
-    return signIn.execute(
-        ctx,
-        request.email(),
-        request.password(),
-        SessionClientMetadata.of(clientAddress.value(), userAgent.value()));
+    return signIn
+        .execute(
+            ctx,
+            request.email(),
+            request.password(),
+            SessionClientMetadata.of(clientAddress.value(), userAgent.value()))
+        .tokens();
   }
 
   @PublicEndpoint
@@ -111,7 +113,7 @@ class AuthController {
   @PublicEndpoint
   @PostMapping("/refresh")
   AuthTokens refresh(RequestContext ctx, @Valid @RequestBody RefreshRequest request) {
-    return refreshSession.execute(ctx, request.refreshToken());
+    return refreshSession.execute(ctx, request.refreshToken()).tokens();
   }
 
   @PublicEndpoint

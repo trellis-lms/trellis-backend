@@ -205,6 +205,9 @@
           "accessToken": {
             "type": "string"
           },
+          "previousSessionReplaced": {
+            "type": "boolean"
+          },
           "refreshToken": {
             "type": "string"
           }
