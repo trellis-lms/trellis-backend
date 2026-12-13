@@ -2,7 +2,6 @@ package io.trellis.platform.security.audit;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.context.RequestContext;
-import io.trellis.common.id.UuidV7;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.platform.security.audit.persistence.*;
 import java.time.Clock;
@@ -44,7 +43,6 @@ public final class SecurityEventRecorder {
           status ->
               events.append(
                   new SecurityEventEntity(
-                      UuidV7.next(clock),
                       clock.instant(),
                       ctx.actor().type().name(),
                       ctx.actor().id(),

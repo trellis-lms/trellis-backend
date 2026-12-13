@@ -2,8 +2,8 @@
 
 Jira: [TL-11](https://tama-nguyen.atlassian.net/browse/TL-11)
 
-Status: deferred proposal; not approved for implementation and not required by
-[the JPA Long entity plan](plan-long-entity-identifiers.md).
+Status: superseded 2026-12-13 by the owner's no-UUID decision; implemented in
+[the entity-per-table plan](plan-entity-per-table.md#bỏ-uuid). The text below is the original proposal.
 
 ## Scope and rationale
 

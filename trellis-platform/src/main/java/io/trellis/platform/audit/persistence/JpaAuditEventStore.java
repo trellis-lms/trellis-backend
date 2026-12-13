@@ -17,7 +17,7 @@ import java.util.List;
 public final class JpaAuditEventStore implements AuditEventStore {
   private static final String PAGE_SELECT =
       """
-            SELECT id, event_id, occurred_at, actor_type, actor_id, action,
+            SELECT id, occurred_at, actor_type, actor_id, action,
                    aggregate_type, aggregate_id, correlation_id, trace_id
               FROM audit_event
              WHERE TRUE

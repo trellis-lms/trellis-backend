@@ -83,8 +83,7 @@ as access control. This does not change the approved delegation policy.
 EntityIds in trellis-common parses canonical positive decimal native/resource IDs. Actor and scope
 fields remain strings; OIDC encoded namespaces remain unchanged. Newly exposed Long entity IDs use
 decimal strings for JavaScript precision. Existing audit/role-grant numeric int64 responses are an
-explicit compatibility exception outside this refactor. Event IDs, lease/correlation/idempotency
-UUIDs and JDBC role/security-event UUID row keys remain. Public codes remain unchanged. Long
+explicit compatibility exception outside this refactor. Public codes remain unchanged. Long
 keyset IDs retain timestamp/ID ordering; incompatible signed cursor keys return INVALID_CURSOR.
 
 The owner approved editing original Liquibase definitions and dropping the old local database
@@ -93,6 +92,22 @@ unique email. The exception requires a fresh isolated PostgreSQL/Redis/Kafka/wor
 old actor quotas and originators must not survive ID reuse. Do not reset shared infrastructure or
 bypass checksum failures. Shared/deployed migrations remain immutable and require a separate
 compatible migration design. No database deletion is performed by this implementation.
+
+### No UUID identifiers (owner decision, 2026-12-13)
+
+The project no longer persists UUIDs as identifiers. Every table key and every id column is `BIGINT`, taken
+from a sequence owned by its column (an identity column, or `DEFAULT nextval(...)` with the sequence
+`OWNED BY`; increment 1). `role.id`, `role_permission.role_id` and `role_grant.role_id`, `security_event.id`
+and `audit_event.id` (which is now the audit event's id: its separate UUID `event_id` column is gone) follow
+this rule; seeds find a role by name, never by a fixed id. A job lease is fenced by the attempt counter
+(`identity_mail_job.attempts`) instead of a UUID token, and the operator staging key of
+`prepare-principal-mapping.sql` is a `BIGINT` chosen by the operator.
+
+Not identifiers, and therefore out of this rule: correlation ids, trace ids and `Idempotency-Key` are opaque
+request tokens chosen by clients or per request, and the browser-local ids of `trellis-web` are client
+tokens. The one persisted exception is the event id of `outbox_event` and `processed_event`: it is the
+`eventId` of the event envelope, which `contracts-v0.1.0-rc.1` already published as a UUID, so it stays until
+the owner decides how to version that contract.
 
 Entity conventions, all mandatory:
 

@@ -4,7 +4,6 @@ import io.trellis.platform.aspect.audit.AuditEntry;
 import io.trellis.platform.audit.AuditEventRecord;
 import jakarta.persistence.*;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.*;
 
 @Entity
@@ -15,9 +14,6 @@ public class AuditEventEntity {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Column(name = "id")
   private Long id;
-
-  @Column(name = "event_id")
-  private UUID eventId;
 
   @Column(name = "occurred_at")
   private Instant occurredAt;
@@ -44,7 +40,6 @@ public class AuditEventEntity {
   private String traceId;
 
   public AuditEventEntity(AuditEntry entry) {
-    eventId = entry.eventId();
     occurredAt = entry.occurredAt();
     actorType = entry.context().actor().type().name();
     actorId = entry.context().actor().id();
@@ -58,7 +53,6 @@ public class AuditEventEntity {
   public AuditEventRecord toRecord() {
     return new AuditEventRecord(
         id,
-        eventId,
         occurredAt,
         actorType,
         actorId,

@@ -3,7 +3,6 @@ package io.trellis.platform.aspect.audit;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.context.Actor;
 import io.trellis.common.context.RequestContext;
-import io.trellis.common.id.UuidV7;
 import io.trellis.platform.aspect.AspectOrder;
 import io.trellis.platform.aspect.support.AspectContexts;
 import io.trellis.platform.aspect.support.SpelKeyEvaluator;
@@ -58,12 +57,7 @@ public class AuditedAspect {
                 audited.aggregateId(), AspectContexts.method(pjp), pjp.getArgs(), resultVariables);
     recorder.record(
         new AuditEntry(
-            UuidV7.next(clock),
-            clock.instant(),
-            ctx,
-            audited.action(),
-            audited.aggregateType(),
-            aggregateId));
+            clock.instant(), ctx, audited.action(), audited.aggregateType(), aggregateId));
     return result;
   }
 }

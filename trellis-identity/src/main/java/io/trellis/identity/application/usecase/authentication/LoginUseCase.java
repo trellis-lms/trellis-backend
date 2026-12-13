@@ -6,7 +6,6 @@ import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.Actor;
 import io.trellis.common.context.IdentityOrigin;
 import io.trellis.common.context.RequestContext;
-import io.trellis.common.id.UuidV7;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.api.error.IdentityErrors;
@@ -165,7 +164,6 @@ public class LoginUseCase {
       final String newSessionKey) {
     auditRecorder.record(
         new AuditEntry(
-            UuidV7.next(clock),
             clock.instant(),
             accountCtx,
             IdentityAuditActions.SESSION_REPLACED,

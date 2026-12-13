@@ -21,6 +21,18 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Roles, audit records and security records use numbers instead of UUIDs
+
+- **What changed:** Roles, security events and audit events are now identified by numbers handed out
+  by the database instead of UUIDs; the role tables moved into the identity part of the system with no
+  change to the role-grant API paths or payloads. The audit API field `eventId` is now a decimal string
+  equal to the audit event's `id` (it used to be a UUID). Account-mail jobs no longer carry a lease UUID, and the operator
+  principal-mapping staging key is a number you choose.
+- **Who is affected:** Developers and testers with a local database, and anything reading the audit
+  API's `eventId` as a UUID. Event ids of the event envelope are not changed here.
+- **What to do:** Empty the local database (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;` in the
+  `trellis` database) and start the setup job once; seeds are recreated. Stop parsing `eventId` as a UUID.
+
 ### The database setup was rewritten before its first real use
 
 - **What changed:** The steps that build the database were tidied into one clean starting set per part

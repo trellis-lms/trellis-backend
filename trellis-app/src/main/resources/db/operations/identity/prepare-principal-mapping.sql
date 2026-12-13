@@ -1,5 +1,7 @@
 -- Operator-only staging; not included in Liquibase and never run at application startup.
 -- Run inside an explicit transaction. All staging data disappears at commit/rollback.
+-- mapping_key is any BIGINT the operator picks for this run (for example row_number() over the review
+-- list); it only links the staging tables together and is never stored.
 CREATE TEMPORARY TABLE principal_migration_direction (
     singleton BOOLEAN PRIMARY KEY CHECK (singleton),
     reverse BOOLEAN NOT NULL
@@ -7,7 +9,7 @@ CREATE TEMPORARY TABLE principal_migration_direction (
 INSERT INTO principal_migration_direction VALUES (TRUE, FALSE);
 
 CREATE TEMPORARY TABLE principal_identity_map (
-    mapping_key UUID PRIMARY KEY,
+    mapping_key BIGINT PRIMARY KEY,
     subject_type VARCHAR(16) NOT NULL CHECK (subject_type IN ('USER', 'SERVICE')),
     legacy_id VARCHAR(200) NOT NULL CHECK (btrim(legacy_id) <> ''),
     issuer TEXT NOT NULL CHECK (btrim(issuer) <> ''),
@@ -24,17 +26,17 @@ CREATE TEMPORARY TABLE principal_identity_map (
 -- Select exact rows after provenance review, rather than updating everything with a matching ID.
 CREATE TEMPORARY TABLE principal_grant_map (
     grant_id BIGINT PRIMARY KEY,
-    mapping_key UUID NOT NULL REFERENCES principal_identity_map(mapping_key)
+    mapping_key BIGINT NOT NULL REFERENCES principal_identity_map(mapping_key)
 ) ON COMMIT DROP;
 
 CREATE TEMPORARY TABLE principal_course_map (
     course_id BIGINT PRIMARY KEY,
-    mapping_key UUID NOT NULL REFERENCES principal_identity_map(mapping_key)
+    mapping_key BIGINT NOT NULL REFERENCES principal_identity_map(mapping_key)
 ) ON COMMIT DROP;
 
 CREATE TEMPORARY TABLE principal_notification_map (
     notification_id BIGINT PRIMARY KEY,
-    author_mapping_key UUID REFERENCES principal_identity_map(mapping_key),
-    publisher_mapping_key UUID REFERENCES principal_identity_map(mapping_key),
+    author_mapping_key BIGINT REFERENCES principal_identity_map(mapping_key),
+    publisher_mapping_key BIGINT REFERENCES principal_identity_map(mapping_key),
     CHECK (author_mapping_key IS NOT NULL OR publisher_mapping_key IS NOT NULL)
 ) ON COMMIT DROP;

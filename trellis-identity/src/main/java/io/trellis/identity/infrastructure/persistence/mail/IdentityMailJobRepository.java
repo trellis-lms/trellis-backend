@@ -2,7 +2,6 @@ package io.trellis.identity.infrastructure.persistence.mail;
 
 import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -37,10 +36,10 @@ public interface IdentityMailJobRepository extends JpaRepository<IdentityMailJob
           """
         UPDATE identity_mail_job
            SET completed_at = :now, status = 'SENT', payload = ''
-         WHERE id = :id AND lease_id = :lease AND completed_at IS NULL AND status = 'PENDING'
+         WHERE id = :id AND attempts = :attempt AND completed_at IS NULL AND status = 'PENDING'
         """,
       nativeQuery = true)
-  int complete(@Param("id") Long id, @Param("lease") UUID lease, @Param("now") Instant now);
+  int complete(@Param("id") Long id, @Param("attempt") int attempt, @Param("now") Instant now);
 
   @Modifying
   @Query(

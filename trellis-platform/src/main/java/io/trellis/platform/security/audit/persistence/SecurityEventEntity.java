@@ -2,17 +2,16 @@ package io.trellis.platform.security.audit.persistence;
 
 import jakarta.persistence.*;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.*;
 
 @Entity
 @Table(name = "security_event")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
 public class SecurityEventEntity {
   @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Column(name = "id")
-  private UUID id;
+  private Long id;
 
   @Column(name = "occurred_at")
   private Instant occurredAt;
@@ -34,4 +33,21 @@ public class SecurityEventEntity {
 
   @Column(name = "correlation_id")
   private String correlationId;
+
+  public SecurityEventEntity(
+      Instant occurredAt,
+      String actorType,
+      String actorId,
+      String action,
+      String outcome,
+      String errorCode,
+      String correlationId) {
+    this.occurredAt = occurredAt;
+    this.actorType = actorType;
+    this.actorId = actorId;
+    this.action = action;
+    this.outcome = outcome;
+    this.errorCode = errorCode;
+    this.correlationId = correlationId;
+  }
 }
