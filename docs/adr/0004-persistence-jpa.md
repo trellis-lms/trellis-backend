@@ -157,7 +157,7 @@ the compiler.
   state or other views and is called by the use case.
 - Entities never leave `infrastructure`, so the adapter maps entity to view through a package-private
   `<Aggregate>EntityMapper` in `infrastructure/persistence/<cap>/` (not "RowMapper": that wording is banned).
-- A REST response record built from an application type is mapped in `web/rest/mapper`.
+- A REST response record built from an application type is mapped in `web/rest/mapper/<Aggregate>ResponseMapper`, named apart from the application `<Aggregate>Mapper`.
 - View and response records are plain data and carry no static `of`/`from` factories.
 
 SQL always stays in the infrastructure adapter. The port is `<Aggregate>Queries` in `application/port`, its

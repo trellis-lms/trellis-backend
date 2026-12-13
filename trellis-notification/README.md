@@ -114,4 +114,4 @@ Tests (decision T5): only `NotificationFlowTest` in `trellis-app` (the template'
 relay -> projection exactly once, idempotent replay, STAFF 404, GraphQL stats). A copied module does not copy
 that test unless the owner asks for feature tests.
 
-View mapping uses hand-written static `to<Target>` methods in application mapper classes. Entity-to-view mapping stays in infrastructure EntityMapper classes. REST response mapping lives in web/rest/mapper; GraphQL uses the same application views.
+View mapping uses hand-written static `to<Target>` methods in application mapper classes. Entity-to-view mapping stays in infrastructure EntityMapper classes. REST response mapping lives in web/rest/mapper/<Aggregate>ResponseMapper; GraphQL uses the same application views.

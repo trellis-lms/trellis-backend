@@ -6,8 +6,8 @@ import io.trellis.identity.web.rest.dto.authorization.RoleGrantPage;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantView;
 
 /** Maps role grants to their REST response records. */
-public final class RoleGrantMapper {
-  private RoleGrantMapper() {}
+public final class RoleGrantResponseMapper {
+  private RoleGrantResponseMapper() {}
 
   public static RoleGrantView toRoleGrantView(final RoleGrant grant) {
     return new RoleGrantView(
@@ -23,7 +23,7 @@ public final class RoleGrantMapper {
   }
 
   public static RoleGrantPage toRoleGrantPage(final CursorPage<RoleGrant> page) {
-    final CursorPage<RoleGrantView> views = page.map(RoleGrantMapper::toRoleGrantView);
+    final CursorPage<RoleGrantView> views = page.map(RoleGrantResponseMapper::toRoleGrantView);
     return new RoleGrantPage(views.items(), views.nextCursor(), views.hasNext());
   }
 }

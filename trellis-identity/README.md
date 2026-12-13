@@ -42,7 +42,7 @@ io.trellis.identity
     client/       SmtpUserMailSender
   web/rest/   AuthController                          /api/auth/*, one endpoint per use case
     dto/      LoginRequest, RegisterRequest, ...     request payloads, shape validation only
-    mapper/   RoleGrantMapper                        application result -> response record
+    mapper/   RoleGrantResponseMapper                application result -> response record
 ```
 
 Its changesets live in `trellis-app/src/main/resources/db/changelog/schema/identity/` (ADR 0011).

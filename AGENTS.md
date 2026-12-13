@@ -259,7 +259,7 @@ io.trellis.<name>
   web/
     rest/           @RestController, one endpoint per use case
       dto/<capability>/   request and response records, validated for shape only
-    rest/mapper/    <Aggregate>Mapper: application result -> response record, when the controller would otherwise build it
+    rest/mapper/    <Aggregate>ResponseMapper: application result -> response record, when the controller would otherwise build it
     graphql/        @Controller with @QueryMapping/@SchemaMapping/@BatchMapping
 resources: graphql/<name>/*.graphqls, META-INF/spring/...imports   (its changesets live in trellis-app, ADR 0011)
 ```
@@ -325,7 +325,7 @@ still go through the domain.
   an entity into a view with a package-private `<Aggregate>EntityMapper` next to it in
   `infrastructure/persistence/<cap>/` (`toXxxView(entity)`); the word `RowMapper` stays banned. A
   mapper that composes domain state or views into a response view is the `application/mapper` one. A
-  REST response record built from an application type is mapped in `web/rest/mapper/<Aggregate>Mapper`.
+  REST response record built from an application type is mapped in `web/rest/mapper/<Aggregate>ResponseMapper`; the `Response` suffix keeps it from sharing a name with the application mapper.
 - View and response records are plain data: no static `of`/`from` factories.
 - SQL stays in the infrastructure adapter: native, through the entity's Spring Data repository, behind an
   `application/port` `<Aggregate>Queries` interface whose methods return `application/view` records.
