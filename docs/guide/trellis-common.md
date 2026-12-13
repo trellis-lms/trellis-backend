@@ -31,7 +31,7 @@ Hai thứ đáng chú ý vì chúng là **hợp đồng xuyên ngôn ngữ**, kh
 `EntityIds.parse` nhận chuỗi thập phân dương chuẩn trong phạm vi Long. Từ chối null/rỗng, 0,
 dấu cộng/trừ, khoảng trắng, leading zero, UUID và overflow. Caller map lỗi sang authentication/
 validation tương ứng; common không phụ thuộc Spring/HTTP. Kiểm tra OIDC provenance trước native
-lookup. Entity ID do database sinh; UUID event, correlation và lease vẫn được giữ.
+lookup. Entity ID do database sinh; UUID của event (khoá dedupe của consumer, không được lặp lại sau reset) và correlation id là ngoại lệ có tên (ADR 0004); lease đã bỏ.
 
 - `retry/Backoff` và `id/StableId` phải cho ra kết quả giống hệt bản Python trong `trellis-ai`. Cả hai
   bên đọc chung bộ vector ở `contracts/testdata/backoff.json` và `stable-id.json`. Sửa công thức ở

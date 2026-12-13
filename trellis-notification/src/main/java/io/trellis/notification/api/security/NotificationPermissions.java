@@ -4,7 +4,7 @@ import io.trellis.common.security.PermissionCatalog;
 
 /**
  * Permissions of the Notification module. Roles are seeded through {@code role_permission}, seeded
- * by {@code db/changelog/notification/002-notification-roles.sql}. "Staff" is not a role check in
+ * by {@code db/changelog/notification/003-notification-roles.sql}. "Staff" is not a role check in
  * code: whoever holds {@link #READ_STAFF} sees STAFF notifications.
  */
 @PermissionCatalog

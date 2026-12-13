@@ -3,12 +3,11 @@ package io.trellis.app.platform.dto.audit;
 import io.trellis.platform.audit.AuditEventRecord;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
-import java.util.UUID;
 
 /** Operator view of one audit event. */
 public record AuditEventView(
     @NotNull long id,
-    @NotNull UUID eventId,
+    @NotNull String eventId,
     @NotNull Instant occurredAt,
     @NotNull String actorType,
     @NotNull String actorId,
@@ -20,7 +19,7 @@ public record AuditEventView(
   public static AuditEventView of(AuditEventRecord event) {
     return new AuditEventView(
         event.id(),
-        event.eventId(),
+        Long.toString(event.id()),
         event.occurredAt(),
         event.actorType(),
         event.actorId(),

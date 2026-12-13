@@ -1,9 +1,9 @@
 package io.trellis.app.platform;
 
-import io.trellis.app.platform.application.support.PageSize;
 import io.trellis.app.platform.application.usecase.audit.SearchAuditEventsUseCase;
 import io.trellis.app.platform.dto.audit.AuditEventPage;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.page.PageSize;
 import io.trellis.platform.audit.AuditEventFilter;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;

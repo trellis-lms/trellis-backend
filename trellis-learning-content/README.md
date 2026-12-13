@@ -32,13 +32,14 @@ io.trellis.learningcontent
     view/         CourseView, CourseSummary, CourseViews (mapper)
     validation/   CourseValidator                         CommandValidator
   infrastructure/
-    persistence/  JdbcCourseRepository                    JdbcClient, version, keyset
+    persistence/  JpaCourseRepository                     entities, native SQL, version, keyset
     messaging/    -                                        (none yet: no consumer, no read model)
     client/       -                                        (none yet: no external service)
   web/
     rest/         CourseController, CourseDetailsRequest, CoursePage
 resources/
-  db/changelog/learning-content/001-course.sql    Liquibase (included from the app's master changelog)
+  db/changelog/learning-content/001..005-*.sql   Liquibase: course, video tables, role permissions
+  db/changelog/learning-content/dev/             local-only seed (transcript worker account)
   META-INF/spring/...AutoConfiguration.imports   registers LearningContentModule
 ```
 
@@ -68,10 +69,10 @@ Both APIs are part of the committed contracts, so after any change to an endpoin
 2. `application/validation/CourseValidator.java` - the rules; they report violations, so the caller gets all of
    them at once.
 3. `api/security/CoursePermissions.java` plus the role mapping in
-   `src/main/resources/db/changelog/learning-content/002-course-roles.sql`, and the realm roles in
+   `src/main/resources/db/changelog/learning-content/005-learning-content-roles.sql`, and the realm roles in
    `build-logic/docker/keycloak/trellis-realm.json` for local runs. A permission nobody holds is a 403 on every call.
-4. `src/main/resources/db/changelog/course/001-course.sql` - while nothing has been applied anywhere you may
-   still edit this changeset; afterwards add `002-...` instead.
+4. `src/main/resources/db/changelog/learning-content/001-course.sql` - once a changeset has run in a
+   deployed environment it is immutable: add the next numbered file instead (ADR 0010).
 5. `web/rest/CourseController.java` - the shape clients see.
    Controllers stay thin: no rules, no authorization, no transactions (ArchUnit enforces it).
 

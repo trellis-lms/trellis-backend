@@ -90,8 +90,8 @@ def generate(names: Names, dry_run: bool, fmt: bool, export_contracts: bool) -> 
         f"\nNext:\n"
         f"  1. ./gradlew build                                     # compile, Spotless, ArchUnit, contracts\n"
         f"  2. {names.project}/README.md                        # the five places to edit for the real use case\n"
-        f"  3. grant {names.name}:read / {names.name}:manage to a role your users hold, in the profile file\n"
-        f"     by adding a role_permission changeset to this module, and\n"
-        f"     add the realm role itself to your IdP - until then every call answers 403\n"
+        f"  3. grant {names.name}:read / {names.name}:manage to a role your users hold, in\n"
+        f"     db/changelog/{names.slug}/002-{names.slug}-roles.sql (only platform-admin has them now),\n"
+        f"     and add the realm role itself to your IdP - until then their calls answer 403\n"
         f"  4. docs/guide/new-module.md                            # tutorial, in Vietnamese"
     )

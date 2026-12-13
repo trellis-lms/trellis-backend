@@ -49,13 +49,17 @@ def wiring(names: Names) -> list[tuple[Path, str]]:
     if new is not None:
         edits.append((APP_BUILD, new))
 
-    # The master changelog says it itself: the order never changes, new includes are appended at the end.
+    # The master changelog says it itself: a new module is a new section appended at the end, table first,
+    # then the role_permission seed that refers to the system roles created earlier in the file.
     text = MASTER_CHANGELOG.read_text()
     if f"db/changelog/{names.slug}/" not in text:
         if CHANGELOG_ANCHOR not in text:
             fail("cannot wire db.changelog-schema.yaml: the `# Business modules:` comment is gone")
-        include = f"  - include:\n      file: db/changelog/{names.slug}/001-{names.name}.sql\n"
-        edits.append((MASTER_CHANGELOG, (text if text.endswith("\n") else text + "\n") + include))
+        includes = "".join(
+            f"  - include:\n      file: db/changelog/{names.slug}/{changeset}\n"
+            for changeset in (f"001-{names.name}.sql", f"002-{names.slug}-roles.sql")
+        )
+        edits.append((MASTER_CHANGELOG, (text if text.endswith("\n") else text + "\n") + includes))
 
     policy_key = f"      {names.pkg}-create:"
     new = insert_once(RATE_LIMIT_CONFIG, "    policies:\n", f"{policy_key} 30/PT1M\n", policy_key)

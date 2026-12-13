@@ -10,6 +10,7 @@ import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.PasswordResetCodes;
 import io.trellis.identity.domain.action.UserActionToken;
 import java.time.Instant;
@@ -28,6 +29,7 @@ public class ResetPasswordUseCase {
   private final PasswordHasher passwordHasher;
   private final PasswordResetCodes passwordResetCodes;
   private final AuthMethodSettingsRepository authMethodSettings;
+  private final UserSessionRepository userSessionRepository;
 
   @SecurityAudited(SecurityAction.RESET_PASSWORD)
   @Audited(
@@ -48,7 +50,7 @@ public class ResetPasswordUseCase {
     final String passwordHash = passwordHasher.hash(newPassword);
 
     userRepository.changePassword(userId, passwordHash, requestTime);
-    userRepository.revokeSessions(userId, requestTime);
+    userSessionRepository.endSessionsForPasswordReset(userId, requestTime);
     userRepository.consumeActionToken(passwordResetAction.id(), requestTime);
 
     return userId;

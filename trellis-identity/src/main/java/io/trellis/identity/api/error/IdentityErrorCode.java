@@ -8,6 +8,8 @@ public enum IdentityErrorCode implements ErrorCode {
   INVALID_CREDENTIALS(ErrorCategory.UNAUTHENTICATED, "Invalid credentials"),
   EMAIL_NOT_VERIFIED(ErrorCategory.FORBIDDEN, "Email verification required"),
   REFRESH_TOKEN_INVALID(ErrorCategory.UNAUTHENTICATED, "Refresh token invalid"),
+  REFRESH_TOKEN_SUPERSEDED(ErrorCategory.UNAUTHENTICATED, "Refresh token superseded"),
+  SESSION_REPLACED(ErrorCategory.UNAUTHENTICATED, "Session replaced"),
   ACTION_TOKEN_INVALID(ErrorCategory.VALIDATION, "Action token invalid or expired"),
   USER_ALREADY_EXISTS(ErrorCategory.CONFLICT, "User already exists"),
   USER_DISABLED(ErrorCategory.FORBIDDEN, "User disabled"),
@@ -16,7 +18,13 @@ public enum IdentityErrorCode implements ErrorCode {
       ErrorCategory.VALIDATION, "At least one sign-in method must remain enabled"),
   AUTH_PASSWORD_REQUIRED(ErrorCategory.VALIDATION, "Password sign-in cannot be turned off yet"),
   AUTH_PROVIDER_NOT_CONFIGURED(ErrorCategory.VALIDATION, "Sign-in provider is not configured"),
-  AUTH_SETTINGS_CONFLICT(ErrorCategory.CONFLICT, "Sign-in settings changed concurrently");
+  AUTH_SETTINGS_CONFLICT(ErrorCategory.CONFLICT, "Sign-in settings changed concurrently"),
+  INVALID_EXPIRY(ErrorCategory.VALIDATION, "Invalid expiry"),
+  INVALID_GRANT_SUBJECT(ErrorCategory.VALIDATION, "Invalid grant subject"),
+  INVALID_GRANT_SCOPE(ErrorCategory.VALIDATION, "Invalid grant scope"),
+  GRANT_SUBJECT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Grant subject not found"),
+  GRANT_RESOURCE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Grant resource not found"),
+  ROLE_GRANT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Role grant not found");
 
   private final ErrorCategory category;
   private final String title;

@@ -3,8 +3,8 @@ package io.trellis.identity.infrastructure.security;
 import io.trellis.common.context.Actor;
 import io.trellis.common.context.IdentityOrigin;
 import io.trellis.common.id.EntityIds;
-import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.platform.security.DelegatedUserResolver;
@@ -21,7 +21,7 @@ final class InternalUserResolver implements DelegatedUserResolver {
   private static final String INVALID_USER = "Invalid delegated user";
 
   private final UserRepository userRepository;
-  private final IdentityProperties identityProperties;
+  private final NativeActors nativeActors;
 
   @Override
   public Actor.UserActor resolve(final String userId) {
@@ -47,7 +47,6 @@ final class InternalUserResolver implements DelegatedUserResolver {
       throw new BadCredentialsException(INVALID_USER);
     }
 
-    return new Actor.UserActor(
-        user.id().toString(), Set.of(identityProperties.defaultRole()), Set.of());
+    return nativeActors.of(user);
   }
 }

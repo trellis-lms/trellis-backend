@@ -110,7 +110,6 @@
             "type": "string"
           },
           "eventId": {
-            "format": "uuid",
             "type": "string"
           },
           "id": {
@@ -204,6 +203,9 @@
         "properties": {
           "accessToken": {
             "type": "string"
+          },
+          "previousSessionReplaced": {
+            "type": "boolean"
           },
           "refreshToken": {
             "type": "string"

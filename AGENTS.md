@@ -163,8 +163,8 @@ Design rationale, diagrams and the pattern catalogue: `docs/architecture/backend
 ## Stack
 
 Java 21 (toolchain), Spring Boot 4.0.9 (Spring Framework 7, Jackson 3, Spring Security 7), Gradle 9.9.1 Kotlin
-DSL with convention plugins in `build-logic/` and versions in `gradle/libs.versions.toml`, PostgreSQL 17 via Spring Data JPA for business aggregates and
-`JdbcClient` for keyset pages and platform stores (ADR 0004), Liquibase, Kafka (Spring Kafka 4), Micrometer + Prometheus, OpenTelemetry through the
+DSL with convention plugins in `build-logic/` and versions in `gradle/libs.versions.toml`, PostgreSQL 17 through Spring Data JPA entities, one per table, with native SQL
+(ADR 0004), Liquibase, Kafka (Spring Kafka 4), Micrometer + Prometheus, OpenTelemetry through the
 Micrometer bridge, Bucket4j, ArchUnit, Testcontainers, Spring for GraphQL 2.0 (graphql-java 25), springdoc-openapi
 3.0.3 (the 3.0 line is the one built on Boot 4.0), Lombok (compile-time only).
 
@@ -195,10 +195,10 @@ job (Liquibase, optional Kafka topics and S3 bucket, exit 0/1). Dev-only round t
 | Module                           | Package                          | Depends on                 | Owns                                                                                     |
 | -------------------------------- | -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
 | `trellis-common`                 | `io.trellis.common`              | nothing (no Spring/Jackson) | error model, `RequestContext`/`Actor`, `UuidV7`/`StableId`, `Backoff`, `Cursor`, `Violations`, `Permission`, `HttpHeaderNames`/`LogKeys`, the eight AOP annotations (`aop/`); test fixtures: `MutableClock` |
-| `trellis-platform`               | `io.trellis.platform.{persistence,security,observability,aspect}` | common | base Spring infrastructure every deployable needs: `JdbcSupport`, `RetryingTransactions`, `KeysetQuery`, `FilteredSelect`, trace accessor and context-propagating `TaskDecorator`, `ActorResolver`, `AuthorizationService`, `SensitiveProperties`, the aspects + stores behind the annotations, `AspectOrder`, audit/idempotency tables. No servlet, no GraphQL |
-| `trellis-platform-events`        | `io.trellis.platform.events`     | common, platform           | outbox, relay, transports, consumer framework, DLQ replay, read-model rebuild SPI         |
+| `trellis-platform`               | `io.trellis.platform.{persistence,security,observability,aspect}` | common | base Spring infrastructure every deployable needs: `JdbcSupport` (SQL helpers, no `JdbcClient`), `RetryingTransactions`, `KeysetQuery`, `FilteredSelect`, trace accessor and context-propagating `TaskDecorator`, `ActorResolver`, `AuthorizationService`, `SensitiveProperties`, the aspects + stores behind the annotations, `AspectOrder`, audit/security-event/idempotency entities. No servlet, no GraphQL |
+| `trellis-platform-events`        | `io.trellis.platform.events`     | common, platform           | outbox and inbox entities, relay, transports, consumer framework, DLQ replay, read-model rebuild SPI |
 | `trellis-platform-web`           | `io.trellis.platform.web`        | common, platform           | the HTTP edge: RFC 7807 errors (`ProblemMapper`s), correlation id, request log, `RequestContext` argument resolver, the security filter chain + `JwtDecoder` + `@PublicEndpoint` (`web.security`), Spring for GraphQL wiring (`web.graphql`: context, error mapping, depth/complexity limits, `DateTime` scalar, `Query.ping`) |
-| `trellis-identity`               | `io.trellis.identity`            | common, platform, web      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; Keycloak JWT remains provider two |
+| `trellis-identity`               | `io.trellis.identity`            | common, platform, web      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
 | `trellis-notification`                 | `io.trellis.notification`              | common, platform, events, web | the sample business module; copy it (`trellis-notification/README.md`)   |
 | `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform, events, web | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
 | `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, Liquibase master, `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
@@ -252,7 +252,7 @@ io.trellis.<name>
     view/           read models returned by use cases + the aggregate -> view mapper
     validation/     CommandValidators run through ValidationPipeline
   infrastructure/
-    persistence/    JPA adapters/entities; JdbcClient for keyset pages and platform stores
+    persistence/    JPA entities, repositories and adapters; keyset pages via EntityManager native queries
     messaging/      EventHandlers, ReadModelRebuilders
     client/         external clients (only when there is one)
   web/
@@ -294,7 +294,7 @@ query class for it. It still must not touch their `infrastructure`, use cases or
 `moduleIntegrationsUseOnlyPublicContractsOrAppFacingPorts`).
 
 Rules: `web -> application -> domain`; `infrastructure` implements ports declared in `application/port`; nobody
-depends on `web`; `web` never touches repositories, `JdbcClient` or the outbox (ArchUnit:
+depends on `web`; `web` never touches repositories, `EntityManager` or the outbox (ArchUnit:
 `businessDomainIsFrameworkFree`, `businessApplicationDoesNotDependOnAdapters`, `businessWebStaysThin`,
 `nothingDependsOnBusinessWeb`). Controllers (REST and GraphQL) never hold logic, never authorize, never open
 transactions. Validation of business rules runs in the application layer through `ValidationPipeline`; Bean
@@ -360,10 +360,15 @@ collection indexes in configuration/factories, not by streaming or grouping insi
   deliberately and a mutable entity should not do at all. Lombok is `compileOnly`, so it never reaches the
   runtime classpath, and `lombok.addLombokGeneratedAnnotation` keeps generated members out of coverage.
   It needs JDK 21 - it has broken on newer JDKs.
-- **SQL is always native and always visible** (ADR 0004). Business aggregates use Spring Data JPA, where every
-  `@Query` is `nativeQuery = true`; JPQL is not used, so the text in the file is the text the database runs.
-  Keyset pages, `GrantPredicate` and the platform's own stores stay on `JdbcClient` with named parameters.
-  Entities live only in `..infrastructure.persistence..` (ArchUnit), carry explicit `@Table(name)` and
+- **SQL is always native and always visible** (ADR 0004). Every table has one JPA entity in the module that
+  owns it, and every statement runs through that entity: a Spring Data repository where every `@Query` is
+  `nativeQuery = true`, or `EntityManager.createNativeQuery(sql, XxxEntity.class)` for keyset pages and spliced
+  fragments (`GrantScopeSql`). JPQL is not used, so the text in the file is the text the database runs.
+  `JdbcClient`, `JdbcTemplate` and hand-written `RowMapper`s are forbidden in `src/main`
+  (`PersistenceGuardrailTest`), and a table without an entity fails the same test. The only exception is
+  `notification_stats_counter`, owned by the Python notification-stats worker (no Java code touches it).
+  Entities live only in `..infrastructure.persistence..` and the platform `..persistence..` packages
+  (ArchUnit), carry explicit `@Table(name)` and
   `@Column(name)`, use `@Enumerated(EnumType.STRING)`, and never relate to another aggregate. JSONB goes in as
   `CAST(:x AS jsonb)`. Identifiers that must be spliced (ORDER BY) pass `JdbcSupport.identifier`.
 - **Configuration** uses plain classes with Spring field `@Value`; every key appears in the owning
@@ -384,11 +389,12 @@ collection indexes in configuration/factories, not by streaming or grouping insi
 
 JPA identifiers follow [ADR 0004](docs/adr/0004-persistence-jpa.md): generated Long root IDs are null
 before repository save; creation returns the saved aggregate. Password shared PKs use explicit
-new-state tracking. Preserve technical UUIDs and JDBC role/security-event keys. Parse native IDs
+new-state tracking. No UUID identifiers: every key is a Long from a column-owned sequence (ADR 0004); the only persisted UUIDs are the technical event ids (`outbox_event.event_id`, `processed_event.event_id`, envelope `eventId`, UUIDv7): they are consumers' dedupe keys and must never repeat after a reset, so they are a named exception, with correlation ids and `Idempotency-Key`, never a record id. Parse native IDs
 with EntityIds; new wire entity IDs are decimal strings (existing audit/role-grant int64 excepted).
 Keep sequence increment/allocation at 1 while native defaults share it. Preserve guarded updates.
-The owner-approved pre-production reset permits this refactor's baseline Liquibase edits; future
-shared/deployed migrations remain immutable and no infrastructure deletion is implied.
+The schema was consolidated into one baseline per module before first deployment (ADR 0010); from
+the first deployment on, applied changesets are immutable and every change is a new file. No
+infrastructure deletion is implied.
 
 - `@Transactional` goes on application-service methods, not on repositories or controllers.
 - `OutboxWriter.append(ctx, message)` is `Propagation.MANDATORY`: call it inside the business transaction, in
@@ -442,9 +448,10 @@ decision; `AspectOrderingTest` pins it.
   transaction; add the type to `trellis.setup.topics`. Consumers implement `EventHandler<T>` with a unique,
   stable `consumerName()`. Breaking payload change: new version, publish both during migration.
 - **A migration**: schema change = new formatted-SQL file under the owning module's
-  `src/main/resources/db/changelog/<module>/NNN-<change>.sql`, included at the end of the shared `db/changelog/db.changelog-schema.yaml` (each environment has its own master that includes it);
-  never edit an applied changeset. There is no backfill framework: a small data fix is a changeset; a
-  large or resumable one needs its own reviewed design.
+  `src/main/resources/db/changelog/<module>/NNN-<change>.sql`, included at the end of that module's section of the shared `db/changelog/db.changelog-schema.yaml` (each environment has its own master that includes it; dev-only seed data goes in `<module>/dev/` and `db.changelog-dev.yaml`).
+  One changeset per file, id `<module>-<NNN>-<change>` matching the file, author `tam.nguyenthanh`, a
+  `--comment` saying why and a working `--rollback` (ADR 0010). Never edit an applied changeset. There is
+  no backfill framework: a small data fix is a changeset; a large or resumable one needs its own reviewed design.
 - **A config property**: typed Spring `@Value` field in a plain properties class, key + comment in
   the owning `config/*.yml` file (imported by `application.yml`), classification in `SensitiveProperties`.
 - **A feature flag**: component in `FeatureFlags` with owner and sunset in `application.yml`; if the browser

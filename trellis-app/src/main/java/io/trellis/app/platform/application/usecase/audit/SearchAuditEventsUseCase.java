@@ -1,11 +1,11 @@
 package io.trellis.app.platform.application.usecase.audit;
 
 import io.trellis.app.platform.PlatformErrorCode;
-import io.trellis.app.platform.application.support.PageSize;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.TrellisException;
 import io.trellis.common.page.CursorPage;
+import io.trellis.common.page.PageSize;
 import io.trellis.common.security.PlatformPermissions;
 import io.trellis.platform.audit.AuditEventFilter;
 import io.trellis.platform.audit.AuditEventRecord;

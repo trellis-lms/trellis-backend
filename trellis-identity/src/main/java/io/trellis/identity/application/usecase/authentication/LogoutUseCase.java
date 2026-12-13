@@ -7,7 +7,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.application.port.TokenCodec;
-import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.domain.token.TokenType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class LogoutUseCase {
 
-  private final UserRepository userRepository;
+  private final UserSessionRepository userSessionRepository;
   private final TokenCodec tokenCodec;
 
   @SecurityAudited(SecurityAction.LOGOUT)
@@ -35,6 +35,6 @@ public class LogoutUseCase {
     }
 
     final String refreshTokenHash = tokenCodec.hash(rawRefreshToken);
-    userRepository.revokeSessionByRefreshToken(refreshTokenHash, ctx.requestTime());
+    userSessionRepository.endSessionByRefreshToken(refreshTokenHash, ctx.requestTime());
   }
 }

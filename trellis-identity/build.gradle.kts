@@ -6,6 +6,7 @@ plugins {
 dependencies {
   implementation(project(":trellis-common"))
   implementation(project(":trellis-platform"))
+  implementation(project(":trellis-platform-events"))
   implementation(project(":trellis-platform-web"))
   implementation(libs.spring.boot.starter.data.jpa)
   implementation("org.springframework.boot:spring-boot-starter-mail")

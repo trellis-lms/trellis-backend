@@ -2,17 +2,13 @@ package io.trellis.platform.security;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.config.ConfigKeys;
-import io.trellis.common.page.CursorCodec;
 import io.trellis.common.security.AuthorizationService;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.platform.security.audit.SecurityEventRecorder;
+import io.trellis.platform.security.audit.persistence.SecurityEventRepository;
 import io.trellis.platform.security.authz.DefaultAuthorizationService;
-import io.trellis.platform.security.authz.JdbcRoleGrantStore;
 import io.trellis.platform.security.authz.PermissionCatalogScanner;
 import io.trellis.platform.security.authz.PermissionResolver;
-import io.trellis.platform.security.authz.RoleGrantStore;
-import io.trellis.platform.security.authz.RolePermissionVerifier;
-import io.trellis.platform.security.authz.StoredPermissionResolver;
 import io.trellis.platform.security.jwt.JwtActorMapper;
 import io.trellis.platform.security.jwt.SecurityContextActorResolver;
 import java.time.Clock;
@@ -23,7 +19,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Profiles;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
@@ -34,7 +29,7 @@ import org.springframework.transaction.PlatformTransactionManager;
  * which runs after this one.
  */
 @AutoConfiguration
-@Import(SecurityProperties.class)
+@Import({SecurityProperties.class, SecurityEventRepository.class})
 public class SecurityAutoConfiguration {
   /** Profiles allowed to start without an issuer; every token is then rejected. */
   public static final Profiles LENIENT_PROFILES = Profiles.of("dev | test");
@@ -53,8 +48,11 @@ public class SecurityAutoConfiguration {
 
   @Bean
   SecurityEventRecorder securityEventRecorder(
-      JdbcClient jdbc, PlatformTransactionManager manager, Clock clock, MeterRegistry meters) {
-    return new SecurityEventRecorder(jdbc, manager, clock, meters);
+      SecurityEventRepository events,
+      PlatformTransactionManager manager,
+      Clock clock,
+      MeterRegistry meters) {
+    return new SecurityEventRecorder(events, manager, clock, meters);
   }
 
   @Bean
@@ -66,25 +64,6 @@ public class SecurityAutoConfiguration {
   @Bean
   ActorResolver securityContextActorResolver() {
     return new SecurityContextActorResolver();
-  }
-
-  @Bean
-  @ConditionalOnMissingBean
-  RoleGrantStore roleGrantStore(
-      JdbcClient jdbc, CursorCodec cursors, PermissionRegistry permissionRegistry) {
-    return new JdbcRoleGrantStore(jdbc, cursors, permissionRegistry);
-  }
-
-  @Bean
-  RolePermissionVerifier rolePermissionVerifier(
-      JdbcClient jdbc, PermissionRegistry permissionRegistry) {
-    return new RolePermissionVerifier(jdbc, permissionRegistry);
-  }
-
-  @Bean
-  @ConditionalOnMissingBean
-  PermissionResolver permissionResolver(RoleGrantStore grants, Clock clock) {
-    return new StoredPermissionResolver(grants, clock);
   }
 
   @Bean

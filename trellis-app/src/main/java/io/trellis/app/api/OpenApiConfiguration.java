@@ -17,6 +17,7 @@ import io.swagger.v3.oas.models.servers.Server;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.ProblemFields;
 import io.trellis.common.error.ProblemTypes;
+import io.trellis.platform.web.context.ClientUserAgent;
 import io.trellis.platform.web.security.ClientAddress;
 import java.util.List;
 import java.util.Locale;
@@ -50,7 +51,8 @@ class OpenApiConfiguration {
     // document.
     SpringDocUtils.getConfig()
         .addRequestWrapperToIgnore(RequestContext.class)
-        .addRequestWrapperToIgnore(ClientAddress.class);
+        .addRequestWrapperToIgnore(ClientAddress.class)
+        .addRequestWrapperToIgnore(ClientUserAgent.class);
   }
 
   @Bean

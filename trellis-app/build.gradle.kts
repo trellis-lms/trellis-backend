@@ -18,6 +18,7 @@ dependencies {
   implementation(libs.springdoc.openapi.webmvc.api)
   implementation(libs.spring.boot.starter.actuator)
 
+  testImplementation(testFixtures(project(":trellis-common")))
   testImplementation(libs.spring.boot.testcontainers)
   testImplementation(libs.testcontainers.postgresql)
   testImplementation(libs.testcontainers.junit.jupiter)

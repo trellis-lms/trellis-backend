@@ -25,13 +25,13 @@ io.trellis.notification
     view/         NotificationView, NotificationSummary, NotificationStatsView, NotificationViews (mapper)
     validation/   NotificationContentValidator                            CommandValidator
   infrastructure/
-    persistence/  JdbcNotificationRepository, JdbcNotificationStatsRepository   JdbcClient, version, keyset
+    persistence/  JpaNotificationRepository, JpaNotificationStatsRepository     entities, native SQL, version, keyset
     messaging/    NotificationStatsProjection, NotificationStatsRebuilder       EventHandler + ReadModelRebuilder
   web/
     rest/         NotificationController, NotificationContentRequest, NotificationPage
     graphql/      NotificationGraphQlController                           @QueryMapping / @BatchMapping
 resources/
-  db/changelog/notification/001-notification.sql       Liquibase (included from the app's master changelog)
+  db/changelog/notification/001..003-*.sql             Liquibase: table, read models, role permissions
   graphql/notification/notification.graphqls           this module's part of the GraphQL schema
   META-INF/spring/...AutoConfiguration.imports   registers NotificationModule
 ```
@@ -84,7 +84,7 @@ GraphQL (UI read models, `POST /api/graphql`): `notification(code)`, `notificati
 `stats { publishCount firstPublishedAt lastPublishedAt }`. Both APIs call the same use cases; contracts are
 exported to `contracts/openapi/openapi.json` and `contracts/graphql/schema.graphqls`.
 
-Permissions and roles (seeded by `db/changelog/notification/002-notification-roles.sql`; realm roles in `build-logic/docker/keycloak/trellis-realm.json`):
+Permissions and roles (seeded by `db/changelog/notification/003-notification-roles.sql`; realm roles in `build-logic/docker/keycloak/trellis-realm.json`):
 `notification-reader` -> `notification:read`; `staff` -> + `notification:read-staff`; `notification-admin` -> + `notification:manage`.
 
 ## How to copy this module

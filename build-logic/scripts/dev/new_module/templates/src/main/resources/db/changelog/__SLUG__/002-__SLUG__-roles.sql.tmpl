@@ -1,0 +1,16 @@
+--liquibase formatted sql
+
+--changeset tam.nguyenthanh:__SLUG__-002-__SLUG__-roles
+--comment: Permissions of the module (__AGG__Permissions), attached to the platform-admin system role seeded
+--comment: by identity-008, so an operator can use the module before any product role exists.
+--comment: Grant them to the roles your users hold in this same file while nothing has been deployed, or
+--comment: in a new changeset afterwards. Role to permission is data, never configuration; ON CONFLICT
+--comment: keeps the seed idempotent.
+INSERT INTO role_permission (role_id, permission)
+SELECT r.id, seed.permission
+  FROM (VALUES
+        ('platform-admin', '__NAME__:read'),
+        ('platform-admin', '__NAME__:manage')) AS seed(role_name, permission)
+  JOIN role r ON r.tenant_id IS NULL AND r.name = seed.role_name
+ON CONFLICT (role_id, permission) DO NOTHING;
+--rollback DELETE FROM role_permission WHERE permission IN ('__NAME__:read', '__NAME__:manage');

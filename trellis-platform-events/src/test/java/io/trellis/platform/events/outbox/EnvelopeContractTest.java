@@ -69,6 +69,53 @@ class EnvelopeContractTest {
     assertEquals(example, JSON.valueToTree(envelope));
   }
 
+  @Test
+  void sessionReplacedEnvelopeAndPayloadValidateAgainstSchemas() throws IOException {
+    // Given
+    val registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+    val envelopeSchema =
+        registry.getSchema(Files.readString(CONTRACTS.resolve("events/envelope.schema.json")));
+    val payloadSchema =
+        registry.getSchema(
+            Files.readString(CONTRACTS.resolve("events/identity.session.replaced/v1.schema.json")));
+    val exampleJson =
+        Files.readString(CONTRACTS.resolve("examples/identity.session.replaced.v1.json"));
+    val row =
+        new PendingRow(
+            2L,
+            UUID.fromString("01a1d97f-e500-7d85-a591-84b62830fb14"),
+            "identity.session.replaced",
+            1,
+            "UserSession",
+            "101",
+            "42",
+            "identity.session.replaced",
+            payloadOf(exampleJson),
+            "{\"correlationId\":\"req-7c4d1f9e\","
+                + "\"traceparent\":\"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01\","
+                + "\"actorType\":\"USER\",\"actorId\":\"42\"}",
+            Instant.parse("2026-12-13T10:00:00Z"),
+            0);
+
+    // When
+    val outbound = new EnvelopeCodec(JSON, "trellis-backend").toOutbound(row);
+    val outboundTree = JSON.readTree(outbound.value());
+    val envelopeErrors =
+        envelopeSchema.validate(
+            outboundTree, ctx -> ctx.executionConfig(c -> c.formatAssertionsEnabled(true)));
+    val payloadErrors =
+        payloadSchema.validate(
+            outboundTree.get("payload"),
+            ctx -> ctx.executionConfig(c -> c.formatAssertionsEnabled(true)));
+    val exampleTree = JSON.readTree(exampleJson);
+    val roundTripped = JSON.valueToTree(JSON.treeToValue(exampleTree, EventEnvelope.class));
+
+    // Then
+    assertTrue(envelopeErrors.isEmpty(), () -> "Envelope violates the contract: " + envelopeErrors);
+    assertTrue(payloadErrors.isEmpty(), () -> "Payload violates the contract: " + payloadErrors);
+    assertEquals(exampleTree, roundTripped);
+  }
+
   private static String payloadOf(final String exampleJson) {
     return JSON.readTree(exampleJson).get("payload").toString();
   }

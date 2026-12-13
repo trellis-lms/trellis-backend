@@ -15,3 +15,5 @@ Observed 2026-11-28: Jira **To Do**; several repository remediation phases are a
 
 Use the affected-area column to select a document; do not read all five by default. Jira acceptance
 still needs reconciliation with the repository evidence and deployment-only checks.
+
+**2026-12-13 — changelog consolidated (ADR 0010):** changeset files named in these documents (`platform/security/001-access*.sql`, `platform/aop/001-audit-event.sql`, `identity/003-action-token-serialization.sql`) were consolidated into one pre-deployment baseline per module; `ActionTokenMigrationTest` was replaced by a constraint test in `ActionTokenConcurrencyTest`. See `docs/adr/0010-pre-deployment-changelog-baseline.md`.

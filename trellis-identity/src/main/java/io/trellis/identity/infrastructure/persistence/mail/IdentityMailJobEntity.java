@@ -10,7 +10,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -48,9 +47,6 @@ public class IdentityMailJobEntity {
 
   @Column(name = "next_attempt_at", nullable = false)
   private Instant nextAttemptAt;
-
-  @Column(name = "lease_id")
-  private UUID leaseId;
 
   @Column(name = "lease_until")
   private Instant leaseUntil;

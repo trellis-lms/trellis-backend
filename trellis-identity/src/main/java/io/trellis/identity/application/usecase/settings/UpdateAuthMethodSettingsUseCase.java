@@ -33,7 +33,8 @@ public class UpdateAuthMethodSettingsUseCase {
   @Transactional
   @Audited(
       action = IdentityAuditActions.AUTH_METHODS_UPDATED,
-      aggregateType = IdentityAuditActions.AUTH_SETTINGS_AGGREGATE_TYPE)
+      aggregateType = IdentityAuditActions.AUTH_SETTINGS_AGGREGATE_TYPE,
+      aggregateId = "#result.revision()")
   @Observed(name = "identity.settings.auth-methods.update")
   public AdminAuthMethodSettingsView execute(
       final RequestContext ctx, final UpdateAuthMethodSettingsCommand command) {
@@ -48,6 +49,9 @@ public class UpdateAuthMethodSettingsUseCase {
             command.expectedRevision() + 1,
             clock.instant(),
             ctx.actor().id());
+    // Shape errors are collected by the pipeline first; the anti-lockout rules need a whole,
+    // well-formed change and answer with their own codes.
+    next.requireSignInPossible(googleConfigured);
     if (!settingsRepository.update(next, command.expectedRevision(), command.reason().trim())) {
       throw IdentityErrors.authSettingsConflict();
     }

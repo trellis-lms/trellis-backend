@@ -15,6 +15,7 @@ import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.PasswordResetCodes;
 import io.trellis.identity.domain.action.UserActionToken;
 import io.trellis.identity.domain.action.UserActionType;
@@ -36,6 +37,8 @@ class ResetPasswordUseCaseTest {
 
   @Mock private AuthMethodSettingsRepository authMethodSettings;
 
+  @Mock private UserSessionRepository userSessionRepository;
+
   private ResetPasswordUseCase resetPasswordUseCase;
 
   @BeforeEach
@@ -43,7 +46,11 @@ class ResetPasswordUseCaseTest {
     when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
     resetPasswordUseCase =
         new ResetPasswordUseCase(
-            userRepository, passwordHasher, passwordResetCodes, authMethodSettings);
+            userRepository,
+            passwordHasher,
+            passwordResetCodes,
+            authMethodSettings,
+            userSessionRepository);
   }
 
   @Test
@@ -64,7 +71,7 @@ class ResetPasswordUseCaseTest {
 
     // Then
     assertEquals(IdentityErrorCode.AUTH_METHOD_DISABLED, failure.errorCode());
-    verifyNoInteractions(passwordResetCodes, passwordHasher, userRepository);
+    verifyNoInteractions(passwordResetCodes, passwordHasher, userRepository, userSessionRepository);
   }
 
   @Test
@@ -82,7 +89,7 @@ class ResetPasswordUseCaseTest {
 
     // Then
     verify(userRepository).changePassword(user.id(), "new-password-hash", NOW);
-    verify(userRepository).revokeSessions(user.id(), NOW);
+    verify(userSessionRepository).endSessionsForPasswordReset(user.id(), NOW);
     verify(userRepository).consumeActionToken(actionId, NOW);
   }
 
@@ -100,6 +107,6 @@ class ResetPasswordUseCaseTest {
                 anonymousContext(), "learner@example.test", "invalid", "new-password"));
 
     // Then
-    verifyNoInteractions(passwordHasher, userRepository);
+    verifyNoInteractions(passwordHasher, userRepository, userSessionRepository);
   }
 }

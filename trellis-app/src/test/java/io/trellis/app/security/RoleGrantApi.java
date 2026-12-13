@@ -1,9 +1,9 @@
 package io.trellis.app.security;
 
-import io.trellis.app.platform.dto.rolegrant.RoleGrantRequest;
-import io.trellis.app.platform.dto.rolegrant.RoleGrantView;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.common.http.HttpHeaderNames;
+import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
+import io.trellis.identity.web.rest.dto.authorization.RoleGrantView;
 import java.net.http.HttpResponse;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;

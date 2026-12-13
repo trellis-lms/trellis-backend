@@ -2,7 +2,6 @@ package io.trellis.identity.application.port;
 
 import io.trellis.identity.domain.action.UserActionToken;
 import io.trellis.identity.domain.action.UserActionType;
-import io.trellis.identity.domain.session.UserSession;
 import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.User;
@@ -10,7 +9,7 @@ import io.trellis.identity.domain.user.UserCredentials;
 import java.time.Instant;
 import java.util.Optional;
 
-/** Persistence boundary for native users, sessions and one-time user actions. */
+/** Persistence boundary for native users and one-time user actions. */
 public interface UserRepository {
   User createUser(NewUser user, String passwordHash);
 
@@ -20,29 +19,11 @@ public interface UserRepository {
 
   Optional<User> userById(Long id);
 
-  void createSession(
-      Long userId,
-      String accessTokenHash,
-      String refreshTokenHash,
-      Instant accessExpiresAt,
-      Instant refreshExpiresAt,
-      Instant createdAt);
-
-  Optional<User> userByActiveAccessToken(String tokenHash, Instant now);
-
-  Optional<UserSession> lockActiveRefreshSession(String tokenHash, Instant now);
-
-  void rotateSession(
-      Long id,
-      String accessTokenHash,
-      String refreshTokenHash,
-      Instant accessExpiresAt,
-      Instant refreshExpiresAt,
-      Instant rotatedAt);
-
-  void revokeSessionByRefreshToken(String tokenHash, Instant revokedAt);
-
-  void revokeSessions(Long userId, Instant revokedAt);
+  /**
+   * Locks the {@code users} row ({@code FOR UPDATE}) and returns its current state. Sign-in takes
+   * this lock before touching {@code user_session}, never the other way round.
+   */
+  User lockUserById(Long id);
 
   void createActionToken(
       Long userId, UserActionType type, String tokenHash, Instant expiresAt, Instant createdAt);

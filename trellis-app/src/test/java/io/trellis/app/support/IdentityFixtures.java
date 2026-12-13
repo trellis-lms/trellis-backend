@@ -5,6 +5,9 @@ import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.domain.session.NewUserSession;
+import io.trellis.identity.domain.session.SessionClientMetadata;
 import io.trellis.identity.domain.token.TokenType;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.UserStatus;
@@ -20,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class IdentityFixtures {
   public static final String PASSWORD = "Valid-test-password-42!";
   private final UserRepository users;
+  private final UserSessionRepository sessions;
   private final PasswordHasher passwords;
   private final PlatformTransactionManager manager;
   private final Clock clock;
@@ -52,18 +56,21 @@ public class IdentityFixtures {
     val accessExpiry = now.plus(properties.accessTokenTtl());
     tx().executeWithoutResult(
             tx ->
-                users.createSession(
-                    userId,
-                    access.hash(),
-                    refresh.hash(),
-                    accessExpiry,
-                    now.plus(properties.refreshTokenTtl()),
-                    now));
+                sessions.createSession(
+                    new NewUserSession(
+                        userId,
+                        access.hash(),
+                        refresh.hash(),
+                        accessExpiry,
+                        now.plus(properties.refreshTokenTtl()),
+                        now,
+                        SessionClientMetadata.NONE)));
     return new NativeSession(userId, access, refresh, accessExpiry);
   }
 
   public void revoke(final NativeSession session) {
-    tx().executeWithoutResult(tx -> users.revokeSessions(session.userId(), clock.instant()));
+    tx().executeWithoutResult(
+            tx -> sessions.endSessionsForPasswordReset(session.userId(), clock.instant()));
   }
 
   public record NativeSession(

@@ -125,10 +125,11 @@ trellis-learning-content/
     │       └── rest/CourseController.java, CourseDetailsRequest.java, CoursePage.java
     └── resources/
         ├── META-INF/spring/...AutoConfiguration.imports
-        └── db/changelog/learning-content/001-course.sql
+        └── db/changelog/learning-content/001-course.sql, 002-learning-content-roles.sql
 ```
 
-Lệnh tự nối module vào `settings.gradle.kts`, `trellis-app/build.gradle.kts` và master changelog.
+Lệnh tự nối module vào `settings.gradle.kts`, `trellis-app/build.gradle.kts` và master changelog (một
+section mới ở cuối, gồm `001-<name>.sql` và `002-<slug>-roles.sql`).
 Endpoint REST tạo mới dùng quota theo actor, mặc định 30 lượt/phút. Điều chỉnh quota của module
 trong `trellis-app/src/main/resources/config/rate-limit.yml`.
 
@@ -158,21 +159,25 @@ số), `rendering.py` (thay placeholder), `wiring.py` (sửa file có sẵn), `g
 
 Module sinh ra khai hai permission `course:read` và `course:manage`, nhưng **chưa ai có chúng**. Map role
 sang permission là dữ liệu, không phải cấu hình: nó nằm trong bảng `role_permission`, và module tự seed phần
-của mình bằng một changeset, thêm vào cuối `db.changelog-schema.yaml` (master dùng chung của mọi môi trường):
+của mình bằng một changeset. Lệnh sinh đã tạo sẵn file đó, `002-<slug>-roles.sql`, include trong
+`db.changelog-schema.yaml` (master dùng chung của mọi môi trường), và chỉ gán cho `platform-admin`:
 
 ```sql
 --liquibase formatted sql
 
---changeset tam.nguyenthanh:course-002-role-permissions
---comment: Roles of the course module.
-INSERT INTO role_permission (role_id, permission) VALUES
-    ('0193a5c0-0001-7000-8000-000000000001', 'course:read'),
-    ('0193a5c0-0001-7000-8000-000000000001', 'course:manage')
+--changeset tam.nguyenthanh:learning-content-002-learning-content-roles
+--comment: Permissions of the module (CoursePermissions), attached to the platform-admin system role ...
+INSERT INTO role_permission (role_id, permission)
+SELECT r.id, seed.permission
+  FROM (VALUES
+        ('platform-admin', 'course:read'),
+        ('platform-admin', 'course:manage')) AS seed(role_name, permission)
+  JOIN role r ON r.tenant_id IS NULL AND r.name = seed.role_name
 ON CONFLICT (role_id, permission) DO NOTHING;
 --rollback DELETE FROM role_permission WHERE permission LIKE 'course:%';
 ```
 
-Changeset chạy ở mọi môi trường. Sau đó mỗi môi trường tự sửa bảng bằng SQL nếu role của IdP bên đó khác;
+Thêm role người dùng của bạn vào chính file này khi chưa deploy. Changeset chạy ở mọi môi trường. Sau đó mỗi môi trường tự sửa bảng bằng SQL nếu role của IdP bên đó khác;
 không có gì ghi đè lại khi khởi động.
 
 ---
@@ -248,8 +253,9 @@ Năm chỗ cần sửa, theo thứ tự này:
    A1…C2, `LanguageCode` chuẩn hoá chữ thường. Đừng để chúng là `String`.
 3. **`application/course/validation/CourseValidator.java`** — kiểm tra đầu vào, gom hết lỗi rồi trả một
    lần, thay vì chết ở lỗi đầu tiên.
-4. **`resources/db/changelog/learning-content/001-course.sql`** — cột tương ứng. Chưa chạy production thì
-   sửa thẳng changeset này; đã chạy rồi thì thêm `002-...sql`, không bao giờ sửa changeset cũ.
+4. **`resources/db/changelog/learning-content/001-course.sql`** — cột tương ứng. Chưa deploy ở đâu thì
+   sửa thẳng changeset này; đã chạy ở môi trường deploy rồi thì thêm file đánh số tiếp theo, không bao giờ
+   sửa changeset cũ (ADR 0010).
 5. **`web/rest/CourseController.java`** — endpoint còn thiếu. Controller chỉ đọc request, gọi
    use case tương ứng (`createCourse.execute(...)`) và trả về; không chứa `if` nghiệp vụ nào.
 
@@ -266,14 +272,15 @@ Ví dụ thêm `lesson` vào `trellis-learning-content`. Lệnh sinh đã tạo 
    `port/LessonRepository.java`, `view/`, `validation/`. Tên class theo T16: một class một use case, hoặc
    tên use case (`PublishLesson`); `LessonService` bị cấm.
 3. **`api/security/CoursePermissions.java`** — thêm `lesson:read`, `lesson:manage` vào cùng
-   `@PermissionCatalog` của module, rồi map cho role trong `application-dev.yml` (mục 4).
+   `@PermissionCatalog` của module, rồi map cho role trong file `NNN-<module>-roles.sql` của module (mục 4).
 4. **`api/error/`** — thêm hằng số vào `CourseErrorCode`, hoặc tạo `LessonErrorCode` nếu đã nhiều.
 5. **`infrastructure/persistence/JdbcLessonRepository.java`** — cùng thư mục với repository của course,
    không tạo `persistence/lesson/`.
 6. **`web/rest/LessonController.java`** và **`web/graphql/`** — cùng thư mục, không chia theo feature.
-7. **Changeset mới**: `resources/db/changelog/learning-content/002-lesson.sql`, rồi **tự thêm** dòng
-   include vào `trellis-app/src/main/resources/db/changelog/db.changelog-schema.yaml` ở cuối. Lệnh sinh
-   chỉ làm việc này cho changeset đầu tiên.
+7. **Changeset mới**: `resources/db/changelog/learning-content/006-lesson.sql` (số tiếp theo của module,
+   id `learning-content-006-lesson`), rồi **tự thêm** dòng include vào cuối section của module trong
+   `trellis-app/src/main/resources/db/changelog/db.changelog-schema.yaml`. Lệnh sinh chỉ làm việc này cho
+   hai changeset đầu tiên.
 8. `./gradlew build` — ArchUnit sẽ bắt nếu đặt sai tầng.
 
 Không chạm vào `settings.gradle.kts`, `trellis-app/build.gradle.kts` hay `AutoConfiguration.imports`:
@@ -304,7 +311,7 @@ Nguyên tắc: `api/` là thứ **module khác được import**; mọi thứ c�
 | --- | --- |
 | Mọi request trả 403 | chưa map permission cho role, mục 4 |
 | Bảng không tồn tại | quên dòng include trong master changelog (lệnh sinh làm sẵn cho changeset đầu, các changeset sau bạn tự thêm) |
-| ArchUnit đỏ | đặt class sai tầng, ví dụ gọi `JdbcClient` từ `application/` |
+| ArchUnit đỏ | đặt class sai tầng, ví dụ gọi repository hoặc `EntityManager` từ `application/` |
 | ArchUnit không nhận ra module là module nghiệp vụ | package bị lồng (`io.trellis.learning.content`) — phải là một segment |
 | Logic nghiệp vụ không chạy khi gọi từ GraphQL | luật nằm trong controller REST thay vì trong domain hoặc application |
 | `@Transactional` không có tác dụng | đặt trên method private, hoặc gọi nội bộ qua `this` nên proxy không chạy |

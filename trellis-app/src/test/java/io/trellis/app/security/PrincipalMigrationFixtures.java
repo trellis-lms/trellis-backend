@@ -6,6 +6,8 @@ import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
 import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.application.port.RoleGrant;
+import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.domain.course.model.Course;
@@ -19,8 +21,6 @@ import io.trellis.notification.domain.model.Notification;
 import io.trellis.notification.domain.model.NotificationContent;
 import io.trellis.notification.domain.value.NotificationCode;
 import io.trellis.platform.security.authz.GrantSubjectType;
-import io.trellis.platform.security.authz.RoleGrant;
-import io.trellis.platform.security.authz.RoleGrantStore;
 import io.trellis.platform.security.jwt.OidcPrincipalIdEncoder;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -29,7 +29,7 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
-import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
@@ -57,6 +57,7 @@ class PrincipalMigrationFixtures {
       """;
   private static final String REVERSE = "UPDATE principal_migration_direction SET reverse = TRUE";
 
+  private final AtomicLong nextMappingKey = new AtomicLong();
   private final IdentityFixtures identities;
   private final CourseRepository courseRepository;
   private final CourseJpaRepository courseRows;
@@ -196,9 +197,9 @@ class PrincipalMigrationFixtures {
   private void stageReviewedRows(
       final Connection connection, final LegacyFixture fixture, final MigrationMode mode)
       throws SQLException {
-    val mappingKey = UUID.randomUUID();
+    val mappingKey = nextMappingKey.incrementAndGet();
     try (val statement = connection.prepareStatement(INSERT_MAPPING)) {
-      statement.setObject(1, mappingKey);
+      statement.setLong(1, mappingKey);
       statement.setString(2, fixture.externalGrant().subjectType().name());
       statement.setString(3, fixture.legacyId());
       statement.setString(4, mode == MigrationMode.MISSING_ISSUER ? "" : ISSUER);
@@ -209,18 +210,18 @@ class PrincipalMigrationFixtures {
     }
     try (val statement = connection.prepareStatement(SELECT_GRANT)) {
       statement.setLong(1, fixture.externalGrant().id());
-      statement.setObject(2, mappingKey);
+      statement.setLong(2, mappingKey);
       statement.executeUpdate();
     }
     try (val statement = connection.prepareStatement(SELECT_COURSE)) {
       statement.setObject(1, fixture.externalCourse().id());
-      statement.setObject(2, mappingKey);
+      statement.setLong(2, mappingKey);
       statement.executeUpdate();
     }
     try (val statement = connection.prepareStatement(SELECT_NOTIFICATION)) {
       statement.setObject(1, fixture.notification().id());
-      statement.setObject(2, mappingKey);
-      statement.setObject(3, mappingKey);
+      statement.setLong(2, mappingKey);
+      statement.setLong(3, mappingKey);
       statement.executeUpdate();
     }
   }

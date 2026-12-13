@@ -578,7 +578,6 @@ export interface components {
             aggregateId?: string;
             aggregateType: string;
             correlationId: string;
-            /** Format: uuid */
             eventId: string;
             /** Format: int64 */
             id: number;
@@ -612,6 +611,7 @@ export interface components {
         };
         AuthTokens: {
             accessToken: string;
+            previousSessionReplaced?: boolean;
             refreshToken: string;
         };
         CourseDetailsRequest: {

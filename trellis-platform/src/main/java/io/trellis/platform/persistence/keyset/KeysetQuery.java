@@ -19,12 +19,13 @@ import java.util.stream.Collectors;
 /**
  * Builds the SQL fragments of a keyset page. All keys share one direction so the row-value
  * comparison {@code (a, b) < (:a, :b)} works and the matching composite index serves it; the last
- * key must be unique (the UUIDv7 {@code id}).
+ * key must be unique (the generated {@code Long id}).
  *
  * <pre>{@code
- * KeysetQuery q = KeysetQuery.descending(SortKey.of("created_at", KeyType.TIMESTAMP), SortKey.of("id", KeyType.UUID_KEY));
- * FilteredSelect select = FilteredSelect.from("SELECT ... FROM notification WHERE TRUE").seek(q, cursor, limit);
- * List<Row> rows = jdbc.sql(select.sql()).params(select.parameters()).query(MAPPER).list();
+ * KeysetQuery q = KeysetQuery.descending(SortKey.of("created_at", KeyType.TIMESTAMP), SortKey.of("id", KeyType.LONG));
+ * FilteredSelect select = FilteredSelect.from("SELECT n.* FROM notification n WHERE TRUE").seek(q, cursor, limit);
+ * Query query = entityManager.createNativeQuery(select.sql(), NotificationEntity.class);
+ * select.parameters().forEach(query::setParameter);
  * return q.page(rows, limit, r -> List.of(r.createdAt(), r.id()), codec);
  * }</pre>
  */
@@ -106,7 +107,7 @@ public final class KeysetQuery {
   }
 
   /**
-   * @param keyValues sort-key values of a row, in key order (Instant, UUID, Long or String)
+   * @param keyValues sort-key values of a row, in key order (Instant, Long or String)
    */
   public <T> CursorPage<T> page(
       List<T> fetched, int limit, Function<T, List<Object>> keyValues, CursorCodec codec) {

@@ -47,7 +47,7 @@ SQL fragment appears as an inline literal, then:
 
 ## Layering
 
-If `web/` touches a repository, `JdbcClient` or the outbox, or holds an `if` that is a business
+If `web/` touches a repository, `EntityManager` or the outbox, or holds an `if` that is a business
 rule, or authorizes, or opens a transaction, then:
 
 - Blocking. Controllers (REST and GraphQL) read the request, call a use-case class and return.
@@ -116,8 +116,9 @@ If a repository mixes styles or hides its SQL, then:
 
 - Business aggregates are mapped with Spring Data JPA, and **every** `@Query` is
   `nativeQuery = true`: the text in the file is the text the database runs (ADR 0004).
-- `JdbcClient` stays for keyset pages, `GrantPredicate` and the platform's own stores. A query that
-  is neither of those and is written by hand is a finding.
+- Every table has an entity, and every query runs through it (repository or `EntityManager` native
+  query returning entities). `JdbcClient`, `JdbcTemplate` or a hand-written `RowMapper` in `src/main`
+  is a finding; the only table without an entity is `notification_stats_counter`.
 - An entity needs an explicit `@Table(name = ...)` and an explicit `@Column(name = ...)` on every
   field, `@Enumerated(EnumType.STRING)`, and no `@OneToMany`/`@ManyToOne` across aggregates.
 - A native `@Modifying` statement that can run while an entity of the same table is loaded needs

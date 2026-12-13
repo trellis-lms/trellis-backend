@@ -12,8 +12,8 @@ import java.util.regex.Pattern;
  * Crockford's alphabet drops I, L, O and U, so codes are hard to misread, and {@link #parse}
  * accepts the usual confusions (lower case, O for 0, I/L for 1).
  *
- * <p>Use it for identifiers people see (URLs, support tickets, event payloads). Keep the UUIDv7
- * {@code id} as the primary key; the reference code is a {@code UNIQUE} secondary key.
+ * <p>Use it for identifiers people see (URLs, support tickets, event payloads). Keep the generated
+ * {@code Long id} as the primary key; the reference code is a {@code UNIQUE} secondary key.
  *
  * @param value canonical form (upper case, Crockford symbols only)
  */

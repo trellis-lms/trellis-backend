@@ -39,6 +39,12 @@ public interface VideoLearnerJpaRepository extends JpaRepository<VideoLearnerEnt
       @Param("dailyReviewLimit") int dailyReviewLimit,
       @Param("now") Instant now);
 
+  /**
+   * Overwrites the learner's own settings. There is no version predicate on purpose: the request
+   * carries no version (no {@code If-Match}), and a version read in the same transaction would
+   * guard nothing while turning two quick saves into a spurious conflict; the last save wins. The
+   * version still moves, so writers that do compare it see the change.
+   */
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
@@ -48,17 +54,14 @@ public interface VideoLearnerJpaRepository extends JpaRepository<VideoLearnerEnt
                  daily_new_limit = :dailyNewLimit,
                  daily_review_limit = :dailyReviewLimit,
                  updated_at = :updatedAt,
-                 version = :version
+                 version = version + 1
            WHERE id = :id
-             AND version = :expectedVersion
           """,
       nativeQuery = true)
-  int updateSettingsIfVersionMatches(
+  int overwriteSettings(
       @Param("id") Long id,
       @Param("timeZone") String timeZone,
       @Param("dailyNewLimit") int dailyNewLimit,
       @Param("dailyReviewLimit") int dailyReviewLimit,
-      @Param("updatedAt") Instant updatedAt,
-      @Param("version") long version,
-      @Param("expectedVersion") long expectedVersion);
+      @Param("updatedAt") Instant updatedAt);
 }

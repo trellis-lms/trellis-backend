@@ -35,9 +35,10 @@ semantics. Formatting alone does not establish that a workflow or test is readab
 
 ## Persistence and package organization
 
-JPA is supported. Business aggregates use Spring Data JPA adapters and entities in
-`infrastructure/persistence`; repository `@Query` declarations use native SQL. Keyset pages,
-grant predicates and platform stores use `JdbcClient` with named parameters. See the complete
+Every table has a JPA entity (ADR 0004). Adapters and entities live in
+`infrastructure/persistence` (a `persistence` package in the platform modules); every statement is native
+SQL run through the entity's repository or `EntityManager`; `JdbcClient` is not used in production code.
+See the complete
 persistence rules in [AGENTS.md](../../AGENTS.md#code-standards-java).
 
 JPA root IDs are generated Long values; repository create/save returns the saved aggregate.

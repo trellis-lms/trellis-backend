@@ -38,7 +38,7 @@ io.trellis.identity
     mail/         SmtpUserMailSender
   web/rest/   AuthController                          /api/auth/*, one endpoint per use case
     dto/      LoginRequest, RegisterRequest, ...     request payloads, shape validation only
-resources: db/changelog/identity/001-native-identity.sql
+resources: db/changelog/identity/001-user.sql ... 009-identity-roles.sql, dev/001-dev-users.sql
 ```
 
 ## Tables
@@ -50,7 +50,7 @@ of the secret: a database dump cannot be replayed as a token.
 
 ## Dev accounts
 
-`db/changelog/identity/002-dev-users.sql` seeds `reader@example.test`, `staff@example.test` and
+`db/changelog/identity/dev/001-dev-users.sql` seeds `reader@example.test`, `staff@example.test` and
 `admin@example.test` (passwords `reader-dev`, `staff-dev`, `admin-dev`) from `db.changelog-dev.yaml` only,
 mirroring the Keycloak personas so both providers offer the same three roles. The same file grants them their
 roles in `role_grant`, because a native token carries only `trellis.identity.default-role` — everything else a

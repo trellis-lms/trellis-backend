@@ -1,9 +1,8 @@
 package io.trellis.platform.events.outbox;
 
-import io.trellis.platform.persistence.jdbc.JdbcSupport;
+import io.trellis.platform.events.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
-import org.springframework.jdbc.core.RowMapper;
 
 /** A due head-of-key row read by the relay. */
 record PendingRow(
@@ -20,19 +19,19 @@ record PendingRow(
     Instant createdAt,
     int attempts) {
 
-  static final RowMapper<PendingRow> MAPPER =
-      (rs, i) ->
-          new PendingRow(
-              rs.getLong("id"),
-              rs.getObject("event_id", UUID.class),
-              rs.getString("event_type"),
-              rs.getInt("event_version"),
-              rs.getString("aggregate_type"),
-              rs.getString("aggregate_id"),
-              rs.getString("partition_key"),
-              rs.getString("topic"),
-              rs.getString("payload"),
-              rs.getString("headers"),
-              JdbcSupport.instant(rs, "created_at"),
-              rs.getInt("attempts"));
+  static PendingRow from(OutboxEventEntity row) {
+    return new PendingRow(
+        row.getId(),
+        row.getEventId(),
+        row.getEventType(),
+        row.getEventVersion(),
+        row.getAggregateType(),
+        row.getAggregateId(),
+        row.getPartitionKey(),
+        row.getTopic(),
+        row.getPayload(),
+        row.getHeaders(),
+        row.getCreatedAt(),
+        row.getAttempts());
+  }
 }

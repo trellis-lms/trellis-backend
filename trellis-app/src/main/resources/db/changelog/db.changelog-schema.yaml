@@ -1,47 +1,55 @@
-# Schema and the data every environment needs, in the order it must run. Included by each environment's
-# master; environments differ only by what they add on top, never by what is here (decision T10, ADR 0004).
+# Schema and the data every environment needs, in dependency order: platform, identity, then the business
+# modules. Included by each environment's master; environments differ only by what they add on top, never by
+# what is here (decision T10, ADR 0004). Dev-only seed data lives in db.changelog-dev.yaml.
 #
-# Order matters and never changes: append new includes at the end of their section.
+# The files below are the pre-deployment baseline (ADR 0010). Once a changeset has run in a deployed
+# environment it is immutable: a change is a new NNN-<change>.sql file in the owning module, included at the
+# end of that module's section, and a new module gets a new section at the end.
 databaseChangeLog:
-  # Platform tables
+  # Platform: audit and idempotency, access control and security events, then the event outbox/inbox.
   - include:
       file: db/changelog/platform/aop/001-audit-event.sql
   - include:
-      file: db/changelog/platform/events/001-outbox-and-inbox.sql
+      file: db/changelog/platform/aop/002-idempotency-record.sql
   - include:
-      file: db/changelog/platform/security/001-access-grant.sql
+      file: db/changelog/platform/security/003-security-event.sql
   - include:
-      file: db/changelog/platform/security/002-platform-roles.sql
+      file: db/changelog/platform/events/001-outbox-event.sql
+  - include:
+      file: db/changelog/platform/events/002-processed-event.sql
+  # Identity: native accounts, sessions, action tokens and account mail.
+  - include:
+      file: db/changelog/identity/001-user.sql
+  - include:
+      file: db/changelog/identity/002-user-session.sql
+  - include:
+      file: db/changelog/identity/003-user-action-token.sql
+  - include:
+      file: db/changelog/identity/004-identity-mail-job.sql
+  - include:
+      file: db/changelog/identity/005-auth-method-setting.sql
+  - include:
+      file: db/changelog/identity/006-role.sql
+  - include:
+      file: db/changelog/identity/007-role-grant.sql
+  - include:
+      file: db/changelog/identity/008-platform-roles.sql
+  - include:
+      file: db/changelog/identity/009-identity-roles.sql
   # Business modules: add `- include: { file: db/changelog/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/notification/001-notification.sql
   - include:
-      file: db/changelog/notification/002-notification-roles.sql
+      file: db/changelog/notification/002-notification-stats.sql
+  - include:
+      file: db/changelog/notification/003-notification-roles.sql
   - include:
       file: db/changelog/learning-content/001-course.sql
   - include:
-      file: db/changelog/learning-content/002-course-roles.sql
+      file: db/changelog/learning-content/002-video-transcript.sql
   - include:
-      file: db/changelog/learning-content/003-video-transcript.sql
+      file: db/changelog/learning-content/003-video-learner.sql
   - include:
-      file: db/changelog/learning-content/004-video-transcript-roles.sql
+      file: db/changelog/learning-content/004-video-practice-answer.sql
   - include:
-      file: db/changelog/identity/001-native-identity.sql
-  - include:
-      file: db/changelog/identity/003-action-token-serialization.sql
-  - include:
-      file: db/changelog/identity/004-identity-mail-job.sql
-  - include:
-      file: db/changelog/platform/security/003-security-event.sql
-  - include:
-      file: db/changelog/learning-content/005-video-transcript-translation.sql
-  - include:
-      file: db/changelog/learning-content/006-video-practice-answer.sql
-  - include:
-      file: db/changelog/learning-content/007-video-translation-request.sql
-  - include:
-      file: db/changelog/learning-content/008-video-learner.sql
-  - include:
-      file: db/changelog/learning-content/009-video-study-roles.sql
-  - include:
-      file: db/changelog/identity/005-auth-method-settings.sql
+      file: db/changelog/learning-content/005-learning-content-roles.sql

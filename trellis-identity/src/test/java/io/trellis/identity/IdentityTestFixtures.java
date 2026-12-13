@@ -23,6 +23,7 @@ public final class IdentityTestFixtures {
           "no-reply@example.test",
           false,
           java.util.List.of());
+  public static final Duration REFRESH_GRACE = Duration.ofSeconds(30);
 
   private IdentityTestFixtures() {}
 

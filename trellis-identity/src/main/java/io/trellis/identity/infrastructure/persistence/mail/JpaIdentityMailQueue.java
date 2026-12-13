@@ -6,7 +6,6 @@ import io.trellis.identity.application.view.IdentityMailClaim;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -25,18 +24,17 @@ public class JpaIdentityMailQueue implements IdentityMailQueue {
         .map(
             job -> {
               job.setAttempts(job.getAttempts() + 1);
-              job.setLeaseId(UUID.randomUUID());
               job.setLeaseUntil(now.plus(properties.lease()));
               job.setNextAttemptAt(
                   now.plus(properties.lease())
                       .plus(properties.retryDelay().multipliedBy(job.getAttempts())));
 
               return new IdentityMailClaim(
-                  job.getId(), job.getLeaseId(), job.getKeyVersion(), job.getPayload());
+                  job.getId(), job.getAttempts(), job.getKeyVersion(), job.getPayload());
             });
   }
 
   public void complete(IdentityMailClaim claim, Instant now) {
-    jobs.complete(claim.id(), claim.lease(), now);
+    jobs.complete(claim.id(), claim.attempt(), now);
   }
 }

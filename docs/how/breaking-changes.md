@@ -21,6 +21,34 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Roles, audit records and security records use numbers instead of UUIDs
+
+- **What changed:** Roles, security events and audit events are now identified by numbers handed out
+  by the database instead of UUIDs; the role tables moved into the identity part of the system with no
+  change to the role-grant API paths or payloads. The audit API field `eventId` is now a decimal string
+  equal to the audit event's `id` (it used to be a UUID). Account-mail jobs no longer carry a lease UUID, and the operator
+  principal-mapping staging key is a number you choose.
+- **Who is affected:** Developers and testers with a local database, and anything reading the audit
+  API's `eventId` as a UUID. Event ids of the event envelope are not changed here and stay UUIDs by decision: consumers dedupe on them, so they must never repeat after a database reset.
+- **What to do:** Empty the local database (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;` in the
+  `trellis` database) and start the setup job once; seeds are recreated. Stop parsing `eventId` as a UUID.
+
+### The database setup was rewritten before its first real use
+
+- **What changed:** The steps that build the database were tidied into one clean starting set per part
+  of the system, before any real environment was ever created. The resulting tables hold the same
+  information as before; only some internal names changed. The database tool records each step by
+  name, and those names changed too, so a database built with the old steps refuses to start.
+- **Who is affected:** Only developers and testers with a database on their own machine or in a
+  throwaway test setup created before this change. No live or shared environment existed, so no real
+  data is affected.
+- **What to do:** Delete and recreate your local database, then start the application once so it
+  builds the new tables. For the local stack, either run
+  `build-logic/scripts/dev/trellis-dev.sh reset --yes` (this empties every local service, not only
+  the database) or empty just the database with
+  `docker compose -f build-logic/docker/compose.yml exec postgres psql -U trellis -d trellis -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"`.
+  Sample sign-in accounts are recreated automatically. Anything you created by hand locally is lost.
+
 ### Video study endpoints require sign-in and app config adds sign-in methods
 
 - **What changed:** Learner video transcript, translation, and practice endpoints now require a
@@ -36,8 +64,10 @@ environment variable, changes a URL, or requires a manual migration step.
   `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`.
 - **What to do:** Authenticate with an account granted `video-study:use` (included on `learner` and
   `platform-admin`), refresh generated OpenAPI clients, remove
-  `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`, and reset local development databases that hold
-  anonymous practice answers.
+  `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`, and expect every practice answer recorded before
+  this release to be gone, because the old rows cannot be tied to a signed-in learner. (The separate
+  step that deleted them was folded into the rewritten database setup above; recreating a local
+  database removes them anyway.)
 
 ### Database change history is re-signed
 

@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.infrastructure.persistence;
 
+import io.trellis.identity.api.authorization.GrantScopeSql;
 import io.trellis.learningcontent.api.dto.CourseStatus;
 import io.trellis.learningcontent.api.security.CoursePermissions;
 import io.trellis.learningcontent.api.security.CourseScopes;
@@ -8,7 +9,6 @@ import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.security.authz.GrantSubject;
 import io.trellis.platform.security.authz.GrantSubjectType;
-import io.trellis.platform.security.authz.sql.GrantPredicate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -73,7 +73,7 @@ final class CourseListQuery {
   private static String manageableByGrant(final FilteredSelect select, final GrantSubject subject) {
     return bind(
         select,
-        GrantPredicate.coveredByGrant(
+        GrantScopeSql.coveredByGrant(
             ID_COLUMN, CoursePermissions.MANAGE, CourseScopes.COURSE, subject));
   }
 
@@ -82,7 +82,7 @@ final class CourseListQuery {
     final String granted =
         bind(
             select,
-            GrantPredicate.coveredByGrant(
+            GrantScopeSql.coveredByGrant(
                 ID_COLUMN,
                 CoursePermissions.READ,
                 CourseScopes.COURSE,
@@ -95,7 +95,7 @@ final class CourseListQuery {
     return "(" + granted + " AND " + ACTIVE_OR_OWN + ")";
   }
 
-  private static String bind(final FilteredSelect select, final GrantPredicate.Fragment fragment) {
+  private static String bind(final FilteredSelect select, final GrantScopeSql.Fragment fragment) {
     fragment.params().forEach(select::bind);
     return fragment.sql();
   }
