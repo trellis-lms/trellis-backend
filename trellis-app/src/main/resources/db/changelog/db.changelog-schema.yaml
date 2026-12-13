@@ -1,7 +1,10 @@
-# Schema and the data every environment needs, in the order it must run. Included by each environment's
-# master; environments differ only by what they add on top, never by what is here (decision T10, ADR 0004).
+# Schema and the data every environment needs, in dependency order: platform, identity, then the business
+# modules. Included by each environment's master; environments differ only by what they add on top, never by
+# what is here (decision T10, ADR 0004). Dev-only seed data lives in db.changelog-dev.yaml.
 #
-# Order matters and never changes: append new includes at the end of their section.
+# The files below are the pre-deployment baseline (ADR 0010). Once a changeset has run in a deployed
+# environment it is immutable: a change is a new NNN-<change>.sql file in the owning module, included at the
+# end of that module's section, and a new module gets a new section at the end.
 databaseChangeLog:
   # Platform: audit and idempotency, access control and security events, then the event outbox/inbox.
   - include:
@@ -43,18 +46,10 @@ databaseChangeLog:
   - include:
       file: db/changelog/learning-content/001-course.sql
   - include:
-      file: db/changelog/learning-content/002-course-roles.sql
+      file: db/changelog/learning-content/002-video-transcript.sql
   - include:
-      file: db/changelog/learning-content/003-video-transcript.sql
+      file: db/changelog/learning-content/003-video-learner.sql
   - include:
-      file: db/changelog/learning-content/004-video-transcript-roles.sql
+      file: db/changelog/learning-content/004-video-practice-answer.sql
   - include:
-      file: db/changelog/learning-content/005-video-transcript-translation.sql
-  - include:
-      file: db/changelog/learning-content/006-video-practice-answer.sql
-  - include:
-      file: db/changelog/learning-content/007-video-translation-request.sql
-  - include:
-      file: db/changelog/learning-content/008-video-learner.sql
-  - include:
-      file: db/changelog/learning-content/009-video-study-roles.sql
+      file: db/changelog/learning-content/005-learning-content-roles.sql
