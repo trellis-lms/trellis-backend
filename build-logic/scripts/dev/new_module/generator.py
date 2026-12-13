@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from names import Names, fail
-from rendering import module_files
+from rendering import app_files, module_files
 from wiring import REPO, wiring
 
 
@@ -35,12 +35,19 @@ def generate(names: Names, dry_run: bool, fmt: bool, export_contracts: bool) -> 
             f"(docs/guide/new-module.md, \"Xoá một module\")."
         )
     files = module_files(names)
+    app_changesets = app_files(names)
+    for path in app_changesets:
+        if (REPO / path).exists():
+            fail(f"{path} already exists - nothing was written.")
     edits = wiring(names)
 
     if dry_run:
         print(f"new-module: would create {len(files)} files in {names.project}/\n")
         for path in sorted(files):
             print(f"  {names.project}/{path}")
+        print("\nand create in the app (ADR 0011):")
+        for path in sorted(app_changesets):
+            print(f"  {path}")
         print("\nand change:")
         for path, _text in edits:
             print(f"  {path.relative_to(REPO)}")
@@ -61,10 +68,16 @@ def generate(names: Names, dry_run: bool, fmt: bool, export_contracts: bool) -> 
         shutil.rmtree(staging, ignore_errors=True)
         raise
 
+    for path, content in app_changesets.items():
+        file = REPO / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(content)
     for path, text in edits:
         path.write_text(text)
 
     print(f"new-module: created {names.project}/ ({len(files)} files)")
+    for path in app_changesets:
+        print(f"new-module: created {path}")
     for path, _text in edits:
         print(f"new-module: wired {path.relative_to(REPO)}")
 
@@ -91,7 +104,8 @@ def generate(names: Names, dry_run: bool, fmt: bool, export_contracts: bool) -> 
         f"  1. ./gradlew build                                     # compile, Spotless, ArchUnit, contracts\n"
         f"  2. {names.project}/README.md                        # the five places to edit for the real use case\n"
         f"  3. grant {names.name}:read / {names.name}:manage to a role your users hold, in\n"
-        f"     db/changelog/{names.slug}/002-{names.slug}-roles.sql (only platform-admin has them now),\n"
+        f"     trellis-app/src/main/resources/db/changelog/schema/{names.slug}/002-{names.slug}-roles.sql\n"
+        f"     (only platform-admin has them now),\n"
         f"     and add the realm role itself to your IdP - until then their calls answer 403\n"
         f"  4. docs/guide/new-module.md                            # tutorial, in Vietnamese"
     )

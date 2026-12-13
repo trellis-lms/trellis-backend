@@ -21,6 +21,18 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### All database migration files moved into `trellis-app`
+
+- **What changed:** Every database migration file now lives in one place, `trellis-app/src/main/resources/db/changelog/`
+  (`schema/<module>/` for the tables, `data/dev/` for local-only sample users), instead of being spread over each
+  module. The migration ids of the two local-only sample-user files changed (`dev-001-...`, `dev-002-...`), and every
+  file has a new path, which the database tool records. Nothing about the tables themselves changed. A new module
+  generated with `new-module.sh` now writes its migrations there too.
+- **Who is affected:** Developers and testers with a local database; anyone who keeps migrations inside a module.
+- **What to do:** Empty the local database (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;` in the `trellis`
+  database, or `trellis-dev.sh reset --yes`) and start the setup job once; seeds are recreated. Put new migrations
+  under `trellis-app`. See ADR 0011.
+
 ### Roles, audit records and security records use numbers instead of UUIDs
 
 - **What changed:** Roles, security events and audit events are now identified by numbers handed out

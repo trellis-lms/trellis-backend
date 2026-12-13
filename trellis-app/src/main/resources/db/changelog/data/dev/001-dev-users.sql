@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset tam.nguyenthanh:identity-dev-001-dev-users
+--changeset tam.nguyenthanh:dev-001-dev-users
 --comment: LOCAL ONLY (included from db.changelog-dev.yaml, never from the shared schema). Sign-in users
 --comment: mirroring the Keycloak dev personas, so both providers offer the same three. Passwords are
 --comment: bcrypt(cost 12) of 'reader-dev', 'staff-dev' and 'admin-dev': weak and committed on purpose,

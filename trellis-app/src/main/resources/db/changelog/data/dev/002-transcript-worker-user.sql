@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset tam.nguyenthanh:learning-content-dev-001-transcript-worker-user
+--changeset tam.nguyenthanh:dev-002-transcript-worker-user
 --comment: LOCAL ONLY (included from db.changelog-dev.yaml, never from the shared schema). The account the
 --comment: transcript worker delegates to through X-Internal-Key + X-User-Id (docs/tasks/TL-7), with the
 --comment: transcript-worker role granted everywhere. It has no user_password row, so it cannot sign in

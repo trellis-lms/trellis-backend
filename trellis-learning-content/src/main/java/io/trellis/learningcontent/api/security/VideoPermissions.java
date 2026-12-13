@@ -5,7 +5,7 @@ import io.trellis.common.security.PermissionCatalog;
 /**
  * Permissions of the video feature. {@link #RECORD} is held by the {@code transcript-worker} role;
  * {@link #STUDY} is held by {@code learner} and {@code platform-admin}. Both are seeded by {@code
- * db/changelog/learning-content/005-learning-content-roles.sql}.
+ * db/changelog/schema/learning-content/005-learning-content-roles.sql}.
  */
 @PermissionCatalog
 public final class VideoPermissions {

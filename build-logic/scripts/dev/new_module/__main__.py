@@ -13,7 +13,8 @@ What it writes and changes:
   trellis-<name>/                         the module (build file, 17 packages, resources, README)
   settings.gradle.kts                     the project in `modules`
   trellis-app/build.gradle.kts            implementation(project(":trellis-<name>"))
-  .../db/changelog/db.changelog-schema.yaml   the includes of the module's two changesets (table, roles)
+  trellis-app/.../db/changelog/schema/<slug>/   the module's two changesets (table, roles), ADR 0011
+  .../db/changelog/db.changelog-schema.yaml   the includes of those two changesets
   .../config/rate-limit.yml                  the REST create policy quota
 
 It does NOT grant the new permissions to anyone: a `role_permission` changeset of your own maps them to the roles of one
@@ -24,7 +25,8 @@ environment, so it belongs in that environment's profile file (`application-dev.
 Afterwards it runs `:trellis-<name>:spotlessApply` on the new module (`--skip-format` to skip): Google Java Format
 wraps on line length, so the canonical formatting of generated code depends on how long the names are.
 
-The generated files come from new_module/templates/, which mirrors the layout of a module: edit a file there to
+The generated files come from new_module/templates/, which mirrors the layout of a module (and
+new_module/app_templates/, which mirrors trellis-app and holds the changesets): edit a file there to
 change what a new module looks like, or add one to generate one more file. names.py validates the input,
 rendering.py fills the templates, wiring.py edits the existing files and generator.py writes everything.
 

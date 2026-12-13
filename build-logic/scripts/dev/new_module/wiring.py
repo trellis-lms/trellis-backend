@@ -15,7 +15,9 @@ RATE_LIMIT_CONFIG = APP_RESOURCES / "config" / "rate-limit.yml"
 
 SETTINGS_ANCHOR = '    "trellis-app",'
 APP_BUILD_ANCHOR = "  // Business modules\n"
-CHANGELOG_ANCHOR = "  # Business modules: add `- include: { file: db/changelog/<module>/NNN-<change>.sql }` below.\n"
+CHANGELOG_ANCHOR = (
+    "  # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.\n"
+)
 
 
 def insert_once(path: Path, anchor: str, addition: str, already: str) -> str | None:
@@ -52,11 +54,11 @@ def wiring(names: Names) -> list[tuple[Path, str]]:
     # The master changelog says it itself: a new module is a new section appended at the end, table first,
     # then the role_permission seed that refers to the system roles created earlier in the file.
     text = MASTER_CHANGELOG.read_text()
-    if f"db/changelog/{names.slug}/" not in text:
+    if f"db/changelog/schema/{names.slug}/" not in text:
         if CHANGELOG_ANCHOR not in text:
             fail("cannot wire db.changelog-schema.yaml: the `# Business modules:` comment is gone")
         includes = "".join(
-            f"  - include:\n      file: db/changelog/{names.slug}/{changeset}\n"
+            f"  - include:\n      file: db/changelog/schema/{names.slug}/{changeset}\n"
             for changeset in (f"001-{names.name}.sql", f"002-{names.slug}-roles.sql")
         )
         edits.append((MASTER_CHANGELOG, (text if text.endswith("\n") else text + "\n") + includes))

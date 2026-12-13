@@ -62,6 +62,9 @@ trellis:
     relay:
       enabled: ${TRELLIS_OUTBOX_RELAY_ENABLED:true}
   setup:
+    # Kafka auto-create is off, so the dev-only ping round trip needs its topic (and .dlq) created
+    # here too; the base list stays free of it so no other environment gets a dev.ping topic.
+    topics: notification.published,video.transcript.requested,video.transcript.translation.requested,identity.session.replaced,dev.ping
     s3:
       connect-timeout: ${TRELLIS_S3_CONNECT_TIMEOUT:5s}
       request-timeout: ${TRELLIS_S3_REQUEST_TIMEOUT:30s}

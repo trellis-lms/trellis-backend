@@ -3,53 +3,54 @@
 # what is here (decision T10, ADR 0004). Dev-only seed data lives in db.changelog-dev.yaml.
 #
 # The files below are the pre-deployment baseline (ADR 0010). Once a changeset has run in a deployed
-# environment it is immutable: a change is a new NNN-<change>.sql file in the owning module, included at the
-# end of that module's section, and a new module gets a new section at the end.
+# environment it is immutable: a change is a new NNN-<change>.sql file in the owning module's folder under
+# schema/ (ADR 0011), included at the end of that module's section, and a new module gets a new section at the
+# end. Dev-only seed data lives in data/dev/ and is included by db.changelog-dev.yaml.
 databaseChangeLog:
   # Platform: audit and idempotency, access control and security events, then the event outbox/inbox.
   - include:
-      file: db/changelog/platform/aop/001-audit-event.sql
+      file: db/changelog/schema/platform/aop/001-audit-event.sql
   - include:
-      file: db/changelog/platform/aop/002-idempotency-record.sql
+      file: db/changelog/schema/platform/aop/002-idempotency-record.sql
   - include:
-      file: db/changelog/platform/security/003-security-event.sql
+      file: db/changelog/schema/platform/security/003-security-event.sql
   - include:
-      file: db/changelog/platform/events/001-outbox-event.sql
+      file: db/changelog/schema/platform/events/001-outbox-event.sql
   - include:
-      file: db/changelog/platform/events/002-processed-event.sql
+      file: db/changelog/schema/platform/events/002-processed-event.sql
   # Identity: native accounts, sessions, action tokens and account mail.
   - include:
-      file: db/changelog/identity/001-user.sql
+      file: db/changelog/schema/identity/001-user.sql
   - include:
-      file: db/changelog/identity/002-user-session.sql
+      file: db/changelog/schema/identity/002-user-session.sql
   - include:
-      file: db/changelog/identity/003-user-action-token.sql
+      file: db/changelog/schema/identity/003-user-action-token.sql
   - include:
-      file: db/changelog/identity/004-identity-mail-job.sql
+      file: db/changelog/schema/identity/004-identity-mail-job.sql
   - include:
-      file: db/changelog/identity/005-auth-method-setting.sql
+      file: db/changelog/schema/identity/005-auth-method-setting.sql
   - include:
-      file: db/changelog/identity/006-role.sql
+      file: db/changelog/schema/identity/006-role.sql
   - include:
-      file: db/changelog/identity/007-role-grant.sql
+      file: db/changelog/schema/identity/007-role-grant.sql
   - include:
-      file: db/changelog/identity/008-platform-roles.sql
+      file: db/changelog/schema/identity/008-platform-roles.sql
   - include:
-      file: db/changelog/identity/009-identity-roles.sql
-  # Business modules: add `- include: { file: db/changelog/<module>/NNN-<change>.sql }` below.
+      file: db/changelog/schema/identity/009-identity-roles.sql
+  # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
-      file: db/changelog/notification/001-notification.sql
+      file: db/changelog/schema/notification/001-notification.sql
   - include:
-      file: db/changelog/notification/002-notification-stats.sql
+      file: db/changelog/schema/notification/002-notification-stats.sql
   - include:
-      file: db/changelog/notification/003-notification-roles.sql
+      file: db/changelog/schema/notification/003-notification-roles.sql
   - include:
-      file: db/changelog/learning-content/001-course.sql
+      file: db/changelog/schema/learning-content/001-course.sql
   - include:
-      file: db/changelog/learning-content/002-video-transcript.sql
+      file: db/changelog/schema/learning-content/002-video-transcript.sql
   - include:
-      file: db/changelog/learning-content/003-video-learner.sql
+      file: db/changelog/schema/learning-content/003-video-learner.sql
   - include:
-      file: db/changelog/learning-content/004-video-practice-answer.sql
+      file: db/changelog/schema/learning-content/004-video-practice-answer.sql
   - include:
-      file: db/changelog/learning-content/005-learning-content-roles.sql
+      file: db/changelog/schema/learning-content/005-learning-content-roles.sql

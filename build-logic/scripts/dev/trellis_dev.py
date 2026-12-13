@@ -4,7 +4,7 @@ Wraps `docker compose -f build-logic/docker/compose.yml` and adds per-worktree i
 a slot N (0 for the main checkout), its own compose project name and host ports shifted by N*1000, so
 several worktrees can run the stack side by side.
 
-    build-logic/scripts/dev/trellis-dev.sh up [--profile minimal|app|full|debug] [--build]
+    build-logic/scripts/dev/trellis-dev.sh up [--profile minimal|app|full|debug] [--no-build]
     build-logic/scripts/dev/trellis-dev.sh status | ports | down
     build-logic/scripts/dev/trellis-dev.sh logs <service> [-f]
     build-logic/scripts/dev/trellis-dev.sh rebuild <service>
@@ -153,7 +153,9 @@ def compose(env: dict[str, str], *args: str, profiles: tuple[str, ...] = ("*",),
 
 def cmd_up(a: argparse.Namespace, slot: int) -> None:
     env = slot_env(slot, a.profile)
-    extra = ["--build"] if a.build else []
+    # Images are rebuilt by default: a stale trellis/backend:local silently runs old code and its setup
+    # job writes an old schema. Docker's layer cache keeps an unchanged rebuild quick.
+    extra = [] if a.no_build else ["--build"]
     compose(env, "up", "--detach", "--wait", "--wait-timeout", str(a.timeout), *extra, profiles=(a.profile,))
     print(f"\nprofile {a.profile} is up as project {env['COMPOSE_PROJECT_NAME']} (slot {slot})")
     print_ports(slot, only_running=True)
@@ -240,7 +242,9 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("up", help="start a profile and wait until healthy")
     p.add_argument("--profile", choices=PROFILES, default=DEFAULT_PROFILE)
-    p.add_argument("--build", action="store_true", help="build app images first")
+    p.add_argument("--no-build", action="store_true", help="reuse existing app images instead of rebuilding them")
+    # Kept so existing commands and docs still work; building is now the default.
+    p.add_argument("--build", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--timeout", type=int, default=300, help="seconds to wait for health (default 300)")
     p.set_defaults(fn=cmd_up)
     sub.add_parser("down", help="stop and remove containers (volumes kept)").set_defaults(fn=cmd_down)

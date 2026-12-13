@@ -36,7 +36,7 @@ Hai điểm tôi ghi rõ trong tài liệu vì dễ hiểu nhầm:
 ## Tài khoản native (`trellis-identity`)
 
 Ngoài Keycloak, backend còn có đăng nhập email/mật khẩu của riêng nó (ADR 0003), lưu ở bảng `users`. Ba tài khoản dưới đây
-được seed bởi changeset `identity-dev-001-dev-users` (`identity/dev/001-dev-users.sql`), chỉ nằm trong `db.changelog-dev.yaml` — master của `test`
+được seed bởi changeset `dev-001-dev-users` (`data/dev/001-dev-users.sql`), chỉ nằm trong `db.changelog-dev.yaml` — master của `test`
 và `prod` không include nó.
 
 | Email | Mật khẩu | Role được grant | Permission |
@@ -56,7 +56,7 @@ Hai điểm dễ hiểu nhầm:
 
 - **Token native không mang quyền.** `NativeTokenAuthenticationProvider` chỉ gắn đúng một role là
   `trellis.identity.default-role` (`learner`). Mọi quyền khác của ba tài khoản trên đến từ bảng `role_grant`,
-  do cùng changeset `identity-dev-001-dev-users` seed. Đây cũng là ví dụ mẫu của mô hình grant: muốn thêm
+  do cùng changeset `dev-001-dev-users` seed. Đây cũng là ví dụ mẫu của mô hình grant: muốn thêm
   quyền cho một tài khoản thì cấp grant, không sửa token.
 - Mật khẩu là bcrypt cost 12, cố tình yếu và cố tình commit — giống phần còn lại của local stack, vốn chỉ
   bind `127.0.0.1`.

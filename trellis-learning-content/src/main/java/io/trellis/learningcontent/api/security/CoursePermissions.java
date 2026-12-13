@@ -4,8 +4,8 @@ import io.trellis.common.security.PermissionCatalog;
 
 /**
  * Permissions of the Course module. Roles are seeded through {@code role_permission}, seeded by
- * {@code db/changelog/learning-content/005-learning-content-roles.sql}; a permission no catalog
- * declares fails setup, and a {@code @RequiresPermission} typo fails startup.
+ * {@code db/changelog/schema/learning-content/005-learning-content-roles.sql}; a permission no
+ * catalog declares fails setup, and a {@code @RequiresPermission} typo fails startup.
  */
 @PermissionCatalog
 public final class CoursePermissions {

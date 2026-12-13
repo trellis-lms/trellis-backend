@@ -125,11 +125,12 @@ trellis-learning-content/
     │       └── rest/CourseController.java, CourseDetailsRequest.java, CoursePage.java
     └── resources/
         ├── META-INF/spring/...AutoConfiguration.imports
-        └── db/changelog/learning-content/001-course.sql, 002-learning-content-roles.sql
+        └── graphql/learning-content/course.graphqls
 ```
 
 Lệnh tự nối module vào `settings.gradle.kts`, `trellis-app/build.gradle.kts` và master changelog (một
-section mới ở cuối, gồm `001-<name>.sql` và `002-<slug>-roles.sql`).
+section mới ở cuối, gồm `001-<name>.sql` và `002-<slug>-roles.sql`). Hai changeset đó nằm trong
+`trellis-app/src/main/resources/db/changelog/schema/<slug>/`, không nằm trong module: mọi changeset ở một chỗ (ADR 0011).
 Endpoint REST tạo mới dùng quota theo actor, mặc định 30 lượt/phút. Điều chỉnh quota của module
 trong `trellis-app/src/main/resources/config/rate-limit.yml`.
 
@@ -253,7 +254,7 @@ Năm chỗ cần sửa, theo thứ tự này:
    A1…C2, `LanguageCode` chuẩn hoá chữ thường. Đừng để chúng là `String`.
 3. **`application/course/validation/CourseValidator.java`** — kiểm tra đầu vào, gom hết lỗi rồi trả một
    lần, thay vì chết ở lỗi đầu tiên.
-4. **`resources/db/changelog/learning-content/001-course.sql`** — cột tương ứng. Chưa deploy ở đâu thì
+4. **`trellis-app/src/main/resources/db/changelog/schema/learning-content/001-course.sql`** — cột tương ứng. Chưa deploy ở đâu thì
    sửa thẳng changeset này; đã chạy ở môi trường deploy rồi thì thêm file đánh số tiếp theo, không bao giờ
    sửa changeset cũ (ADR 0010).
 5. **`web/rest/CourseController.java`** — endpoint còn thiếu. Controller chỉ đọc request, gọi
@@ -277,7 +278,7 @@ Ví dụ thêm `lesson` vào `trellis-learning-content`. Lệnh sinh đã tạo 
 5. **`infrastructure/persistence/JdbcLessonRepository.java`** — cùng thư mục với repository của course,
    không tạo `persistence/lesson/`.
 6. **`web/rest/LessonController.java`** và **`web/graphql/`** — cùng thư mục, không chia theo feature.
-7. **Changeset mới**: `resources/db/changelog/learning-content/006-lesson.sql` (số tiếp theo của module,
+7. **Changeset mới**: `trellis-app/src/main/resources/db/changelog/schema/learning-content/006-lesson.sql` (số tiếp theo của module,
    id `learning-content-006-lesson`), rồi **tự thêm** dòng include vào cuối section của module trong
    `trellis-app/src/main/resources/db/changelog/db.changelog-schema.yaml`. Lệnh sinh chỉ làm việc này cho
    hai changeset đầu tiên.

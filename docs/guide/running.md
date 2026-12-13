@@ -41,6 +41,9 @@ cd ~/Documents/projects/trellis-backend
 build-logic/scripts/dev/trellis-dev.sh up --profile full
 ```
 
+`up` luôn build lại image backend/web trước khi chạy (cache Docker giữ cho lần build không đổi gì
+vẫn nhanh), để không bao giờ chạy nhầm image cũ. Thêm `--no-build` nếu muốn dùng lại image có sẵn.
+
 | Profile | Gồm |
 | --- | --- |
 | `minimal` | PostgreSQL |
@@ -123,7 +126,7 @@ cảnh báo của IDE, không phải lỗi biên dịch, và `.idea/` nằm tron
 
 - **Database → + → Data Source → PostgreSQL**, host `localhost`, port `15432`, database/user/password
   `trellis` (stack local ở mục 2), hoặc
-- **Data Source from DDL** trỏ vào `*/src/main/resources/db/changelog/**/*.sql` - chạy offline, không cần
+- **Data Source from DDL** trỏ vào `trellis-app/src/main/resources/db/changelog/**/*.sql` - chạy offline, không cần
   container, và luôn khớp schema trong repo.
 
 ### IntelliJ báo `Cannot resolve sequence 'course_id_seq'`
@@ -147,7 +150,7 @@ WHERE table_schema = 'public' AND table_name = 'course' AND column_name = 'id';
 
 Bảng role → permission nằm trong PostgreSQL (`role_permission`), **không** trong Keycloak và cũng không
 trong file cấu hình: Keycloak chỉ cấp role, backend quyết role đó làm được gì. Mỗi module seed phần của
-mình bằng một changeset Liquibase (`db/changelog/<module>/NNN-*-roles.sql`), chạy ở mọi môi trường. Thêm
+mình bằng một changeset Liquibase (`trellis-app/.../db/changelog/schema/<module>/NNN-*-roles.sql`), chạy ở mọi môi trường. Thêm
 module mới mà quên changeset đó thì mọi request của role liên quan trả 403.
 
 ```bash
