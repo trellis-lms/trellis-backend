@@ -163,8 +163,8 @@ Design rationale, diagrams and the pattern catalogue: `docs/architecture/backend
 ## Stack
 
 Java 21 (toolchain), Spring Boot 4.0.9 (Spring Framework 7, Jackson 3, Spring Security 7), Gradle 9.9.1 Kotlin
-DSL with convention plugins in `build-logic/` and versions in `gradle/libs.versions.toml`, PostgreSQL 17 via Spring Data JPA for business aggregates and
-`JdbcClient` for keyset pages and platform stores (ADR 0004), Liquibase, Kafka (Spring Kafka 4), Micrometer + Prometheus, OpenTelemetry through the
+DSL with convention plugins in `build-logic/` and versions in `gradle/libs.versions.toml`, PostgreSQL 17 through Spring Data JPA entities, one per table, with native SQL
+(ADR 0004), Liquibase, Kafka (Spring Kafka 4), Micrometer + Prometheus, OpenTelemetry through the
 Micrometer bridge, Bucket4j, ArchUnit, Testcontainers, Spring for GraphQL 2.0 (graphql-java 25), springdoc-openapi
 3.0.3 (the 3.0 line is the one built on Boot 4.0), Lombok (compile-time only).
 
@@ -195,10 +195,10 @@ job (Liquibase, optional Kafka topics and S3 bucket, exit 0/1). Dev-only round t
 | Module                           | Package                          | Depends on                 | Owns                                                                                     |
 | -------------------------------- | -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
 | `trellis-common`                 | `io.trellis.common`              | nothing (no Spring/Jackson) | error model, `RequestContext`/`Actor`, `UuidV7`/`StableId`, `Backoff`, `Cursor`, `Violations`, `Permission`, `HttpHeaderNames`/`LogKeys`, the eight AOP annotations (`aop/`); test fixtures: `MutableClock` |
-| `trellis-platform`               | `io.trellis.platform.{persistence,security,observability,aspect}` | common | base Spring infrastructure every deployable needs: `JdbcSupport`, `RetryingTransactions`, `KeysetQuery`, `FilteredSelect`, trace accessor and context-propagating `TaskDecorator`, `ActorResolver`, `AuthorizationService`, `SensitiveProperties`, the aspects + stores behind the annotations, `AspectOrder`, audit/idempotency tables. No servlet, no GraphQL |
-| `trellis-platform-events`        | `io.trellis.platform.events`     | common, platform           | outbox, relay, transports, consumer framework, DLQ replay, read-model rebuild SPI         |
+| `trellis-platform`               | `io.trellis.platform.{persistence,security,observability,aspect}` | common | base Spring infrastructure every deployable needs: `JdbcSupport` (SQL helpers, no `JdbcClient`), `RetryingTransactions`, `KeysetQuery`, `FilteredSelect`, trace accessor and context-propagating `TaskDecorator`, `ActorResolver`, `AuthorizationService`, `SensitiveProperties`, the aspects + stores behind the annotations, `AspectOrder`, audit/security-event/idempotency entities. No servlet, no GraphQL |
+| `trellis-platform-events`        | `io.trellis.platform.events`     | common, platform           | outbox and inbox entities, relay, transports, consumer framework, DLQ replay, read-model rebuild SPI |
 | `trellis-platform-web`           | `io.trellis.platform.web`        | common, platform           | the HTTP edge: RFC 7807 errors (`ProblemMapper`s), correlation id, request log, `RequestContext` argument resolver, the security filter chain + `JwtDecoder` + `@PublicEndpoint` (`web.security`), Spring for GraphQL wiring (`web.graphql`: context, error mapping, depth/complexity limits, `DateTime` scalar, `Query.ping`) |
-| `trellis-identity`               | `io.trellis.identity`            | common, platform, web      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; Keycloak JWT remains provider two |
+| `trellis-identity`               | `io.trellis.identity`            | common, platform, web      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
 | `trellis-notification`                 | `io.trellis.notification`              | common, platform, events, web | the sample business module; copy it (`trellis-notification/README.md`)   |
 | `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform, events, web | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
 | `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, Liquibase master, `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
@@ -252,7 +252,7 @@ io.trellis.<name>
     view/           read models returned by use cases + the aggregate -> view mapper
     validation/     CommandValidators run through ValidationPipeline
   infrastructure/
-    persistence/    JPA adapters/entities; JdbcClient for keyset pages and platform stores
+    persistence/    JPA entities, repositories and adapters; keyset pages via EntityManager native queries
     messaging/      EventHandlers, ReadModelRebuilders
     client/         external clients (only when there is one)
   web/
@@ -294,7 +294,7 @@ query class for it. It still must not touch their `infrastructure`, use cases or
 `moduleIntegrationsUseOnlyPublicContractsOrAppFacingPorts`).
 
 Rules: `web -> application -> domain`; `infrastructure` implements ports declared in `application/port`; nobody
-depends on `web`; `web` never touches repositories, `JdbcClient` or the outbox (ArchUnit:
+depends on `web`; `web` never touches repositories, `EntityManager` or the outbox (ArchUnit:
 `businessDomainIsFrameworkFree`, `businessApplicationDoesNotDependOnAdapters`, `businessWebStaysThin`,
 `nothingDependsOnBusinessWeb`). Controllers (REST and GraphQL) never hold logic, never authorize, never open
 transactions. Validation of business rules runs in the application layer through `ValidationPipeline`; Bean
@@ -360,10 +360,15 @@ collection indexes in configuration/factories, not by streaming or grouping insi
   deliberately and a mutable entity should not do at all. Lombok is `compileOnly`, so it never reaches the
   runtime classpath, and `lombok.addLombokGeneratedAnnotation` keeps generated members out of coverage.
   It needs JDK 21 - it has broken on newer JDKs.
-- **SQL is always native and always visible** (ADR 0004). Business aggregates use Spring Data JPA, where every
-  `@Query` is `nativeQuery = true`; JPQL is not used, so the text in the file is the text the database runs.
-  Keyset pages, `GrantPredicate` and the platform's own stores stay on `JdbcClient` with named parameters.
-  Entities live only in `..infrastructure.persistence..` (ArchUnit), carry explicit `@Table(name)` and
+- **SQL is always native and always visible** (ADR 0004). Every table has one JPA entity in the module that
+  owns it, and every statement runs through that entity: a Spring Data repository where every `@Query` is
+  `nativeQuery = true`, or `EntityManager.createNativeQuery(sql, XxxEntity.class)` for keyset pages and spliced
+  fragments (`GrantScopeSql`). JPQL is not used, so the text in the file is the text the database runs.
+  `JdbcClient`, `JdbcTemplate` and hand-written `RowMapper`s are forbidden in `src/main`
+  (`PersistenceGuardrailTest`), and a table without an entity fails the same test. The only exception is
+  `notification_stats_counter`, owned by the Python notification-stats worker (no Java code touches it).
+  Entities live only in `..infrastructure.persistence..` and the platform `..persistence..` packages
+  (ArchUnit), carry explicit `@Table(name)` and
   `@Column(name)`, use `@Enumerated(EnumType.STRING)`, and never relate to another aggregate. JSONB goes in as
   `CAST(:x AS jsonb)`. Identifiers that must be spliced (ORDER BY) pass `JdbcSupport.identifier`.
 - **Configuration** uses plain classes with Spring field `@Value`; every key appears in the owning

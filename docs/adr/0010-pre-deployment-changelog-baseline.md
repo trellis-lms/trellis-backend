@@ -45,8 +45,7 @@ The resulting schema was checked against the previous changelog on PostgreSQL 17
 differences are naming and ownership: `identity_mail_job` constraints and indexes carry the full
 table name, the outstanding-action index is `uq_user_action_token_outstanding`, the
 `auth_method_setting` singleton check is named, sequences are owned, and `video_practice_answer` lists
-`learner_id` and `study_date` with the other columns. Indexes were re-checked against the native and
-`JdbcClient` queries; none was redundant, so none was added or dropped.
+`learner_id` and `study_date` with the other columns. Indexes were re-checked against the native queries; none was redundant, so none was added or dropped.
 
 **From the first deployment on, the baseline is frozen.** An applied changeset is never edited,
 renamed or moved; a change is a new numbered file in the owning module, included at the end of that

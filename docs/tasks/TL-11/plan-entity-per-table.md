@@ -43,6 +43,13 @@ Bảng đã có entity nhưng vẫn có query map tay qua `JdbcClient`:
 - `NotificationListQuery` + `JpaNotificationRepository`: keyset.
 - `JpaVideoLearnerRepository`.
 
+**Ngoại lệ duy nhất: `notification_stats_counter`** (owner chốt 2026-12-13). Bảng thứ 26 này do worker
+Python `notification-stats` sở hữu: worker đọc/ghi, không có dòng Java nào chạm vào, backend chỉ tạo bảng
+(`IF NOT EXISTS`, vì worker tự tạo cùng DDL từ bản dev của nó) để database dùng chung có sẵn bảng. Entity cho
+bảng này chỉ map một bảng Java không bao giờ truy vấn. Ngoại lệ được ghi cạnh lý do ở
+`PersistenceGuardrailTest.TABLES_WITHOUT_ENTITY` và trong ADR 0004; mọi bảng khác thiếu entity làm test đỏ,
+và ngoại lệ thừa (bảng đã có entity) cũng làm test đỏ.
+
 Hạ tầng dùng chung: `platform/persistence/keyset/{KeysetQuery,FilteredSelect}` và
 `platform/persistence/jdbc/JdbcSupport`.
 

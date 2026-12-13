@@ -38,7 +38,7 @@ client ─▶ ServerHttpObservationFilter (span) ─▶ CorrelationIdFilter (X-C
        ─▶ AmbientRequestContextFilter (actor → MDC, RequestContext bound for edge code)
        ─▶ controller(RequestContext ctx, …)            [thin]
        ─▶ application service (AOP chain, @Transactional, outbox.append)
-       ─▶ JPA repository / JdbcClient / OutboxWriter
+       ─▶ JPA repository (native SQL through entities) / OutboxWriter
 error anywhere ─▶ ProblemMapper chain ─▶ RFC 7807 body (code, correlationId, traceId), 5xx detail hidden
 ```
 
@@ -148,7 +148,7 @@ flowchart LR
 
 - Both APIs call the corresponding application use cases (`<Verb><Noun>UseCase`, T16); the guard
   (`@RequiresPermission` + data-dependent checks such as `NotificationAccess`) lives there, so a resolver cannot bypass
-  it. ArchUnit forbids `web` from touching repositories, `JdbcClient` or the outbox.
+  it. ArchUnit forbids `web` from touching repositories, `EntityManager` or the outbox.
 - **REST**: RFC 7807 errors, `ETag`/`If-Match` (412 on a stale version), `Idempotency-Key` (`@Idempotent`),
   keyset pages `{items, nextCursor, hasNext}` with `first`/`after`. springdoc (3.0.3, the Boot 4.0 line) serves
   `/v3/api-docs` in `dev`/`test`; `OpenApiConfiguration` fixes the server URL, adds bearer auth, a `Problem`

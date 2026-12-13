@@ -1,7 +1,7 @@
-# 0004. JPA for business aggregates, JdbcClient for the rest
+# 0004. JPA entities for every table, native SQL through them
 
 - Status: accepted
-- Date: 2026-11-23
+- Date: 2026-11-23, amended 2026-12-13
 - Supersedes: the "no JPA" half of decision T10
 
 ## Context
@@ -14,23 +14,39 @@ roughly 110 lines are SQL and the rest is parameter binding repeated by hand plu
 `RowMapper`. Ten repositories and stores together are 1,287 lines. Simple lookups - find by id, find by
 email, insert a row - cost as much to write and to read as the queries that are genuinely hard.
 
-Nothing about those lookups is hard. What is hard in this codebase is narrow and well understood:
-keyset pagination with a signed cursor, pushing a platform SQL fragment into another module's query,
-and the platform's own batch stores.
+The first version of this decision moved business aggregates to JPA and left a list of exceptions on
+`JdbcClient`: keyset pages, `GrantPredicate`, and the outbox, inbox, idempotency, audit and role-grant
+stores. On 2026-12-13 the owner removed those exceptions: two ways of persisting made the code harder to
+manage, maintain and extend, and each exception had a JPA form that kept its SQL (see Decision).
 
 ## Decision
 
-Business aggregates are persisted with Spring Data JPA. Everything below stays on `JdbcClient`:
+**Every table has one JPA entity**, in the module that owns the table, and every statement against it is
+native SQL run through that entity's Spring Data repository or through `EntityManager.createNativeQuery(sql,
+XxxEntity.class)`. There is no `JdbcClient`, `JdbcTemplate` or hand-written `RowMapper` in `src/main`
+(`PersistenceGuardrailTest.jdbcClientAndJdbcTemplateAreNotUsed`). The pieces that used to be exceptions:
 
-| Stays on `JdbcClient` | Why |
+| Was on `JdbcClient` | Now |
 | --- | --- |
-| Keyset pagination (`KeysetQuery`, signed cursors) | Spring Data pages by offset, which skips and repeats rows when data is inserted between pages |
-| `GrantPredicate` | It splices a platform SQL fragment into a business repository's query; JPQL cannot compose SQL |
-| Outbox, inbox, idempotency, audit, role grants | Batch and lease-style access to tables that have no business aggregate |
+| Keyset pagination (`KeysetQuery`, signed cursors) | `KeysetQuery`/`FilteredSelect` still build the SQL and the signed cursor; the adapter runs it with `EntityManager.createNativeQuery(sql, XxxEntity.class)` and maps the entities. Spring Data's offset paging is still not used |
+| `GrantPredicate` | `GrantScopeSql` in `identity/api/authorization`: identity owns `role_grant`, so identity publishes the `EXISTS` fragment and a business repository splices it into its own native query |
+| Outbox, inbox | `OutboxEventEntity`, `ProcessedEventEntity` in `trellis-platform-events`; relay and purge keep `FOR UPDATE SKIP LOCKED` and bulk native `@Modifying` statements, with `clearAutomatically` so a batch does not grow the persistence context |
+| Idempotency, audit, security events | `IdempotencyRecordEntity`, `AuditEventEntity`, `SecurityEventEntity` in `trellis-platform`; `security_event` stays in platform because it records the outcome for every module |
+| `role`, `role_permission`, `role_grant` | `RoleEntity`, `RolePermissionEntity`, `RoleGrantEntity` in `trellis-identity`, which owns roles, permissions and grants; platform keeps only the `PermissionResolver` seam |
+| `notification_stats` | `NotificationStatsEntity` in `trellis-notification` |
+
+**The one table without an entity is `notification_stats_counter`.** The Python notification-stats worker
+owns it: the worker reads and writes it, no Java code touches it, and the backend only creates it (with
+`IF NOT EXISTS`, because the worker creates the same DDL from its own dev copy) so that a shared database has
+the table. An entity would map a table Java never queries. The exception is named in
+`PersistenceGuardrailTest.TABLES_WITHOUT_ENTITY` with this reason; any other table without an entity fails the
+test, and so does a stale exception.
 
 Entities live in `<module>/infrastructure/persistence/entity`, never in `domain`: the domain keeps its
-immutable records, and a mapper converts. `jakarta.persistence` and `org.hibernate` are allowed only
-under `..infrastructure.persistence..`, which `ArchitectureTest.jpaStaysInPersistenceAdapters()` enforces.
+immutable records, and a mapper converts. Platform modules, which have no domain layer, keep theirs in a
+`persistence` package next to the store (`platform.audit.persistence`, `platform.events.persistence`, ...).
+`jakarta.persistence` and `org.hibernate` are allowed only under `..infrastructure.persistence..` and those
+platform packages, which `ArchitectureTest.jpaStaysInPersistenceAdapters()` enforces.
 
 Every statement is **native SQL**: a `@Query` on a repository is always `nativeQuery = true`, and JPQL is not
 used. The point of moving to JPA was to delete binding code, not to gain a second query language - the text in
@@ -103,8 +119,10 @@ Configuration, also mandatory:
   binding and the `RowMapper`, not the SQL.
 - Hibernate joins the runtime of every deployable that maps an aggregate, and `ddl-auto=validate` means an
   entity that drifts from its table stops the application from starting. That is the intent.
-- Persistence is now written two ways. The boundary above is the rule; a query that could be either goes to
-  JPA, and anything in the table above stays where it is.
+- Persistence is written one way. A query that needs more than a repository method (keyset pages, a spliced
+  fragment, a batch) is still native SQL in a text block next to its use, executed through the entity.
+- `trellis-platform` and `trellis-platform-events` now depend on Spring Data JPA; they still have no servlet or
+  GraphQL dependency.
 - An entity plus a mapper is roughly 40 lines per aggregate that did not exist before. It replaces a larger
   amount of binding code, but it is not free.
 - `package-info.java` is gone from the repository: it stated layer roles that ArchUnit already enforces, and a

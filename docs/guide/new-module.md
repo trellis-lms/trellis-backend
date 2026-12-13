@@ -311,7 +311,7 @@ Nguyên tắc: `api/` là thứ **module khác được import**; mọi thứ c�
 | --- | --- |
 | Mọi request trả 403 | chưa map permission cho role, mục 4 |
 | Bảng không tồn tại | quên dòng include trong master changelog (lệnh sinh làm sẵn cho changeset đầu, các changeset sau bạn tự thêm) |
-| ArchUnit đỏ | đặt class sai tầng, ví dụ gọi `JdbcClient` từ `application/` |
+| ArchUnit đỏ | đặt class sai tầng, ví dụ gọi repository hoặc `EntityManager` từ `application/` |
 | ArchUnit không nhận ra module là module nghiệp vụ | package bị lồng (`io.trellis.learning.content`) — phải là một segment |
 | Logic nghiệp vụ không chạy khi gọi từ GraphQL | luật nằm trong controller REST thay vì trong domain hoặc application |
 | `@Transactional` không có tác dụng | đặt trên method private, hoặc gọi nội bộ qua `this` nên proxy không chạy |
