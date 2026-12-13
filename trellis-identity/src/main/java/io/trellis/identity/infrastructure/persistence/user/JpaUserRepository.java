@@ -3,7 +3,6 @@ package io.trellis.identity.infrastructure.persistence.user;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.domain.action.UserActionToken;
 import io.trellis.identity.domain.action.UserActionType;
-import io.trellis.identity.domain.session.UserSession;
 import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.User;
@@ -11,8 +10,6 @@ import io.trellis.identity.domain.user.UserCredentials;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.infrastructure.persistence.action.UserActionTokenEntity;
 import io.trellis.identity.infrastructure.persistence.action.UserActionTokenJpaRepository;
-import io.trellis.identity.infrastructure.persistence.session.UserSessionEntity;
-import io.trellis.identity.infrastructure.persistence.session.UserSessionJpaRepository;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -24,12 +21,13 @@ import org.springframework.stereotype.Repository;
  * Implements the module's persistence port over Spring Data JPA.
  *
  * <p>Its job is translation only: the application layer asks in domain terms, and each method here
- * is one repository call plus a mapping. Anything that needed a hand-written statement - the two
- * row locks, the guarded updates - is a {@code @Query} on the Spring Data interfaces next to this
+ * is one repository call plus a mapping. Anything that needed a hand-written statement - the row
+ * locks, the guarded updates - is a {@code @Query} on the Spring Data interfaces next to this
  * class.
  *
  * <p>New entities use repository save with generated Long IDs. Explicit flushes preserve
- * duplicate-email error translation and action issuance locking.
+ * duplicate-email error translation and the user-level serialization lock. Sessions have their own
+ * adapter, {@code JpaUserSessionRepository}.
  */
 @Repository
 @RequiredArgsConstructor
@@ -38,7 +36,6 @@ public class JpaUserRepository implements UserRepository {
 
   private final UserJpaRepository users;
   private final UserPasswordJpaRepository passwords;
-  private final UserSessionJpaRepository sessions;
   private final UserActionTokenJpaRepository actionTokens;
 
   @Override
@@ -72,53 +69,8 @@ public class JpaUserRepository implements UserRepository {
   }
 
   @Override
-  public void createSession(
-      final Long userId,
-      final String accessTokenHash,
-      final String refreshTokenHash,
-      final Instant accessExpiresAt,
-      final Instant refreshExpiresAt,
-      final Instant createdAt) {
-    sessions.save(
-        UserEntities.toSessionEntity(
-            userId,
-            accessTokenHash,
-            refreshTokenHash,
-            accessExpiresAt,
-            refreshExpiresAt,
-            createdAt));
-  }
-
-  @Override
-  public Optional<User> userByActiveAccessToken(final String tokenHash, final Instant now) {
-    return users.findByActiveAccessToken(tokenHash, now).map(UserEntities::toDomain);
-  }
-
-  @Override
-  public Optional<UserSession> lockActiveRefreshSession(final String tokenHash, final Instant now) {
-    return sessions.lockActiveByRefreshToken(tokenHash, now).flatMap(this::toUserSession);
-  }
-
-  @Override
-  public void rotateSession(
-      final Long id,
-      final String accessTokenHash,
-      final String refreshTokenHash,
-      final Instant accessExpiresAt,
-      final Instant refreshExpiresAt,
-      final Instant rotatedAt) {
-    sessions.rotate(
-        id, accessTokenHash, refreshTokenHash, accessExpiresAt, refreshExpiresAt, rotatedAt);
-  }
-
-  @Override
-  public void revokeSessionByRefreshToken(final String tokenHash, final Instant revokedAt) {
-    sessions.revokeByRefreshToken(tokenHash, revokedAt);
-  }
-
-  @Override
-  public void revokeSessions(final Long userId, final Instant revokedAt) {
-    sessions.revokeAllForUser(userId, revokedAt);
+  public User lockUserById(final Long id) {
+    return UserEntities.toDomain(lockUser(id));
   }
 
   @Override
@@ -172,20 +124,15 @@ public class JpaUserRepository implements UserRepository {
                 new UserCredentials(UserEntities.toDomain(user), password.getPasswordHash()));
   }
 
-  private Optional<UserSession> toUserSession(final UserSessionEntity session) {
-    return userById(session.getUserId())
-        .map(user -> new UserSession(session.getId(), user, session.getRefreshExpiresAt()));
-  }
-
   private Optional<UserActionToken> toActionToken(final UserActionTokenEntity token) {
     return userById(token.getUserId())
         .map(user -> new UserActionToken(token.getId(), user, token.getTokenType()));
   }
 
-  private void lockUser(final Long id) {
-    // Flush a newly registered user before taking the shared issuance/consumption lock.
+  private UserEntity lockUser(final Long id) {
+    // Flush a newly registered user before taking the shared user-level serialization lock.
     users.flush();
-    users.lockById(id).orElseThrow(() -> new IllegalStateException("Action user does not exist"));
+    return users.lockById(id).orElseThrow(() -> new IllegalStateException("User does not exist"));
   }
 
   private static boolean isDuplicateEmail(final Throwable failure) {

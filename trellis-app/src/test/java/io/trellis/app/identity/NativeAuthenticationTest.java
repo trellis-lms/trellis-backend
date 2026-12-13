@@ -13,7 +13,7 @@ import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.MailWorkerFixture;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.identity.application.port.IdentityMailDelivery;
-import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.platform.audit.AuditEventFilter;
@@ -34,7 +34,7 @@ class NativeAuthenticationTest {
 
   @LocalServerPort private int port;
 
-  private final UserRepository users;
+  private final UserSessionRepository sessions;
   private final IdentityMailDelivery delivery;
   private final IdentityFixtures fixtures;
   private final IdentityApi api;
@@ -124,7 +124,7 @@ class NativeAuthenticationTest {
     val session = fixtures.session(UserStatus.ACTIVE);
 
     // When
-    val user = users.userByActiveAccessToken(session.access().hash(), session.accessExpiry());
+    val user = sessions.userByActiveAccessToken(session.access().hash(), session.accessExpiry());
 
     // Then
     assertTrue(user.isEmpty());

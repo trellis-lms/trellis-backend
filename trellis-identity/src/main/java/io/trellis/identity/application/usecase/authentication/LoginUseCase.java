@@ -13,8 +13,11 @@ import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.SignInGuard;
 import io.trellis.identity.application.view.AuthTokens;
+import io.trellis.identity.domain.session.NewUserSession;
+import io.trellis.identity.domain.session.SessionClientMetadata;
 import io.trellis.identity.domain.token.TokenType;
 import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.User;
@@ -35,6 +38,7 @@ public class LoginUseCase {
   private static final String ABSENT_USER_PASSWORD = "not-a-real-user-password";
 
   private final UserRepository userRepository;
+  private final UserSessionRepository userSessionRepository;
   private final PasswordHasher passwordHasher;
   private final TokenCodec tokenCodec;
   private final IdentityProperties identityProperties;
@@ -43,11 +47,13 @@ public class LoginUseCase {
 
   public LoginUseCase(
       final UserRepository userRepository,
+      final UserSessionRepository userSessionRepository,
       final PasswordHasher passwordHasher,
       final TokenCodec tokenCodec,
       final IdentityProperties identityProperties,
       final AuthMethodSettingsRepository authMethodSettings) {
     this.userRepository = userRepository;
+    this.userSessionRepository = userSessionRepository;
     this.passwordHasher = passwordHasher;
     this.tokenCodec = tokenCodec;
     this.identityProperties = identityProperties;
@@ -59,7 +65,11 @@ public class LoginUseCase {
   @Audited(action = IdentityAuditActions.LOGIN, aggregateType = IdentityAuditActions.AGGREGATE_TYPE)
   @Transactional
   @Observed(name = "identity.sign-in")
-  public AuthTokens execute(final RequestContext ctx, final String email, final String password) {
+  public AuthTokens execute(
+      final RequestContext ctx,
+      final String email,
+      final String password,
+      final SessionClientMetadata clientMetadata) {
     final EmailAddress emailAddress = EmailAddress.of(email);
     // Break-glass accounts keep password sign-in so an administrator can undo a lockout.
     if (!authMethodSettings.currentMethods().password()
@@ -77,20 +87,25 @@ public class LoginUseCase {
     final User signingInUser = userCredentials.orElseThrow().user();
     SignInGuard.require(signingInUser);
 
-    return openSession(signingInUser, ctx.requestTime());
+    return openSession(signingInUser, ctx.requestTime(), clientMetadata);
   }
 
-  private AuthTokens openSession(final User signingInUser, final Instant requestTime) {
+  private AuthTokens openSession(
+      final User signingInUser,
+      final Instant requestTime,
+      final SessionClientMetadata clientMetadata) {
     final SecretToken accessToken = tokenCodec.issue(TokenType.ACCESS);
     final SecretToken refreshToken = tokenCodec.issue(TokenType.REFRESH);
 
-    userRepository.createSession(
-        signingInUser.id(),
-        accessToken.hash(),
-        refreshToken.hash(),
-        requestTime.plus(identityProperties.accessTokenTtl()),
-        requestTime.plus(identityProperties.refreshTokenTtl()),
-        requestTime);
+    userSessionRepository.createSession(
+        new NewUserSession(
+            signingInUser.id(),
+            accessToken.hash(),
+            refreshToken.hash(),
+            requestTime.plus(identityProperties.accessTokenTtl()),
+            requestTime.plus(identityProperties.refreshTokenTtl()),
+            requestTime,
+            clientMetadata));
 
     return new AuthTokens(accessToken.raw(), refreshToken.raw());
   }

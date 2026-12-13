@@ -6,9 +6,6 @@ import static io.trellis.identity.IdentityTestFixtures.anonymousContext;
 import static io.trellis.identity.IdentityTestFixtures.user;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -21,7 +18,10 @@ import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.view.AuthTokens;
+import io.trellis.identity.domain.session.NewUserSession;
+import io.trellis.identity.domain.session.SessionClientMetadata;
 import io.trellis.identity.domain.token.TokenType;
 import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.UserCredentials;
@@ -37,7 +37,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class LoginUseCaseTest {
+  private static final SessionClientMetadata CLIENT_METADATA =
+      SessionClientMetadata.of("203.0.113.10", "TrellisTest/1.0");
+
   @Mock private UserRepository userRepository;
+
+  @Mock private UserSessionRepository userSessionRepository;
 
   @Mock private PasswordHasher passwordHasher;
 
@@ -53,7 +58,12 @@ class LoginUseCaseTest {
     when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
     loginUseCase =
         new LoginUseCase(
-            userRepository, passwordHasher, tokenCodec, PROPERTIES, authMethodSettings);
+            userRepository,
+            userSessionRepository,
+            passwordHasher,
+            tokenCodec,
+            PROPERTIES,
+            authMethodSettings);
   }
 
   @Test
@@ -65,11 +75,13 @@ class LoginUseCaseTest {
     val failure =
         assertThrows(
             TrellisException.class,
-            () -> loginUseCase.execute(anonymousContext(), "learner@example.test", "secret"));
+            () ->
+                loginUseCase.execute(
+                    anonymousContext(), "learner@example.test", "secret", CLIENT_METADATA));
 
     // Then
     assertEquals(IdentityErrorCode.AUTH_METHOD_DISABLED, failure.errorCode());
-    verifyNoInteractions(userRepository, tokenCodec);
+    verifyNoInteractions(userRepository, userSessionRepository, tokenCodec);
   }
 
   @Test
@@ -86,18 +98,21 @@ class LoginUseCaseTest {
 
     // When
     val authenticatedTokens =
-        loginUseCase.execute(anonymousContext(), "  LEARNER@Example.Test ", "correct-password");
+        loginUseCase.execute(
+            anonymousContext(), "  LEARNER@Example.Test ", "correct-password", CLIENT_METADATA);
 
     // Then
     assertEquals(new AuthTokens("raw-access", "raw-refresh"), authenticatedTokens);
-    verify(userRepository)
+    verify(userSessionRepository)
         .createSession(
-            eq(user.id()),
-            eq("access-hash"),
-            eq("refresh-hash"),
-            eq(NOW.plus(Duration.ofMinutes(15))),
-            eq(NOW.plus(Duration.ofDays(30))),
-            eq(NOW));
+            new NewUserSession(
+                user.id(),
+                "access-hash",
+                "refresh-hash",
+                NOW.plus(Duration.ofMinutes(15)),
+                NOW.plus(Duration.ofDays(30)),
+                NOW,
+                CLIENT_METADATA));
   }
 
   @Test
@@ -110,12 +125,14 @@ class LoginUseCaseTest {
     val failure =
         assertThrows(
             TrellisException.class,
-            () -> loginUseCase.execute(anonymousContext(), "missing@example.test", "guess"));
+            () ->
+                loginUseCase.execute(
+                    anonymousContext(), "missing@example.test", "guess", CLIENT_METADATA));
 
     // Then
     assertEquals(IdentityErrorCode.INVALID_CREDENTIALS, failure.errorCode());
     verify(passwordHasher).matches("guess", "absent-user-hash");
-    verify(userRepository, never()).createSession(any(), any(), any(), any(), any(), any());
+    verifyNoInteractions(userSessionRepository);
   }
 
   @Test
@@ -129,12 +146,14 @@ class LoginUseCaseTest {
     val failure =
         assertThrows(
             TrellisException.class,
-            () -> loginUseCase.execute(anonymousContext(), user.email(), "wrong-password"));
+            () ->
+                loginUseCase.execute(
+                    anonymousContext(), user.email(), "wrong-password", CLIENT_METADATA));
 
     // Then
     assertEquals(IdentityErrorCode.INVALID_CREDENTIALS, failure.errorCode());
     verifyNoInteractions(tokenCodec);
-    verify(userRepository, never()).createSession(any(), any(), any(), any(), any(), any());
+    verifyNoInteractions(userSessionRepository);
   }
 
   @Test
@@ -149,12 +168,14 @@ class LoginUseCaseTest {
     val failure =
         assertThrows(
             TrellisException.class,
-            () -> loginUseCase.execute(anonymousContext(), user.email(), "correct-password"));
+            () ->
+                loginUseCase.execute(
+                    anonymousContext(), user.email(), "correct-password", CLIENT_METADATA));
 
     // Then
     assertEquals(IdentityErrorCode.EMAIL_NOT_VERIFIED, failure.errorCode());
     verifyNoInteractions(tokenCodec);
-    verify(userRepository, never()).createSession(any(), any(), any(), any(), any(), any());
+    verifyNoInteractions(userSessionRepository);
   }
 
   @Test
@@ -169,11 +190,13 @@ class LoginUseCaseTest {
     val failure =
         assertThrows(
             TrellisException.class,
-            () -> loginUseCase.execute(anonymousContext(), user.email(), "correct-password"));
+            () ->
+                loginUseCase.execute(
+                    anonymousContext(), user.email(), "correct-password", CLIENT_METADATA));
 
     // Then
     assertEquals(IdentityErrorCode.USER_DISABLED, failure.errorCode());
     verifyNoInteractions(tokenCodec);
-    verify(userRepository, never()).createSession(any(), any(), any(), any(), any(), any());
+    verifyNoInteractions(userSessionRepository);
   }
 }

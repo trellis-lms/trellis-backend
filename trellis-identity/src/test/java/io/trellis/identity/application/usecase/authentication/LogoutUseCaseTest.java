@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.trellis.identity.application.port.TokenCodec;
-import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.domain.token.TokenType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class LogoutUseCaseTest {
-  @Mock private UserRepository userRepository;
+  @Mock private UserSessionRepository userSessionRepository;
 
   @Mock private TokenCodec tokenCodec;
 
@@ -26,7 +26,7 @@ class LogoutUseCaseTest {
 
   @BeforeEach
   void setUp() {
-    logoutUseCase = new LogoutUseCase(userRepository, tokenCodec);
+    logoutUseCase = new LogoutUseCase(userSessionRepository, tokenCodec);
   }
 
   @Test
@@ -39,7 +39,7 @@ class LogoutUseCaseTest {
     logoutUseCase.execute(anonymousContext(), "refresh");
 
     // Then
-    verify(userRepository).revokeSessionByRefreshToken("refresh-hash", NOW);
+    verify(userSessionRepository).endSessionByRefreshToken("refresh-hash", NOW);
   }
 
   @Test
@@ -52,6 +52,6 @@ class LogoutUseCaseTest {
 
     // Then
     verify(tokenCodec, never()).hash("access");
-    verifyNoInteractions(userRepository);
+    verifyNoInteractions(userSessionRepository);
   }
 }

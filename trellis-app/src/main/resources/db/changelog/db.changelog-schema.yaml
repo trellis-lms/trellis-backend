@@ -45,3 +45,5 @@ databaseChangeLog:
       file: db/changelog/learning-content/009-video-study-roles.sql
   - include:
       file: db/changelog/identity/005-auth-method-settings.sql
+  - include:
+      file: db/changelog/identity/006-single-active-session.sql

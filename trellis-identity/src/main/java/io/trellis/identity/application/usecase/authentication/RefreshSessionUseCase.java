@@ -10,7 +10,7 @@ import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
-import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.SignInGuard;
 import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.domain.session.UserSession;
@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class RefreshSessionUseCase {
 
-  private final UserRepository userRepository;
+  private final UserSessionRepository userSessionRepository;
   private final TokenCodec tokenCodec;
   private final IdentityProperties identityProperties;
 
@@ -48,18 +48,23 @@ public class RefreshSessionUseCase {
     final Instant requestTime = ctx.requestTime();
     final String refreshTokenHash = tokenCodec.hash(rawRefreshToken);
     final UserSession refreshSession =
-        userRepository
-            .lockActiveRefreshSession(refreshTokenHash, requestTime)
+        userSessionRepository
+            .lockUnexpiredRefreshSession(refreshTokenHash, requestTime)
             .orElseThrow(IdentityErrors::refreshTokenInvalid);
+    // The lookup also finds ended sessions and the token a session rotated away from.
+    if (refreshSession.isRevoked() || !refreshSession.isCurrentRefreshToken(refreshTokenHash)) {
+      throw IdentityErrors.refreshTokenInvalid();
+    }
     SignInGuard.require(refreshSession.user());
 
     final SecretToken accessToken = tokenCodec.issue(TokenType.ACCESS);
     final SecretToken refreshToken = tokenCodec.issue(TokenType.REFRESH);
 
-    userRepository.rotateSession(
+    userSessionRepository.rotateSession(
         refreshSession.id(),
         accessToken.hash(),
         refreshToken.hash(),
+        refreshSession.refreshTokenHash(),
         requestTime.plus(identityProperties.accessTokenTtl()),
         refreshSession.refreshExpiresAt(),
         requestTime);

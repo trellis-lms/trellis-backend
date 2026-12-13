@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.application.port.TokenCodec;
-import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.domain.token.TokenType;
 import java.time.Clock;
@@ -29,7 +29,7 @@ class NativeTokenAuthenticationProviderTest {
     // Given
     val clock = Clock.fixed(Instant.EPOCH, java.time.ZoneOffset.UTC);
     val tokens = mock(TokenCodec.class);
-    val users = mock(UserRepository.class);
+    val users = mock(UserSessionRepository.class);
     val oidc = mock(AuthenticationProvider.class);
     val nativeProvider =
         new NativeTokenAuthenticationProvider(

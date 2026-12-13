@@ -4,7 +4,6 @@ import io.trellis.identity.domain.action.UserActionType;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.infrastructure.persistence.action.UserActionTokenEntity;
-import io.trellis.identity.infrastructure.persistence.session.UserSessionEntity;
 import java.time.Instant;
 
 /**
@@ -14,11 +13,10 @@ import java.time.Instant;
  * {@code @Entity}, and an entity in {@code domain} would put Hibernate inside the business rules,
  * which {@code businessDomainIsFrameworkFree} forbids.
  */
-final class UserEntities {
-
+public final class UserEntities {
   private UserEntities() {}
 
-  static User toDomain(final UserEntity entity) {
+  public static User toDomain(final UserEntity entity) {
     return new User(
         entity.getId(),
         entity.getEmail(),
@@ -46,23 +44,6 @@ final class UserEntities {
     entity.setUserId(userId);
     entity.setPasswordHash(passwordHash);
     entity.setPasswordChangedAt(changedAt);
-    return entity;
-  }
-
-  static UserSessionEntity toSessionEntity(
-      final Long userId,
-      final String accessTokenHash,
-      final String refreshTokenHash,
-      final Instant accessExpiresAt,
-      final Instant refreshExpiresAt,
-      final Instant createdAt) {
-    final UserSessionEntity entity = new UserSessionEntity();
-    entity.setUserId(userId);
-    entity.setAccessTokenHash(accessTokenHash);
-    entity.setRefreshTokenHash(refreshTokenHash);
-    entity.setAccessExpiresAt(accessExpiresAt);
-    entity.setRefreshExpiresAt(refreshExpiresAt);
-    entity.setCreatedAt(createdAt);
     return entity;
   }
 

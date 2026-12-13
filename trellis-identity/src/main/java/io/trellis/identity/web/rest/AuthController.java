@@ -13,6 +13,7 @@ import io.trellis.identity.application.usecase.registration.RegisterUseCase;
 import io.trellis.identity.application.usecase.registration.VerifyEmailUseCase;
 import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.application.view.AuthenticatedUser;
+import io.trellis.identity.domain.session.SessionClientMetadata;
 import io.trellis.identity.web.rest.dto.authentication.LoginRequest;
 import io.trellis.identity.web.rest.dto.authentication.LogoutRequest;
 import io.trellis.identity.web.rest.dto.authentication.RefreshRequest;
@@ -21,6 +22,8 @@ import io.trellis.identity.web.rest.dto.password.ResetPasswordRequest;
 import io.trellis.identity.web.rest.dto.registration.ActionTokenRequest;
 import io.trellis.identity.web.rest.dto.registration.RegisterRequest;
 import io.trellis.platform.security.jwt.ActorJwtAuthenticationToken;
+import io.trellis.platform.web.context.ClientUserAgent;
+import io.trellis.platform.web.security.ClientAddress;
 import io.trellis.platform.web.security.PublicEndpoint;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -58,8 +61,16 @@ class AuthController {
   @PublicEndpoint
   @PostMapping("/login")
   @RateLimited(policy = IdentityRateLimitPolicies.LOGIN, key = "#request.email")
-  public AuthTokens login(RequestContext ctx, @Valid @RequestBody LoginRequest request) {
-    return signIn.execute(ctx, request.email(), request.password());
+  public AuthTokens login(
+      final RequestContext ctx,
+      final ClientAddress clientAddress,
+      final ClientUserAgent userAgent,
+      @Valid @RequestBody final LoginRequest request) {
+    return signIn.execute(
+        ctx,
+        request.email(),
+        request.password(),
+        SessionClientMetadata.of(clientAddress.value(), userAgent.value()));
   }
 
   @PublicEndpoint

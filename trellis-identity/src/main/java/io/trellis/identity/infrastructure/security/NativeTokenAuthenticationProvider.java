@@ -1,7 +1,7 @@
 package io.trellis.identity.infrastructure.security;
 
 import io.trellis.identity.application.port.TokenCodec;
-import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.domain.token.TokenType;
 import io.trellis.identity.domain.user.User;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 public class NativeTokenAuthenticationProvider implements AuthenticationProvider {
   private static final String INVALID_BEARER = "Invalid bearer token";
 
-  private final UserRepository identities;
+  private final UserSessionRepository userSessions;
   private final TokenCodec tokens;
   private final NativeActors nativeActors;
   private final Clock clock;
@@ -36,7 +36,7 @@ public class NativeTokenAuthenticationProvider implements AuthenticationProvider
     }
 
     final User user =
-        identities
+        userSessions
             .userByActiveAccessToken(tokens.hash(token), clock.instant())
             .orElseThrow(() -> new NativeTokenRejectedException());
 

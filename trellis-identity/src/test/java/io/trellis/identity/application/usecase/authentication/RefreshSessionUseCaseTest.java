@@ -16,7 +16,7 @@ import io.trellis.common.error.TrellisException;
 import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
-import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.domain.session.UserSession;
 import io.trellis.identity.domain.token.TokenType;
@@ -32,7 +32,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class RefreshSessionUseCaseTest {
-  @Mock private UserRepository userRepository;
+  @Mock private UserSessionRepository userSessionRepository;
 
   @Mock private TokenCodec tokenCodec;
 
@@ -40,7 +40,8 @@ class RefreshSessionUseCaseTest {
 
   @BeforeEach
   void setUp() {
-    refreshSessionUseCase = new RefreshSessionUseCase(userRepository, tokenCodec, PROPERTIES);
+    refreshSessionUseCase =
+        new RefreshSessionUseCase(userSessionRepository, tokenCodec, PROPERTIES);
   }
 
   @Test
@@ -51,8 +52,11 @@ class RefreshSessionUseCaseTest {
     val absoluteExpiry = NOW.plus(Duration.ofDays(8));
     when(tokenCodec.isType("old-refresh", TokenType.REFRESH)).thenReturn(true);
     when(tokenCodec.hash("old-refresh")).thenReturn("old-refresh-hash");
-    when(userRepository.lockActiveRefreshSession("old-refresh-hash", NOW))
-        .thenReturn(Optional.of(new UserSession(sessionId, user, absoluteExpiry)));
+    when(userSessionRepository.lockUnexpiredRefreshSession("old-refresh-hash", NOW))
+        .thenReturn(
+            Optional.of(
+                new UserSession(
+                    sessionId, user, "old-refresh-hash", absoluteExpiry, null, null, null)));
     when(tokenCodec.issue(TokenType.ACCESS))
         .thenReturn(new SecretToken("new-access", "new-access-hash"));
     when(tokenCodec.issue(TokenType.REFRESH))
@@ -63,11 +67,12 @@ class RefreshSessionUseCaseTest {
 
     // Then
     assertEquals(new AuthTokens("new-access", "new-refresh"), rotatedTokens);
-    verify(userRepository)
+    verify(userSessionRepository)
         .rotateSession(
             sessionId,
             "new-access-hash",
             "new-refresh-hash",
+            "old-refresh-hash",
             NOW.plus(Duration.ofMinutes(15)),
             absoluteExpiry,
             NOW);
@@ -87,7 +92,7 @@ class RefreshSessionUseCaseTest {
     // Then
     assertEquals(IdentityErrorCode.REFRESH_TOKEN_INVALID, failure.errorCode());
     verify(tokenCodec, never()).hash(any());
-    verifyNoInteractions(userRepository);
+    verifyNoInteractions(userSessionRepository);
   }
 
   @Test
@@ -95,7 +100,8 @@ class RefreshSessionUseCaseTest {
     // Given
     when(tokenCodec.isType("refresh", TokenType.REFRESH)).thenReturn(true);
     when(tokenCodec.hash("refresh")).thenReturn("refresh-hash");
-    when(userRepository.lockActiveRefreshSession("refresh-hash", NOW)).thenReturn(Optional.empty());
+    when(userSessionRepository.lockUnexpiredRefreshSession("refresh-hash", NOW))
+        .thenReturn(Optional.empty());
 
     // When
     val failure =
@@ -114,8 +120,10 @@ class RefreshSessionUseCaseTest {
     val user = user(UserStatus.DISABLED);
     when(tokenCodec.isType("refresh", TokenType.REFRESH)).thenReturn(true);
     when(tokenCodec.hash("refresh")).thenReturn("refresh-hash");
-    when(userRepository.lockActiveRefreshSession("refresh-hash", NOW))
-        .thenReturn(Optional.of(new UserSession(1L, user, NOW.plusSeconds(60))));
+    when(userSessionRepository.lockUnexpiredRefreshSession("refresh-hash", NOW))
+        .thenReturn(
+            Optional.of(
+                new UserSession(1L, user, "refresh-hash", NOW.plusSeconds(60), null, null, null)));
 
     // When
     val failure =
@@ -126,7 +134,8 @@ class RefreshSessionUseCaseTest {
     // Then
     assertEquals(IdentityErrorCode.USER_DISABLED, failure.errorCode());
     verify(tokenCodec, never()).issue(any());
-    verify(userRepository, never()).rotateSession(any(), any(), any(), any(), any(), any());
+    verify(userSessionRepository, never())
+        .rotateSession(any(), any(), any(), any(), any(), any(), any());
   }
 
   @Test
@@ -135,8 +144,10 @@ class RefreshSessionUseCaseTest {
     val user = user(UserStatus.PENDING_VERIFICATION);
     when(tokenCodec.isType("refresh", TokenType.REFRESH)).thenReturn(true);
     when(tokenCodec.hash("refresh")).thenReturn("refresh-hash");
-    when(userRepository.lockActiveRefreshSession("refresh-hash", NOW))
-        .thenReturn(Optional.of(new UserSession(1L, user, NOW.plusSeconds(60))));
+    when(userSessionRepository.lockUnexpiredRefreshSession("refresh-hash", NOW))
+        .thenReturn(
+            Optional.of(
+                new UserSession(1L, user, "refresh-hash", NOW.plusSeconds(60), null, null, null)));
 
     // When
     val failure =
@@ -147,6 +158,7 @@ class RefreshSessionUseCaseTest {
     // Then
     assertEquals(IdentityErrorCode.EMAIL_NOT_VERIFIED, failure.errorCode());
     verify(tokenCodec, never()).issue(any());
-    verify(userRepository, never()).rotateSession(any(), any(), any(), any(), any(), any());
+    verify(userSessionRepository, never())
+        .rotateSession(any(), any(), any(), any(), any(), any(), any());
   }
 }
