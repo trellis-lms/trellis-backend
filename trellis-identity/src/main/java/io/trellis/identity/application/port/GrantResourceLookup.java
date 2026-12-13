@@ -1,4 +1,4 @@
-package io.trellis.app.platform.application.port;
+package io.trellis.identity.application.port;
 
 /** Resolves existence for a scope actually used by a resource's authorization decisions. */
 public interface GrantResourceLookup {

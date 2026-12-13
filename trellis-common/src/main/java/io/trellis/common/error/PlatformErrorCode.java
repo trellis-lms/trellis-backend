@@ -6,6 +6,7 @@ public enum PlatformErrorCode implements ErrorCode {
   MALFORMED_REQUEST(ErrorCategory.VALIDATION, "Request body could not be read"),
   TYPE_MISMATCH(ErrorCategory.VALIDATION, "A parameter has the wrong type"),
   MISSING_PARAMETER(ErrorCategory.VALIDATION, "A required parameter is missing"),
+  INVALID_PAGE_SIZE(ErrorCategory.VALIDATION, "Invalid page size"),
   INVALID_CURSOR(ErrorCategory.VALIDATION, "The page cursor is invalid"),
   UNAUTHENTICATED(ErrorCategory.UNAUTHENTICATED, "Authentication required"),
   ACCESS_DENIED(ErrorCategory.FORBIDDEN, "Access denied"),

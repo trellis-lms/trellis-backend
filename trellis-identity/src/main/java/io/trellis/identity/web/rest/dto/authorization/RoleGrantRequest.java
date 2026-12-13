@@ -1,4 +1,4 @@
-package io.trellis.app.platform.dto.rolegrant;
+package io.trellis.identity.web.rest.dto.authorization;
 
 import io.trellis.platform.security.authz.GrantSubjectType;
 import jakarta.validation.constraints.NotBlank;

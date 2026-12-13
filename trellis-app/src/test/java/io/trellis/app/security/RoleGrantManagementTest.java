@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.trellis.app.platform.dto.rolegrant.RoleGrantRequest;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
 import io.trellis.app.support.SecurityTestContext;
@@ -14,6 +13,7 @@ import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.identity.application.port.RoleGrantFilter;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
 import io.trellis.platform.audit.AuditEventFilter;
 import io.trellis.platform.audit.AuditEventStore;
 import io.trellis.platform.security.authz.GrantSubjectType;

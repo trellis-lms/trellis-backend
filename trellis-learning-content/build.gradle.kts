@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
   implementation(project(":trellis-common"))
+  implementation(project(":trellis-identity"))
   implementation(project(":trellis-platform"))
   implementation(project(":trellis-platform-events"))
   implementation(project(":trellis-platform-web"))

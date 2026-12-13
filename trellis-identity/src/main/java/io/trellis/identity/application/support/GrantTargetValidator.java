@@ -1,10 +1,10 @@
-package io.trellis.app.platform.application.support;
+package io.trellis.identity.application.support;
 
-import io.trellis.app.platform.PlatformErrorCode;
-import io.trellis.app.platform.application.port.GrantResourceLookup;
 import io.trellis.common.error.TrellisException;
 import io.trellis.common.id.EntityIds;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.platform.security.authz.GrantSubjectType;
 import io.trellis.platform.security.jwt.OidcPrincipalIdEncoder;
@@ -51,7 +51,7 @@ public class GrantTargetValidator {
 
     if (userRepository.userById(userId).isEmpty()) {
       throw new TrellisException(
-          PlatformErrorCode.GRANT_SUBJECT_NOT_FOUND, "Native grant subject does not exist");
+          IdentityErrorCode.GRANT_SUBJECT_NOT_FOUND, "Native grant subject does not exist");
     }
   }
 
@@ -73,19 +73,19 @@ public class GrantTargetValidator {
 
     if (!resourceLookup.exists(scope.id())) {
       throw new TrellisException(
-          PlatformErrorCode.GRANT_RESOURCE_NOT_FOUND, "Grant resource does not exist");
+          IdentityErrorCode.GRANT_RESOURCE_NOT_FOUND, "Grant resource does not exist");
     }
   }
 
   private TrellisException invalidSubject() {
     return new TrellisException(
-        PlatformErrorCode.INVALID_GRANT_SUBJECT,
+        IdentityErrorCode.INVALID_GRANT_SUBJECT,
         "Grant subject must be a canonical native user ID or a matching encoded external ID");
   }
 
   private TrellisException invalidScope() {
     return new TrellisException(
-        PlatformErrorCode.INVALID_GRANT_SCOPE,
+        IdentityErrorCode.INVALID_GRANT_SCOPE,
         "Grant scope must be global or use a registered resource type");
   }
 }

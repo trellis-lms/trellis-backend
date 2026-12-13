@@ -1,16 +1,16 @@
-package io.trellis.app.platform;
+package io.trellis.identity.web.rest;
 
-import io.trellis.app.platform.application.support.PageSize;
-import io.trellis.app.platform.application.usecase.rolegrant.GrantRoleUseCase;
-import io.trellis.app.platform.application.usecase.rolegrant.ListRoleGrantsUseCase;
-import io.trellis.app.platform.application.usecase.rolegrant.RevokeRoleGrantUseCase;
-import io.trellis.app.platform.dto.rolegrant.RoleGrantPage;
-import io.trellis.app.platform.dto.rolegrant.RoleGrantRequest;
-import io.trellis.app.platform.dto.rolegrant.RoleGrantView;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
+import io.trellis.common.page.PageSize;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrantFilter;
+import io.trellis.identity.application.usecase.authorization.GrantRoleUseCase;
+import io.trellis.identity.application.usecase.authorization.ListRoleGrantsUseCase;
+import io.trellis.identity.application.usecase.authorization.RevokeRoleGrantUseCase;
+import io.trellis.identity.web.rest.dto.authorization.RoleGrantPage;
+import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
+import io.trellis.identity.web.rest.dto.authorization.RoleGrantView;
 import io.trellis.platform.security.authz.GrantSubjectType;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

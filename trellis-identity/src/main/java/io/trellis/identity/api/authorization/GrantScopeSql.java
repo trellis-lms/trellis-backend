@@ -1,4 +1,4 @@
-package io.trellis.platform.security.authz.sql;
+package io.trellis.identity.api.authorization;
 
 import io.trellis.common.security.ResourceScope;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
@@ -10,7 +10,8 @@ import java.util.Objects;
 
 /**
  * The one place that knows how a stored grant is read in SQL, so a business repository can push
- * visibility into its own query without naming the platform's tables.
+ * visibility into its own query without naming identity's tables. Identity owns the role tables, so
+ * identity owns this fragment and publishes it through its {@code api} package.
  *
  * <p>The fragment carries every parameter it needs: a caller that merges {@link Fragment#params()}
  * into its query cannot forget one. Expiry is judged against the instant the caller passes in,
@@ -23,7 +24,7 @@ import java.util.Objects;
  * becomes an InitPlan evaluated once and the scoped ids a hashed subplan built once, for the same
  * rows in 18 ms. Keep any new condition uncorrelated for that reason.
  */
-public final class GrantPredicate {
+public final class GrantScopeSql {
   private static final String GRANTED =
       """
             (
@@ -53,7 +54,7 @@ public final class GrantPredicate {
             )
             """;
 
-  private GrantPredicate() {}
+  private GrantScopeSql() {}
 
   /**
    * @param resourceIdColumn column of the row being filtered, spliced as an identifier

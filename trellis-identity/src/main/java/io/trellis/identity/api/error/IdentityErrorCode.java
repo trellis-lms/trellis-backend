@@ -18,7 +18,13 @@ public enum IdentityErrorCode implements ErrorCode {
       ErrorCategory.VALIDATION, "At least one sign-in method must remain enabled"),
   AUTH_PASSWORD_REQUIRED(ErrorCategory.VALIDATION, "Password sign-in cannot be turned off yet"),
   AUTH_PROVIDER_NOT_CONFIGURED(ErrorCategory.VALIDATION, "Sign-in provider is not configured"),
-  AUTH_SETTINGS_CONFLICT(ErrorCategory.CONFLICT, "Sign-in settings changed concurrently");
+  AUTH_SETTINGS_CONFLICT(ErrorCategory.CONFLICT, "Sign-in settings changed concurrently"),
+  INVALID_EXPIRY(ErrorCategory.VALIDATION, "Invalid expiry"),
+  INVALID_GRANT_SUBJECT(ErrorCategory.VALIDATION, "Invalid grant subject"),
+  INVALID_GRANT_SCOPE(ErrorCategory.VALIDATION, "Invalid grant scope"),
+  GRANT_SUBJECT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Grant subject not found"),
+  GRANT_RESOURCE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Grant resource not found"),
+  ROLE_GRANT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Role grant not found");
 
   private final ErrorCategory category;
   private final String title;

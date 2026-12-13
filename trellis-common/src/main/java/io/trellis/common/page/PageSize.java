@@ -1,6 +1,6 @@
-package io.trellis.app.platform.application.support;
+package io.trellis.common.page;
 
-import io.trellis.app.platform.PlatformErrorCode;
+import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.common.error.TrellisException;
 
 /**

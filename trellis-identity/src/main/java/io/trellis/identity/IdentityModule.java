@@ -4,12 +4,14 @@ import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.BreakGlassAccounts;
+import io.trellis.identity.application.support.GrantTargetValidator;
 import io.trellis.identity.application.support.MultiSessionPolicy;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SingleSessionPolicy;
@@ -23,6 +25,9 @@ import io.trellis.platform.security.authz.PermissionResolver;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -102,5 +107,17 @@ public class IdentityModule {
   @ConditionalOnMissingBean(PermissionResolver.class)
   PermissionResolver permissionResolver(RoleGrantStore grants, Clock clock) {
     return new StoredPermissionResolver(grants, clock);
+  }
+
+  /** Validates new grants; each resource scope is registered by the module that owns it. */
+  @Bean
+  GrantTargetValidator grantTargetValidator(
+      final UserRepository userRepository, final List<GrantResourceLookup> resourceLookups) {
+    final Map<String, GrantResourceLookup> lookupsByScope =
+        resourceLookups.stream()
+            .collect(
+                Collectors.toUnmodifiableMap(GrantResourceLookup::scopeType, Function.identity()));
+
+    return new GrantTargetValidator(userRepository, lookupsByScope);
   }
 }
