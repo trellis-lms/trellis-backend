@@ -3,6 +3,7 @@ package io.trellis.app.identity;
 import static io.trellis.app.support.IdentityFixtures.context;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
@@ -19,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -26,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Example;
 
 @SecurityTestContext
@@ -55,11 +58,7 @@ class ActionTokenConcurrencyTest {
     for (val raw : issued) {
       assertNotNull(raw);
     }
-    val owned = new UserActionTokenEntity();
-    owned.setUserId(user.id());
-    val persisted = actionTokens.findAll(Example.of(owned));
-    val outstanding = persisted.stream().filter(token -> token.getConsumedAt() == null).count();
-    assertEquals(1L, outstanding);
+    assertEquals(1L, outstandingActions(user));
   }
 
   @Test
@@ -77,6 +76,38 @@ class ActionTokenConcurrencyTest {
     val successes = outcomes.stream().filter(Boolean::booleanValue).count();
     assertEquals(1L, successes);
     assertEquals(UserStatus.ACTIVE, users.userById(user.id()).orElseThrow().status());
+  }
+
+  @Test
+  void databaseRejectsSecondOutstandingActionOfSameKind() {
+    // Given
+    val user = pendingUser();
+    issueAction(user);
+    val bypassingIssuance = outstandingAction(user);
+
+    // When & Then
+    assertThrows(
+        DataIntegrityViolationException.class, () -> actionTokens.saveAndFlush(bypassingIssuance));
+    assertEquals(1L, outstandingActions(user));
+  }
+
+  private UserActionTokenEntity outstandingAction(final User user) {
+    val now = Instant.now();
+    val action = new UserActionTokenEntity();
+    action.setUserId(user.id());
+    action.setTokenType(UserActionType.VERIFY_EMAIL);
+    action.setTokenHash(UUID.randomUUID().toString());
+    action.setExpiresAt(now.plus(ACTION_TTL));
+    action.setCreatedAt(now);
+    return action;
+  }
+
+  private long outstandingActions(final User user) {
+    val owned = new UserActionTokenEntity();
+    owned.setUserId(user.id());
+    return actionTokens.findAll(Example.of(owned)).stream()
+        .filter(token -> token.getConsumedAt() == null)
+        .count();
   }
 
   private User pendingUser() {
