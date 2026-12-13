@@ -1,4 +1,4 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.CaptionTrack;
@@ -6,8 +6,6 @@ import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
 import io.trellis.learningcontent.domain.video.value.VideoMetadata;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
-import io.trellis.learningcontent.infrastructure.persistence.entity.VideoSourceEntity;
-import io.trellis.learningcontent.infrastructure.persistence.entity.VideoTranscriptEntity;
 import java.util.List;
 
 /** The one place that converts between the immutable aggregate and its rows (ADR 0004). */

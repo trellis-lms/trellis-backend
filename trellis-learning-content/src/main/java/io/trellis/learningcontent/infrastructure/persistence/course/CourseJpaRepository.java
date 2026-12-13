@@ -1,6 +1,5 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.course;
 
-import io.trellis.learningcontent.infrastructure.persistence.entity.CourseEntity;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

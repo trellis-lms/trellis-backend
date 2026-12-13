@@ -309,7 +309,7 @@ class ArchitectureTest {
   }
 
   private static final class InvalidAppIntegration {
-    private io.trellis.learningcontent.infrastructure.persistence.CourseJpaRepository
+    private io.trellis.learningcontent.infrastructure.persistence.course.CourseJpaRepository
         courseRepository;
   }
 

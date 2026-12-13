@@ -1,6 +1,6 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.course;
 
-import io.trellis.identity.api.authorization.GrantScopeSql;
+import io.trellis.identity.api.security.GrantScopeSql;
 import io.trellis.learningcontent.api.dto.CourseStatus;
 import io.trellis.learningcontent.api.security.CoursePermissions;
 import io.trellis.learningcontent.api.security.CourseScopes;

@@ -32,7 +32,8 @@ io.trellis.learningcontent
     view/         CourseView, CourseSummary, CourseViews (mapper)
     validation/   CourseValidator                         CommandValidator
   infrastructure/
-    persistence/  JpaCourseRepository                     entities, native SQL, version, keyset
+    persistence/  course/ (JpaCourseRepository, CourseEntity), video/ (JpaVideo*Repository, Video*Entity)
+                                                          entities, native SQL, version, keyset; grouped by capability
     messaging/    -                                        (none yet: no consumer, no read model)
     client/       -                                        (none yet: no external service)
   web/

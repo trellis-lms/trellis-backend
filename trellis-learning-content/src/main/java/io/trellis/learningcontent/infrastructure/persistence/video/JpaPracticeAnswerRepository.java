@@ -1,4 +1,4 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
 import io.trellis.learningcontent.domain.video.model.PracticeAnswer;

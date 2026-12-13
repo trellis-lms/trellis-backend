@@ -10,7 +10,7 @@ import io.trellis.common.page.Cursor;
 import io.trellis.common.page.CursorCodec;
 import io.trellis.learningcontent.api.dto.CourseStatus;
 import io.trellis.learningcontent.application.course.view.CourseSummary;
-import io.trellis.learningcontent.infrastructure.persistence.CourseJpaRepository;
+import io.trellis.learningcontent.infrastructure.persistence.course.CourseJpaRepository;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;

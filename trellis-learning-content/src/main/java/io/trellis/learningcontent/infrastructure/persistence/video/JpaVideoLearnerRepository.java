@@ -1,8 +1,7 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.infrastructure.persistence.entity.VideoLearnerEntity;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

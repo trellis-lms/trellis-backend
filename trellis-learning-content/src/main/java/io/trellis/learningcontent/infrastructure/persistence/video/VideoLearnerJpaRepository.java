@@ -1,6 +1,5 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.video;
 
-import io.trellis.learningcontent.infrastructure.persistence.entity.VideoLearnerEntity;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

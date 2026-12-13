@@ -1,4 +1,4 @@
-package io.trellis.learningcontent.infrastructure.persistence.entity;
+package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.api.dto.TranscriptStatus;
 import io.trellis.learningcontent.api.dto.TranslationFailureCode;

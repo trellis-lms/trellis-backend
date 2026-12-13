@@ -1,9 +1,8 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.course;
 
 import io.trellis.learningcontent.domain.course.model.Course;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import io.trellis.learningcontent.domain.course.value.CourseCode;
-import io.trellis.learningcontent.infrastructure.persistence.entity.CourseEntity;
 
 /** The one place that converts between the immutable aggregate and the mutable row (ADR 0004). */
 final class CourseEntities {

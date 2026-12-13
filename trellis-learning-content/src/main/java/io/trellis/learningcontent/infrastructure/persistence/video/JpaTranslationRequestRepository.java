@@ -1,9 +1,8 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.application.video.port.TranslationRequestRepository;
 import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
-import io.trellis.learningcontent.infrastructure.persistence.entity.VideoTranslationRequestEntity;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;

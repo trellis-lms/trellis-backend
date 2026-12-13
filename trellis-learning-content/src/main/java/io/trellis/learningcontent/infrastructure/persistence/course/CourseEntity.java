@@ -1,4 +1,4 @@
-package io.trellis.learningcontent.infrastructure.persistence.entity;
+package io.trellis.learningcontent.infrastructure.persistence.course;
 
 import io.trellis.learningcontent.api.dto.CourseStatus;
 import jakarta.persistence.Column;

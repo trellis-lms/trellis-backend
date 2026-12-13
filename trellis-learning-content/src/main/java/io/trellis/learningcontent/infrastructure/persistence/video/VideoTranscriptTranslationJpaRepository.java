@@ -1,6 +1,5 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.video;
 
-import io.trellis.learningcontent.infrastructure.persistence.entity.VideoTranscriptTranslationEntity;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

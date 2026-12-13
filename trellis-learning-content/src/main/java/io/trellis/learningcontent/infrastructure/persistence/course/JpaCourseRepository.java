@@ -1,4 +1,4 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.course;
 
 import io.trellis.common.page.Cursor;
 import io.trellis.common.page.CursorCodec;
@@ -7,7 +7,6 @@ import io.trellis.learningcontent.application.course.port.CourseFilter;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.domain.course.model.Course;
 import io.trellis.learningcontent.domain.course.value.CourseCode;
-import io.trellis.learningcontent.infrastructure.persistence.entity.CourseEntity;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.persistence.keyset.KeyType;

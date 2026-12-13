@@ -1,13 +1,11 @@
-package io.trellis.learningcontent.infrastructure.persistence;
+package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
-import io.trellis.learningcontent.infrastructure.persistence.VideoTranscriptJpaRepository.Documents;
-import io.trellis.learningcontent.infrastructure.persistence.entity.VideoSourceEntity;
-import io.trellis.learningcontent.infrastructure.persistence.entity.VideoTranscriptEntity;
+import io.trellis.learningcontent.infrastructure.persistence.video.VideoTranscriptJpaRepository.Documents;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
