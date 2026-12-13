@@ -27,9 +27,6 @@ public final class DeclaredPermissions {
   /** A claim in a bearer token. */
   public static final String SOURCE_TOKEN = "token";
 
-  /** A row of the {@code role_permission} table. */
-  public static final String SOURCE_ROLE_MAPPING = "role_permission";
-
   private DeclaredPermissions() {}
 
   public static Set<Permission> parse(

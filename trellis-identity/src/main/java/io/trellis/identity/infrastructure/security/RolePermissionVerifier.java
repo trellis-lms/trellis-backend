@@ -1,13 +1,13 @@
-package io.trellis.platform.security.authz;
+package io.trellis.identity.infrastructure.security;
 
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.PermissionRegistry;
+import io.trellis.identity.infrastructure.persistence.authorization.RolePermissionRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.dao.DataAccessException;
-import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * Reports {@code role_permission} rows that name a permission no {@code @PermissionCatalog}
@@ -25,17 +25,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @Slf4j
 @RequiredArgsConstructor
 public class RolePermissionVerifier implements SmartInitializingSingleton {
-  private static final String DISTINCT_PERMISSIONS =
-      "SELECT DISTINCT permission FROM role_permission";
 
-  private final JdbcClient jdbc;
+  private final RolePermissionRepository permissions;
   private final PermissionRegistry permissionRegistry;
 
   @Override
   public void afterSingletonsInstantiated() {
     List<String> mapped;
     try {
-      mapped = jdbc.sql(DISTINCT_PERMISSIONS).query(String.class).list();
+      mapped = permissions.declaredMappings();
     } catch (DataAccessException unavailable) {
       // Setup mode runs before the schema exists, and a consumer deployable may not own this table.
       log.atDebug().setCause(unavailable).log("Skipping role_permission check: table not readable");

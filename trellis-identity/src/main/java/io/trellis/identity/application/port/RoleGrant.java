@@ -1,6 +1,7 @@
-package io.trellis.platform.security.authz;
+package io.trellis.identity.application.port;
 
 import io.trellis.common.security.ResourceScope;
+import io.trellis.platform.security.authz.GrantSubjectType;
 import java.time.Instant;
 
 /** A role held by one subject at one resource scope. */

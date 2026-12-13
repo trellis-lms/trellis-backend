@@ -23,8 +23,8 @@ The changelog is rewritten in place as one baseline per module, in dependency or
 
 | Section | Files |
 | --- | --- |
-| platform | `platform/aop/001-audit-event`, `002-idempotency-record`; `platform/security/001-role`, `002-role-grant`, `003-security-event`, `004-platform-roles`; `platform/events/001-outbox-event`, `002-processed-event` |
-| identity | `identity/001-user`, `002-user-session`, `003-user-action-token`, `004-identity-mail-job`, `005-auth-method-setting`, `006-identity-roles` |
+| platform | `platform/aop/001-audit-event`, `002-idempotency-record`; `platform/security/003-security-event`; `platform/events/001-outbox-event`, `002-processed-event` |
+| identity | `identity/001-user`, `002-user-session`, `003-user-action-token`, `004-identity-mail-job`, `005-auth-method-setting`, `006-role`, `007-role-grant`, `008-platform-roles`, `009-identity-roles` (role, role_permission and role_grant moved here from platform on 2026-12-13, TL-11) |
 | notification | `notification/001-notification`, `002-notification-stats`, `003-notification-roles` |
 | learning-content | `learning-content/001-course`, `002-video-transcript`, `003-video-learner`, `004-video-practice-answer`, `005-learning-content-roles` |
 | dev only (`db.changelog-dev.yaml`) | `identity/dev/001-dev-users`, `learning-content/dev/001-transcript-worker-user` |

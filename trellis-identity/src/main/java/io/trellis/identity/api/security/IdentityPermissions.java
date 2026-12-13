@@ -4,7 +4,7 @@ import io.trellis.common.security.PermissionCatalog;
 
 /**
  * Permissions of the identity module. Granted to {@code platform-admin} by {@code
- * db/changelog/identity/006-identity-roles.sql}.
+ * db/changelog/identity/009-identity-roles.sql}.
  */
 @PermissionCatalog
 public final class IdentityPermissions {

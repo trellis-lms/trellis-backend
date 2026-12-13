@@ -8,7 +8,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.TrellisException;
 import io.trellis.common.security.PlatformPermissions;
 import io.trellis.common.security.SecurityAction;
-import io.trellis.platform.security.authz.RoleGrantStore;
+import io.trellis.identity.application.port.RoleGrantStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

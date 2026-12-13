@@ -1,9 +1,9 @@
 package io.trellis.app.support;
 
 import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.application.port.RoleGrant;
+import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.platform.security.authz.GrantSubjectType;
-import io.trellis.platform.security.authz.RoleGrant;
-import io.trellis.platform.security.authz.RoleGrantStore;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -50,13 +50,13 @@ public class RoleFixtures {
   // No tenant-role creation port exists; deliberately bypass global-role lookup to seed this
   // boundary.
   public String tenantRole(final String subject) {
-    val role = UUID.randomUUID();
-    val name = "tenant-" + role;
-    jdbc.sql(
-            "INSERT INTO role(id,tenant_id,name,created_at) VALUES(:id,'tenant-one',:name,CURRENT_TIMESTAMP)")
-        .param("id", role)
-        .param("name", name)
-        .update();
+    val name = "tenant-" + UUID.randomUUID();
+    val role =
+        jdbc.sql(
+                "INSERT INTO role(tenant_id,name,created_at) VALUES('tenant-one',:name,CURRENT_TIMESTAMP) RETURNING id")
+            .param("name", name)
+            .query(Long.class)
+            .single();
     jdbc.sql("INSERT INTO role_permission(role_id,permission) VALUES(:id,'course:manage')")
         .param("id", role)
         .update();

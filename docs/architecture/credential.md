@@ -28,7 +28,7 @@ Hai điểm tôi ghi rõ trong tài liệu vì dễ hiểu nhầm:
 
 - Bảng **role → permission không nằm trong Keycloak**, và cũng không nằm trong file cấu hình: nó là bảng
   PostgreSQL `role_permission`, được seed bằng changeset Liquibase của từng module
-  (`platform/security/004-platform-roles.sql`, `identity/006-identity-roles.sql`, `notification/003-notification-roles.sql`, `learning-content/005-learning-content-roles.sql`).
+  (`identity/008-platform-roles.sql`, `identity/009-identity-roles.sql`, `notification/003-notification-roles.sql`, `learning-content/005-learning-content-roles.sql`).
   Keycloak chỉ cấp role, backend quyết role đó làm được gì.
 - Các giá trị này cố tình yếu và cố tình được commit, vì stack chỉ bind `127.0.0.1` (`TRELLIS_BIND`). Mỗi môi trường thật đặt giá trị riêng qua biến môi trường — cột cuối của bảng là tên biến tương ứng.
 

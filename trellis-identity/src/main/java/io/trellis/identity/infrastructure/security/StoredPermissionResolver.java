@@ -1,8 +1,12 @@
-package io.trellis.platform.security.authz;
+package io.trellis.identity.infrastructure.security;
 
 import io.trellis.common.context.Actor;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.application.port.RoleGrantStore;
+import io.trellis.platform.security.authz.DefaultAuthorizationService;
+import io.trellis.platform.security.authz.GrantSubject;
+import io.trellis.platform.security.authz.PermissionResolver;
 import java.time.Clock;
 import java.util.HashSet;
 import java.util.Set;

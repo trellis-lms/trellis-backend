@@ -1,9 +1,11 @@
 package io.trellis.identity;
 
 import io.trellis.common.id.ReferenceCodeGenerator;
+import io.trellis.common.security.PermissionRegistry;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.application.port.PasswordHasher;
+import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
@@ -12,11 +14,17 @@ import io.trellis.identity.application.support.MultiSessionPolicy;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SingleSessionPolicy;
 import io.trellis.identity.application.usecase.settings.UpdateAuthMethodSettingsCommand;
+import io.trellis.identity.infrastructure.persistence.authorization.RolePermissionRepository;
 import io.trellis.identity.infrastructure.security.BcryptPasswordHasher;
+import io.trellis.identity.infrastructure.security.RolePermissionVerifier;
 import io.trellis.identity.infrastructure.security.SecureTokenCodec;
+import io.trellis.identity.infrastructure.security.StoredPermissionResolver;
+import io.trellis.platform.security.authz.PermissionResolver;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.util.List;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
@@ -82,5 +90,17 @@ public class IdentityModule {
     }
     return new SingleSessionPolicy(
         userRepository, userSessionRepository, singleSession.refreshGrace());
+  }
+
+  @Bean
+  RolePermissionVerifier rolePermissionVerifier(
+      RolePermissionRepository mappings, PermissionRegistry permissions) {
+    return new RolePermissionVerifier(mappings, permissions);
+  }
+
+  @Bean
+  @ConditionalOnMissingBean(PermissionResolver.class)
+  PermissionResolver permissionResolver(RoleGrantStore grants, Clock clock) {
+    return new StoredPermissionResolver(grants, clock);
   }
 }

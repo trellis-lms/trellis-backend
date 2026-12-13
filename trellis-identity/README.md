@@ -38,7 +38,7 @@ io.trellis.identity
     mail/         SmtpUserMailSender
   web/rest/   AuthController                          /api/auth/*, one endpoint per use case
     dto/      LoginRequest, RegisterRequest, ...     request payloads, shape validation only
-resources: db/changelog/identity/001-user.sql ... 006-identity-roles.sql, dev/001-dev-users.sql
+resources: db/changelog/identity/001-user.sql ... 009-identity-roles.sql, dev/001-dev-users.sql
 ```
 
 ## Tables

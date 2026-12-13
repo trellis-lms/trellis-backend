@@ -1,7 +1,7 @@
 package io.trellis.app.platform.dto.rolegrant;
 
+import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.platform.security.authz.GrantSubjectType;
-import io.trellis.platform.security.authz.RoleGrant;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 

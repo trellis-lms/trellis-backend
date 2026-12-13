@@ -1,8 +1,10 @@
-package io.trellis.platform.security.authz;
+package io.trellis.identity.application.port;
 
 import io.trellis.common.page.CursorPage;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.platform.security.authz.GrantSubject;
+import io.trellis.platform.security.authz.GrantSubjectType;
 import java.time.Instant;
 import java.util.Set;
 

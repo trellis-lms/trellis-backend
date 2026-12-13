@@ -12,13 +12,7 @@ databaseChangeLog:
   - include:
       file: db/changelog/platform/aop/002-idempotency-record.sql
   - include:
-      file: db/changelog/platform/security/001-role.sql
-  - include:
-      file: db/changelog/platform/security/002-role-grant.sql
-  - include:
       file: db/changelog/platform/security/003-security-event.sql
-  - include:
-      file: db/changelog/platform/security/004-platform-roles.sql
   - include:
       file: db/changelog/platform/events/001-outbox-event.sql
   - include:
@@ -35,7 +29,13 @@ databaseChangeLog:
   - include:
       file: db/changelog/identity/005-auth-method-setting.sql
   - include:
-      file: db/changelog/identity/006-identity-roles.sql
+      file: db/changelog/identity/006-role.sql
+  - include:
+      file: db/changelog/identity/007-role-grant.sql
+  - include:
+      file: db/changelog/identity/008-platform-roles.sql
+  - include:
+      file: db/changelog/identity/009-identity-roles.sql
   # Business modules: add `- include: { file: db/changelog/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/notification/001-notification.sql

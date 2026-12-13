@@ -1,4 +1,6 @@
-package io.trellis.platform.security.authz;
+package io.trellis.identity.application.port;
+
+import io.trellis.platform.security.authz.GrantSubjectType;
 
 /** Optional filters for the operator grant list. */
 public record RoleGrantFilter(
