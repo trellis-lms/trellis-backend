@@ -389,7 +389,7 @@ collection indexes in configuration/factories, not by streaming or grouping insi
 
 JPA identifiers follow [ADR 0004](docs/adr/0004-persistence-jpa.md): generated Long root IDs are null
 before repository save; creation returns the saved aggregate. Password shared PKs use explicit
-new-state tracking. No UUID identifiers: every key is a Long from a column-owned sequence (ADR 0004); the only persisted UUIDs are the outbox/inbox event ids of the published envelope contract. Parse native IDs
+new-state tracking. No UUID identifiers: every key is a Long from a column-owned sequence (ADR 0004); the only persisted UUIDs are the technical event ids (`outbox_event.event_id`, `processed_event.event_id`, envelope `eventId`, UUIDv7): they are consumers' dedupe keys and must never repeat after a reset, so they are a named exception, with correlation ids and `Idempotency-Key`, never a record id. Parse native IDs
 with EntityIds; new wire entity IDs are decimal strings (existing audit/role-grant int64 excepted).
 Keep sequence increment/allocation at 1 while native defaults share it. Preserve guarded updates.
 The schema was consolidated into one baseline per module before first deployment (ADR 0010); from

@@ -105,9 +105,16 @@ this rule; seeds find a role by name, never by a fixed id. A job lease is fenced
 
 Not identifiers, and therefore out of this rule: correlation ids, trace ids and `Idempotency-Key` are opaque
 request tokens chosen by clients or per request, and the browser-local ids of `trellis-web` are client
-tokens. The one persisted exception is the event id of `outbox_event` and `processed_event`: it is the
-`eventId` of the event envelope, which `contracts-v0.1.0-rc.1` already published as a UUID, so it stays until
-the owner decides how to version that contract.
+tokens.
+
+**Named exception (owner decision, 2026-12-13): event ids stay UUIDv7.** `outbox_event.event_id`,
+`processed_event.event_id` and the envelope `eventId` are technical tokens, not record ids. Consumers use
+`eventId` as their dedupe key, so it must never repeat across producers or after a database reset or restore.
+A Long taken from the outbox sequence restarts after a reset, and a consumer would silently drop new events as
+duplicates of old ones. A UUIDv7 is also what `contracts-v0.1.0-rc.1` published, so keeping it breaks no
+consumer. The outbox row itself still has a Long `id` from its own sequence; only the event identity is a UUID.
+The rule is therefore: no UUID for a database record id; the allowed technical tokens are the event `eventId`,
+correlation ids and `Idempotency-Key`.
 
 Entity conventions, all mandatory:
 

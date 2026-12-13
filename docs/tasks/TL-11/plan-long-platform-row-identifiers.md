@@ -11,7 +11,7 @@ Evaluate changing `role.id` and `security_event.id` from UUID to generated BIGIN
 remain JDBC. This change does not enable Spring Data `save()` and has no demonstrated performance
 requirement; evaluate whether the extra consistency benefit warrants the scope before proceeding.
 Existing role-grant, audit and outbox numeric row IDs already need no type conversion.
-Event IDs, correlation values, leases, encoded external principals and mapping-operation UUIDs stay.
+Event IDs (kept as UUIDv7 by the 2026-12-13 decision), correlation values, leases, encoded external principals and mapping-operation UUIDs stay.
 
 Baseline must contain backend `origin/main` through `058a03c` and the approved JPA work if it has
 landed. Resolve names/revisions at implementation time; do not implement against the stale local

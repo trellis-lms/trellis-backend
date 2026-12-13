@@ -4,7 +4,7 @@ Jira: [TL-11](https://tama-nguyen.atlassian.net/browse/TL-11) (task sở hữu n
 liên quan [TL-128](https://tama-nguyen.atlassian.net/browse/TL-128) quản lý role và grant,
 [TL-163](https://tama-nguyen.atlassian.net/browse/TL-163) gộp changelog).
 
-- Trạng thái: **đã triển khai trên branch `feat/TL-163-single-active-session` (chưa push), trừ phần event id của envelope (xem "Bỏ UUID").** Codex bắt đầu, Claude hoàn tất.
+- Trạng thái: **đã triển khai trên branch `feat/TL-163-single-active-session` (PR #12), phần event id của envelope được owner chốt giữ UUIDv7 (xem "Bỏ UUID").** Codex bắt đầu, Claude hoàn tất.
 - Baseline: branch `feat/TL-163-single-active-session`, **sau** các commit gộp changelog thành
   baseline (`refactor(db)!: consolidate ...`). Không bắt đầu trước khi các commit đó có trên branch.
 
@@ -236,21 +236,24 @@ trong `trellis-postgres-1` đã reset (`DROP SCHEMA public CASCADE; CREATE SCHEM
 job. `pg_dump --schema-only` trước/sau chỉ khác đúng các điểm trên (kiểu cột, `role_id_seq`, identity của
 `security_event`, bỏ `event_id`, `lease_id` và `uq_audit_event_event_id`).
 
-### DỪNG: event id của envelope (outbox_event, processed_event)
+### Quyết định: event id của envelope giữ UUIDv7 (owner, 2026-12-13)
 
-Owner đã duyệt đổi `eventId` và consumer sang Long, **nhưng** quy tắc kèm theo là dừng nếu envelope đã được
-publish. Đã publish: tag `contracts-v0.1.0-rc.1` (commit `55440cc`, merge PR #9) chạy workflow
-`release-contracts.yml` thành công, GitHub Release "Contracts 0.1.0-rc.1" (pre-release) chứa
-`events/envelope.schema.json` với `eventId` kiểu `string`, `format: uuid`. Vì vậy chưa đổi:
 `outbox_event.event_id`, `processed_event.event_id`, `EventEnvelope.eventId`, `OutboundEvent`, `InboxGuard`,
-`DeadLetterPublisher`, `contracts/events/envelope.schema.json`, examples, `EnvelopeContractTest`, phía Python
-(`trellis_events`, inbox, `contracts-snapshot`). trellis-ai chỉ consume, không phát event (`Envelope.new` chỉ cho
-test/tool), nên không có rủi ro hai producer trùng Long.
+`DeadLetterPublisher`, `contracts/events/envelope.schema.json` và phía Python (`trellis_events`, inbox,
+`contracts-snapshot`) **giữ nguyên UUIDv7**. Đây là ngoại lệ có tên của quy tắc "không UUID cho id bản ghi",
+cùng với correlation id và `Idempotency-Key`.
 
-Cách làm khi owner chốt (đã thiết kế, chưa làm): event id = giá trị `outbox_event.id` (bỏ cột `event_id`),
-envelope `eventId` là **chuỗi thập phân** (`pattern ^[1-9][0-9]*$`) để cùng quy tắc ADR 0004 và header Kafka
-`X-Event-Id` vẫn là chuỗi; `processed_event.event_id BIGINT`. Phương án phát hành: (a) phát hành `rc.2` với
-envelope sửa tại chỗ, ghi vào `breaking-changes.md`, vì rc là pre-release (chưa kiểm tra ai đã pin nó); (b) giữ v1 và thêm envelope v2 song song. Cần owner chọn.
+Lý do:
+
+- `eventId` là khoá dedupe của consumer, nên không bao giờ được lặp lại giữa các producer hay sau khi reset hoặc
+  restore database.
+- Một Long lấy từ sequence của outbox sẽ bắt đầu lại sau reset, consumer sẽ âm thầm bỏ event mới vì tưởng trùng
+  với event cũ.
+- Đổi kiểu sẽ phá contract đã publish `contracts-v0.1.0-rc.1` (`eventId` là `string`, `format: uuid`).
+
+Hệ quả: không còn việc "đổi event id sang Long" (phương án (a)/(b) trước đây bị huỷ). Hàng outbox vẫn có `id` Long
+riêng; chỉ định danh sự kiện là UUID. Chỉ phần audit API (`AuditEventView.eventId` thành chuỗi thập phân) đổi
+contract OpenAPI, nên cần một bản contract mới để consumer nhận.
 
 ### Ngoài phạm vi, chỉ liệt kê (không sửa)
 
@@ -258,10 +261,10 @@ envelope sửa tại chỗ, ghi vào `breaking-changes.md`, vì rc là pre-relea
 | --- | --- | --- |
 | `RequestContext`, `CorrelationIdFilter`, `SecurityProblemMapper`, `AspectContexts`, `EventDispatcher` (`UuidV7`) | correlation id | token request mờ đục, không phải khóa DB |
 | `Idempotency-Key` (header, `IdempotencyRecordKey`), test `UUID.randomUUID()` làm key/subject | idempotency key, subject giả của test | token do client chọn |
-| `DevPingService`, `DevOutboxController`, `DevPingHandler` | event id UUID, aggregate id UUIDv7 của endpoint dev | bám theo envelope; đổi cùng event id |
+| `DevPingService`, `DevOutboxController`, `DevPingHandler` | event id UUID, aggregate id UUIDv7 của endpoint dev | bám theo envelope; giữ cùng event id |
 | `StableId` + `contracts/testdata/stable-id.json`, `SharedVectorsTest` | UUIDv8 từ nội dung | chỉ dùng trong test chung với Python (`trellis_core.ids.stable_id`); không code production nào dùng. Đã nằm trong gói contract đã publish nên chưa xoá |
-| `UuidV7` | còn dùng cho correlation id và event id outbox | giữ đến khi hết hai chỗ trên |
-| trellis-ai: `trellis_core/ids.py` (`uuid7`, `stable_id`), inbox `event_id UUID` (`processed_event.dev.sql`, `inbox/*.py`), `Envelope.new` | consumer và công cụ test | theo event id envelope |
+| `UuidV7` | còn dùng cho correlation id và event id outbox | giữ: cả hai là ngoại lệ có tên, không phải id bản ghi |
+| trellis-ai: `trellis_core/ids.py` (`uuid7`, `stable_id`), inbox `event_id UUID` (`processed_event.dev.sql`, `inbox/*.py`), `Envelope.new` | consumer và công cụ test | giữ theo event id envelope |
 | trellis-ai tests: `uuid.uuid4()` tên container/password, `str(uuid4())` làm idempotency key trong AGENTS | tên tạm, idempotency key | token mờ đục |
 | trellis-web: `src/shared/lib/id.ts`, `PracticeModeWorkspace.tsx`, `e2e/.../native-lifecycle.spec.ts` | id phía browser, email test | token client, không phải id DB |
 | `OidcPrincipalIdEncoder`, `EntityIdsTest`, `KeysetCursorValidationTest` | chuỗi UUID làm input không hợp lệ | dữ liệu test |

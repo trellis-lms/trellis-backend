@@ -29,7 +29,7 @@ environment variable, changes a URL, or requires a manual migration step.
   equal to the audit event's `id` (it used to be a UUID). Account-mail jobs no longer carry a lease UUID, and the operator
   principal-mapping staging key is a number you choose.
 - **Who is affected:** Developers and testers with a local database, and anything reading the audit
-  API's `eventId` as a UUID. Event ids of the event envelope are not changed here.
+  API's `eventId` as a UUID. Event ids of the event envelope are not changed here and stay UUIDs by decision: consumers dedupe on them, so they must never repeat after a database reset.
 - **What to do:** Empty the local database (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;` in the
   `trellis` database) and start the setup job once; seeds are recreated. Stop parsing `eventId` as a UUID.
 
