@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.identity.api.security.IdentityPermissions;
+import io.trellis.identity.application.mapper.AuthMethodSettingsMapper;
 import io.trellis.identity.application.port.AuthMethodSettingsQueries;
 import io.trellis.identity.application.port.AuthProviderReadiness;
 import io.trellis.identity.application.view.AdminAuthMethodSettingsView;
@@ -26,12 +27,7 @@ public class GetAuthMethodSettingsUseCase {
   @Observed(name = "identity.settings.auth-methods.get")
   public AdminAuthMethodSettingsView execute(final RequestContext ctx) {
     final AuthMethodSettingsCurrentView current = queries.current();
-    return new AdminAuthMethodSettingsView(
-        current.authMethods(),
-        providerReadiness.isGoogleConfigured(),
-        current.revision(),
-        current.updatedAt(),
-        current.updatedBy(),
-        queries.recentHistory(HISTORY_LIMIT));
+    return AuthMethodSettingsMapper.toAdminAuthMethodSettingsView(
+        current, providerReadiness.isGoogleConfigured(), queries.recentHistory(HISTORY_LIMIT));
   }
 }

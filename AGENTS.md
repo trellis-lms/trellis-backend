@@ -249,15 +249,17 @@ io.trellis.<name>
     usecase/<capability>/   one class per use case, <Verb><Noun>UseCase, one public execute
     support/        collaborators several use cases share (loaders, guards); no AOP annotations
     port/           repository interfaces, filters; implemented by infrastructure
-    view/           read models returned by use cases + the aggregate -> view mapper
+    view/           read models returned by use cases (plain records)
+    mapper/         <Aggregate>Mapper: static to<Target>(...) methods that build views from domain state or other views
     validation/     CommandValidators run through ValidationPipeline
   infrastructure/
-    persistence/    JPA entities, repositories and adapters; keyset pages via EntityManager native queries
+    persistence/    JPA entities, repositories and adapters; <Aggregate>EntityMapper (entity -> view); keyset pages via EntityManager native queries
     messaging/      EventHandlers, ReadModelRebuilders
     client/         external clients (only when there is one)
   web/
     rest/           @RestController, one endpoint per use case
       dto/<capability>/   request and response records, validated for shape only
+    rest/mapper/    <Aggregate>Mapper: application result -> response record, when the controller would otherwise build it
     graphql/        @Controller with @QueryMapping/@SchemaMapping/@BatchMapping
 resources: graphql/<name>/*.graphqls, META-INF/spring/...imports   (its changesets live in trellis-app, ADR 0011)
 ```
@@ -312,9 +314,19 @@ may go from a query straight to its response when it is read-only, applies no bu
 authorization stays in the use case (`@RequiresPermission`, `@Transactional(readOnly = true)`). Writes
 still go through the domain.
 
-- Validation, the queries, composition and mapping to the response are written in `execute` and a few
-  private helpers, so one class reads top to bottom. A static `of`/`from` factory or nested view records
-  are not required; add them only when the same mapping is reused in two or more places.
+- The use case reads the flow (validate, query, compose); it does not hold field-by-field mapping.
+  Mapping lives in hand-written mapper classes, never MapStruct or any reflection-based mapper, and
+  every field is copied explicitly. Each aggregate or capability that returns views has one
+  `application/mapper/<Aggregate>Mapper`: a `final` class with a private constructor and static
+  `to<Target>(source...)` methods, one per source-to-target pair, no Spring and no state. A mapper
+  that needs a collaborator is not a mapper: make that collaborator a `support/` class. Use cases call
+  `<Aggregate>Mapper.toXxxView(...)` instead of long `new XxxView(...)` blocks.
+- Layering decides where a mapper lives. Entities never leave `infrastructure`, so the adapter turns
+  an entity into a view with a package-private `<Aggregate>EntityMapper` next to it in
+  `infrastructure/persistence/<cap>/` (`toXxxView(entity)`); the word `RowMapper` stays banned. A
+  mapper that composes domain state or views into a response view is the `application/mapper` one. A
+  REST response record built from an application type is mapped in `web/rest/mapper/<Aggregate>Mapper`.
+- View and response records are plain data: no static `of`/`from` factories.
 - SQL stays in the infrastructure adapter: native, through the entity's Spring Data repository, behind an
   `application/port` `<Aggregate>Queries` interface whose methods return `application/view` records.
 - Page and join in the database. Never load every row and page in memory, and never look up related rows

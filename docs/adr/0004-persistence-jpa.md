@@ -147,9 +147,18 @@ object, when all of these hold:
   the adapter;
 - the SQL is still native and runs through the entity's Spring Data repository, as above.
 
-The use case is where the flow is read: validation, queries, composition and mapping to the response are
-written directly in `execute` plus a few private helpers. A static `of`/`from` factory or nested view
-records are not required and are added only when the same mapping is reused in two or more places.
+The use case is where the flow is read: validation, queries and composition are written in `execute`.
+Mapping is not: it goes into hand-written mapper classes (owner decision, 2026-12-13). MapStruct and any
+reflection-based mapper are rejected: the field-by-field copy stays visible, debuggable and checked by
+the compiler.
+
+- `application/mapper/<Aggregate>Mapper` is a `final` class with a private constructor and static
+  `to<Target>(source...)` methods, one per source-to-target pair. It builds a response view from domain
+  state or other views and is called by the use case.
+- Entities never leave `infrastructure`, so the adapter maps entity to view through a package-private
+  `<Aggregate>EntityMapper` in `infrastructure/persistence/<cap>/` (not "RowMapper": that wording is banned).
+- A REST response record built from an application type is mapped in `web/rest/mapper`.
+- View and response records are plain data and carry no static `of`/`from` factories.
 
 SQL always stays in the infrastructure adapter. The port is `<Aggregate>Queries` in `application/port`, its
 methods return views from `application/view`, and the adapter is `Jpa<Aggregate>Queries` in
@@ -160,7 +169,7 @@ These two rules, with the ban on a catch-all `catch (Exception)` (throw a `Trell
 transaction-script use case that loads every row, pages in memory and looks up related rows per item.
 
 Writes always go through the domain: load the aggregate, apply the transition, save. The write use case
-maps the new state to its response itself, the same way.
+maps the new state to its response through the same mapper.
 
 ## Consequences
 

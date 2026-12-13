@@ -10,6 +10,7 @@ import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
+import io.trellis.identity.application.mapper.SessionMapper;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserSessionRepository;
@@ -17,7 +18,6 @@ import io.trellis.identity.application.support.AccountRejection;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SignInGuard;
-import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.application.view.IssuedSession;
 import io.trellis.identity.domain.session.UserSession;
 import io.trellis.identity.domain.token.TokenType;
@@ -91,8 +91,8 @@ public class RefreshSessionUseCase {
         refreshSession.refreshExpiresAt(),
         requestTime);
 
-    return new IssuedSession(
-        account, refreshSession.id(), new AuthTokens(accessToken.raw(), refreshToken.raw(), false));
+    return SessionMapper.toIssuedSession(
+        account, refreshSession.id(), SessionMapper.toAuthTokens(accessToken, refreshToken, false));
   }
 
   private AccountRejection rejectEndedSession(

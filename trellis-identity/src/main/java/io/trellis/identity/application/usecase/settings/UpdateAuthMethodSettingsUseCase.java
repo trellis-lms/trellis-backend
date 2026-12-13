@@ -8,11 +8,11 @@ import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.api.security.IdentityPermissions;
+import io.trellis.identity.application.mapper.AuthMethodSettingsMapper;
 import io.trellis.identity.application.port.AuthMethodSettingsQueries;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.AuthProviderReadiness;
 import io.trellis.identity.application.view.AdminAuthMethodSettingsView;
-import io.trellis.identity.application.view.AuthMethodsView;
 import io.trellis.identity.domain.settings.AuthMethodSettings;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
@@ -58,12 +58,7 @@ public class UpdateAuthMethodSettingsUseCase {
     if (!settingsRepository.update(next, command.expectedRevision(), command.reason().trim())) {
       throw IdentityErrors.authSettingsConflict();
     }
-    return new AdminAuthMethodSettingsView(
-        new AuthMethodsView(next.passwordEnabled(), next.googleEnabled()),
-        googleConfigured,
-        next.revision(),
-        next.updatedAt(),
-        next.updatedBy(),
-        queries.recentHistory(GetAuthMethodSettingsUseCase.HISTORY_LIMIT));
+    return AuthMethodSettingsMapper.toAdminAuthMethodSettingsView(
+        next, googleConfigured, queries.recentHistory(GetAuthMethodSettingsUseCase.HISTORY_LIMIT));
   }
 }
