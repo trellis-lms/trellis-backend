@@ -215,8 +215,9 @@ public class AspectAutoConfiguration {
   }
 
   @Bean
-  SecurityOutcomeAspect securityOutcomeAspect(SecurityEventRecorder events, Clock clock) {
-    return new SecurityOutcomeAspect(events, clock);
+  SecurityOutcomeAspect securityOutcomeAspect(
+      SecurityEventRecorder events, SpelKeyEvaluator spel, Clock clock) {
+    return new SecurityOutcomeAspect(events, spel, clock);
   }
 
   @Bean

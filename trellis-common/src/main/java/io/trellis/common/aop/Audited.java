@@ -33,4 +33,11 @@ public @interface Audited {
    * aggregate.
    */
   String aggregateId() default "";
+
+  /**
+   * SpEL over the parameters and {@code #result} yielding the {@code Actor} to record, e.g. {@code
+   * #result.actor()} for a sign-in whose caller is anonymous until the method resolves the account.
+   * Empty means the actor of the method's {@code RequestContext}.
+   */
+  String actor() default "";
 }

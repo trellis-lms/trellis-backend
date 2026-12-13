@@ -3,6 +3,7 @@ package io.trellis.platform.web;
 import io.trellis.common.context.Actor;
 import io.trellis.common.context.TraceContextAccessor;
 import io.trellis.platform.security.ActorResolver;
+import io.trellis.platform.web.context.ClientUserAgentArgumentResolver;
 import io.trellis.platform.web.context.RequestContextArgumentResolver;
 import io.trellis.platform.web.context.RequestContextFactory;
 import io.trellis.platform.web.error.FrameworkProblemMapper;
@@ -107,6 +108,16 @@ public class WebAutoConfiguration {
       @Override
       public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(new RequestContextArgumentResolver(factory));
+      }
+    };
+  }
+
+  @Bean
+  WebMvcConfigurer clientUserAgentArgumentResolverConfigurer() {
+    return new WebMvcConfigurer() {
+      @Override
+      public void addArgumentResolvers(final List<HandlerMethodArgumentResolver> resolvers) {
+        resolvers.add(new ClientUserAgentArgumentResolver());
       }
     };
   }

@@ -23,5 +23,8 @@ public final class HttpHeaderNames {
   /** Policy restricting browser features for an HTTP response. */
   public static final String PERMISSIONS_POLICY = "Permissions-Policy";
 
+  /** Client user-agent header captured once on session creation for incident investigation. */
+  public static final String USER_AGENT = "User-Agent";
+
   private HttpHeaderNames() {}
 }

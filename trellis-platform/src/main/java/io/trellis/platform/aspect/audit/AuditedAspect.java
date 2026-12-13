@@ -1,6 +1,7 @@
 package io.trellis.platform.aspect.audit;
 
 import io.trellis.common.aop.Audited;
+import io.trellis.common.context.Actor;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.id.UuidV7;
 import io.trellis.platform.aspect.AspectOrder;
@@ -37,15 +38,24 @@ public class AuditedAspect {
               + AspectContexts.operationName(pjp));
     }
     Object result = pjp.proceed();
+    Map<String, Object> resultVariables =
+        result == null ? Map.of() : Map.of(SpelKeyEvaluator.RESULT_VARIABLE, result);
     RequestContext ctx = AspectContexts.requestContext(pjp, clock);
+    if (!audited.actor().isEmpty()) {
+      Actor actor =
+          spel.evaluate(
+              audited.actor(),
+              AspectContexts.method(pjp),
+              pjp.getArgs(),
+              resultVariables,
+              Actor.class);
+      ctx = actor == null ? ctx : ctx.withActor(actor);
+    }
     String aggregateId =
         audited.aggregateId().isEmpty()
             ? null
             : spel.evaluate(
-                audited.aggregateId(),
-                AspectContexts.method(pjp),
-                pjp.getArgs(),
-                result == null ? Map.of() : Map.of(SpelKeyEvaluator.RESULT_VARIABLE, result));
+                audited.aggregateId(), AspectContexts.method(pjp), pjp.getArgs(), resultVariables);
     recorder.record(
         new AuditEntry(
             UuidV7.next(clock),
