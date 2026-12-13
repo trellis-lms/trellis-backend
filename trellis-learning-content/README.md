@@ -38,8 +38,6 @@ io.trellis.learningcontent
   web/
     rest/         CourseController, CourseDetailsRequest, CoursePage
 resources/
-  db/changelog/learning-content/001..005-*.sql   Liquibase: course, video tables, role permissions
-  db/changelog/learning-content/dev/             local-only seed (transcript worker account)
   META-INF/spring/...AutoConfiguration.imports   registers LearningContentModule
 ```
 
@@ -69,9 +67,9 @@ Both APIs are part of the committed contracts, so after any change to an endpoin
 2. `application/validation/CourseValidator.java` - the rules; they report violations, so the caller gets all of
    them at once.
 3. `api/security/CoursePermissions.java` plus the role mapping in
-   `src/main/resources/db/changelog/learning-content/005-learning-content-roles.sql`, and the realm roles in
+   `trellis-app/src/main/resources/db/changelog/schema/learning-content/005-learning-content-roles.sql`, and the realm roles in
    `build-logic/docker/keycloak/trellis-realm.json` for local runs. A permission nobody holds is a 403 on every call.
-4. `src/main/resources/db/changelog/learning-content/001-course.sql` - once a changeset has run in a
+4. `trellis-app/src/main/resources/db/changelog/schema/learning-content/001-course.sql` - once a changeset has run in a
    deployed environment it is immutable: add the next numbered file instead (ADR 0010).
 5. `web/rest/CourseController.java` - the shape clients see.
    Controllers stay thin: no rules, no authorization, no transactions (ArchUnit enforces it).

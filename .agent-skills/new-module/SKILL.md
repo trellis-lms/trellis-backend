@@ -55,7 +55,7 @@ Confirm the skeleton builds before touching it:
 
 The module declares `<name>:read` and `<name>:manage`, and **nobody has them**. Role-to-permission
 mapping is data, not configuration: it lives in the `role_permission` table, and the module seeds its own
-rows with a Liquibase changeset (`db/changelog/<module>/002-<name>-roles.sql`, included at the end of
+rows with a Liquibase changeset (`trellis-app/.../db/changelog/schema/<module>/002-<name>-roles.sql`, included at the end of
 `db.changelog-schema.yaml`; `../../docs/guide/new-module.md` §3 shows one). It runs in every environment;
 an environment whose IdP uses different role names changes the table with SQL afterwards.
 
@@ -74,7 +74,7 @@ order matters because each step constrains the next.
 2. `domain/value/` — anything with a rule of its own becomes a value object instead of a `String`.
 3. `application/validation/<Aggregate>Validator.java` — input checks, collected and returned
    together through `ValidationPipeline`, not failing on the first one.
-4. `resources/db/changelog/<name>/001-<name>.sql` — the matching columns. Before this module has
+4. `trellis-app/src/main/resources/db/changelog/schema/<name>/001-<name>.sql` — the matching columns. Before this module has
    run anywhere, edit this changeset; once it has, add `002-...sql` and never touch the first.
 5. `web/rest/<Aggregate>Controller.java` — the missing endpoints. Read the request, call
    the corresponding `<Verb><Noun>UseCase`, return. No business `if`.

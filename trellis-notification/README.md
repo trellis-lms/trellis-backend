@@ -31,7 +31,6 @@ io.trellis.notification
     rest/         NotificationController, NotificationContentRequest, NotificationPage
     graphql/      NotificationGraphQlController                           @QueryMapping / @BatchMapping
 resources/
-  db/changelog/notification/001..003-*.sql             Liquibase: table, read models, role permissions
   graphql/notification/notification.graphqls           this module's part of the GraphQL schema
   META-INF/spring/...AutoConfiguration.imports   registers NotificationModule
 ```
@@ -84,7 +83,7 @@ GraphQL (UI read models, `POST /api/graphql`): `notification(code)`, `notificati
 `stats { publishCount firstPublishedAt lastPublishedAt }`. Both APIs call the same use cases; contracts are
 exported to `contracts/openapi/openapi.json` and `contracts/graphql/schema.graphqls`.
 
-Permissions and roles (seeded by `db/changelog/notification/003-notification-roles.sql`; realm roles in `build-logic/docker/keycloak/trellis-realm.json`):
+Permissions and roles (seeded by `trellis-app/.../db/changelog/schema/notification/003-notification-roles.sql`; realm roles in `build-logic/docker/keycloak/trellis-realm.json`):
 `notification-reader` -> `notification:read`; `staff` -> + `notification:read-staff`; `notification-admin` -> + `notification:manage`.
 
 ## How to copy this module
@@ -96,10 +95,10 @@ Permissions and roles (seeded by `db/changelog/notification/003-notification-rol
    in `trellis-app/build.gradle.kts`.
 3. Update `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` and the
    `@ComponentScan` packages of `<Name>Module`.
-4. Liquibase: rewrite `db/changelog/<name>/001-<name>.sql` (changeset ids `trellis:<name>-NNN-...`) and include it
+4. Liquibase: rewrite `trellis-app/src/main/resources/db/changelog/schema/<name>/001-<name>.sql` (changeset ids `trellis:<name>-NNN-...`) and include it
    at the end of `trellis-app/src/main/resources/db/changelog/db.changelog-schema.yaml`.
 5. Permissions: rewrite `<Name>Permissions` (`<name>:<action>`) and map roles to them in
-   `db/changelog/<name>/002-<name>-roles.sql`. A permission no catalog declares fails startup where it is
+   `trellis-app/.../db/changelog/schema/<name>/002-<name>-roles.sql`. A permission no catalog declares fails startup where it is
    used; one that no role maps to is simply a 403 on every call.
 6. Events: write `contracts/events/<type>/v1.schema.json` first, then the payload record in `api/event`, the
    topic in `trellis.setup.topics`, and regenerate the published contract packages

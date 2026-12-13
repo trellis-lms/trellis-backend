@@ -201,7 +201,7 @@ job (Liquibase, optional Kafka topics and S3 bucket, exit 0/1). Dev-only round t
 | `trellis-identity`               | `io.trellis.identity`            | common, platform, web      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
 | `trellis-notification`                 | `io.trellis.notification`              | common, platform, events, web | the sample business module; copy it (`trellis-notification/README.md`)   |
 | `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform, events, web | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
-| `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, Liquibase master, `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
+| `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, every Liquibase changeset and master (`db/changelog`, ADR 0011), `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
 
 Every platform module registers itself through `META-INF/spring/...AutoConfiguration.imports` (one entry per
 concern: persistence, observability, security, aspects; web, web security, GraphQL); adding the
@@ -259,7 +259,7 @@ io.trellis.<name>
     rest/           @RestController, one endpoint per use case
       dto/<capability>/   request and response records, validated for shape only
     graphql/        @Controller with @QueryMapping/@SchemaMapping/@BatchMapping
-resources: db/changelog/<name>/NNN-*.sql, graphql/<name>/*.graphqls, META-INF/spring/...imports
+resources: graphql/<name>/*.graphqls, META-INF/spring/...imports   (its changesets live in trellis-app, ADR 0011)
 ```
 
 **A module with more than one feature** inserts one feature level into `domain/` and `application/` only -
@@ -436,7 +436,7 @@ decision; `AspectOrderingTest` pins it.
   (`docs/guide/new-module.md`). By hand: copy `trellis-notification/` and follow its README ("How to copy this
   module") - add it to `settings.gradle.kts` and as a dependency of `trellis-app`, keep the T17 sub-packages,
   permissions in `api/security/<Name>Permissions`, and the roles that hold them in a
-  `db/changelog/<module>/NNN-<name>-roles.sql` changeset (role to permission is data in `role_permission`,
+  `trellis-app/.../db/changelog/schema/<module>/NNN-<name>-roles.sql` changeset (role to permission is data in `role_permission`,
   never a configuration property).
 - **An endpoint**: a thin controller in `web/rest` taking `RequestContext ctx` and calling an application
   use-case class. Unauthenticated only with `@PublicEndpoint` (rare). Errors are exceptions with an `ErrorCode`.
@@ -447,8 +447,9 @@ decision; `AspectOrderingTest` pins it.
   constant; call `outbox.append(ctx, OutboxMessage.of(TYPE, "Aggregate", id, payload))` inside the
   transaction; add the type to `trellis.setup.topics`. Consumers implement `EventHandler<T>` with a unique,
   stable `consumerName()`. Breaking payload change: new version, publish both during migration.
-- **A migration**: schema change = new formatted-SQL file under the owning module's
-  `src/main/resources/db/changelog/<module>/NNN-<change>.sql`, included at the end of that module's section of the shared `db/changelog/db.changelog-schema.yaml` (each environment has its own master that includes it; dev-only seed data goes in `<module>/dev/` and `db.changelog-dev.yaml`).
+- **A migration**: every changeset lives in `trellis-app` (ADR 0011), never in a business module. Schema change
+  = new formatted-SQL file
+  `trellis-app/src/main/resources/db/changelog/schema/<module>/NNN-<change>.sql`, included at the end of that module's section of the shared `db/changelog/db.changelog-schema.yaml` (each environment has its own master that includes it; one schema for every environment, environments differ only by data: dev-only seed data goes in `db/changelog/data/dev/NNN-<name>.sql`, id `dev-NNN-<name>`, included by `db.changelog-dev.yaml`).
   One changeset per file, id `<module>-<NNN>-<change>` matching the file, author `tam.nguyenthanh`, a
   `--comment` saying why and a working `--rollback` (ADR 0010). Never edit an applied changeset. There is
   no backfill framework: a small data fix is a changeset; a large or resumable one needs its own reviewed design.

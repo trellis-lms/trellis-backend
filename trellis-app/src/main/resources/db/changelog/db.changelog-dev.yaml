@@ -1,8 +1,8 @@
-# Local development. Everything in the shared schema, plus sign-in users nobody else should have.
+# Local development. Everything in the shared schema, plus sign-in users nobody else should have (ADR 0011).
 databaseChangeLog:
   - include:
       file: db/changelog/db.changelog-schema.yaml
   - include:
-      file: db/changelog/identity/dev/001-dev-users.sql
+      file: db/changelog/data/dev/001-dev-users.sql
   - include:
-      file: db/changelog/learning-content/dev/001-transcript-worker-user.sql
+      file: db/changelog/data/dev/002-transcript-worker-user.sql

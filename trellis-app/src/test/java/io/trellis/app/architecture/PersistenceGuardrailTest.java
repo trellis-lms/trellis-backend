@@ -44,6 +44,9 @@ class PersistenceGuardrailTest {
           "notification_stats_counter",
           "owned by the Python notification-stats worker; no Java reads or writes it");
 
+  /** ADR 0011: one deployable, one database, one place for its migrations. */
+  private static final String CHANGELOG_OWNER_MODULE = "trellis-app";
+
   private static JavaClasses classes;
 
   @BeforeAll
@@ -76,6 +79,21 @@ class PersistenceGuardrailTest {
     unknownExceptions.removeAll(tables);
     assertEquals(
         Set.of(), unknownExceptions, "TABLES_WITHOUT_ENTITY names a table no changeset creates");
+  }
+
+  @Test
+  void everyChangesetLivesInTrellisApp() throws IOException {
+    val resolver = new PathMatchingResourcePatternResolver();
+    val misplaced = new TreeSet<String>();
+    for (Resource sql : resolver.getResources("classpath*:db/changelog/**/*.sql")) {
+      val location = sql.getURL().toString();
+      if (!location.contains(CHANGELOG_OWNER_MODULE)) {
+        misplaced.add(location);
+      }
+    }
+    assertTrue(
+        misplaced.isEmpty(),
+        () -> "Changesets belong in " + CHANGELOG_OWNER_MODULE + " (ADR 0011): " + misplaced);
   }
 
   @Test

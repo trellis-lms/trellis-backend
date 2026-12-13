@@ -1,6 +1,6 @@
 # 0010. Consolidate the Liquibase changelog into a baseline before first deployment
 
-- Status: accepted
+- Status: accepted; file locations amended by [0011](0011-central-liquibase-changelog.md)
 - Date: 2026-12-13
 
 ## Context
@@ -19,7 +19,8 @@ the patchwork as the history every future environment replays.
 
 ## Decision
 
-The changelog is rewritten in place as one baseline per module, in dependency order:
+The changelog is rewritten in place as one baseline per module, in dependency order (paths are relative to
+`db/changelog/schema/` since [0011](0011-central-liquibase-changelog.md), which moved every file into `trellis-app`):
 
 | Section | Files |
 | --- | --- |
@@ -27,18 +28,18 @@ The changelog is rewritten in place as one baseline per module, in dependency or
 | identity | `identity/001-user`, `002-user-session`, `003-user-action-token`, `004-identity-mail-job`, `005-auth-method-setting`, `006-role`, `007-role-grant`, `008-platform-roles`, `009-identity-roles` (role, role_permission and role_grant moved here from platform on 2026-12-13, TL-11) |
 | notification | `notification/001-notification`, `002-notification-stats`, `003-notification-roles` |
 | learning-content | `learning-content/001-course`, `002-video-transcript`, `003-video-learner`, `004-video-practice-answer`, `005-learning-content-roles` |
-| dev only (`db.changelog-dev.yaml`) | `identity/dev/001-dev-users`, `learning-content/dev/001-transcript-worker-user` |
+| dev only (`db.changelog-dev.yaml`) | `data/dev/001-dev-users`, `data/dev/002-transcript-worker-user` |
 
 Conventions, for the baseline and every later changeset:
 
 - Each table is created once, in its final shape, in the file of the aggregate or capability that
   owns it. No data-fix `UPDATE`/`DELETE` in a baseline.
 - One changeset per file; id `<module>-<NNN>-<name>` matching the file name (`platform-security-…`,
-  `identity-dev-001-…` for subfolders); author `tam.nguyenthanh`; a `--comment` that says why; a
+  `dev-001-…` for `data/dev`); author `tam.nguyenthanh`; a `--comment` that says why; a
   `--rollback` that works.
 - Role and permission seeds stay data, one `NNN-<module>-roles.sql` per module, idempotent with
   `ON CONFLICT DO NOTHING`. Required singleton rows (the sign-in method setting) live with their table.
-- Dev-only seed data lives under `<module>/dev/` and is included only by `db.changelog-dev.yaml`.
+- Dev-only seed data lives under `data/dev/` and is included only by `db.changelog-dev.yaml`.
 - Id sequences are `OWNED BY` their column, so dropping a table drops its sequence.
 
 The resulting schema was checked against the previous changelog on PostgreSQL 17. The only

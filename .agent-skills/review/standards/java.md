@@ -335,9 +335,9 @@ then:
 
 If an already-applied Liquibase changeset is edited, then:
 
-- Blocking: add `NNN+1-<change>.sql` instead. Schema changes are formatted SQL under the owning
-  module's `src/main/resources/db/changelog/<module>/`, included at the **end** of the master
-  changelog. A large data backfill needs its own
+- Blocking: add `NNN+1-<change>.sql` instead. Schema changes are formatted SQL under
+  `trellis-app/src/main/resources/db/changelog/schema/<module>/` (every changeset lives in `trellis-app`,
+  ADR 0011), included at the **end** of the master changelog. A large data backfill needs its own
   reviewed design instead of one long changeset.
 - Title: "Applied changeset edited"
 

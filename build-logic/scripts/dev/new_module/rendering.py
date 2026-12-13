@@ -1,4 +1,4 @@
-"""Turns the files under templates/ into the files of one module.
+"""Turns the files under templates/ (and app_templates/, for trellis-app) into the files of one module.
 
 A template's path under templates/, without the .tmpl suffix, is the path of the generated file inside
 the module; `__NAME__`-style placeholders are replaced in both the path and the content. The generator
@@ -12,14 +12,18 @@ from pathlib import Path
 from names import Names
 
 TEMPLATES = Path(__file__).resolve().parent / "templates"
+# Files of the module that belong in trellis-app (ADR 0011: every changeset lives there). The tree mirrors
+# trellis-app/, so a template's path here is its path inside that module.
+APP_TEMPLATES = Path(__file__).resolve().parent / "app_templates"
+APP_MODULE = "trellis-app"
 TEMPLATE_SUFFIX = ".tmpl"
 
 
-def read_templates() -> dict[str, str]:
+def read_templates(root: Path = TEMPLATES) -> dict[str, str]:
     """Generated path (still holding placeholders) -> template content."""
     return {
-        path.relative_to(TEMPLATES).as_posix()[: -len(TEMPLATE_SUFFIX)]: path.read_text()
-        for path in sorted(TEMPLATES.rglob(f"*{TEMPLATE_SUFFIX}"))
+        path.relative_to(root).as_posix()[: -len(TEMPLATE_SUFFIX)]: path.read_text()
+        for path in sorted(root.rglob(f"*{TEMPLATE_SUFFIX}"))
     }
 
 
@@ -30,6 +34,15 @@ def module_files(names: Names) -> dict[str, str]:
     if names.feature is not None:
         rendered["README.md"] = feature_readme(rendered["README.md"], names)
     return {path: sort_imports(text) if path.endswith(".java") else text for path, text in rendered.items()}
+
+
+def app_files(names: Names) -> dict[str, str]:
+    """The module's files that live in trellis-app (its changesets), as a path relative to the repo root -> content."""
+    rendered = {
+        f"{APP_MODULE}/{names.featurize(names.render(path))}": names.featurize(names.render(content))
+        for path, content in read_templates(APP_TEMPLATES).items()
+    }
+    return rendered
 
 
 def sort_imports(java: str) -> str:
