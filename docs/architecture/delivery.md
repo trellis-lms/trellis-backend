@@ -172,7 +172,7 @@ the same server, same env vars and API). Replace the image variable if your orga
 ### Dev helper
 
 ```bash
-build-logic/scripts/dev/trellis-dev.sh up --profile full     # up -d --wait, then prints the port map of what runs
+build-logic/scripts/dev/trellis-dev.sh up --profile full     # rebuilds app images, up -d --wait, prints the port map (--no-build reuses images)
 build-logic/scripts/dev/trellis-dev.sh status                # containers + health of this slot
 build-logic/scripts/dev/trellis-dev.sh logs backend -f
 build-logic/scripts/dev/trellis-dev.sh rebuild backend-debug # after ./gradlew :trellis-app:bootJar

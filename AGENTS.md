@@ -186,7 +186,7 @@ Always run with JDK 21 (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)` on ma
 | `docker compose -f build-logic/docker/compose.yml --profile full up -d --wait postgres kafka` | + Kafka on 19092 |
 
 The only Spring profiles are `dev`, `test` and `prod`. `TRELLIS_SETUP_ENABLED=true` (with `SPRING_MAIN_WEB_APPLICATION_TYPE=none`) runs the one-shot setup
-job (Liquibase, optional Kafka topics and S3 bucket, exit 0/1). Dev-only round trip: `POST /api/dev/outbox/ping`, then
+job (Liquibase, optional Kafka topics and S3 bucket, exit 0/1). Dev-only round trip (the `dev` profile adds the `dev.ping` topic to the setup list, so it also works on the Kafka transport): `POST /api/dev/outbox/ping`, then
 `GET /api/dev/outbox/received`. Actuator is on port 8081 (`/actuator/health/{liveness,readiness}`,
 `/actuator/prometheus`).
 

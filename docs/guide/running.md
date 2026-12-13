@@ -41,6 +41,9 @@ cd ~/Documents/projects/trellis-backend
 build-logic/scripts/dev/trellis-dev.sh up --profile full
 ```
 
+`up` luôn build lại image backend/web trước khi chạy (cache Docker giữ cho lần build không đổi gì
+vẫn nhanh), để không bao giờ chạy nhầm image cũ. Thêm `--no-build` nếu muốn dùng lại image có sẵn.
+
 | Profile | Gồm |
 | --- | --- |
 | `minimal` | PostgreSQL |
