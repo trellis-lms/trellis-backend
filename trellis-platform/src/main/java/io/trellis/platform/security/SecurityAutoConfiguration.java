@@ -6,6 +6,7 @@ import io.trellis.common.page.CursorCodec;
 import io.trellis.common.security.AuthorizationService;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.platform.security.audit.SecurityEventRecorder;
+import io.trellis.platform.security.audit.persistence.SecurityEventRepository;
 import io.trellis.platform.security.authz.DefaultAuthorizationService;
 import io.trellis.platform.security.authz.JdbcRoleGrantStore;
 import io.trellis.platform.security.authz.PermissionCatalogScanner;
@@ -34,7 +35,7 @@ import org.springframework.transaction.PlatformTransactionManager;
  * which runs after this one.
  */
 @AutoConfiguration
-@Import(SecurityProperties.class)
+@Import({SecurityProperties.class, SecurityEventRepository.class})
 public class SecurityAutoConfiguration {
   /** Profiles allowed to start without an issuer; every token is then rejected. */
   public static final Profiles LENIENT_PROFILES = Profiles.of("dev | test");
@@ -53,8 +54,11 @@ public class SecurityAutoConfiguration {
 
   @Bean
   SecurityEventRecorder securityEventRecorder(
-      JdbcClient jdbc, PlatformTransactionManager manager, Clock clock, MeterRegistry meters) {
-    return new SecurityEventRecorder(jdbc, manager, clock, meters);
+      SecurityEventRepository events,
+      PlatformTransactionManager manager,
+      Clock clock,
+      MeterRegistry meters) {
+    return new SecurityEventRecorder(events, manager, clock, meters);
   }
 
   @Bean

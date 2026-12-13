@@ -2,13 +2,11 @@ package io.trellis.platform.aspect;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.aop.RateLimited;
-import io.trellis.common.page.CursorCodec;
 import io.trellis.common.security.AuthorizationDecision;
 import io.trellis.common.security.AuthorizationService;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.platform.aspect.audit.AuditRecorder;
 import io.trellis.platform.aspect.audit.AuditedAspect;
-import io.trellis.platform.aspect.audit.JdbcAuditRecorder;
 import io.trellis.platform.aspect.audit.SecurityOutcomeAspect;
 import io.trellis.platform.aspect.authz.PermissionUsageVerifier;
 import io.trellis.platform.aspect.authz.RequiresPermissionAspect;
@@ -18,7 +16,7 @@ import io.trellis.platform.aspect.feature.RequiresFeatureAspect;
 import io.trellis.platform.aspect.idempotency.IdempotencyProperties;
 import io.trellis.platform.aspect.idempotency.IdempotencyStore;
 import io.trellis.platform.aspect.idempotency.IdempotentAspect;
-import io.trellis.platform.aspect.idempotency.JdbcIdempotencyStore;
+import io.trellis.platform.aspect.idempotency.persistence.*;
 import io.trellis.platform.aspect.lock.DistributedLockAspect;
 import io.trellis.platform.aspect.lock.LockProperties;
 import io.trellis.platform.aspect.lock.LockProvider;
@@ -32,8 +30,7 @@ import io.trellis.platform.aspect.ratelimit.RateLimitedAspect;
 import io.trellis.platform.aspect.ratelimit.RateLimiterStore;
 import io.trellis.platform.aspect.ratelimit.RedisRateLimiterStore;
 import io.trellis.platform.aspect.support.SpelKeyEvaluator;
-import io.trellis.platform.audit.AuditEventStore;
-import io.trellis.platform.audit.JdbcAuditEventStore;
+import io.trellis.platform.audit.persistence.*;
 import io.trellis.platform.security.audit.SecurityEventRecorder;
 import java.time.Clock;
 import java.util.List;
@@ -50,7 +47,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.env.Environment;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.util.ReflectionUtils;
@@ -66,7 +62,12 @@ import tools.jackson.databind.json.JsonMapper;
     before = TransactionAutoConfiguration.class,
     afterName = "io.trellis.platform.security.SecurityAutoConfiguration")
 @EnableTransactionManagement(proxyTargetClass = true, order = AspectOrder.TRANSACTION)
-@Import({IdempotencyProperties.class, RateLimitProperties.class, LockProperties.class})
+@Import({
+  JpaAuditEventStore.class,
+  IdempotencyProperties.class,
+  RateLimitProperties.class,
+  LockProperties.class
+})
 public class AspectAutoConfiguration {
   private static final AuthorizationService DENY_ALL =
       (ctx, requirement, scope) -> AuthorizationDecision.deny("no AuthorizationService configured");
@@ -177,8 +178,10 @@ public class AspectAutoConfiguration {
   @Bean
   @ConditionalOnMissingBean
   IdempotencyStore idempotencyStore(
-      JdbcClient jdbc, PlatformTransactionManager transactionManager, Clock clock) {
-    return new JdbcIdempotencyStore(jdbc, transactionManager, clock);
+      IdempotencyRecordRepository records,
+      PlatformTransactionManager transactionManager,
+      Clock clock) {
+    return new JpaIdempotencyStore(records, transactionManager, clock);
   }
 
   @Bean
@@ -204,14 +207,8 @@ public class AspectAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  AuditRecorder auditRecorder(JdbcClient jdbc) {
-    return new JdbcAuditRecorder(jdbc);
-  }
-
-  @Bean
-  @ConditionalOnMissingBean
-  AuditEventStore auditEventStore(JdbcClient jdbc, CursorCodec cursors) {
-    return new JdbcAuditEventStore(jdbc, cursors);
+  AuditRecorder auditRecorder(AuditEventRepository events) {
+    return new JpaAuditRecorder(events);
   }
 
   @Bean

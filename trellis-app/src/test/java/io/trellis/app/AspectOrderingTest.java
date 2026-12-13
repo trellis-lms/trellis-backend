@@ -14,18 +14,18 @@ import io.trellis.common.security.Permission;
 import io.trellis.common.security.PlatformPermissions;
 import io.trellis.platform.aspect.audit.AuditRecorder;
 import io.trellis.platform.aspect.audit.AuditedAspect;
-import io.trellis.platform.aspect.audit.JdbcAuditRecorder;
 import io.trellis.platform.aspect.authz.RequiresPermissionAspect;
 import io.trellis.platform.aspect.feature.RequiresFeatureAspect;
 import io.trellis.platform.aspect.idempotency.IdempotencyStore;
 import io.trellis.platform.aspect.idempotency.IdempotentAspect;
-import io.trellis.platform.aspect.idempotency.JdbcIdempotencyStore;
+import io.trellis.platform.aspect.idempotency.persistence.*;
 import io.trellis.platform.aspect.lock.DistributedLockAspect;
 import io.trellis.platform.aspect.lock.LockProvider;
 import io.trellis.platform.aspect.lock.PostgresAdvisoryLockProvider;
 import io.trellis.platform.aspect.logging.LogExecutionAspect;
 import io.trellis.platform.audit.AuditEventFilter;
 import io.trellis.platform.audit.AuditEventStore;
+import io.trellis.platform.audit.persistence.*;
 import io.trellis.platform.security.authz.DefaultAuthorizationService;
 import java.time.Clock;
 import java.time.Duration;
@@ -46,7 +46,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -214,10 +213,10 @@ class AspectOrderingTest {
     @Bean
     IdempotencyStore recordingIdempotencyStore(
         final OrderProbeService.Journal journal,
-        final JdbcClient jdbc,
+        final IdempotencyRecordRepository records,
         final PlatformTransactionManager tm,
         final Clock clock) {
-      val real = new JdbcIdempotencyStore(jdbc, tm, clock);
+      val real = new JpaIdempotencyStore(records, tm, clock);
       return new IdempotencyStore() {
         @Override
         public Claim claim(final String scope, final String key, final Duration timeout) {
@@ -258,8 +257,8 @@ class AspectOrderingTest {
 
     @Bean
     AuditRecorder recordingAuditRecorder(
-        final OrderProbeService.Journal journal, final JdbcClient jdbc) {
-      val real = new JdbcAuditRecorder(jdbc);
+        final OrderProbeService.Journal journal, final AuditEventRepository events) {
+      val real = new JpaAuditRecorder(events);
       return entry -> {
         journal.add(tx("audit"));
         real.record(entry);

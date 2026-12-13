@@ -7,7 +7,7 @@ plugins {
 
 dependencies {
   api(project(":trellis-common"))
-  api(libs.spring.boot.starter.jdbc)
+  api(libs.spring.boot.starter.data.jpa)
   api(libs.spring.boot.starter.liquibase)
   api(libs.spring.boot.starter.actuator)
   api(libs.spring.boot.starter.opentelemetry)

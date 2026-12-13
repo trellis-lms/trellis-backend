@@ -417,7 +417,11 @@ class ArchitectureTest {
   void jpaStaysInPersistenceAdapters() {
     noClasses()
         .that()
-        .resideOutsideOfPackage("..infrastructure.persistence..")
+        .resideOutsideOfPackages(
+            "..infrastructure.persistence..",
+            "io.trellis.platform.audit.persistence..",
+            "io.trellis.platform.aspect.idempotency.persistence..",
+            "io.trellis.platform.security.audit.persistence..")
         .should()
         .dependOnClassesThat()
         .resideInAnyPackage("jakarta.persistence..", "org.hibernate..")

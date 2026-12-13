@@ -1,21 +1,19 @@
-package io.trellis.platform.audit;
+package io.trellis.platform.audit.persistence;
 
 import io.trellis.common.page.Cursor;
 import io.trellis.common.page.CursorCodec;
 import io.trellis.common.page.CursorPage;
-import io.trellis.platform.persistence.jdbc.JdbcSupport;
+import io.trellis.platform.audit.*;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.persistence.keyset.KeyType;
 import io.trellis.platform.persistence.keyset.KeysetQuery;
 import io.trellis.platform.persistence.keyset.KeysetQuery.SortKey;
+import jakarta.persistence.EntityManager;
 import java.sql.Timestamp;
 import java.util.List;
-import java.util.UUID;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Keyset search over the audit trail; filters are applied before paging. */
-public final class JdbcAuditEventStore implements AuditEventStore {
+public final class JpaAuditEventStore implements AuditEventStore {
   private static final String PAGE_SELECT =
       """
             SELECT id, event_id, occurred_at, actor_type, actor_id, action,
@@ -30,25 +28,11 @@ public final class JdbcAuditEventStore implements AuditEventStore {
   private static final String OCCURRED_TO = "occurred_at < :occurredTo";
   private static final KeysetQuery KEYSET = KeysetQuery.descending(SortKey.of("id", KeyType.LONG));
 
-  private static final RowMapper<AuditEventRecord> MAPPER =
-      (rs, row) ->
-          new AuditEventRecord(
-              rs.getLong("id"),
-              rs.getObject("event_id", UUID.class),
-              JdbcSupport.instant(rs, "occurred_at"),
-              rs.getString("actor_type"),
-              rs.getString("actor_id"),
-              rs.getString("action"),
-              rs.getString("aggregate_type"),
-              rs.getString("aggregate_id"),
-              rs.getString("correlation_id"),
-              rs.getString("trace_id"));
-
-  private final JdbcClient jdbc;
+  private final EntityManager entities;
   private final CursorCodec cursors;
 
-  public JdbcAuditEventStore(final JdbcClient jdbc, final CursorCodec cursors) {
-    this.jdbc = jdbc;
+  public JpaAuditEventStore(final EntityManager entities, final CursorCodec cursors) {
+    this.entities = entities;
     this.cursors = cursors;
   }
 
@@ -57,9 +41,11 @@ public final class JdbcAuditEventStore implements AuditEventStore {
       final AuditEventFilter filter, final String after, final int limit) {
     final Cursor cursor = after == null ? null : cursors.decode(after);
     final FilteredSelect select = select(filter).seek(KEYSET, cursor, limit);
+    final var query = entities.createNativeQuery(select.sql(), AuditEventEntity.class);
+    select.parameters().forEach(query::setParameter);
+    final List<?> result = query.getResultList();
     final List<AuditEventRecord> rows =
-        jdbc.sql(select.sql()).params(select.parameters()).query(MAPPER).list();
-
+        result.stream().map(AuditEventEntity.class::cast).map(AuditEventEntity::toRecord).toList();
     return KEYSET.page(rows, limit, event -> List.of(event.id()), cursors);
   }
 
