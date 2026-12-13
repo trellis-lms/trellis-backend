@@ -26,7 +26,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
  * parallel.
  */
 @AutoConfiguration
-@Import({IdentityProperties.class, IdentityMailProperties.class, SingleSessionProperties.class})
+@Import({
+  IdentityProperties.class,
+  IdentityMailProperties.class,
+  SingleSessionProperties.class,
+  SessionPurgeProperties.class
+})
 @ComponentScan(
     basePackages = {
       "io.trellis.identity.application",

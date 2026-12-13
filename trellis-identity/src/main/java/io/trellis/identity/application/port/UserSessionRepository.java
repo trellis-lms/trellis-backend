@@ -60,4 +60,11 @@ public interface UserSessionRepository {
   void endSessionByRefreshToken(String refreshTokenHash, Instant endedAt);
 
   void endSessionsForPasswordReset(Long userId, Instant endedAt);
+
+  /**
+   * Deletes up to {@code limit} live rows whose access and refresh tokens both lapsed before {@code
+   * cutoff}, closing their history rows as {@code EXPIRED}. Rows locked by another instance are
+   * skipped. Returns the number deleted.
+   */
+  int purgeExpiredSessions(Instant cutoff, int limit);
 }

@@ -188,4 +188,39 @@ public interface UserSessionJpaRepository extends JpaRepository<UserSessionEntit
       @Param("userId") Long userId,
       @Param("endedAt") Instant endedAt,
       @Param("endReason") String endReason);
+
+  /**
+   * Deletes one batch of rows no token can reach and closes the history of those that never ended
+   * explicitly, at the moment their last token lapsed. {@code SKIP LOCKED} lets several instances
+   * purge at once and never waits on a session that a refresh is rotating.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+        WITH doomed AS (
+            SELECT id, GREATEST(access_expires_at, refresh_expires_at) AS lapsed_at
+              FROM user_session
+             WHERE refresh_expires_at < :cutoff
+               AND access_expires_at < :cutoff
+             ORDER BY id
+             LIMIT :batchSize
+               FOR UPDATE SKIP LOCKED
+        ), closed AS (
+            UPDATE user_session_history h
+               SET ended_at = d.lapsed_at,
+                   end_reason = :expiredReason
+              FROM doomed d
+             WHERE h.session_id = d.id
+               AND h.ended_at IS NULL
+        )
+        DELETE FROM user_session s
+         USING doomed d
+         WHERE s.id = d.id
+        """,
+      nativeQuery = true)
+  int purgeExpired(
+      @Param("cutoff") Instant cutoff,
+      @Param("batchSize") int batchSize,
+      @Param("expiredReason") String expiredReason);
 }

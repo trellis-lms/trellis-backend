@@ -30,6 +30,7 @@ import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.api.event.IdentitySessionReplacedV1;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.application.port.IdentityMailDelivery;
+import io.trellis.identity.application.usecase.session.PurgeExpiredSessionsUseCase;
 import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.domain.session.SessionClientMetadata;
 import io.trellis.identity.domain.session.SessionEndReason;
@@ -106,6 +107,7 @@ class SingleActiveSessionNativeTest {
   private final AuditEventStore auditEvents;
   private final UserSessionJpaRepository sessionRepository;
   private final UserSessionHistoryJpaRepository historyRepository;
+  private final PurgeExpiredSessionsUseCase purgeExpiredSessions;
   private final SecurityEventRecorder securityEvents;
   private final JdbcClient jdbc;
   private final JsonMapper json;
@@ -533,6 +535,32 @@ class SingleActiveSessionNativeTest {
                 IdentityErrorCode.SESSION_REPLACED.code(),
                 false)),
         accountEvents);
+  }
+
+  @Test
+  void purgeRemovesExpiredLiveRowsAndKeepsTheReplacementChainInHistory() throws Exception {
+    // Given
+    val userId = fixtures.nativeUser(UserStatus.ACTIVE);
+    val email = fixtures.email(userId);
+    api.tokens(assertStatus(api.login(port, email, PASSWORD), HttpStatus.OK));
+    api.tokens(assertStatus(api.login(port, email, PASSWORD), HttpStatus.OK));
+    val lapsedAt = sessionsOf(userId).get(1).getRefreshExpiresAt();
+    mutableClock.advance(Duration.ofDays(31));
+
+    // When
+    val purged =
+        purgeExpiredSessions.execute(
+            RequestContext.system("session-purge-test", mutableClock), 500);
+
+    // Then
+    assertTrue(purged >= 2);
+    assertTrue(sessionsOf(userId).isEmpty());
+    val history = historyOf(userId);
+    assertEquals(2, history.size());
+    assertEquals(SessionEndReason.REPLACED, history.get(0).getEndReason());
+    assertEquals(history.get(1).getSessionId(), history.get(0).getReplacedBySessionId());
+    assertEquals(SessionEndReason.EXPIRED, history.get(1).getEndReason());
+    assertEquals(lapsedAt, history.get(1).getEndedAt());
   }
 
   private record RecordedSecurityEvent(

@@ -1,4 +1,5 @@
-# Test overrides. Testcontainers supplies database connections; mail worker stays disabled.
+# Test overrides. Testcontainers supplies database connections; mail and session-purge workers stay
+# disabled.
 spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-test.yaml
@@ -28,6 +29,8 @@ trellis:
     mail-from: ${TRELLIS_IDENTITY_MAIL_FROM:no-reply@example.test}
     mail:
       encryption-key: ${TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      worker-enabled: false
+    session-purge:
       worker-enabled: false
   pagination:
     cursor-secret: ${TRELLIS_CURSOR_SECRET:}

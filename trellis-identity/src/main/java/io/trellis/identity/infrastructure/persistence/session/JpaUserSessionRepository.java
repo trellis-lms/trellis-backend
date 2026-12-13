@@ -100,6 +100,11 @@ public class JpaUserSessionRepository implements UserSessionRepository {
     sessions.endAllForUser(userId, endedAt, SessionEndReason.PASSWORD_RESET.name());
   }
 
+  @Override
+  public int purgeExpiredSessions(final Instant cutoff, final int limit) {
+    return sessions.purgeExpired(cutoff, limit, SessionEndReason.EXPIRED.name());
+  }
+
   private Optional<User> userOf(final UserSessionEntity session) {
     return users.findById(session.getUserId()).map(UserEntities::toDomain);
   }
