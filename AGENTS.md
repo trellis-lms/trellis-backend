@@ -266,7 +266,9 @@ resources: graphql/<name>/*.graphqls, META-INF/spring/...imports   (its changese
 `domain/course/model/`, `application/lesson/usecase/authoring/` - and keeps the relevant T17
 sub-packages inside it. Keep the module's published surface and adapter roots; group persistence
 files by capability when needed, as identity does with `persistence/user`, `session`, `action` and
-`mail`. Identity domain types are grouped by `user`, `session`, `action` and `token`. Do not create
+`mail`, and learning-content with `persistence/course` and `persistence/video`; there is no
+`persistence/entity` type folder, entities sit beside their repositories. Background workers and
+queue adapters go in `infrastructure/messaging`, external service adapters (SMTP) in `infrastructure/client`. Identity domain types are grouped by `user`, `session`, `action` and `token`. Do not create
 empty policy folders or reorganize unrelated packages just for symmetry. `trellis-learning-content`
 is the multi-feature example; `trellis-notification` has one feature and needs no extra feature level.
 

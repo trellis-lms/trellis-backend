@@ -29,7 +29,7 @@ XxxEntity.class)`. There is no `JdbcClient`, `JdbcTemplate` or hand-written `Row
 | Was on `JdbcClient` | Now |
 | --- | --- |
 | Keyset pagination (`KeysetQuery`, signed cursors) | `KeysetQuery`/`FilteredSelect` still build the SQL and the signed cursor; the adapter runs it with `EntityManager.createNativeQuery(sql, XxxEntity.class)` and maps the entities. Spring Data's offset paging is still not used |
-| `GrantPredicate` | `GrantScopeSql` in `identity/api/authorization`: identity owns `role_grant`, so identity publishes the `EXISTS` fragment and a business repository splices it into its own native query |
+| `GrantPredicate` | `GrantScopeSql` in `identity/api/security`: identity owns `role_grant`, so identity publishes the `EXISTS` fragment and a business repository splices it into its own native query |
 | Outbox, inbox | `OutboxEventEntity`, `ProcessedEventEntity` in `trellis-platform-events`; relay and purge keep `FOR UPDATE SKIP LOCKED` and bulk native `@Modifying` statements, with `clearAutomatically` so a batch does not grow the persistence context |
 | Idempotency, audit, security events | `IdempotencyRecordEntity`, `AuditEventEntity`, `SecurityEventEntity` in `trellis-platform`; `security_event` stays in platform because it records the outcome for every module |
 | `role`, `role_permission`, `role_grant` | `RoleEntity`, `RolePermissionEntity`, `RoleGrantEntity` in `trellis-identity`, which owns roles, permissions and grants; platform keeps only the `PermissionResolver` seam |
@@ -42,7 +42,7 @@ the table. An entity would map a table Java never queries. The exception is name
 `PersistenceGuardrailTest.TABLES_WITHOUT_ENTITY` with this reason; any other table without an entity fails the
 test, and so does a stale exception.
 
-Entities live in `<module>/infrastructure/persistence/entity`, never in `domain`: the domain keeps its
+Entities live in `<module>/infrastructure/persistence` (grouped by capability in a multi-feature module: `persistence/course`, `persistence/video`), never in `domain`: the domain keeps its
 immutable records, and a mapper converts. Platform modules, which have no domain layer, keep theirs in a
 `persistence` package next to the store (`platform.audit.persistence`, `platform.events.persistence`, ...).
 `jakarta.persistence` and `org.hibernate` are allowed only under `..infrastructure.persistence..` and those

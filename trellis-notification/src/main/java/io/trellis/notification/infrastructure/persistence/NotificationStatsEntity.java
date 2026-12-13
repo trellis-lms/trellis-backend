@@ -1,4 +1,4 @@
-package io.trellis.notification.infrastructure.persistence.entity;
+package io.trellis.notification.infrastructure.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

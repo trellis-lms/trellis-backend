@@ -2,7 +2,6 @@ package io.trellis.notification.infrastructure.persistence;
 
 import io.trellis.notification.application.port.NotificationStatsRepository;
 import io.trellis.notification.application.view.NotificationStatsView;
-import io.trellis.notification.infrastructure.persistence.entity.NotificationStatsEntity;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;

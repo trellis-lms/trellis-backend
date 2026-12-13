@@ -1,4 +1,4 @@
-package io.trellis.notification.infrastructure.persistence.entity;
+package io.trellis.notification.infrastructure.persistence;
 
 import io.trellis.notification.api.dto.NotificationAudience;
 import io.trellis.notification.api.dto.NotificationSeverity;
