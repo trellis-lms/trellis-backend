@@ -1,13 +1,13 @@
-package io.trellis.identity;
+package io.trellis.identity.infrastructure.messaging;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.trellis.identity.IdentityMailProperties;
 import io.trellis.identity.application.view.IdentityMail;
 import io.trellis.identity.domain.action.UserActionType;
-import io.trellis.identity.infrastructure.mail.IdentityMailCipher;
 import java.security.SecureRandom;
 import java.util.Base64;
 import lombok.val;

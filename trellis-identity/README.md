@@ -35,7 +35,8 @@ io.trellis.identity
       session/    session entity and repository
       action/     one-time action-token entity and repository
     security/     BcryptPasswordHasher, SecureTokenCodec, NativeTokenAuthenticationProvider
-    mail/         SmtpUserMailSender
+    messaging/    IdentityMailWorker, IdentityMailCipher, QueuedUserMailSender, ExpiredSessionPurgeWorker
+    client/       SmtpUserMailSender
   web/rest/   AuthController                          /api/auth/*, one endpoint per use case
     dto/      LoginRequest, RegisterRequest, ...     request payloads, shape validation only
 ```

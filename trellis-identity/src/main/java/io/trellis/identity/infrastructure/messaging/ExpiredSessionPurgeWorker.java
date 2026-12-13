@@ -1,4 +1,4 @@
-package io.trellis.identity.infrastructure.session;
+package io.trellis.identity.infrastructure.messaging;
 
 import io.trellis.common.context.RequestContext;
 import io.trellis.identity.SessionPurgeProperties;

@@ -1,4 +1,4 @@
-package io.trellis.identity.infrastructure.mail;
+package io.trellis.identity.infrastructure.client;
 
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.application.port.IdentityMailDelivery;

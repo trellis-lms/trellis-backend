@@ -1,4 +1,4 @@
-package io.trellis.identity.api.authorization;
+package io.trellis.identity.api.security;
 
 import io.trellis.common.security.ResourceScope;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;

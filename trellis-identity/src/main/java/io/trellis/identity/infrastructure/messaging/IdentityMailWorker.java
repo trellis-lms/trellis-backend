@@ -1,4 +1,4 @@
-package io.trellis.identity.infrastructure.mail;
+package io.trellis.identity.infrastructure.messaging;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.context.RequestContext;

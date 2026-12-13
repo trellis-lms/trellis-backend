@@ -1,4 +1,4 @@
-package io.trellis.identity.infrastructure.mail;
+package io.trellis.identity.infrastructure.messaging;
 
 import io.trellis.identity.IdentityMailProperties;
 import io.trellis.identity.application.port.TokenCodec;
