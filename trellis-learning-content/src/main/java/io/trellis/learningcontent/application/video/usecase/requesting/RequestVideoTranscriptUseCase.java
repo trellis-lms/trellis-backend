@@ -5,6 +5,7 @@ import io.trellis.common.aop.RequiresFeature;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.api.event.VideoTranscriptRequestedV1;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
@@ -82,7 +83,9 @@ public class RequestVideoTranscriptUseCase {
     return transcriptRepository
         .findByRequest(videoId, language, translateTo)
         .orElseThrow(
-            () -> new IllegalStateException("Transcript vanished after its key conflicted"));
+            () ->
+                new IllegalStateException(
+                    LearningContentMessages.TRANSCRIPT_VANISHED_AFTER_CONFLICT));
   }
 
   private void requestWork(

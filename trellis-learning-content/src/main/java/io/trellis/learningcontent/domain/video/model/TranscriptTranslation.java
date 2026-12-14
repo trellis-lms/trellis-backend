@@ -1,11 +1,12 @@
 package io.trellis.learningcontent.domain.video.model;
 
+import io.trellis.common.validation.Checks;
 import io.trellis.learningcontent.api.dto.TranslationEngine;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * A machine translation of one ready transcript into one language. Its segments mirror the
@@ -25,9 +26,9 @@ public record TranscriptTranslation(
     Long contributedByLearnerId) {
 
   public TranscriptTranslation {
-    Objects.requireNonNull(targetLanguage, "targetLanguage");
-    Objects.requireNonNull(engine, "engine");
-    Objects.requireNonNull(createdAt, "createdAt");
+    Checks.notNull(targetLanguage, LearningContentMessages.Fields.TARGET_LANGUAGE);
+    Checks.notNull(engine, LearningContentMessages.Fields.ENGINE);
+    Checks.notNull(createdAt, LearningContentMessages.Fields.CREATED_AT);
     segments = List.copyOf(segments);
   }
 }

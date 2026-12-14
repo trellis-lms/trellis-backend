@@ -8,6 +8,7 @@ import io.trellis.common.error.TrellisException;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.error.CourseErrorCode;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.application.course.mapper.CourseMapper;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.application.course.support.CourseLoader;
@@ -47,12 +48,8 @@ public class UpdateCourseUseCase {
     if (currentCourse.version() != expectedVersion) {
       throw new TrellisException(
           CourseErrorCode.COURSE_VERSION_MISMATCH,
-          "Course "
-              + code
-              + " is at version "
-              + currentCourse.version()
-              + ", not "
-              + expectedVersion);
+          LearningContentMessages.COURSE_VERSION_CONFLICT.formatted(
+              code, currentCourse.version(), expectedVersion));
     }
 
     validationPipeline.validate(ctx, details);

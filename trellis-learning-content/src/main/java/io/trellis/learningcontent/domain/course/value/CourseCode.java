@@ -3,6 +3,7 @@ package io.trellis.learningcontent.domain.course.value;
 import io.trellis.common.id.ReferenceCode;
 import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.learningcontent.api.error.CourseErrors;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import java.util.Optional;
 
 /**
@@ -16,7 +17,8 @@ public record CourseCode(String value) {
 
   public CourseCode {
     if (!new ReferenceCode(value).hasPrefix(PREFIX)) {
-      throw new IllegalArgumentException("Not a course code: " + value);
+      throw new IllegalArgumentException(
+          LearningContentMessages.COURSE_CODE_INVALID.formatted(value));
     }
   }
 

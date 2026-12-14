@@ -6,6 +6,7 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.common.validation.Violations;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
@@ -81,6 +82,9 @@ public class SaveTranscriptTranslationUseCase {
         translationRepository
             .createIfAbsent(translation)
             .or(() -> translationRepository.find(transcript.id(), target))
-            .orElseThrow(() -> new IllegalStateException("Translation vanished after conflict")));
+            .orElseThrow(
+                () ->
+                    new IllegalStateException(
+                        LearningContentMessages.TRANSLATION_VANISHED_AFTER_CONFLICT)));
   }
 }

@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
@@ -91,11 +92,17 @@ class JpaVideoTranscriptRepository implements VideoTranscriptRepository {
     final VideoSourceEntity source =
         sources
             .findById(transcript.getVideoSourceId())
-            .orElseThrow(() -> new IllegalStateException("Transcript without a video source"));
+            .orElseThrow(
+                () ->
+                    new IllegalStateException(
+                        LearningContentMessages.TRANSCRIPT_WITHOUT_VIDEO_SOURCE));
     final Documents documents =
         transcripts
             .findDocuments(transcript.getId())
-            .orElseThrow(() -> new IllegalStateException("Transcript row vanished mid-read"));
+            .orElseThrow(
+                () ->
+                    new IllegalStateException(
+                        LearningContentMessages.TRANSCRIPT_VANISHED_MID_READ));
     return VideoTranscriptEntities.toDomain(
         transcript,
         source,

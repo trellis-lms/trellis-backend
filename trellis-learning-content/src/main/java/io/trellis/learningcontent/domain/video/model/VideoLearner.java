@@ -1,8 +1,10 @@
 package io.trellis.learningcontent.domain.video.model;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.validation.Checks;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Objects;
 
 /**
  * The signed-in learner of the video study feature, mapped 1-1 to {@code Actor.id()} ({@code
@@ -30,25 +32,27 @@ public record VideoLearner(
   public static final int MAX_DAILY_REVIEW_LIMIT = 2_000;
 
   public VideoLearner {
-    Objects.requireNonNull(subject, "subject");
+    Checks.notNull(subject, LearningContentMessages.Fields.SUBJECT);
     if (subject.isBlank()) {
-      throw new IllegalArgumentException("subject must not be blank");
+      throw new IllegalArgumentException(
+          CommonMessages.MUST_NOT_BE_BLANK.formatted(LearningContentMessages.Fields.SUBJECT));
     }
-    Objects.requireNonNull(timeZone, "timeZone");
+    Checks.notNull(timeZone, LearningContentMessages.Fields.TIME_ZONE);
     if (timeZone.isBlank()) {
-      throw new IllegalArgumentException("timeZone must not be blank");
+      throw new IllegalArgumentException(
+          CommonMessages.MUST_NOT_BE_BLANK.formatted(LearningContentMessages.Fields.TIME_ZONE));
     }
     if (dailyNewLimit < 0 || dailyNewLimit > MAX_DAILY_NEW_LIMIT) {
-      throw new IllegalArgumentException("dailyNewLimit out of range");
+      throw new IllegalArgumentException(LearningContentMessages.DAILY_NEW_LIMIT_OUT_OF_RANGE);
     }
     if (dailyReviewLimit < 0 || dailyReviewLimit > MAX_DAILY_REVIEW_LIMIT) {
-      throw new IllegalArgumentException("dailyReviewLimit out of range");
+      throw new IllegalArgumentException(LearningContentMessages.DAILY_REVIEW_LIMIT_OUT_OF_RANGE);
     }
     if (currentStreak < 0 || longestStreak < currentStreak) {
-      throw new IllegalArgumentException("invalid streak bounds");
+      throw new IllegalArgumentException(LearningContentMessages.STREAK_BOUNDS_INVALID);
     }
-    Objects.requireNonNull(createdAt, "createdAt");
-    Objects.requireNonNull(updatedAt, "updatedAt");
+    Checks.notNull(createdAt, LearningContentMessages.Fields.CREATED_AT);
+    Checks.notNull(updatedAt, LearningContentMessages.Fields.UPDATED_AT);
   }
 
   public static VideoLearner draft(final String subject, final Instant now) {

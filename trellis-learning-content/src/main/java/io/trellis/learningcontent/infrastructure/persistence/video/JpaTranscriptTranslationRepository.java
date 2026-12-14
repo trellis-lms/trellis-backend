@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
@@ -58,7 +59,10 @@ class JpaTranscriptTranslationRepository implements TranscriptTranslationReposit
     final String segments =
         translations
             .findSegments(row.getId())
-            .orElseThrow(() -> new IllegalStateException("Translation row vanished mid-read"));
+            .orElseThrow(
+                () ->
+                    new IllegalStateException(
+                        LearningContentMessages.TRANSLATION_VANISHED_MID_READ));
     return new TranscriptTranslation(
         row.getId(),
         row.getTranscriptId(),

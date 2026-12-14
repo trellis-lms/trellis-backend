@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
@@ -32,7 +33,10 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
     return learners
         .findBySubject(draft.subject())
         .map(JpaVideoLearnerRepository::toDomain)
-        .orElseThrow(() -> new IllegalStateException("VideoLearner vanished after insertIfAbsent"));
+        .orElseThrow(
+            () ->
+                new IllegalStateException(
+                    LearningContentMessages.VIDEO_LEARNER_VANISHED_AFTER_INSERT));
   }
 
   @Override

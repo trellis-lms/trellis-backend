@@ -1,11 +1,12 @@
 package io.trellis.learningcontent.domain.course.model;
 
 import io.trellis.common.error.ConflictException;
+import io.trellis.common.validation.Checks;
 import io.trellis.learningcontent.api.dto.CourseStatus;
 import io.trellis.learningcontent.api.error.CourseErrorCode;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.domain.course.value.CourseCode;
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * The Course aggregate. Immutable: each transition returns the next state with {@code version + 1};
@@ -33,11 +34,11 @@ public record Course(
   private static final long FIRST_VERSION = 1;
 
   public Course {
-    Objects.requireNonNull(id, "id");
-    Objects.requireNonNull(code, "code");
-    Objects.requireNonNull(details, "details");
-    Objects.requireNonNull(status, "status");
-    Objects.requireNonNull(ownerId, "ownerId");
+    Checks.notNull(id, LearningContentMessages.Fields.ID);
+    Checks.notNull(code, LearningContentMessages.Fields.CODE);
+    Checks.notNull(details, LearningContentMessages.Fields.DETAILS);
+    Checks.notNull(status, LearningContentMessages.Fields.STATUS);
+    Checks.notNull(ownerId, LearningContentMessages.Fields.OWNER_ID);
   }
 
   public static Draft draft(
@@ -47,10 +48,10 @@ public record Course(
 
   public record Draft(CourseCode code, CourseDetails details, String ownerId, Instant createdAt) {
     public Draft {
-      Objects.requireNonNull(code, "code");
-      Objects.requireNonNull(details, "details");
-      Objects.requireNonNull(ownerId, "ownerId");
-      Objects.requireNonNull(createdAt, "createdAt");
+      Checks.notNull(code, LearningContentMessages.Fields.CODE);
+      Checks.notNull(details, LearningContentMessages.Fields.DETAILS);
+      Checks.notNull(ownerId, LearningContentMessages.Fields.OWNER_ID);
+      Checks.notNull(createdAt, LearningContentMessages.Fields.CREATED_AT);
     }
 
     public CourseStatus status() {

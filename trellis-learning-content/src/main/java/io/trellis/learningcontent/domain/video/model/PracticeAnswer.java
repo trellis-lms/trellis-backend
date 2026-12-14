@@ -1,12 +1,13 @@
 package io.trellis.learningcontent.domain.video.model;
 
+import io.trellis.common.validation.Checks;
 import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * One answered practice exercise. Write-once history: it is never updated, so it carries no
@@ -38,12 +39,12 @@ public record PracticeAnswer(
     LocalDate studyDate) {
 
   public PracticeAnswer {
-    Objects.requireNonNull(videoId, "videoId");
-    Objects.requireNonNull(language, "language");
-    Objects.requireNonNull(kind, "kind");
-    Objects.requireNonNull(sentence, "sentence");
-    Objects.requireNonNull(answeredAt, "answeredAt");
-    Objects.requireNonNull(studyDate, "studyDate");
+    Checks.notNull(videoId, LearningContentMessages.Fields.VIDEO_ID);
+    Checks.notNull(language, LearningContentMessages.Fields.LANGUAGE);
+    Checks.notNull(kind, LearningContentMessages.Fields.KIND);
+    Checks.notNull(sentence, LearningContentMessages.Fields.SENTENCE);
+    Checks.notNull(answeredAt, LearningContentMessages.Fields.ANSWERED_AT);
+    Checks.notNull(studyDate, LearningContentMessages.Fields.STUDY_DATE);
     answers = List.copyOf(answers);
   }
 }
