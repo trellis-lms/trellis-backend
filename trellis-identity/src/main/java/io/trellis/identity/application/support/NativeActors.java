@@ -3,21 +3,34 @@ package io.trellis.identity.application.support;
 import io.trellis.common.context.Actor;
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.domain.user.User;
+import java.util.List;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Builds the actor of a native account. Native users hold only the configured default role; their
+ * Builds the actor of a native account. Native users hold only the configured default roles; their
  * other permissions come from role grants resolved at authorization time.
  */
 @Component
-@RequiredArgsConstructor
 public class NativeActors {
-  private final IdentityProperties identityProperties;
+  private final Set<String> defaultRoles;
+
+  public NativeActors(final IdentityProperties identityProperties) {
+    // Built once: every authenticated request shares one immutable set instead of copying it.
+    this.defaultRoles = requireValid(identityProperties.defaultRoles());
+  }
 
   public Actor.UserActor of(final User user) {
-    return new Actor.UserActor(
-        user.id().toString(), Set.of(identityProperties.defaultRole()), Set.of());
+    return new Actor.UserActor(user.id().toString(), defaultRoles, Set.of());
+  }
+
+  private static Set<String> requireValid(final List<String> roles) {
+    if (roles == null || roles.isEmpty()) {
+      throw new IllegalStateException("trellis.identity.default-roles must name at least one role");
+    }
+    if (roles.stream().anyMatch(role -> role == null || role.isBlank())) {
+      throw new IllegalStateException("trellis.identity.default-roles must not contain blanks");
+    }
+    return Set.copyOf(roles);
   }
 }

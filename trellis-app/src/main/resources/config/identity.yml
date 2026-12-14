@@ -28,7 +28,8 @@ trellis:
     verify-email-token-ttl: ${TRELLIS_IDENTITY_VERIFY_EMAIL_TOKEN_TTL:PT30M}
     reset-password-code-ttl: ${TRELLIS_IDENTITY_RESET_PASSWORD_CODE_TTL:PT15M}
     bcrypt-strength: ${TRELLIS_IDENTITY_BCRYPT_STRENGTH:12}
-    default-role: ${TRELLIS_IDENTITY_DEFAULT_ROLE:learner}
+    # Comma-separated baseline roles for every active native account; resource grants stay scoped.
+    default-roles: ${TRELLIS_IDENTITY_DEFAULT_ROLES:learner,instructor}
     # Set true only once the Google identity provider exists in the OIDC provider; Google sign-in
     # cannot be enabled until then. Password sign-in cannot be turned off yet in either case.
     google-idp-configured: ${TRELLIS_IDENTITY_GOOGLE_IDP_CONFIGURED:false}

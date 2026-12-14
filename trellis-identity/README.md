@@ -59,7 +59,7 @@ of the secret: a database dump cannot be replayed as a token.
 `trellis-app/.../db/changelog/data/dev/001-dev-users.sql` seeds `reader@example.test`, `staff@example.test` and
 `admin@example.test` (passwords `reader-dev`, `staff-dev`, `admin-dev`) from `db.changelog-dev.yaml` only,
 mirroring the Keycloak personas so both providers offer the same three roles. The same file grants them their
-roles in `role_grant`, because a native token carries only `trellis.identity.default-role` — everything else a
+roles in `role_grant`, because a native actor carries the configured `trellis.identity.default-roles` (`learner,instructor`) — everything else a
 native account may do is a stored grant. Details: [`docs/architecture/credential.md`](../docs/architecture/credential.md).
 
 ## What a copy of this base should check first

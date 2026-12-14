@@ -37,6 +37,8 @@ databaseChangeLog:
       file: db/changelog/schema/identity/008-platform-roles.sql
   - include:
       file: db/changelog/schema/identity/009-identity-roles.sql
+  - include:
+      file: db/changelog/schema/identity/010-instructor-role.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql

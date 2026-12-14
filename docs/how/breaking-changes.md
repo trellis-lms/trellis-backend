@@ -12,6 +12,19 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### Every account can teach, and creating a course needs a new permission
+
+- **What changed:** Every active account now gets two starting roles, learner and instructor, so anyone
+  can create their own course without an administrator. The setting that names these roles was renamed
+  from `TRELLIS_IDENTITY_DEFAULT_ROLE` (one role) to `TRELLIS_IDENTITY_DEFAULT_ROLES` (a comma-separated
+  list, default `learner,instructor`); the old name is no longer read. Creating a course now needs the
+  `course:create` permission instead of `course:manage`. Whoever creates a course becomes its owner and
+  can manage that course only; existing courses are given to their current owners by the migration.
+- **Who is affected:** Operators who set `TRELLIS_IDENTITY_DEFAULT_ROLE`, and anyone whose identity
+  provider roles grant only `course:manage` and expect it to allow course creation.
+- **What to do:** Rename the variable (set it to `learner` to keep a learner-only start). Add
+  `course:create` to custom roles that must create courses. See ADR 0012.
+
 ### <Short title>
 
 - **What changed:**

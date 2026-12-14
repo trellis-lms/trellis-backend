@@ -7,6 +7,7 @@ import io.trellis.identity.domain.user.UserStatus;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 public final class IdentityTestFixtures {
@@ -18,7 +19,7 @@ public final class IdentityTestFixtures {
           Duration.ofMinutes(30),
           Duration.ofMinutes(15),
           12,
-          "learner",
+          List.of("learner", "instructor"),
           URI.create("http://localhost/verify-email"),
           "no-reply@example.test",
           false,
