@@ -8,7 +8,8 @@ import java.time.Instant;
  * List row: a course without its long fields. {@code @NotNull} fields are required in the OpenAPI
  * document.
  */
-public record CourseSummary(
+public record CourseListItemView(
+    @NotNull String id,
     @NotNull String code,
     @NotNull String name,
     @NotNull CourseStatus status,

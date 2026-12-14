@@ -12,7 +12,13 @@ public final class CoursePermissions {
   /** Read the courses a caller is allowed to see. */
   public static final String READ = "course:read";
 
-  /** Create, edit and archive courses; see drafts and archived courses. */
+  /** Create a course owned by the caller. */
+  public static final String CREATE = "course:create";
+
+  /** Preview a course through a downscoped audience lens. */
+  public static final String PREVIEW = "course:preview";
+
+  /** Edit and archive courses; see drafts and archived courses. */
   public static final String MANAGE = "course:manage";
 
   private CoursePermissions() {}

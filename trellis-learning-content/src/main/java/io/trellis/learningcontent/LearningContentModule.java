@@ -2,6 +2,7 @@ package io.trellis.learningcontent;
 
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.learningcontent.api.security.CourseRoles;
 import io.trellis.learningcontent.application.video.usecase.identifying.UpdateVideoLearnerSettingsCommand;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranscriptResultCommand;
@@ -10,6 +11,8 @@ import io.trellis.learningcontent.application.video.usecase.requesting.RequestVi
 import io.trellis.learningcontent.application.video.usecase.translating.RequestServerTranslationCommand;
 import io.trellis.learningcontent.application.video.usecase.translating.SaveTranscriptTranslationCommand;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
+import io.trellis.platform.security.authz.ResourceRelationship;
+import io.trellis.platform.security.authz.ResourceRoleRelationship;
 import java.util.List;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -27,6 +30,12 @@ import org.springframework.context.annotation.ComponentScan;
       "io.trellis.learningcontent.web"
     })
 public class LearningContentModule {
+
+  /** Tells identity that holding {@code course-owner} at a course means owning it. */
+  @Bean
+  ResourceRoleRelationship courseOwnerRelationship() {
+    return new ResourceRoleRelationship(CourseRoles.OWNER, ResourceRelationship.OWNER);
+  }
 
   @Bean
   ValidationPipeline<CourseDetails> courseValidationPipeline(

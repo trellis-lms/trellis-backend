@@ -9,11 +9,13 @@ import java.time.Instant;
  * the fields that are always present: the OpenAPI document (and the clients generated from it)
  * declares them required; the others may be null.
  *
+ * @param id canonical decimal resource ID for capability and scoped-grant requests
  * @param code public identifier, {@code CO-XXXX-XXXX-XXXX}
  * @param activatedAt first activation, null while a draft
  * @param archivedAt null unless archived
  */
 public record CourseView(
+    @NotNull String id,
     @NotNull String code,
     @NotNull String name,
     @NotNull String description,

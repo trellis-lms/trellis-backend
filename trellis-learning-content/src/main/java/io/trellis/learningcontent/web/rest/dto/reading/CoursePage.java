@@ -1,6 +1,6 @@
 package io.trellis.learningcontent.web.rest.dto.reading;
 
-import io.trellis.learningcontent.application.course.view.CourseSummary;
+import io.trellis.learningcontent.application.course.view.CourseListItemView;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
@@ -9,4 +9,4 @@ import java.util.List;
  * null exactly when {@code hasNext} is false.
  */
 public record CoursePage(
-    @NotNull List<CourseSummary> items, String nextCursor, @NotNull boolean hasNext) {}
+    @NotNull List<CourseListItemView> items, String nextCursor, @NotNull boolean hasNext) {}

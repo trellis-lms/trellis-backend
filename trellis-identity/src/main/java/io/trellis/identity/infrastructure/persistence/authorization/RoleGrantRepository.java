@@ -1,6 +1,7 @@
 package io.trellis.identity.infrastructure.persistence.authorization;
 
 import java.time.Instant;
+import java.util.Set;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -28,6 +29,22 @@ public interface RoleGrantRepository extends Repository<RoleGrantEntity, Long> {
       Instant grantedAt,
       String grantedBy,
       Instant expiresAt);
+
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+            SELECT DISTINCT r.name
+              FROM role_grant rg
+              JOIN role r ON r.id = rg.role_id AND r.tenant_id IS NULL
+             WHERE rg.subject_type = :subjectType
+               AND rg.subject_id = :subjectId
+               AND rg.scope_type = :scopeType
+               AND rg.scope_id = :scopeId
+               AND (rg.expires_at IS NULL OR rg.expires_at > :now)
+            """)
+  Set<String> rolesAtScope(
+      String subjectType, String subjectId, String scopeType, String scopeId, Instant now);
 
   @Modifying
   @Query(nativeQuery = true, value = "DELETE FROM role_grant WHERE id = :id")

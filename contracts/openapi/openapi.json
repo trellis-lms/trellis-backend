@@ -258,28 +258,7 @@
         ],
         "type": "object"
       },
-      "CoursePage": {
-        "properties": {
-          "hasNext": {
-            "type": "boolean"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/CourseSummary"
-            },
-            "type": "array"
-          },
-          "nextCursor": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "hasNext",
-          "items"
-        ],
-        "type": "object"
-      },
-      "CourseSummary": {
+      "CourseListItemView": {
         "properties": {
           "activatedAt": {
             "format": "date-time",
@@ -290,6 +269,9 @@
           },
           "createdAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "id": {
             "type": "string"
           },
           "name": {
@@ -307,8 +289,30 @@
         "required": [
           "code",
           "createdAt",
+          "id",
           "name",
           "status"
+        ],
+        "type": "object"
+      },
+      "CoursePage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourseListItemView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasNext",
+          "items"
         ],
         "type": "object"
       },
@@ -330,6 +334,9 @@
             "type": "string"
           },
           "description": {
+            "type": "string"
+          },
+          "id": {
             "type": "string"
           },
           "name": {
@@ -356,6 +363,7 @@
           "code",
           "createdAt",
           "description",
+          "id",
           "name",
           "status",
           "updatedAt",
@@ -407,6 +415,34 @@
         },
         "required": [
           "refreshToken"
+        ],
+        "type": "object"
+      },
+      "MyCapabilitiesView": {
+        "properties": {
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "relationship": {
+            "enum": [
+              "OWNER",
+              "INSTRUCTOR",
+              "STUDENT",
+              "NONE"
+            ],
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "permissions",
+          "relationship",
+          "scope"
         ],
         "type": "object"
       },
@@ -2038,6 +2074,46 @@
         },
         "tags": [
           "course"
+        ]
+      }
+    },
+    "/api/me/capabilities": {
+      "get": {
+        "operationId": "getMyCapabilities",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCapabilitiesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-capabilities"
         ]
       }
     },

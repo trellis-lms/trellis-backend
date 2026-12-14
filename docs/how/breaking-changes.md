@@ -25,6 +25,14 @@ environment variable, changes a URL, or requires a manual migration step.
 - **What to do:** Rename the variable (set it to `learner` to keep a learner-only start). Add
   `course:create` to custom roles that must create courses. See ADR 0012.
 
+### The course list item has a new name in the API description
+
+- **What changed:** The item of the course list is described in the API document as
+  `CourseListItemView` instead of `CourseSummary`, and it now carries the course `id`. The JSON sent and
+  received is otherwise the same.
+- **Who is affected:** Code generated from the API document that refers to `CourseSummary` by name.
+- **What to do:** Regenerate the client and use the new name.
+
 ### <Short title>
 
 - **What changed:**

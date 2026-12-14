@@ -14,6 +14,9 @@ public interface RoleGrantStore {
 
   Set<Permission> permissionsForSubject(GrantSubject subject, ResourceScope scope);
 
+  /** Active system roles granted at this exact scope, excluding global grants. */
+  Set<String> rolesAtScope(GrantSubject subject, ResourceScope scope);
+
   RoleGrant grant(
       GrantSubjectType subjectType,
       String subjectId,

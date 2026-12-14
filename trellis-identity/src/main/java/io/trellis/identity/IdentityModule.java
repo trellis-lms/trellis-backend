@@ -11,8 +11,10 @@ import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.BreakGlassAccounts;
+import io.trellis.identity.application.support.CapabilityScopeParser;
 import io.trellis.identity.application.support.GrantTargetValidator;
 import io.trellis.identity.application.support.MultiSessionPolicy;
+import io.trellis.identity.application.support.ResourceRoleRegistry;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SingleSessionPolicy;
 import io.trellis.identity.application.usecase.settings.UpdateAuthMethodSettingsCommand;
@@ -22,12 +24,14 @@ import io.trellis.identity.infrastructure.security.RolePermissionVerifier;
 import io.trellis.identity.infrastructure.security.SecureTokenCodec;
 import io.trellis.identity.infrastructure.security.StoredPermissionResolver;
 import io.trellis.platform.security.authz.PermissionResolver;
+import io.trellis.platform.security.authz.ResourceRoleRelationship;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -107,6 +111,21 @@ public class IdentityModule {
   @ConditionalOnMissingBean(PermissionResolver.class)
   PermissionResolver permissionResolver(RoleGrantStore grants, Clock clock) {
     return new StoredPermissionResolver(grants, clock);
+  }
+
+  @Bean
+  ResourceRoleRegistry resourceRoleRegistry(
+      final ObjectProvider<ResourceRoleRelationship> declarations) {
+    // Optional: an app without a resource-owning module simply registers no lifecycle roles.
+    return new ResourceRoleRegistry(declarations.orderedStream().toList());
+  }
+
+  @Bean
+  CapabilityScopeParser capabilityScopeParser(final List<GrantResourceLookup> resourceLookups) {
+    return new CapabilityScopeParser(
+        resourceLookups.stream()
+            .map(GrantResourceLookup::scopeType)
+            .collect(Collectors.toUnmodifiableSet()));
   }
 
   /** Validates new grants; each resource scope is registered by the module that owns it. */

@@ -1,7 +1,7 @@
 package io.trellis.app.course;
 
 import io.trellis.app.support.TestApiClient;
-import io.trellis.learningcontent.application.course.view.CourseSummary;
+import io.trellis.learningcontent.application.course.view.CourseListItemView;
 import io.trellis.learningcontent.application.course.view.CourseView;
 import io.trellis.learningcontent.domain.course.model.Course;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
@@ -74,5 +74,5 @@ class CourseApi {
     return COURSES + "/" + course.code().value();
   }
 
-  record CourseList(List<CourseSummary> items, String nextCursor, boolean hasNext) {}
+  record CourseList(List<CourseListItemView> items, String nextCursor, boolean hasNext) {}
 }

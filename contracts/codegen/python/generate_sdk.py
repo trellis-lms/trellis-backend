@@ -470,7 +470,7 @@ def _package_init(description: str) -> str:
     return f'{HEADER}\n"""{description}"""\n'
 
 
-def generate(out: Path) -> None:
+def generate(out: Path, *, sdk_snapshot: bool = False) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for stale in sorted(out.rglob("*.py"), reverse=True):
         stale.unlink()
@@ -485,7 +485,7 @@ def generate(out: Path) -> None:
         _package_init("Client code generated from the OpenAPI contract."), encoding="utf-8"
     )
     models_dir = out / "models"
-    models_dir.mkdir()
+    models_dir.mkdir(exist_ok=True)
     (models_dir / "__init__.py").write_text(
         _package_init("Pydantic models of the API, one module per OpenAPI tag plus ``common``."),
         encoding="utf-8",
@@ -493,7 +493,7 @@ def generate(out: Path) -> None:
     for module, text in model_sources.items():
         (models_dir / f"{module}.py").write_text(text, encoding="utf-8")
     resources_dir = out / "resources"
-    resources_dir.mkdir()
+    resources_dir.mkdir(exist_ok=True)
     (resources_dir / "__init__.py").write_text(
         _package_init("One resource class per OpenAPI tag, one module each."), encoding="utf-8"
     )
@@ -503,7 +503,7 @@ def generate(out: Path) -> None:
         )
     (out / "resource_registry.py").write_text(_registry_module(resources), encoding="utf-8")
     endpoints_dir = out / "endpoints"
-    endpoints_dir.mkdir()
+    endpoints_dir.mkdir(exist_ok=True)
     (endpoints_dir / "__init__.py").write_text(
         _package_init("What the operations put on the wire: paths, methods, header and query names."),
         encoding="utf-8",
@@ -511,9 +511,19 @@ def generate(out: Path) -> None:
     (endpoints_dir / "paths.py").write_text(_paths_module(resources), encoding="utf-8")
     (endpoints_dir / "http_names.py").write_text(_http_names_module(resources), encoding="utf-8")
 
+    # The unpublished consumer snapshot uses its existing retrying HTTP client.
+    if sdk_snapshot:
+        for source in out.rglob("*.py"):
+            text = source.read_text(encoding="utf-8")
+            text = text.replace("trellis_contracts.api", "trellis_sdk.generated")
+            text = text.replace("from trellis_contracts.transport import HttpTransport",
+                                "from trellis_sdk.http import TrellisHttpClient")
+            source.write_text(text.replace("HttpTransport", "TrellisHttpClient"), encoding="utf-8")
+
     ruff = [sys.executable, "-m", "ruff"]
     pinned = ["--quiet", "--isolated", "--line-length", "100", "--target-version", "py312"]
-    first_party = "lint.isort.known-first-party = ['trellis_contracts']"
+    package = "trellis_sdk" if sdk_snapshot else "trellis_contracts"
+    first_party = f"lint.isort.known-first-party = ['{package}']"
     # F401: the shared import block of the split models names more than each module uses.
     subprocess.run(
         [*ruff, "check", *pinned, "--config", first_party, "--select", "I,F401", "--fix", str(out)],
@@ -522,17 +532,17 @@ def generate(out: Path) -> None:
     subprocess.run([*ruff, "format", *pinned, str(out)], check=True)
 
 
-def check() -> int:
+def check(output: Path = OUTPUT, *, sdk_snapshot: bool = False) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         fresh = Path(tmp) / "generated"
-        generate(fresh)
+        generate(fresh, sdk_snapshot=sdk_snapshot)
         names = sorted(
             {p.relative_to(fresh).as_posix() for p in fresh.rglob("*.py")}
-            | {p.relative_to(OUTPUT).as_posix() for p in OUTPUT.rglob("*.py")}
+            | {p.relative_to(output).as_posix() for p in output.rglob("*.py")}
         )
         drift = []
         for name in names:
-            old, new = OUTPUT / name, fresh / name
+            old, new = output / name, fresh / name
             if not (old.exists() and new.exists() and filecmp.cmp(old, new, shallow=False)):
                 drift.append(name)
                 sys.stdout.writelines(
@@ -553,11 +563,19 @@ def check() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="fail if regeneration changes files")
+    parser.add_argument("--sdk-checkout", type=Path,
+                        help="regenerate the unpublished trellis-ai SDK snapshot in this checkout")
     args = parser.parse_args()
+    sdk_snapshot = args.sdk_checkout is not None
+    output = OUTPUT
+    if sdk_snapshot:
+        output = args.sdk_checkout.resolve() / "packages/trellis-sdk/src/trellis_sdk/generated"
+        if not (output.parent / "http.py").is_file():
+            parser.error("--sdk-checkout must point to a trellis-ai checkout")
     if args.check:
-        return check()
-    generate(OUTPUT)
-    print(f"generated {OUTPUT.relative_to(CONTRACTS.parent)}")
+        return check(output, sdk_snapshot=sdk_snapshot)
+    generate(output, sdk_snapshot=sdk_snapshot)
+    print(f"generated {output}")
     return 0
 
 

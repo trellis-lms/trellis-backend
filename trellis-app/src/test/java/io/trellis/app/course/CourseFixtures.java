@@ -54,6 +54,10 @@ class CourseFixtures {
     return jwt(UUID.randomUUID().toString(), ADMINISTRATOR_ROLE);
   }
 
+  String nativeInstructor(final int port) throws Exception {
+    return api.login(port, identities.nativeUser(UserStatus.ACTIVE));
+  }
+
   String reader() {
     return jwt(UUID.randomUUID().toString(), READER_ROLE);
   }

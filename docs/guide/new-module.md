@@ -114,7 +114,7 @@ trellis-learning-content/
     │   │   │   ├── usecase/reading/              GetCourseUseCase, ListCoursesUseCase
     │   │   │   ├── support/                      CourseAccess, CourseLoader (dùng chung)
     │   │   │   ├── port/CourseRepository.java     interface, không biết SQL
-    │   │   │   ├── view/CourseView.java, CourseSummary.java
+    │   │   │   ├── view/CourseView.java, CourseListItemView.java
     │   │   │   ├── mapper/CourseMapper.java        static to<Target>(...), không phản chiếu
     │   │   │   └── validation/CourseValidator.java
     │   │   ├── lesson/, authoring/, publishing/    (chưa có class)

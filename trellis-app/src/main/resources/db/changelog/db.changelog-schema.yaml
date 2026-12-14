@@ -56,3 +56,5 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/004-video-practice-answer.sql
   - include:
       file: db/changelog/schema/learning-content/005-learning-content-roles.sql
+  - include:
+      file: db/changelog/schema/learning-content/006-course-owner-role.sql

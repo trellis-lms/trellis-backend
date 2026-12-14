@@ -74,6 +74,12 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   }
 
   @Override
+  public Set<String> rolesAtScope(final GrantSubject subject, final ResourceScope scope) {
+    return grants.rolesAtScope(
+        subject.type().name(), subject.id(), scope.type(), scope.id(), subject.asOf());
+  }
+
+  @Override
   @Transactional
   public RoleGrant grant(
       final GrantSubjectType subjectType,

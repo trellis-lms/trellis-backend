@@ -9,7 +9,7 @@ import io.trellis.learningcontent.application.course.mapper.CourseMapper;
 import io.trellis.learningcontent.application.course.port.CourseFilter;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.application.course.support.CourseAccess;
-import io.trellis.learningcontent.application.course.view.CourseSummary;
+import io.trellis.learningcontent.application.course.view.CourseListItemView;
 import io.trellis.learningcontent.domain.course.model.Course;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,11 +29,12 @@ public class ListCoursesUseCase {
   @SecurityAudited(value = SecurityAction.COURSE_ACCESS, recordSuccess = false)
   @Transactional(readOnly = true)
   @Observed(name = "course.list")
-  public CursorPage<CourseSummary> execute(final RequestContext ctx, final ListCoursesQuery query) {
+  public CursorPage<CourseListItemView> execute(
+      final RequestContext ctx, final ListCoursesQuery query) {
     final CourseFilter courseFilter = courseAccess.listFilter(ctx, query);
     final CursorPage<Course> coursePage =
         courseRepository.page(courseFilter, query.after(), query.first());
 
-    return coursePage.map(CourseMapper::toCourseSummary);
+    return coursePage.map(CourseMapper::toCourseListItemView);
   }
 }
