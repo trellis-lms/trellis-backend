@@ -3,6 +3,7 @@ package io.trellis.platform.persistence;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.trellis.common.page.CursorCodec;
+import io.trellis.platform.error.PlatformMessages;
 import io.trellis.platform.persistence.keyset.PaginationProperties;
 import io.trellis.platform.persistence.tx.RetryingTransactions;
 import io.trellis.platform.persistence.tx.TransactionRetryProperties;
@@ -35,7 +36,7 @@ public class PersistenceAutoConfiguration {
     final String secret = properties.cursorSecret();
     if (secret == null || secret.isBlank()) {
       if (environment.matchesProfiles("prod")) {
-        throw new IllegalStateException("Production requires trellis.pagination.cursor-secret");
+        throw new IllegalStateException(PlatformMessages.CURSOR_SECRET_REQUIRED_IN_PRODUCTION);
       }
       log.warn("trellis.pagination.cursor-secret is empty: page cursors are unsigned");
       return CursorCodec.unsigned();

@@ -4,6 +4,7 @@ import io.trellis.common.context.Actor;
 import io.trellis.common.context.IdentityOrigin;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.PermissionRegistry;
+import io.trellis.platform.error.PlatformMessages;
 import io.trellis.platform.security.SecurityProperties;
 import io.trellis.platform.security.authz.DeclaredPermissions;
 import java.util.Collection;
@@ -37,7 +38,7 @@ public final class JwtActorMapper {
   public Actor toActor(final Jwt token) {
     final String issuer = token.getClaimAsString(JwtClaimNames.ISS);
     if (issuer == null || issuer.isBlank()) {
-      throw new BadCredentialsException("Invalid identity claims");
+      throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
     }
     final Set<String> roles = stringsAtPath(token.getClaims(), properties.rolesClaim());
     final Set<Permission> permissions =
@@ -50,7 +51,7 @@ public final class JwtActorMapper {
       return Actor.service(OidcPrincipalIdEncoder.serviceId(issuer, clientId), roles, permissions);
     }
     if (token.getSubject() == null || token.getSubject().isBlank()) {
-      throw new BadCredentialsException("Invalid identity claims");
+      throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
     }
     return Actor.user(
         OidcPrincipalIdEncoder.userId(issuer, token.getSubject()),

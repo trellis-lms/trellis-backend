@@ -5,6 +5,7 @@ import io.trellis.common.error.NotFoundException;
 import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.platform.aspect.AspectOrder;
 import io.trellis.platform.aspect.support.AspectContexts;
+import io.trellis.platform.error.PlatformMessages;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -30,7 +31,7 @@ public class RequiresFeatureAspect {
     }
     if (toggle.fallback().isEmpty()) {
       throw new NotFoundException(
-          PlatformErrorCode.FEATURE_DISABLED, "This feature is not available");
+          PlatformErrorCode.FEATURE_DISABLED, PlatformMessages.FEATURE_NOT_AVAILABLE);
     }
     Method method = AspectContexts.method(pjp);
     Method fallback =
@@ -38,7 +39,7 @@ public class RequiresFeatureAspect {
             pjp.getTarget().getClass(), toggle.fallback(), method.getParameterTypes());
     if (fallback == null) {
       throw new IllegalStateException(
-          "Fallback '" + toggle.fallback() + "' not found for " + method);
+          PlatformMessages.FALLBACK_MISSING.formatted(toggle.fallback(), method));
     }
     ReflectionUtils.makeAccessible(fallback);
     try {

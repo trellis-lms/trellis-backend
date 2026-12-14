@@ -6,6 +6,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.platform.aspect.AspectOrder;
 import io.trellis.platform.aspect.support.AspectContexts;
 import io.trellis.platform.aspect.support.SpelKeyEvaluator;
+import io.trellis.platform.error.PlatformMessages;
 import java.time.Clock;
 import java.util.Map;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -33,8 +34,8 @@ public class AuditedAspect {
   public Object audit(ProceedingJoinPoint pjp, Audited audited) throws Throwable {
     if (!TransactionSynchronizationManager.isActualTransactionActive()) {
       throw new IllegalTransactionStateException(
-          "@Audited requires an active transaction: add @Transactional to "
-              + AspectContexts.operationName(pjp));
+          PlatformMessages.AUDITED_WITHOUT_TRANSACTION.formatted(
+              AspectContexts.operationName(pjp)));
     }
     Object result = pjp.proceed();
     Map<String, Object> resultVariables =

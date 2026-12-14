@@ -2,6 +2,7 @@ package io.trellis.platform.web.rest;
 
 import io.trellis.common.error.ErrorCode;
 import io.trellis.common.error.TrellisException;
+import io.trellis.platform.web.error.WebMessages;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,8 +22,7 @@ public final class VersionETags {
   public static long parse(String ifMatch, ErrorCode invalidPrecondition) {
     Matcher matcher = VERSION_TAG.matcher(ifMatch == null ? "" : ifMatch.trim());
     if (!matcher.matches()) {
-      throw new TrellisException(
-          invalidPrecondition, "If-Match must be a single ETag such as \"3\"");
+      throw new TrellisException(invalidPrecondition, WebMessages.IF_MATCH_NOT_SINGLE_ETAG);
     }
     return Long.parseLong(matcher.group(1));
   }

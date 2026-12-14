@@ -2,7 +2,8 @@ package io.trellis.platform.security;
 
 import io.trellis.common.context.Actor;
 import io.trellis.common.error.ErrorCode;
-import java.util.Objects;
+import io.trellis.common.validation.Checks;
+import io.trellis.platform.error.PlatformMessages;
 import org.springframework.security.authentication.AccountStatusException;
 
 /**
@@ -19,8 +20,8 @@ public final class SessionAuthenticationException extends AccountStatusException
   public SessionAuthenticationException(
       final ErrorCode errorCode, final Actor actor, final String detail) {
     super(detail);
-    this.errorCode = Objects.requireNonNull(errorCode, "errorCode");
-    this.actor = Objects.requireNonNull(actor, "actor");
+    this.errorCode = Checks.notNull(errorCode, PlatformMessages.Fields.ERROR_CODE);
+    this.actor = Checks.notNull(actor, PlatformMessages.Fields.ACTOR);
   }
 
   public ErrorCode errorCode() {

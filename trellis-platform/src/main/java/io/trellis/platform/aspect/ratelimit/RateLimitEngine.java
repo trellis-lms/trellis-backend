@@ -1,7 +1,10 @@
 package io.trellis.platform.aspect.ratelimit;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.error.ServiceUnavailableException;
+import io.trellis.common.security.Algorithms;
+import io.trellis.platform.error.PlatformMessages;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.time.Clock;
@@ -16,7 +19,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 public final class RateLimitEngine {
-  private static final String HMAC = "HmacSHA256";
+  private static final String HMAC = Algorithms.HMAC_SHA_256;
   private static final Duration RECOVERY = Duration.ofSeconds(5);
   private final RateLimiterStore store;
   private final Map<String, RateLimitPolicy> policies;
@@ -39,22 +42,25 @@ public final class RateLimitEngine {
         policies.stream()
             .collect(Collectors.toUnmodifiableMap(RateLimitPolicy::id, Function.identity()));
     if (properties.keySecret().isBlank())
-      throw new IllegalArgumentException("Rate limit key secret is required");
+      throw new IllegalArgumentException(
+          CommonMessages.IS_REQUIRED.formatted(PlatformMessages.Fields.RATE_LIMIT_KEY_SECRET));
   }
 
   public void requirePolicy(String policyId) {
     if (!policies.containsKey(policyId))
-      throw new IllegalArgumentException("Unknown rate limit policy: " + policyId);
+      throw new IllegalArgumentException(
+          PlatformMessages.RATE_LIMIT_POLICY_UNKNOWN.formatted(policyId));
   }
 
   public Duration consume(String policyId, String subject) {
     RateLimitPolicy policy = policies.get(policyId);
-    if (policy == null) throw new IllegalArgumentException("Unknown rate limit policy");
+    if (policy == null)
+      throw new IllegalArgumentException(PlatformMessages.RATE_LIMIT_POLICY_NOT_FOUND);
     if (subject == null || subject.isBlank())
-      throw new IllegalArgumentException("Missing rate limit subject");
+      throw new IllegalArgumentException(PlatformMessages.RATE_LIMIT_SUBJECT_MISSING);
     String canonical = policy.normalize().apply(subject);
     if (canonical == null || canonical.isBlank())
-      throw new IllegalArgumentException("Missing canonical subject");
+      throw new IllegalArgumentException(PlatformMessages.CANONICAL_SUBJECT_MISSING);
     String key =
         properties.namespace()
             + ":"
@@ -98,7 +104,8 @@ public final class RateLimitEngine {
   }
 
   private ServiceUnavailableException unavailable(Throwable cause) {
-    return new ServiceUnavailableException("Rate limit service unavailable", RECOVERY, cause);
+    return new ServiceUnavailableException(
+        PlatformMessages.RATE_LIMIT_SERVICE_UNAVAILABLE, RECOVERY, cause);
   }
 
   private String digest(String subject) {
@@ -107,7 +114,7 @@ public final class RateLimitEngine {
       mac.init(new SecretKeySpec(properties.keySecret().getBytes(StandardCharsets.UTF_8), HMAC));
       return HexFormat.of().formatHex(mac.doFinal(subject.getBytes(StandardCharsets.UTF_8)));
     } catch (GeneralSecurityException failure) {
-      throw new IllegalStateException("HMAC unavailable", failure);
+      throw new IllegalStateException(PlatformMessages.HMAC_UNAVAILABLE, failure);
     }
   }
 }

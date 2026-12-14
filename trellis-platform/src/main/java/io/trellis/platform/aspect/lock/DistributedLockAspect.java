@@ -7,6 +7,7 @@ import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.platform.aspect.AspectOrder;
 import io.trellis.platform.aspect.support.AspectContexts;
 import io.trellis.platform.aspect.support.SpelKeyEvaluator;
+import io.trellis.platform.error.PlatformMessages;
 import java.time.Duration;
 import java.util.Optional;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -41,7 +42,7 @@ public class DistributedLockAspect {
     Optional<LockProvider.Handle> handle = locks.tryLock(name, Duration.parse(lock.waitFor()));
     if (handle.isEmpty()) {
       throw new ConflictException(
-          PlatformErrorCode.LOCK_NOT_ACQUIRED, "The resource is busy; retry shortly");
+          PlatformErrorCode.LOCK_NOT_ACQUIRED, PlatformMessages.RESOURCE_BUSY);
     }
     long start = System.nanoTime();
     try (LockProvider.Handle held = handle.get()) {

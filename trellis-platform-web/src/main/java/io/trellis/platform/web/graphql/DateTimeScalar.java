@@ -9,6 +9,7 @@ import graphql.schema.CoercingParseLiteralException;
 import graphql.schema.CoercingParseValueException;
 import graphql.schema.CoercingSerializeException;
 import graphql.schema.GraphQLScalarType;
+import io.trellis.platform.web.error.WebMessages;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
@@ -38,7 +39,7 @@ public final class DateTimeScalar {
       return switch (value) {
         case Instant instant -> instant.toString();
         case OffsetDateTime odt -> odt.toInstant().toString();
-        default -> throw new CoercingSerializeException("Expected an Instant");
+        default -> throw new CoercingSerializeException(WebMessages.INSTANT_EXPECTED);
       };
     }
 
@@ -47,7 +48,7 @@ public final class DateTimeScalar {
       if (input instanceof String text) {
         return parse(text, CoercingParseValueException::new);
       }
-      throw new CoercingParseValueException("Expected an ISO-8601 string");
+      throw new CoercingParseValueException(WebMessages.ISO_8601_STRING_EXPECTED);
     }
 
     @Override
@@ -56,7 +57,7 @@ public final class DateTimeScalar {
       if (input instanceof StringValue text) {
         return parse(text.getValue(), CoercingParseLiteralException::new);
       }
-      throw new CoercingParseLiteralException("Expected an ISO-8601 string");
+      throw new CoercingParseLiteralException(WebMessages.ISO_8601_STRING_EXPECTED);
     }
 
     private static <E extends RuntimeException> Instant parse(

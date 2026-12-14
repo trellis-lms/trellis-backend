@@ -1,5 +1,6 @@
 package io.trellis.platform.events.persistence;
 
+import io.trellis.platform.events.error.EventsMessages;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
@@ -74,7 +75,7 @@ public class OutboxEventEntity {
 
   private static short smallint(int value) {
     if (value < Short.MIN_VALUE || value > Short.MAX_VALUE)
-      throw new IllegalArgumentException("Value exceeds PostgreSQL smallint range");
+      throw new IllegalArgumentException(EventsMessages.SMALLINT_OUT_OF_RANGE);
     return (short) value;
   }
 }

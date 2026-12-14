@@ -3,6 +3,7 @@ package io.trellis.platform.security.authz;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.PermissionCatalog;
 import io.trellis.common.security.PermissionRegistry;
+import io.trellis.platform.error.PlatformMessages;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.HashSet;
@@ -46,7 +47,8 @@ public final class PermissionCatalogScanner {
         try {
           found.add(Permission.of((String) field.get(null)));
         } catch (IllegalAccessException e) {
-          throw new IllegalStateException("Cannot read permission constant " + field, e);
+          throw new IllegalStateException(
+              PlatformMessages.PERMISSION_CONSTANT_UNREADABLE.formatted(field), e);
         }
       }
     }

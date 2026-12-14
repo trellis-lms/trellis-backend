@@ -1,5 +1,6 @@
 package io.trellis.platform.web.security;
 
+import io.trellis.platform.web.error.WebMessages;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -39,11 +40,11 @@ public final class ClientAddressResolver {
         || !(address.contains(":")
             ? address.matches("[0-9a-fA-F:.]+")
             : address.matches("[0-9]+(\\.[0-9]+){3}")))
-      throw new IllegalArgumentException("Invalid client address");
+      throw new IllegalArgumentException(WebMessages.CLIENT_ADDRESS_INVALID);
     try {
       return InetAddress.getByName(address).getHostAddress();
     } catch (UnknownHostException error) {
-      throw new IllegalArgumentException("Invalid client address", error);
+      throw new IllegalArgumentException(WebMessages.CLIENT_ADDRESS_INVALID, error);
     }
   }
 }

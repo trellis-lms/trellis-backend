@@ -1,10 +1,13 @@
 package io.trellis.platform.security.jwt;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.security.Algorithms;
+import io.trellis.common.validation.Checks;
+import io.trellis.platform.error.PlatformMessages;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
-import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -17,7 +20,7 @@ public final class OidcPrincipalIdEncoder {
   private static final String USER_PREFIX = "oidc-user";
   private static final String SERVICE_PREFIX = "oidc-service";
   private static final String SEPARATOR = ":";
-  private static final String DIGEST_ALGORITHM = "SHA-256";
+  private static final String DIGEST_ALGORITHM = Algorithms.SHA_256;
   private static final String ENCODED_DIGEST = "[0-9a-f]{64}";
   private static final Pattern USER_ID = Pattern.compile(USER_PREFIX + SEPARATOR + ENCODED_DIGEST);
   private static final Pattern SERVICE_ID =
@@ -55,13 +58,15 @@ public final class OidcPrincipalIdEncoder {
 
       return prefix + SEPARATOR + HexFormat.of().formatHex(digest);
     } catch (NoSuchAlgorithmException error) {
-      throw new IllegalStateException("SHA-256 is required", error);
+      throw new IllegalStateException(
+          CommonMessages.IS_REQUIRED.formatted(Algorithms.SHA_256), error);
     }
   }
 
   private static void requireNonBlank(final String value) {
-    if (Objects.requireNonNull(value, "value").isBlank()) {
-      throw new IllegalArgumentException("OIDC identity value must not be blank");
+    if (Checks.notNull(value, PlatformMessages.Fields.VALUE).isBlank()) {
+      throw new IllegalArgumentException(
+          CommonMessages.MUST_NOT_BE_BLANK.formatted(PlatformMessages.Fields.OIDC_IDENTITY_VALUE));
     }
   }
 }

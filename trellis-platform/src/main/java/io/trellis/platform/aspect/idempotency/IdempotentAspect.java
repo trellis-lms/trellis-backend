@@ -6,6 +6,7 @@ import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.platform.aspect.AspectOrder;
 import io.trellis.platform.aspect.support.AspectContexts;
 import io.trellis.platform.aspect.support.SpelKeyEvaluator;
+import io.trellis.platform.error.PlatformMessages;
 import java.lang.reflect.Method;
 import java.time.Duration;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -52,7 +53,7 @@ public class IdempotentAspect {
       case IdempotencyStore.Claim.InProgress inProgress ->
           throw new ConflictException(
               PlatformErrorCode.IDEMPOTENCY_IN_PROGRESS,
-              "A request with this idempotency key is still running");
+              PlatformMessages.IDEMPOTENCY_KEY_IN_FLIGHT);
       case IdempotencyStore.Claim.Acquired acquired ->
           runAndStore(pjp, scope, key, Duration.parse(idempotent.ttl()));
     };

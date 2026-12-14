@@ -1,6 +1,7 @@
 package io.trellis.platform.events.outbox;
 
-import java.util.Objects;
+import io.trellis.common.validation.Checks;
+import io.trellis.platform.events.error.EventsMessages;
 
 /**
  * An event to publish. {@code payload} must serialise to JSON matching {@code
@@ -22,9 +23,9 @@ public record OutboxMessage(
     requireText(aggregateId, "aggregateId");
     requireText(partitionKey, "partitionKey");
     if (eventVersion < 1) {
-      throw new IllegalArgumentException("eventVersion starts at 1");
+      throw new IllegalArgumentException(EventsMessages.EVENT_VERSION_BELOW_ONE);
     }
-    Objects.requireNonNull(payload, "payload");
+    Checks.notNull(payload, EventsMessages.Fields.PAYLOAD);
   }
 
   /** Version 1, ordered by its own aggregate: the common case. */

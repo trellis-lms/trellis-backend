@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.error.ConcurrentModificationException;
 import io.trellis.common.retry.Backoff;
+import io.trellis.platform.error.PlatformMessages;
 import java.util.function.Function;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -47,8 +48,7 @@ public final class RetryingTransactions {
    */
   public <T> T execute(String operation, Function<TransactionStatus, TransactionResult<T>> work) {
     if (TransactionSynchronizationManager.isActualTransactionActive()) {
-      throw new IllegalStateException(
-          "RetryingTransactions must not run inside an existing transaction");
+      throw new IllegalStateException(PlatformMessages.RETRY_INSIDE_TRANSACTION);
     }
     for (int attempt = 0; ; attempt++) {
       try {
@@ -80,7 +80,7 @@ public final class RetryingTransactions {
       Thread.sleep(backoff.delay(attempt));
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException("Interrupted while backing off a transaction retry", e);
+      throw new IllegalStateException(PlatformMessages.TRANSACTION_RETRY_INTERRUPTED, e);
     }
   }
 }

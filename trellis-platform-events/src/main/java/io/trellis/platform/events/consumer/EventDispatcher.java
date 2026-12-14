@@ -11,6 +11,7 @@ import io.trellis.platform.events.EventHeaders;
 import io.trellis.platform.events.EventsProperties;
 import io.trellis.platform.events.envelope.EventEnvelope;
 import io.trellis.platform.events.envelope.EventOriginator;
+import io.trellis.platform.events.error.EventsMessages;
 import io.trellis.platform.events.outbox.TopicResolver;
 import java.time.Clock;
 import java.util.Set;
@@ -135,13 +136,8 @@ public final class EventDispatcher {
       // Processing a payload we do not understand is worse than processing it late: dead-letter,
       // replay later.
       throw new NonRetryableEventException(
-          "Event version "
-              + envelope.eventVersion()
-              + " is newer than "
-              + handler.consumerName()
-              + " understands ("
-              + handler.maxEventVersion()
-              + ")");
+          EventsMessages.EVENT_VERSION_TOO_NEW.formatted(
+              envelope.eventVersion(), handler.consumerName(), handler.maxEventVersion()));
     }
     if (!inbox.firstDelivery(
         handler.consumerName(), envelope.eventId(), envelope.correlationId())) {
@@ -213,7 +209,7 @@ public final class EventDispatcher {
       Thread.sleep(millis);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException("Interrupted during event retry backoff", e);
+      throw new IllegalStateException(EventsMessages.RETRY_BACKOFF_INTERRUPTED, e);
     }
   }
 

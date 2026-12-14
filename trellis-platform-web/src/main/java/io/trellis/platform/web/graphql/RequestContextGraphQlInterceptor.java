@@ -3,6 +3,7 @@ package io.trellis.platform.web.graphql;
 import io.trellis.common.context.AmbientRequestContext;
 import io.trellis.common.context.RequestContext;
 import io.trellis.platform.web.context.RequestContextFactory;
+import io.trellis.platform.web.error.WebMessages;
 import java.util.Map;
 import org.springframework.graphql.server.WebGraphQlInterceptor;
 import org.springframework.graphql.server.WebGraphQlRequest;
@@ -21,9 +22,7 @@ public final class RequestContextGraphQlInterceptor implements WebGraphQlInterce
         RequestContextFactory.cached(request.getAttributes())
             .or(AmbientRequestContext::current)
             .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        "No RequestContext for the GraphQL request: is the platform request-context filter registered?"));
+                () -> new IllegalStateException(WebMessages.GRAPHQL_REQUEST_CONTEXT_MISSING));
     request.configureExecutionInput(
         (input, builder) ->
             builder.graphQLContext(Map.of(GraphQlContextKeys.REQUEST_CONTEXT, ctx)).build());

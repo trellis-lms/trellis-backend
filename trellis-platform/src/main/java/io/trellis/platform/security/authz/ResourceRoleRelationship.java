@@ -1,6 +1,7 @@
 package io.trellis.platform.security.authz;
 
-import java.util.Objects;
+import io.trellis.common.validation.Checks;
+import io.trellis.platform.error.PlatformMessages;
 
 /**
  * A business module's declaration that a system role, granted at one resource by that resource's
@@ -10,12 +11,10 @@ import java.util.Objects;
  */
 public record ResourceRoleRelationship(String role, ResourceRelationship relationship) {
   public ResourceRoleRelationship {
-    Objects.requireNonNull(role, "role");
-    if (role.isBlank()) {
-      throw new IllegalArgumentException("role must not be blank");
-    }
-    if (Objects.requireNonNull(relationship, "relationship") == ResourceRelationship.NONE) {
-      throw new IllegalArgumentException("NONE is the absence of a relationship, not a role");
+    Checks.notBlank(role, PlatformMessages.Fields.ROLE);
+    if (Checks.notNull(relationship, PlatformMessages.Fields.RELATIONSHIP)
+        == ResourceRelationship.NONE) {
+      throw new IllegalArgumentException(PlatformMessages.RELATIONSHIP_NONE_IS_NOT_A_ROLE);
     }
   }
 }

@@ -4,6 +4,7 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.common.security.PermissionRequirement;
+import io.trellis.platform.error.PlatformMessages;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.stream.Stream;
@@ -48,7 +49,7 @@ public final class PermissionUsageVerifier implements SmartInitializingSingleton
       PermissionRequirement.of(annotation.anyOf(), annotation.allOf());
     } catch (IllegalArgumentException e) {
       throw new IllegalStateException(
-          "Invalid @RequiresPermission on " + method + ": " + e.getMessage(), e);
+          PlatformMessages.REQUIRES_PERMISSION_INVALID.formatted(method, e.getMessage()), e);
     }
     Stream.concat(Arrays.stream(annotation.anyOf()), Arrays.stream(annotation.allOf()))
         .map(Permission::of)
@@ -57,7 +58,7 @@ public final class PermissionUsageVerifier implements SmartInitializingSingleton
         .ifPresent(
             p -> {
               throw new IllegalStateException(
-                  "@RequiresPermission on " + method + " names undeclared permission '" + p + "'");
+                  PlatformMessages.REQUIRES_PERMISSION_UNDECLARED.formatted(method, p));
             });
   }
 }

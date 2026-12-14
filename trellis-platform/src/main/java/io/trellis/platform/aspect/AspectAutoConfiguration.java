@@ -31,6 +31,7 @@ import io.trellis.platform.aspect.ratelimit.RateLimiterStore;
 import io.trellis.platform.aspect.ratelimit.RedisRateLimiterStore;
 import io.trellis.platform.aspect.support.SpelKeyEvaluator;
 import io.trellis.platform.audit.persistence.*;
+import io.trellis.platform.error.PlatformMessages;
 import io.trellis.platform.security.audit.SecurityEventRecorder;
 import java.time.Clock;
 import java.util.List;
@@ -125,8 +126,7 @@ public class AspectAutoConfiguration {
         && (!RateLimitProperties.STORE_REDIS.equals(properties.store())
             || properties.keySecret().equals("local-rate-limit-secret")
             || properties.namespace().equals("trellis-local"))) {
-      throw new IllegalArgumentException(
-          "Production rate limiting requires Redis, dedicated secret and namespace");
+      throw new IllegalArgumentException(PlatformMessages.RATE_LIMIT_PRODUCTION_SETUP);
     }
     return new RateLimitEngine(store, policies, properties, meters, clock);
   }
@@ -146,7 +146,7 @@ public class AspectAutoConfiguration {
                 engine.requirePolicy(limited.policy());
                 if (limited.onExceeded() == RateLimited.OnExceeded.SKIP_VOID
                     && method.getReturnType() != void.class) {
-                  throw new IllegalStateException("SKIP_VOID rate limiting requires a void method");
+                  throw new IllegalStateException(PlatformMessages.SKIP_VOID_REQUIRES_VOID_METHOD);
                 }
               }
             });

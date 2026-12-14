@@ -1,6 +1,7 @@
 package io.trellis.platform.events.consumer;
 
 import io.trellis.platform.events.EventHeaders;
+import io.trellis.platform.events.error.EventsMessages;
 import io.trellis.platform.events.transport.EventTransport;
 import io.trellis.platform.events.transport.OutboundEvent;
 import io.trellis.platform.events.transport.SendOutcome;
@@ -49,7 +50,8 @@ public final class DeadLetterPublisher {
         new OutboundEvent(eventId, dlqTopic, message.key(), message.value(), headers);
     SendOutcome outcome = transport.send(List.of(dead), timeout).getFirst();
     if (!(outcome instanceof SendOutcome.Sent)) {
-      throw new IllegalStateException("Dead-letter write to " + dlqTopic + " failed: " + outcome);
+      throw new IllegalStateException(
+          EventsMessages.DEAD_LETTER_WRITE_FAILED.formatted(dlqTopic, outcome));
     }
   }
 
