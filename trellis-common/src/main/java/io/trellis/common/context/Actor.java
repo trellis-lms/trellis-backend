@@ -1,7 +1,8 @@
 package io.trellis.common.context;
 
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.security.Permission;
-import java.util.Objects;
+import io.trellis.common.validation.Checks;
 import java.util.Set;
 
 /**
@@ -58,7 +59,7 @@ public sealed interface Actor
     }
 
     public UserActor {
-      Objects.requireNonNull(origin, "origin");
+      Checks.notNull(origin, CommonMessages.Fields.ORIGIN);
       requireId(id);
       roles = Set.copyOf(roles);
       permissions = Set.copyOf(permissions);
@@ -129,8 +130,6 @@ public sealed interface Actor
   }
 
   private static void requireId(final String id) {
-    if (Objects.requireNonNull(id, "id").isBlank()) {
-      throw new IllegalArgumentException("actor id must not be blank");
-    }
+    Checks.notBlank(id, CommonMessages.Fields.ACTOR_ID);
   }
 }

@@ -1,10 +1,11 @@
 package io.trellis.common.context;
 
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.id.UuidV7;
+import io.trellis.common.validation.Checks;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -32,13 +33,10 @@ public record RequestContext(
     Instant requestTime) {
 
   public RequestContext {
-    Objects.requireNonNull(actor, "actor");
-    Objects.requireNonNull(correlationId, "correlationId");
-    if (correlationId.isBlank()) {
-      throw new IllegalArgumentException("correlationId must not be blank");
-    }
-    Objects.requireNonNull(locale, "locale");
-    Objects.requireNonNull(requestTime, "requestTime");
+    Checks.notNull(actor, CommonMessages.Fields.ACTOR);
+    Checks.notBlank(correlationId, CommonMessages.Fields.CORRELATION_ID);
+    Checks.notNull(locale, CommonMessages.Fields.LOCALE);
+    Checks.notNull(requestTime, CommonMessages.Fields.REQUEST_TIME);
   }
 
   /** Context for work the application starts itself (scheduler, relay, migration). */

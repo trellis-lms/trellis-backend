@@ -1,6 +1,6 @@
 package io.trellis.common.validation;
 
-import java.util.Objects;
+import io.trellis.common.error.CommonMessages;
 
 /**
  * One broken rule.
@@ -12,8 +12,8 @@ import java.util.Objects;
  */
 public record Violation(String field, String code, String message) {
   public Violation {
-    Objects.requireNonNull(field, "field");
-    Objects.requireNonNull(code, "code");
-    Objects.requireNonNull(message, "message");
+    Checks.notNull(field, CommonMessages.Fields.FIELD);
+    Checks.notNull(code, CommonMessages.Fields.CODE);
+    Checks.notNull(message, CommonMessages.Fields.MESSAGE);
   }
 }

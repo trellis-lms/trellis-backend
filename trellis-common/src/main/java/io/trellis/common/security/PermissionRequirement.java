@@ -1,5 +1,6 @@
 package io.trellis.common.security;
 
+import io.trellis.common.error.CommonMessages;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -13,8 +14,7 @@ public record PermissionRequirement(Set<Permission> anyOf, Set<Permission> allOf
     anyOf = Set.copyOf(anyOf);
     allOf = Set.copyOf(allOf);
     if (anyOf.isEmpty() && allOf.isEmpty()) {
-      throw new IllegalArgumentException(
-          "A permission requirement must name at least one permission");
+      throw new IllegalArgumentException(CommonMessages.REQUIREMENT_WITHOUT_PERMISSION);
     }
   }
 

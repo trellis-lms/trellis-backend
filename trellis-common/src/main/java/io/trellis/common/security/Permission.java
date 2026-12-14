@@ -1,6 +1,7 @@
 package io.trellis.common.security;
 
-import java.util.Objects;
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.validation.Checks;
 import java.util.regex.Pattern;
 
 /**
@@ -15,9 +16,9 @@ public record Permission(String value) {
       Pattern.compile("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*:[a-z][a-z0-9-]*$");
 
   public Permission {
-    Objects.requireNonNull(value, "value");
+    Checks.notNull(value, CommonMessages.Fields.VALUE);
     if (!FORMAT.matcher(value).matches()) {
-      throw new IllegalArgumentException("Permission must look like 'resource:action': " + value);
+      throw new IllegalArgumentException(CommonMessages.PERMISSION_FORMAT_INVALID.formatted(value));
     }
   }
 

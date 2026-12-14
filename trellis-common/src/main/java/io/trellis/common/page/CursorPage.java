@@ -1,7 +1,8 @@
 package io.trellis.common.page;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.validation.Checks;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -15,7 +16,7 @@ public record CursorPage<T>(List<T> items, String nextCursor, boolean hasNext) {
   public CursorPage {
     items = List.copyOf(items);
     if (hasNext == (nextCursor == null)) {
-      throw new IllegalArgumentException("nextCursor must be present exactly when hasNext");
+      throw new IllegalArgumentException(CommonMessages.NEXT_CURSOR_MISMATCH);
     }
   }
 
@@ -25,7 +26,7 @@ public record CursorPage<T>(List<T> items, String nextCursor, boolean hasNext) {
    */
   public static <T> CursorPage<T> fromLookahead(
       List<T> fetched, int limit, Function<T, Cursor> cursorOf, CursorCodec codec) {
-    Objects.requireNonNull(fetched, "fetched");
+    Checks.notNull(fetched, CommonMessages.Fields.FETCHED);
     if (fetched.size() <= limit) {
       return new CursorPage<>(fetched, null, false);
     }

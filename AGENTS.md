@@ -373,6 +373,17 @@ still go through the domain.
   Keep existing grants/migrations separate from creation validation. Legacy identity backfills
   require reviewed issuer provenance and explicit row selection; see
   [the operations contract](docs/guide/security-remediation.md#new-grant-target-contract).
+- **No inline exception or precondition messages.** The text of an exception, of a `Checks` or
+  `Objects.requireNonNull` precondition, and the field label inside it, is not written at the throw
+  site. Recurring sentences come from `io.trellis.common.error.CommonMessages` (through the
+  framework-free `io.trellis.common.validation.Checks`: `notNull`, `notBlank`, `positive`); anything
+  else comes from the module's one catalogue: `io.trellis.<module>.api.error.<Module>Messages` for
+  business modules, `<base package>.error.<Module>Messages` for platform modules, common and the app,
+  with labels in its nested `Fields`. Dynamic values are format arguments, never concatenated. The
+  exception type stays what it was (`NullPointerException`, `IllegalArgumentException`,
+  `IllegalStateException`); client-visible `TrellisException` details are built in the module's
+  `<Module>Errors` factory. Log text is exempt, as are tests, generated code and the catalogues
+  themselves; `MessageGuardrailTest` enforces it.
 - **No magic strings.** Header names: `HttpHeaderNames`; MDC keys: `LogKeys`; event headers: `EventHeaders`;
   problem fields/types: `ProblemFields`/`ProblemTypes`; error codes: an `ErrorCode` enum per module;
   permissions: a `@PermissionCatalog` class; event types: constants next to the payload record; the

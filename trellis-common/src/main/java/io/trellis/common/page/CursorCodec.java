@@ -1,8 +1,10 @@
 package io.trellis.common.page;
 
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.common.error.TrellisException;
 import io.trellis.common.json.CanonicalJson;
+import io.trellis.common.security.Algorithms;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -28,7 +30,7 @@ public final class CursorCodec {
   private static final String VERSION_FIELD = "v";
   private static final String KEYS_FIELD = "k";
   private static final String SIGNATURE_SEPARATOR = ".";
-  private static final String HMAC = "HmacSHA256";
+  private static final String HMAC = Algorithms.HMAC_SHA_256;
   private static final int SIGNATURE_BYTES = 16;
   private static final int MAX_TOKEN_LENGTH = 2048;
 
@@ -45,7 +47,7 @@ public final class CursorCodec {
 
   public static CursorCodec signed(byte[] secret) {
     if (secret == null || secret.length < SIGNATURE_BYTES) {
-      throw new IllegalArgumentException("Cursor secret must be at least 16 bytes");
+      throw new IllegalArgumentException(CommonMessages.CURSOR_SECRET_TOO_SHORT);
     }
     return new CursorCodec(secret.clone());
   }
@@ -107,7 +109,8 @@ public final class CursorCodec {
       mac.init(new SecretKeySpec(secret, HMAC));
       return Arrays.copyOf(mac.doFinal(json.getBytes(StandardCharsets.UTF_8)), SIGNATURE_BYTES);
     } catch (GeneralSecurityException e) {
-      throw new IllegalStateException("HmacSHA256 is mandatory on every JVM", e);
+      throw new IllegalStateException(
+          CommonMessages.MANDATORY_ON_EVERY_JVM.formatted(Algorithms.HMAC_SHA_256), e);
     }
   }
 
@@ -117,6 +120,6 @@ public final class CursorCodec {
 
   private static TrellisException invalid() {
     return new TrellisException(
-        PlatformErrorCode.INVALID_CURSOR, "The page cursor is invalid or expired");
+        PlatformErrorCode.INVALID_CURSOR, CommonMessages.CURSOR_INVALID_OR_EXPIRED);
   }
 }

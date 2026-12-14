@@ -1,5 +1,6 @@
 package io.trellis.common.page;
 
+import io.trellis.common.error.CommonMessages;
 import java.util.List;
 import java.util.function.Function;
 
@@ -13,7 +14,7 @@ public record OffsetPage<T>(List<T> items, int page, int size, long total) {
   public OffsetPage {
     items = List.copyOf(items);
     if (page < 0 || size < 1 || total < 0) {
-      throw new IllegalArgumentException("Invalid page bounds");
+      throw new IllegalArgumentException(CommonMessages.PAGE_BOUNDS_INVALID);
     }
   }
 

@@ -1,5 +1,6 @@
 package io.trellis.common.json;
 
+import io.trellis.common.error.CommonMessages;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.text.Normalizer;
@@ -40,7 +41,8 @@ public final class CanonicalJson {
     Object value = parser.readValue();
     parser.skipWhitespace();
     if (!parser.atEnd()) {
-      throw new IllegalArgumentException("Trailing characters at " + parser.pos);
+      throw new IllegalArgumentException(
+          CommonMessages.JSON_TRAILING_CHARACTERS.formatted(parser.pos));
     }
     return value;
   }
@@ -55,15 +57,17 @@ public final class CanonicalJson {
       case Byte b -> out.append(b);
       case BigInteger bi -> out.append(bi);
       case BigDecimal bd -> out.append(integral(bd));
-      case Double d -> throw new IllegalArgumentException("Floating point is not canonical: " + d);
-      case Float f -> throw new IllegalArgumentException("Floating point is not canonical: " + f);
+      case Double d ->
+          throw new IllegalArgumentException(CommonMessages.JSON_FLOATING_POINT.formatted(d));
+      case Float f ->
+          throw new IllegalArgumentException(CommonMessages.JSON_FLOATING_POINT.formatted(f));
       case CharSequence s -> writeString(s.toString(), out);
       case Map<?, ?> map -> writeObject(map, out);
       case Collection<?> items -> writeArray(items, out);
       case Object[] items -> writeArray(List.of(items), out);
       default ->
           throw new IllegalArgumentException(
-              "Unsupported JSON type: " + value.getClass().getName());
+              CommonMessages.JSON_TYPE_UNSUPPORTED.formatted(value.getClass().getName()));
     }
   }
 
@@ -71,7 +75,7 @@ public final class CanonicalJson {
     try {
       return value.toBigIntegerExact().toString();
     } catch (ArithmeticException e) {
-      throw new IllegalArgumentException("Fractional numbers are not canonical: " + value, e);
+      throw new IllegalArgumentException(CommonMessages.JSON_FRACTIONAL_NUMBER.formatted(value), e);
     }
   }
 
@@ -80,7 +84,7 @@ public final class CanonicalJson {
     map.forEach(
         (key, val) -> {
           if (!(key instanceof String name)) {
-            throw new IllegalArgumentException("JSON object keys must be strings");
+            throw new IllegalArgumentException(CommonMessages.JSON_KEY_NOT_STRING);
           }
           sorted.put(Normalizer.normalize(name, Normalizer.Form.NFC), val);
         });
