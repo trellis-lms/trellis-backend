@@ -49,9 +49,9 @@ Its changesets live in `trellis-app/src/main/resources/db/changelog/schema/ident
 
 ## Tables
 
-`users`, `user_password`, `user_session`, `user_action_token` - plural, because `user` is a reserved word in
-PostgreSQL. The password hash lives in its own
-table so an account read never carries the credential. Sessions and action tokens store **only** a SHA-256 hash
+`users`, `user_credential`, `user_session`, `user_action_token` - plural, because `user` is a reserved word in
+PostgreSQL. The credential (the password hash today; lockout and MFA
+data later) lives in its own table so an account read never carries it. Sessions and action tokens store **only** a SHA-256 hash
 of the secret: a database dump cannot be replayed as a token.
 
 ## Dev accounts

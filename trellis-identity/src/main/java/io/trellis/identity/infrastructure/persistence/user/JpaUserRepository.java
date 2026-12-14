@@ -36,15 +36,15 @@ public class JpaUserRepository implements UserRepository {
   private static final String EMAIL_UNIQUE_CONSTRAINT = "uq_users_email";
 
   private final UserJpaRepository users;
-  private final UserPasswordJpaRepository passwords;
+  private final UserCredentialJpaRepository credentials;
   private final UserActionTokenJpaRepository actionTokens;
 
   @Override
   public User createUser(final NewUser user, final String passwordHash) {
     try {
       final UserEntity saved = users.saveAndFlush(UserEntities.toEntity(user));
-      passwords.saveAndFlush(
-          UserEntities.toPasswordEntity(saved.getId(), passwordHash, user.createdAt()));
+      credentials.saveAndFlush(
+          UserEntities.toCredentialEntity(saved.getId(), passwordHash, user.createdAt()));
       return UserEntities.toDomain(saved);
     } catch (final RuntimeException failure) {
       if (isDuplicateEmail(failure)) {
@@ -114,15 +114,15 @@ public class JpaUserRepository implements UserRepository {
   @Override
   public void changePassword(
       final Long userId, final String passwordHash, final Instant changedAt) {
-    passwords.changePassword(userId, passwordHash, changedAt);
+    credentials.changePassword(userId, passwordHash, changedAt);
   }
 
   private Optional<UserCredentials> toCredentials(final UserEntity user) {
-    return passwords
+    return credentials
         .findByUserId(user.getId())
         .map(
-            password ->
-                new UserCredentials(UserEntities.toDomain(user), password.getPasswordHash()));
+            credential ->
+                new UserCredentials(UserEntities.toDomain(user), credential.getPasswordHash()));
   }
 
   private Optional<UserActionToken> toActionToken(final UserActionTokenEntity token) {

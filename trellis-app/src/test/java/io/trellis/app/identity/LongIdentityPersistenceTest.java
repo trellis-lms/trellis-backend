@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.identity.domain.user.UserStatus;
-import io.trellis.identity.infrastructure.persistence.user.UserPasswordJpaRepository;
+import io.trellis.identity.infrastructure.persistence.user.UserCredentialJpaRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -26,7 +26,7 @@ import org.springframework.context.annotation.Import;
 class LongIdentityPersistenceTest {
   private static final ThreadLocal<List<String>> CAPTURED_SQL = new ThreadLocal<>();
   private final IdentityFixtures fixtures;
-  private final UserPasswordJpaRepository passwords;
+  private final UserCredentialJpaRepository credentials;
 
   @Test
   void shouldInsertGeneratedUserAndSharedKeyPasswordWithoutMergeLookups() {
@@ -39,16 +39,17 @@ class LongIdentityPersistenceTest {
     // Then
     assertTrue(userId > 0);
     assertTrue(statements.stream().anyMatch(sql -> sql.startsWith("insert into users ")));
-    assertTrue(statements.stream().anyMatch(sql -> sql.startsWith("insert into user_password ")));
+    assertTrue(statements.stream().anyMatch(sql -> sql.startsWith("insert into user_credential ")));
     assertFalse(
         statements.stream()
             .anyMatch(
                 sql ->
                     sql.startsWith("select ")
-                        && (sql.contains(" from users ") || sql.contains(" from user_password "))));
-    val password = passwords.findById(userId).orElseThrow();
-    assertEquals(userId, password.getUserId());
-    assertFalse(password.isNew());
+                        && (sql.contains(" from users ")
+                            || sql.contains(" from user_credential "))));
+    val credential = credentials.findById(userId).orElseThrow();
+    assertEquals(userId, credential.getUserId());
+    assertFalse(credential.isNew());
   }
 
   private Long createUserAndCaptureSql(final List<String> statements) {

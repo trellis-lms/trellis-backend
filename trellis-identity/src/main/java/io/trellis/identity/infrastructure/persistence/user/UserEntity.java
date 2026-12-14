@@ -15,7 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Row of {@code users}. Credentials live in {@link UserPasswordEntity}, never here. */
+/** Row of {@code users}. Credentials live in {@link UserCredentialEntity}, never here. */
 @Entity
 @Table(name = "users")
 @Getter

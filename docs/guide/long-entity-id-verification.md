@@ -95,7 +95,7 @@ On a disposable PostgreSQL 17 database, `./gradlew --offline :trellis-app:bootRu
 --args='--spring.profiles.active=dev,migrate --spring.liquibase.enabled=true'` completed successfully.
 Queries against `pg_sequences` and `information_schema.columns` confirmed that all six sequences
 specified by JPA exist, increment by one and are the defaults of their `BIGINT` ID columns.
-`user_password.user_id` is a shared `BIGINT` key without a generated default. The IDE
+`user_credential.user_id` is a shared `BIGINT` key without a generated default. The IDE
 [sequence troubleshooting guide](running.md#intellij-báo-cannot-resolve-sequence-course_id_seq)
 explains how to distinguish the previous UUID schema from stale IDE metadata.
 

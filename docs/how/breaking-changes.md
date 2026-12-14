@@ -51,6 +51,18 @@ environment variable, changes a URL, or requires a manual migration step.
   names, and GraphQL queries or fragments written `on NotificationSummary`.
 - **What to do:** Regenerate the clients and change fragments to `on NotificationListItem`.
 
+### The password table is now `user_credential`
+
+- **What changed:** The table that holds a native account's password hash is renamed from
+  `user_password` to `user_credential`, because it will also hold other local sign-in data later
+  (failed attempts, lockout, a second factor). Its columns are unchanged and it is still a separate
+  table sharing the user's key, so reading a user never loads it. The first database change was
+  edited in place, so the database tool sees it as changed.
+- **Who is affected:** Developers and testers with a local database created before this change.
+- **What to do:** Recreate that database, for a local stack with
+  `build-logic/scripts/dev/trellis-dev.sh reset --yes`, which deletes its data. There is no upgrade
+  path; this is acceptable only because no environment holds data that must be kept.
+
 ### All database migration files moved into `trellis-app`
 
 - **What changed:** Every database migration file now lives in one place, `trellis-app/src/main/resources/db/changelog/`

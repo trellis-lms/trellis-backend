@@ -3,7 +3,7 @@
 --changeset tam.nguyenthanh:dev-002-transcript-worker-user
 --comment: LOCAL ONLY (included from db.changelog-dev.yaml, never from the shared schema). The account the
 --comment: transcript worker delegates to through X-Internal-Key + X-User-Id (docs/tasks/TL-7), with the
---comment: transcript-worker role granted everywhere. It has no user_password row, so it cannot sign in
+--comment: transcript-worker role granted everywhere. It has no user_credential row, so it cannot sign in
 --comment: with a password; the internal key is the only way in, and it has no committed default. A
 --comment: deployed environment creates a real service account instead.
 INSERT INTO users (email, display_name, status, email_verified_at, created_at, updated_at) VALUES

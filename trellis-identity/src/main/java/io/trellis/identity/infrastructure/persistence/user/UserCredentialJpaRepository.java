@@ -7,17 +7,17 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/** Native SQL over {@code user_password} (ADR 0004). */
-public interface UserPasswordJpaRepository extends JpaRepository<UserPasswordEntity, Long> {
+/** Native SQL over {@code user_credential} (ADR 0004). */
+public interface UserCredentialJpaRepository extends JpaRepository<UserCredentialEntity, Long> {
 
-  @Query(value = "SELECT p.* FROM user_password p WHERE p.user_id = :userId", nativeQuery = true)
-  Optional<UserPasswordEntity> findByUserId(@Param("userId") Long userId);
+  @Query(value = "SELECT c.* FROM user_credential c WHERE c.user_id = :userId", nativeQuery = true)
+  Optional<UserCredentialEntity> findByUserId(@Param("userId") Long userId);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
           """
-                    UPDATE user_password
+                    UPDATE user_credential
                        SET password_hash = :passwordHash,
                            password_changed_at = :changedAt
                      WHERE user_id = :userId

@@ -38,9 +38,9 @@ public final class UserEntities {
     return entity;
   }
 
-  static UserPasswordEntity toPasswordEntity(
+  static UserCredentialEntity toCredentialEntity(
       final Long userId, final String passwordHash, final Instant changedAt) {
-    final UserPasswordEntity entity = new UserPasswordEntity();
+    final UserCredentialEntity entity = new UserCredentialEntity();
     entity.setUserId(userId);
     entity.setPasswordHash(passwordHash);
     entity.setPasswordChangedAt(changedAt);

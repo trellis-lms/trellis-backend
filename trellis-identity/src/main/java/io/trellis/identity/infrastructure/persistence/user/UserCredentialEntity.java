@@ -14,15 +14,15 @@ import lombok.Setter;
 import org.springframework.data.domain.Persistable;
 
 /**
- * Row of {@code user_password}. A separate aggregate from the user on purpose: reading an user must
- * never drag the password hash along with it.
+ * Row of {@code user_credential}. A separate aggregate from the user on purpose: reading a user
+ * must never drag the credential along with it.
  */
 @Entity
-@Table(name = "user_password")
+@Table(name = "user_credential")
 @Getter
 @Setter
 @NoArgsConstructor
-public class UserPasswordEntity implements Persistable<Long> {
+public class UserCredentialEntity implements Persistable<Long> {
   @Transient private boolean newEntity = true;
 
   @Id
