@@ -40,19 +40,23 @@ public final class JwtActorMapper {
     if (issuer == null || issuer.isBlank()) {
       throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
     }
+
     final Set<String> roles = stringsAtPath(token.getClaims(), properties.rolesClaim());
     final Set<Permission> permissions =
         DeclaredPermissions.parse(
             stringsAtPath(token.getClaims(), properties.permissionsClaim()),
             permissionRegistry,
             DeclaredPermissions.SOURCE_TOKEN);
+
     final String clientId = token.getClaimAsString(properties.serviceClaim());
     if (clientId != null && !clientId.isBlank()) {
       return Actor.service(OidcPrincipalIdEncoder.serviceId(issuer, clientId), roles, permissions);
     }
+
     if (token.getSubject() == null || token.getSubject().isBlank()) {
       throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
     }
+
     return Actor.user(
         OidcPrincipalIdEncoder.userId(issuer, token.getSubject()),
         roles,

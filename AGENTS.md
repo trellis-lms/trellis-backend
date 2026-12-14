@@ -362,6 +362,8 @@ still go through the domain.
   Name private dependencies by responsibility and expose meaningful workflow steps. Preserve
   public contracts, bean names, reflection identifiers and SpEL parameter names during cleanup.
   Apply the configured Google Java Format; avoid manual wrapping that fights the formatter.
+  Lay out methods as guard clauses, then named locals, then the main path, with steps separated by
+  blank lines; see "Method layout" in the Java and JUnit conventions.
 - **Explicit context.** Application-service methods take `RequestContext ctx` as the first parameter.
   Controllers get it as a method argument (resolver); consumers get it from the dispatcher. Never read
   `AmbientRequestContext` in business code.

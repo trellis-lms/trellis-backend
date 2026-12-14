@@ -33,6 +33,53 @@ semantics. Formatting alone does not establish that a workflow or test is readab
   Spring field `@Value`; this is distinct from the prohibited Lombok `@Value`. Keep defaults in
   configuration placeholders and avoid redundant constructor validation of those defaults.
 
+## Method layout
+
+Lay a method out as short steps, not as one block. The reference is
+`JwtActorMapper.toActor` in `trellis-platform`:
+
+```java
+public Actor toActor(final Jwt token) {
+  final String issuer = token.getClaimAsString(JwtClaimNames.ISS);
+  if (issuer == null || issuer.isBlank()) {
+    throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
+  }
+
+  final Set<String> roles = stringsAtPath(token.getClaims(), properties.rolesClaim());
+  final Set<Permission> permissions =
+      DeclaredPermissions.parse(
+          stringsAtPath(token.getClaims(), properties.permissionsClaim()),
+          permissionRegistry,
+          DeclaredPermissions.SOURCE_TOKEN);
+
+  final String clientId = token.getClaimAsString(properties.serviceClaim());
+  if (clientId != null && !clientId.isBlank()) {
+    return Actor.service(OidcPrincipalIdEncoder.serviceId(issuer, clientId), roles, permissions);
+  }
+
+  if (token.getSubject() == null || token.getSubject().isBlank()) {
+    throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
+  }
+
+  return Actor.user(
+      OidcPrincipalIdEncoder.userId(issuer, token.getSubject()),
+      roles,
+      permissions,
+      IdentityOrigin.OIDC);
+}
+```
+
+- One logical step per block, separated by one blank line: read a value and check it, build the
+  next values, branch, return. Blank lines separate steps, not every statement; a value and the
+  guard on it stay together.
+- Pull a value into a well-named `final` local (`issuer`, `roles`, `permissions`, `clientId`)
+  instead of nesting calls. A local exists only when it names something or is used twice.
+- Guard clauses validate and `throw` or `return` early, before the main path, with at most one
+  level of nesting where practical. The happy-path `return` is the last statement.
+- Leave multi-argument calls to google-java-format's one-argument-per-line wrapping; do not
+  hand-wrap.
+- No blank line right after `{` or right before `}`, and no comments that restate the steps.
+
 ## Persistence and package organization
 
 Every table has a JPA entity (ADR 0004). Adapters and entities live in

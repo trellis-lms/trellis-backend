@@ -45,6 +45,18 @@ SQL fragment appears as an inline literal, then:
 
 ---
 
+## Method layout
+
+If a method nests calls instead of naming values in `final` locals, validates after the main path
+instead of with early `throw`/`return` guards, hides its steps in one unbroken block, or
+hand-wraps a multi-argument call, then:
+
+- Flag it and point to "Method layout" in `docs/guide/java-testing-conventions.md`.
+- Title: "Method layout"
+- Severity: low; do not flag a method that is already short and clear.
+
+---
+
 ## Layering
 
 If `web/` touches a repository, `EntityManager` or the outbox, or holds an `if` that is a business
