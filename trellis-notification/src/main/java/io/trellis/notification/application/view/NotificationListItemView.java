@@ -10,7 +10,7 @@ import java.time.Instant;
  * List row: a notification without its body. {@code @NotNull} fields are required in the OpenAPI
  * document.
  */
-public record NotificationSummary(
+public record NotificationListItemView(
     @NotNull String code,
     @NotNull String title,
     @NotNull NotificationSeverity severity,

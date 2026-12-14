@@ -7,8 +7,8 @@ import io.trellis.notification.application.usecase.reading.GetNotificationStatsU
 import io.trellis.notification.application.usecase.reading.GetNotificationUseCase;
 import io.trellis.notification.application.usecase.reading.ListNotificationsQuery;
 import io.trellis.notification.application.usecase.reading.ListNotificationsUseCase;
+import io.trellis.notification.application.view.NotificationListItemView;
 import io.trellis.notification.application.view.NotificationStatsView;
-import io.trellis.notification.application.view.NotificationSummary;
 import io.trellis.notification.application.view.NotificationView;
 import io.trellis.platform.web.graphql.GraphQlContextKeys;
 import java.util.LinkedHashMap;
@@ -49,7 +49,7 @@ class NotificationGraphQlController {
   }
 
   @QueryMapping
-  CursorPage<NotificationSummary> notifications(
+  CursorPage<NotificationListItemView> notifications(
       @ContextValue(GraphQlContextKeys.REQUEST_CONTEXT) RequestContext ctx,
       @Argument Integer first,
       @Argument String after,
@@ -66,11 +66,11 @@ class NotificationGraphQlController {
     return byKey(notifications, NotificationView::code, ctx);
   }
 
-  @BatchMapping(typeName = "NotificationSummary", field = "stats")
-  Map<NotificationSummary, NotificationStatsView> summaryStats(
-      List<NotificationSummary> notifications,
+  @BatchMapping(typeName = "NotificationListItem", field = "stats")
+  Map<NotificationListItemView, NotificationStatsView> listItemStats(
+      List<NotificationListItemView> notifications,
       @ContextValue(GraphQlContextKeys.REQUEST_CONTEXT) RequestContext ctx) {
-    return byKey(notifications, NotificationSummary::code, ctx);
+    return byKey(notifications, NotificationListItemView::code, ctx);
   }
 
   /** Batch contract: one entry per source, in source order. */

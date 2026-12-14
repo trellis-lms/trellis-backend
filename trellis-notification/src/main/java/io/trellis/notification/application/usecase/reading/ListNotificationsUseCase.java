@@ -11,7 +11,7 @@ import io.trellis.notification.application.mapper.NotificationMapper;
 import io.trellis.notification.application.port.NotificationFilter;
 import io.trellis.notification.application.port.NotificationRepository;
 import io.trellis.notification.application.support.NotificationAccess;
-import io.trellis.notification.application.view.NotificationSummary;
+import io.trellis.notification.application.view.NotificationListItemView;
 import io.trellis.notification.domain.model.Notification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,12 +32,12 @@ public class ListNotificationsUseCase {
   @RequiresPermission(anyOf = {NotificationPermissions.READ, NotificationPermissions.MANAGE})
   @Transactional(readOnly = true)
   @Observed(name = "notification.list")
-  public CursorPage<NotificationSummary> execute(
+  public CursorPage<NotificationListItemView> execute(
       final RequestContext ctx, final ListNotificationsQuery query) {
     final NotificationFilter notificationFilter = notificationAccess.listFilter(ctx, query);
     final CursorPage<Notification> notificationPage =
         notificationRepository.page(notificationFilter, query.after(), query.first());
 
-    return notificationPage.map(NotificationMapper::toNotificationSummary);
+    return notificationPage.map(NotificationMapper::toNotificationListItemView);
   }
 }

@@ -478,28 +478,7 @@
         ],
         "type": "object"
       },
-      "NotificationPage": {
-        "properties": {
-          "hasNext": {
-            "type": "boolean"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/NotificationSummary"
-            },
-            "type": "array"
-          },
-          "nextCursor": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "hasNext",
-          "items"
-        ],
-        "type": "object"
-      },
-      "NotificationSummary": {
+      "NotificationListItemView": {
         "properties": {
           "audience": {
             "enum": [
@@ -546,6 +525,27 @@
           "severity",
           "status",
           "title"
+        ],
+        "type": "object"
+      },
+      "NotificationPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationListItemView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasNext",
+          "items"
         ],
         "type": "object"
       },

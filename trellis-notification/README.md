@@ -22,7 +22,7 @@ io.trellis.notification
     command/      NotificationCommands                                    writes: tx, outbox, AOP stack
     query/        NotificationQueries, ListNotificationsQuery, NotificationAccess     reads: read-only tx, views
     port/         NotificationRepository, NotificationStatsRepository, NotificationFilter
-    view/         NotificationView, NotificationSummary, NotificationStatsView
+    view/         NotificationView, NotificationListItemView, NotificationStatsView
     mapper/       NotificationMapper
     validation/   NotificationContentValidator                            CommandValidator
   infrastructure/

@@ -694,12 +694,7 @@ export interface components {
             severity: "INFO" | "WARNING" | "CRITICAL";
             title: string;
         };
-        NotificationPage: {
-            hasNext: boolean;
-            items: components["schemas"]["NotificationSummary"][];
-            nextCursor?: string;
-        };
-        NotificationSummary: {
+        NotificationListItemView: {
             /** @enum {string} */
             audience: "ALL" | "STAFF";
             code: string;
@@ -712,6 +707,11 @@ export interface components {
             /** @enum {string} */
             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
             title: string;
+        };
+        NotificationPage: {
+            hasNext: boolean;
+            items: components["schemas"]["NotificationListItemView"][];
+            nextCursor?: string;
         };
         NotificationView: {
             /** Format: date-time */

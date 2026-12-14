@@ -1,6 +1,6 @@
 package io.trellis.notification.web.rest.dto.reading;
 
-import io.trellis.notification.application.view.NotificationSummary;
+import io.trellis.notification.application.view.NotificationListItemView;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
@@ -10,4 +10,4 @@ import java.util.List;
  * false.
  */
 public record NotificationPage(
-    @NotNull List<NotificationSummary> items, String nextCursor, @NotNull boolean hasNext) {}
+    @NotNull List<NotificationListItemView> items, String nextCursor, @NotNull boolean hasNext) {}

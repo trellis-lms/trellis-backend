@@ -1,6 +1,6 @@
 package io.trellis.notification.application.mapper;
 
-import io.trellis.notification.application.view.NotificationSummary;
+import io.trellis.notification.application.view.NotificationListItemView;
 import io.trellis.notification.application.view.NotificationView;
 import io.trellis.notification.domain.model.Notification;
 
@@ -23,8 +23,8 @@ public final class NotificationMapper {
         n.archivedAt());
   }
 
-  public static NotificationSummary toNotificationSummary(final Notification n) {
-    return new NotificationSummary(
+  public static NotificationListItemView toNotificationListItemView(final Notification n) {
+    return new NotificationListItemView(
         n.code().value(),
         n.content().title(),
         n.content().severity(),

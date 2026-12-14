@@ -45,20 +45,8 @@ export type Notification = {
     version: Scalars['Int']['output'];
 };
 export type NotificationAudience = 'ALL' | 'STAFF';
-export type NotificationPage = {
-    hasNext: Scalars['Boolean']['output'];
-    items: Array<NotificationSummary>;
-    nextCursor?: Maybe<Scalars['String']['output']>;
-};
-export type NotificationSeverity = 'CRITICAL' | 'INFO' | 'WARNING';
-export type NotificationStats = {
-    firstPublishedAt?: Maybe<Scalars['DateTime']['output']>;
-    lastPublishedAt?: Maybe<Scalars['DateTime']['output']>;
-    publishCount: Scalars['Int']['output'];
-};
-export type NotificationStatus = 'ARCHIVED' | 'DRAFT' | 'PUBLISHED';
 /** A list row: a notification without its body. */
-export type NotificationSummary = {
+export type NotificationListItem = {
     audience: NotificationAudience;
     code: Scalars['ID']['output'];
     createdAt: Scalars['DateTime']['output'];
@@ -68,6 +56,18 @@ export type NotificationSummary = {
     status: NotificationStatus;
     title: Scalars['String']['output'];
 };
+export type NotificationPage = {
+    hasNext: Scalars['Boolean']['output'];
+    items: Array<NotificationListItem>;
+    nextCursor?: Maybe<Scalars['String']['output']>;
+};
+export type NotificationSeverity = 'CRITICAL' | 'INFO' | 'WARNING';
+export type NotificationStats = {
+    firstPublishedAt?: Maybe<Scalars['DateTime']['output']>;
+    lastPublishedAt?: Maybe<Scalars['DateTime']['output']>;
+    publishCount: Scalars['Int']['output'];
+};
+export type NotificationStatus = 'ARCHIVED' | 'DRAFT' | 'PUBLISHED';
 export type Query = {
     /** One notification by code (NT-XXXX-XXXX-XXXX). A notification the caller may not see is a NOT_FOUND error, like a missing one. */
     notification?: Maybe<Notification>;

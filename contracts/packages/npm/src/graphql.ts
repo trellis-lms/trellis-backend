@@ -34,9 +34,21 @@ export type NotificationAudience =
   | 'ALL'
   | 'STAFF';
 
+/** A list row: a notification without its body. */
+export type NotificationListItem = {
+  audience: NotificationAudience;
+  code: Scalars['ID']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  publishedAt?: Maybe<Scalars['DateTime']['output']>;
+  severity: NotificationSeverity;
+  stats: NotificationStats;
+  status: NotificationStatus;
+  title: Scalars['String']['output'];
+};
+
 export type NotificationPage = {
   hasNext: Scalars['Boolean']['output'];
-  items: Array<NotificationSummary>;
+  items: Array<NotificationListItem>;
   nextCursor?: Maybe<Scalars['String']['output']>;
 };
 
@@ -55,18 +67,6 @@ export type NotificationStatus =
   | 'ARCHIVED'
   | 'DRAFT'
   | 'PUBLISHED';
-
-/** A list row: a notification without its body. */
-export type NotificationSummary = {
-  audience: NotificationAudience;
-  code: Scalars['ID']['output'];
-  createdAt: Scalars['DateTime']['output'];
-  publishedAt?: Maybe<Scalars['DateTime']['output']>;
-  severity: NotificationSeverity;
-  stats: NotificationStats;
-  status: NotificationStatus;
-  title: Scalars['String']['output'];
-};
 
 export type Query = {
   /** One notification by code (NT-XXXX-XXXX-XXXX). A notification the caller may not see is a NOT_FOUND error, like a missing one. */

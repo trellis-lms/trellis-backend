@@ -12,6 +12,15 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### <Short title>
+
+- **What changed:**
+- **Who is affected:**
+- **What to do:**
+```
+
+## Next release
+
 ### Every account can teach, and creating a course needs a new permission
 
 - **What changed:** Every active account now gets two starting roles, learner and instructor, so anyone
@@ -33,14 +42,14 @@ environment variable, changes a URL, or requires a manual migration step.
 - **Who is affected:** Code generated from the API document that refers to `CourseSummary` by name.
 - **What to do:** Regenerate the client and use the new name.
 
-### <Short title>
+### The notification list item has a new name in the API and GraphQL
 
-- **What changed:**
-- **Who is affected:**
-- **What to do:**
-```
-
-## Next release
+- **What changed:** The item of the notification list is described in the API document as
+  `NotificationListItemView` instead of `NotificationSummary`, and in the GraphQL schema as
+  `NotificationListItem` instead of `NotificationSummary`. The JSON fields are unchanged.
+- **Who is affected:** Code generated from the API document or GraphQL schema that refers to the old
+  names, and GraphQL queries or fragments written `on NotificationSummary`.
+- **What to do:** Regenerate the clients and change fragments to `on NotificationListItem`.
 
 ### All database migration files moved into `trellis-app`
 
