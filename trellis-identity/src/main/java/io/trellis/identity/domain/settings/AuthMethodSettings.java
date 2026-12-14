@@ -1,8 +1,9 @@
 package io.trellis.identity.domain.settings;
 
+import io.trellis.common.validation.Checks;
 import io.trellis.identity.api.error.IdentityErrors;
+import io.trellis.identity.api.error.IdentityMessages;
 import java.time.Instant;
-import java.util.Objects;
 
 /** Singleton platform settings controlling which user sign-in methods are enabled. */
 public record AuthMethodSettings(
@@ -14,10 +15,10 @@ public record AuthMethodSettings(
 
   public AuthMethodSettings {
     if (revision < 1) {
-      throw new IllegalArgumentException("revision must be at least 1");
+      throw new IllegalArgumentException(IdentityMessages.REVISION_BELOW_ONE);
     }
-    Objects.requireNonNull(updatedAt, "updatedAt");
-    Objects.requireNonNull(updatedBy, "updatedBy");
+    Checks.notNull(updatedAt, IdentityMessages.Fields.UPDATED_AT);
+    Checks.notNull(updatedBy, IdentityMessages.Fields.UPDATED_BY);
   }
 
   /**

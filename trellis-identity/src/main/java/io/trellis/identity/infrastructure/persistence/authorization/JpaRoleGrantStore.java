@@ -7,6 +7,7 @@ import io.trellis.common.page.CursorPage;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.identity.application.port.RoleGrantFilter;
 import io.trellis.identity.application.port.RoleGrantStore;
@@ -112,7 +113,8 @@ public class JpaRoleGrantStore implements RoleGrantStore {
         .systemRole(role)
         .map(RoleEntity::toDomain)
         .map(Role::id)
-        .orElseThrow(() -> new NotFoundException("Role " + role + " is not defined"));
+        .orElseThrow(
+            () -> new NotFoundException(IdentityMessages.ROLE_NOT_DEFINED.formatted(role)));
   }
 
   @Override

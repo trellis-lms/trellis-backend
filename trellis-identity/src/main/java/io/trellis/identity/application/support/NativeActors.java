@@ -2,6 +2,7 @@ package io.trellis.identity.application.support;
 
 import io.trellis.common.context.Actor;
 import io.trellis.identity.IdentityProperties;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.domain.user.User;
 import java.util.List;
 import java.util.Set;
@@ -26,10 +27,10 @@ public class NativeActors {
 
   private static Set<String> requireValid(final List<String> roles) {
     if (roles == null || roles.isEmpty()) {
-      throw new IllegalStateException("trellis.identity.default-roles must name at least one role");
+      throw new IllegalStateException(IdentityMessages.DEFAULT_ROLES_EMPTY);
     }
     if (roles.stream().anyMatch(role -> role == null || role.isBlank())) {
-      throw new IllegalStateException("trellis.identity.default-roles must not contain blanks");
+      throw new IllegalStateException(IdentityMessages.DEFAULT_ROLES_BLANK_ENTRY);
     }
     return Set.copyOf(roles);
   }

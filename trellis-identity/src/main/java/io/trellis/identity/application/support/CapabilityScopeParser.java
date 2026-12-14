@@ -4,6 +4,7 @@ import io.trellis.common.error.TrellisException;
 import io.trellis.common.id.EntityIds;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.api.error.IdentityMessages;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
@@ -35,7 +36,6 @@ public final class CapabilityScopeParser {
 
   private static TrellisException invalidScope() {
     return new TrellisException(
-        IdentityErrorCode.INVALID_GRANT_SCOPE,
-        "Capability scope must be a registered resource type and a canonical entity ID");
+        IdentityErrorCode.INVALID_GRANT_SCOPE, IdentityMessages.CAPABILITY_SCOPE_INVALID);
   }
 }

@@ -1,12 +1,13 @@
 package io.trellis.identity.api.security;
 
 import io.trellis.common.security.ResourceScope;
+import io.trellis.common.validation.Checks;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import io.trellis.platform.security.authz.GrantSubject;
 import java.sql.Timestamp;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * The one place that knows how a stored grant is read in SQL, so a business repository can push
@@ -89,9 +90,9 @@ public final class GrantScopeSql {
 
   private static Fragment rawFragment(
       String resourceIdColumn, String permission, String scopeType, GrantSubject subject) {
-    Objects.requireNonNull(permission, "permission");
-    Objects.requireNonNull(scopeType, "scopeType");
-    Objects.requireNonNull(subject, "subject");
+    Checks.notNull(permission, IdentityMessages.Fields.PERMISSION);
+    Checks.notNull(scopeType, IdentityMessages.Fields.SCOPE_TYPE);
+    Checks.notNull(subject, IdentityMessages.Fields.SUBJECT);
     return new Fragment(
         GRANTED.formatted(JdbcSupport.identifier(resourceIdColumn)),
         Map.of(

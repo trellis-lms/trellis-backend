@@ -1,6 +1,7 @@
 package io.trellis.identity.infrastructure.messaging;
 
 import io.trellis.identity.IdentityMailProperties;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.view.IdentityMail;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -29,7 +30,7 @@ public final class IdentityMailCipher {
     this.json = json;
     byte[] bytes = Base64.getDecoder().decode(properties.encryptionKey());
     if (bytes.length != 32)
-      throw new IllegalArgumentException("Identity mail requires a 256-bit key");
+      throw new IllegalArgumentException(IdentityMessages.MAIL_KEY_WRONG_SIZE);
     this.key = new SecretKeySpec(bytes, "AES");
   }
 
@@ -43,24 +44,25 @@ public final class IdentityMailCipher {
           + "."
           + Base64.getEncoder().encodeToString(encrypted);
     } catch (GeneralSecurityException error) {
-      throw new IllegalStateException("Cannot encrypt identity mail");
+      throw new IllegalStateException(IdentityMessages.MAIL_ENCRYPT_FAILED);
     }
   }
 
   public IdentityMail decrypt(String version, String payload) {
     if (!properties.keyVersion().equals(version))
-      throw new IllegalStateException("Identity mail key version unavailable");
+      throw new IllegalStateException(IdentityMessages.MAIL_KEY_VERSION_UNKNOWN);
     String[] parts = payload.split("\\.", -1);
-    if (parts.length != 2) throw new IllegalStateException("Invalid encrypted identity mail");
+    if (parts.length != 2)
+      throw new IllegalStateException(IdentityMessages.MAIL_CIPHERTEXT_INVALID);
     try {
       byte[] nonce = Base64.getDecoder().decode(parts[0]);
       if (nonce.length != NONCE_BYTES)
-        throw new IllegalStateException("Invalid identity mail nonce");
+        throw new IllegalStateException(IdentityMessages.MAIL_NONCE_INVALID);
       byte[] plain =
           cipher(Cipher.DECRYPT_MODE, nonce).doFinal(Base64.getDecoder().decode(parts[1]));
       return json.readValue(plain, IdentityMail.class);
     } catch (GeneralSecurityException error) {
-      throw new IllegalStateException("Cannot decrypt identity mail");
+      throw new IllegalStateException(IdentityMessages.MAIL_DECRYPT_FAILED);
     }
   }
 

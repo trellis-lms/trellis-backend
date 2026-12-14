@@ -10,6 +10,7 @@ import io.trellis.common.security.PlatformPermissions;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.application.support.GrantTargetValidator;
@@ -46,7 +47,7 @@ public class GrantRoleUseCase {
       final String idempotencyKey) {
     if (expiresAt != null && !expiresAt.isAfter(ctx.requestTime())) {
       throw new TrellisException(
-          IdentityErrorCode.INVALID_EXPIRY, "expiresAt must be in the future");
+          IdentityErrorCode.INVALID_EXPIRY, IdentityMessages.EXPIRES_AT_NOT_IN_FUTURE);
     }
     grantTargetValidator.requireValid(subjectType, subjectId, scope);
 

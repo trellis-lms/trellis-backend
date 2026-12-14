@@ -1,7 +1,9 @@
 package io.trellis.identity.domain.user;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.validation.Checks;
+import io.trellis.identity.api.error.IdentityMessages;
 import java.util.Locale;
-import java.util.Objects;
 
 /**
  * A login address in its canonical form. Sign-in, registration and lookup must agree on one
@@ -9,9 +11,10 @@ import java.util.Objects;
  */
 public record EmailAddress(String value) {
   public EmailAddress {
-    Objects.requireNonNull(value, "value");
+    Checks.notNull(value, IdentityMessages.Fields.VALUE);
     if (value.isBlank()) {
-      throw new IllegalArgumentException("email must not be blank");
+      throw new IllegalArgumentException(
+          CommonMessages.MUST_NOT_BE_BLANK.formatted(IdentityMessages.Fields.EMAIL));
     }
   }
 

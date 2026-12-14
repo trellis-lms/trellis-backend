@@ -2,6 +2,7 @@ package io.trellis.identity.infrastructure.security;
 
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.application.support.GrantTargetValidator;
 import io.trellis.identity.application.support.ResourceRoleRegistry;
@@ -29,10 +30,11 @@ public class StoredResourceGrantWriter implements ResourceGrantWriter {
       final String role,
       final ResourceScope scope) {
     if (scope.isGlobal()) {
-      throw new IllegalArgumentException("A lifecycle grant cannot target the global scope");
+      throw new IllegalArgumentException(IdentityMessages.LIFECYCLE_GRANT_GLOBAL_SCOPE);
     }
     if (!resourceRoles.isLifecycleRole(role)) {
-      throw new IllegalArgumentException("Not a registered resource-lifecycle role: " + role);
+      throw new IllegalArgumentException(
+          IdentityMessages.LIFECYCLE_ROLE_UNREGISTERED.formatted(role));
     }
     targets.requireValid(subject.type(), subject.id(), scope);
     grants.grant(

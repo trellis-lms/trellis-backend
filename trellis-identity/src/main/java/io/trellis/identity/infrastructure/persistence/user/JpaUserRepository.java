@@ -1,5 +1,6 @@
 package io.trellis.identity.infrastructure.persistence.user;
 
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.domain.action.UserActionToken;
 import io.trellis.identity.domain.action.UserActionType;
@@ -47,7 +48,7 @@ public class JpaUserRepository implements UserRepository {
       return UserEntities.toDomain(saved);
     } catch (final RuntimeException failure) {
       if (isDuplicateEmail(failure)) {
-        throw new DuplicateKeyException("Email is already registered");
+        throw new DuplicateKeyException(IdentityMessages.EMAIL_ALREADY_REGISTERED);
       }
       throw failure;
     }
@@ -132,7 +133,9 @@ public class JpaUserRepository implements UserRepository {
   private UserEntity lockUser(final Long id) {
     // Flush a newly registered user before taking the shared user-level serialization lock.
     users.flush();
-    return users.lockById(id).orElseThrow(() -> new IllegalStateException("User does not exist"));
+    return users
+        .lockById(id)
+        .orElseThrow(() -> new IllegalStateException(IdentityMessages.USER_NOT_FOUND));
   }
 
   private static boolean isDuplicateEmail(final Throwable failure) {

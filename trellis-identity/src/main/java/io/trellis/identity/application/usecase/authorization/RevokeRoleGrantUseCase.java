@@ -8,6 +8,7 @@ import io.trellis.common.error.TrellisException;
 import io.trellis.common.security.PlatformPermissions;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.RoleGrantStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,8 @@ public class RevokeRoleGrantUseCase {
   public void execute(final RequestContext ctx, final long id) {
     if (!roleGrantStore.revoke(id)) {
       throw new TrellisException(
-          IdentityErrorCode.ROLE_GRANT_NOT_FOUND, "Role grant " + id + " was not found");
+          IdentityErrorCode.ROLE_GRANT_NOT_FOUND,
+          IdentityMessages.ROLE_GRANT_NOT_FOUND.formatted(id));
     }
   }
 }

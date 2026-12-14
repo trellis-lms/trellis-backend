@@ -9,6 +9,7 @@ import io.trellis.common.error.TrellisException;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.notification.api.error.NotificationErrorCode;
+import io.trellis.notification.api.error.NotificationMessages;
 import io.trellis.notification.api.security.NotificationPermissions;
 import io.trellis.notification.application.mapper.NotificationMapper;
 import io.trellis.notification.application.port.NotificationRepository;
@@ -53,12 +54,8 @@ public class UpdateNotificationUseCase {
     if (currentNotification.version() != expectedVersion) {
       throw new TrellisException(
           NotificationErrorCode.NOTIFICATION_VERSION_MISMATCH,
-          "Notification "
-              + code
-              + " is at version "
-              + currentNotification.version()
-              + ", not "
-              + expectedVersion);
+          NotificationMessages.NOTIFICATION_VERSION_CONFLICT.formatted(
+              code, currentNotification.version(), expectedVersion));
     }
 
     validationPipeline.validate(ctx, content);

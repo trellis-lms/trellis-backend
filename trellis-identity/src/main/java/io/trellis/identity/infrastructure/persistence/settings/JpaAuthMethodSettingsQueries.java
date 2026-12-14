@@ -1,5 +1,6 @@
 package io.trellis.identity.infrastructure.persistence.settings;
 
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.AuthMethodSettingsQueries;
 import io.trellis.identity.application.view.AuthMethodSettingHistoryView;
 import io.trellis.identity.application.view.AuthMethodSettingsCurrentView;
@@ -20,9 +21,7 @@ class JpaAuthMethodSettingsQueries implements AuthMethodSettingsQueries {
         settings
             .findSingleton()
             .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        "Singleton auth_method_setting row (id = 1) is missing"));
+                () -> new IllegalStateException(IdentityMessages.AUTH_METHOD_SETTING_MISSING));
     return AuthMethodSettingEntityMapper.toCurrentView(row);
   }
 

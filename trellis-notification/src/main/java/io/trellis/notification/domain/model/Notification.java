@@ -1,11 +1,12 @@
 package io.trellis.notification.domain.model;
 
 import io.trellis.common.error.ConflictException;
+import io.trellis.common.validation.Checks;
 import io.trellis.notification.api.dto.NotificationStatus;
 import io.trellis.notification.api.error.NotificationErrorCode;
+import io.trellis.notification.api.error.NotificationMessages;
 import io.trellis.notification.domain.value.NotificationCode;
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * The Notification aggregate. Immutable: each transition returns the next state with {@code version
@@ -33,11 +34,11 @@ public record Notification(
   private static final long FIRST_VERSION = 1;
 
   public Notification {
-    Objects.requireNonNull(id, "id");
-    Objects.requireNonNull(code, "code");
-    Objects.requireNonNull(content, "content");
-    Objects.requireNonNull(status, "status");
-    Objects.requireNonNull(authorId, "authorId");
+    Checks.notNull(id, NotificationMessages.Fields.ID);
+    Checks.notNull(code, NotificationMessages.Fields.CODE);
+    Checks.notNull(content, NotificationMessages.Fields.CONTENT);
+    Checks.notNull(status, NotificationMessages.Fields.STATUS);
+    Checks.notNull(authorId, NotificationMessages.Fields.AUTHOR_ID);
   }
 
   public static Draft draft(
@@ -51,10 +52,10 @@ public record Notification(
   public record Draft(
       NotificationCode code, NotificationContent content, String authorId, Instant createdAt) {
     public Draft {
-      Objects.requireNonNull(code, "code");
-      Objects.requireNonNull(content, "content");
-      Objects.requireNonNull(authorId, "authorId");
-      Objects.requireNonNull(createdAt, "createdAt");
+      Checks.notNull(code, NotificationMessages.Fields.CODE);
+      Checks.notNull(content, NotificationMessages.Fields.CONTENT);
+      Checks.notNull(authorId, NotificationMessages.Fields.AUTHOR_ID);
+      Checks.notNull(createdAt, NotificationMessages.Fields.CREATED_AT);
     }
 
     public NotificationStatus status() {
