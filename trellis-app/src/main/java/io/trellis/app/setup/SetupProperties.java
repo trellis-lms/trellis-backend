@@ -1,5 +1,6 @@
 package io.trellis.app.setup;
 
+import io.trellis.app.error.AppMessages;
 import java.time.Duration;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -52,7 +53,7 @@ public final class SetupProperties {
   @Value("${trellis.setup.enabled:false}")
   void requireTrueOrFalse(final String value) {
     if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
-      throw new IllegalStateException("TRELLIS_SETUP_ENABLED must be true or false");
+      throw new IllegalStateException(AppMessages.SETUP_ENABLED_NOT_BOOLEAN);
     }
   }
 

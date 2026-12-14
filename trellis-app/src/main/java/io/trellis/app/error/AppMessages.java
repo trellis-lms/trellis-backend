@@ -1,0 +1,28 @@
+package io.trellis.app.error;
+
+/** Exception and precondition messages of trellis-app. */
+public final class AppMessages {
+  private AppMessages() {}
+
+  public static final String OCCURRED_RANGE_INVERTED = "occurredFrom must be before occurredTo";
+
+  public static final String S3_BUCKET_CREATION_FAILED = "S3 bucket creation failed with HTTP %s";
+  public static final String S3_BUCKET_NAME_INVALID =
+      "Invalid S3 bucket name (expected a DNS-style name)";
+  public static final String S3_ENDPOINT_NOT_AN_ORIGIN =
+      "S3 endpoint must be an HTTP(S) origin with no path, query, fragment, or userinfo";
+  public static final String S3_SETTING_BLANK = "S3 %s must not be blank";
+  public static final String S3_TIMEOUT_NOT_POSITIVE = "S3 %s timeout must be positive";
+
+  public static final String SETUP_ENABLED_NOT_BOOLEAN =
+      "TRELLIS_SETUP_ENABLED must be true or false";
+
+  public static final class Fields {
+    public static final String CLOCK = "clock";
+    public static final String HTTP = "http";
+    public static final String PROPERTIES = "properties";
+    public static final String S3 = "s3";
+
+    private Fields() {}
+  }
+}
