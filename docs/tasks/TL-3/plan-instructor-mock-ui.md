@@ -2,6 +2,11 @@
 
 Jira owner: [TL-3 — [EPIC-02] Course Authoring & Publishing](https://tama-nguyen.atlassian.net/browse/TL-3)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Historical: the Instructor mock UI was delivered in trellis-web (merged `787f044`, later `6aaf581`); the
+> "PLAN ONLY" status below is stale. Current scope and evidence are in the trellis-web TL-3 task index.
+> Open: runtime integration.
+
 Ngày kiểm chứng: **02/12/2026**. Trạng thái: **PLAN ONLY — chưa triển khai**. Epic owner, các epic
 liên quan và 13 ticket trong ma trận dưới đều **To Do** khi đọc Jira. Baseline source:
 `trellis-backend 5bf7a12`, `trellis-web 8692930`. Không đổi Jira, source, contract hay trạng thái

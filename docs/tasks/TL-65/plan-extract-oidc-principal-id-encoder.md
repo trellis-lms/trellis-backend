@@ -2,6 +2,10 @@
 
 Jira: [TL-65](https://tama-nguyen.atlassian.net/browse/TL-65)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: `OidcPrincipalIdEncoder` is in `trellis-platform`, merged with the security phase (`bb07d04`,
+> which replaced `2faee3a` cited below). Open: Jira status was not reconciled with this evidence.
+
 Historical UUID-native-ID wording is superseded by ADR 0004 (2026-11-27). Technical OIDC encoding
 and its recorded verification remain unchanged.
 

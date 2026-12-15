@@ -2,6 +2,10 @@
 
 Jira: [TL-116](https://tama-nguyen.atlassian.net/browse/TL-116)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: grant target validation and OIDC identity boundaries (`8c15919`, `c73104d`), committed although
+> the text below says otherwise. Open: a reviewed manifest and dry run for any real deployment.
+
 Owner-approved contract, 2026-11-24: native grant subjects must exist; external USER/SERVICE
 subjects use encoded principal IDs without requiring native user rows. Non-global scopes must
 have a registered resource lookup and name an existing resource. Global is exactly `(*, *)`.

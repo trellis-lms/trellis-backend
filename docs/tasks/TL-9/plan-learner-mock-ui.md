@@ -2,6 +2,10 @@
 
 Jira owner: [TL-9 — [EPIC-08] Practice, Personalization & Analytics](https://tama-nguyen.atlassian.net/browse/TL-9)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Historical: learner mock L0-L5 was delivered in trellis-web (L0-L1 merged `955c496`, L2-L5 `3dfabee`);
+> the "PLAN ONLY" status below is stale. Open: runtime integration.
+
 Ngày kiểm tra: **02/12/2026**. Trạng thái: **PLAN ONLY, chưa triển khai**. Jira owner và cả mười story
 trong ma trận dưới đây đều **To Do**, được đọc trực tiếp cùng description/acceptance criteria/parent.
 TL-9 sở hữu quyết định tổ chức trải nghiệm luyện tập vì chứa bảy story; hai story Tutor vẫn thuộc

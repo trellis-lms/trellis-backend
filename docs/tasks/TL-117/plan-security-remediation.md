@@ -2,6 +2,10 @@
 
 Jira: [TL-117](https://tama-nguyen.atlassian.net/browse/TL-117)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: security and identity phases (`bb07d04`, `3ed6d05`, `eaec5dc`; older hashes below were rewritten).
+> Open: the deployment prerequisites in [the guide](../../guide/security-remediation.md).
+
 Trạng thái đã triển khai và gom commit theo phases. Deployment prerequisites được ghi tại
 [security remediation guide](../../guide/security-remediation.md). Ngày 2026-11-24.
 

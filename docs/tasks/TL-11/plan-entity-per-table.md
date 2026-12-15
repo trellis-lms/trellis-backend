@@ -4,6 +4,10 @@ Jira: [TL-11](https://tama-nguyen.atlassian.net/browse/TL-11) (task sở hữu n
 liên quan [TL-128](https://tama-nguyen.atlassian.net/browse/TL-128) quản lý role và grant,
 [TL-163](https://tama-nguyen.atlassian.net/browse/TL-163) gộp changelog).
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: merged with PR 12 (`510b9db`): an entity per table (`49ea315`, `7e2e938`, `1aa2980`),
+> Long IDs for platform rows (`d22dc24`), the guardrail (`741580d`). Event ids stay UUIDv7.
+
 - Trạng thái: **đã triển khai trên branch `feat/TL-163-single-active-session` (PR #12), phần event id của envelope được owner chốt giữ UUIDv7 (xem "Bỏ UUID").** Codex bắt đầu, Claude hoàn tất.
 - Baseline: branch `feat/TL-163-single-active-session`, **sau** các commit gộp changelog thành
   baseline (`refactor(db)!: consolidate ...`). Không bắt đầu trước khi các commit đó có trên branch.

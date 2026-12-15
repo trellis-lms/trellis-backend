@@ -2,6 +2,9 @@
 
 Jira: [TL-11](https://tama-nguyen.atlassian.net/browse/TL-11)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: JPA persistence and query conventions (`25ae77f`, `84038c2`, `4228866`; ADR 0004).
+
 Trạng thái: **đã thực thi** (xem mục 0b). Chuẩn tham chiếu: `JPAGroupRepository` của
 `ipos-identity-service`. Quyết định của chủ repo: **dùng JPA**, vì nó tốt nhất cho đường dài.
 

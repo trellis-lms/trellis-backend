@@ -2,6 +2,10 @@
 
 Jira: [TL-124 — [EPIC-10] Admin Control Center & AI/Data Governance](https://tama-nguyen.atlassian.net/browse/TL-124)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Mock UI delivered through P5 in trellis-web (`51f49b0`, `a656dcf`, `8692930`, `d1f5c1c`, `166abcc`).
+> Open: P6 (evaluation, analytics, full review) is deferred; runtime integration is separate.
+
 Ngày lập: **01/12/2026**. Cập nhật: **02/12/2026**. P1/P2 đã có mock UI; P3 đã pass kiểm tra FE, gồm yêu cầu UX bổ sung của owner, tại commit `8692930`. P4 đã pass và push tại `d1f5c1c`; P5 đã pass và push tại `166abcc`; P6 được owner hoãn, chưa triển khai.
 Jira được đọc lại ngày 01/12/2026: epic và 14 story TL-125–TL-138 đều **To Do**.
 Phạm vi do chủ dự án yêu cầu: dựng mock tương tác cho **đủ 14 nhóm chức năng**, theo Design System

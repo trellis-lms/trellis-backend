@@ -4,6 +4,10 @@ Jira: [TL-156](https://tama-nguyen.atlassian.net/browse/TL-156), child of
 [TL-6](https://tama-nguyen.atlassian.net/browse/TL-6) "[EPIC-05] Platform Operations & Contracts".
 Related drift tickets, none of which owns publication: TL-36, TL-104, TL-105, TL-106.
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> P0-P2 done: merged with PR 9 (`55440cc`); `contracts-v0.1.0-rc.1` and `rc.2` are published as pre-releases.
+> Open: P3 (ai) and P4 (web) still use committed snapshots instead of the packages; P5; D5, D6, D8.
+
 Decision record: [ADR 0008](../../adr/0008-publish-contract-packages.md). This plan holds the
 phases, evidence and open questions; the ADR holds the decision.
 
