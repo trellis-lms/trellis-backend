@@ -8,7 +8,7 @@
 
 One account must be able to teach a course while studying another. Global course management
 cannot be the prerequisite for creating personal content. An instructor also needs to check
-student-facing content without adding a real enrolment or affecting learner results.
+learner-facing content without adding a real enrolment or affecting learner results.
 
 ## Decision
 
@@ -31,7 +31,7 @@ resource exists. Resource operations still enforce their own 404/403 boundary.
 
 Preview will be a short-lived server-side session tied to the real user and login session.
 It is a downscoping lens, never impersonation: each request rechecks the permission to preview
-and intersects actual permissions with the selected audience at that resource. Student preview
+and intersects actual permissions with the selected audience at that resource. Learner preview
 supports published content by default and an explicit draft version. Administrator instructor
 preview is read-only. Sessions use a two-hour sliding TTL; ending/deleting a session removes its
 sandbox. Attempts and progress use isolated persistence and the normal grader; no real enrolment,

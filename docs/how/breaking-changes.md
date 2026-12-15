@@ -21,6 +21,16 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### The learning relationship is named LEARNER instead of STUDENT
+
+- **What changed:** In the API description of `GET /api/me/capabilities`, the `relationship` value that
+  means "studies this resource" is now `LEARNER`; it was `STUDENT`. The role, tables and permissions
+  already used the word learner, so the API now matches them. The server still answers only `OWNER` or
+  `NONE` today, so no live response changes; generated clients change.
+- **Who is affected:** Anyone who compiled a client against the previous contract package and compares
+  against `STUDENT`.
+- **What to do:** Regenerate the client from the new contract and compare against `LEARNER`.
+
 ### Every account can teach, and creating a course needs a new permission
 
 - **What changed:** Every active account now gets two starting roles, learner and instructor, so anyone

@@ -683,7 +683,7 @@ export interface components {
         MyCapabilitiesView: {
             permissions: string[];
             /** @enum {string} */
-            relationship: "OWNER" | "INSTRUCTOR" | "STUDENT" | "NONE";
+            relationship: "OWNER" | "INSTRUCTOR" | "LEARNER" | "NONE";
             scope: string;
         };
         NotificationContentRequest: {

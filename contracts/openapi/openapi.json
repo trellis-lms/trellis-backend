@@ -430,7 +430,7 @@
             "enum": [
               "OWNER",
               "INSTRUCTOR",
-              "STUDENT",
+              "LEARNER",
               "NONE"
             ],
             "type": "string"

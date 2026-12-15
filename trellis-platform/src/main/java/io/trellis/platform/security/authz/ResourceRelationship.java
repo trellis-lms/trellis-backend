@@ -8,6 +8,6 @@ package io.trellis.platform.security.authz;
 public enum ResourceRelationship {
   OWNER,
   INSTRUCTOR,
-  STUDENT,
+  LEARNER,
   NONE
 }
