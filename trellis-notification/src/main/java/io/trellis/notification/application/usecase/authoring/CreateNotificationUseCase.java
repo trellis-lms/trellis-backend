@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
+import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.SecurityAction;
@@ -47,7 +48,7 @@ public class CreateNotificationUseCase {
         Notification.draft(
             NotificationCode.generate(notificationCodeGenerator),
             content,
-            ctx.actor().id(),
+            ActorIds.userIdOf(ctx.actor()).orElse(null),
             clock.instant());
 
     final Notification draftNotification = notificationRepository.create(draft);

@@ -29,8 +29,8 @@ public final class IdentityMessages {
   public static final String GRANT_SCOPE_INVALID =
       "Grant scope must be global or use a registered resource type";
   public static final String GRANT_SUBJECT_INVALID =
-      "Grant subject must be a canonical native user ID or a matching encoded external ID";
-  public static final String GRANT_SUBJECT_MISSING = "Native grant subject does not exist";
+      "Grant subject must be the canonical decimal ID of a user of the stated type";
+  public static final String GRANT_SUBJECT_MISSING = "Grant subject does not exist";
 
   public static final String LIFECYCLE_GRANT_GLOBAL_SCOPE =
       "A lifecycle grant cannot target the global scope";

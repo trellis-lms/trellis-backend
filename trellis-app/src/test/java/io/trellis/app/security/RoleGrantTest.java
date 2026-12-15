@@ -12,15 +12,14 @@ import io.trellis.common.context.Actor;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrantStore;
+import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.infrastructure.security.StoredPermissionResolver;
 import io.trellis.learningcontent.api.security.CoursePermissions;
 import io.trellis.platform.security.authz.GrantSubject;
-import io.trellis.platform.security.authz.GrantSubjectType;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -41,9 +40,9 @@ class RoleGrantTest {
   @Test
   void tenantRolesNeverExpandThroughTokenOrStoredGrant() {
     // Given
-    val subject = UUID.randomUUID().toString();
+    val subject = transactions.nativeUser(UserStatus.ACTIVE);
     val role = fixtures.tenantRole(subject);
-    val grantSubject = new GrantSubject(GrantSubjectType.USER, subject, clock.instant());
+    val grantSubject = new GrantSubject(subject, clock.instant());
 
     // When
     val rolePermissions = grants.permissionsForRoles(Set.of(role));
@@ -57,8 +56,8 @@ class RoleGrantTest {
   @Test
   void committedRevokeIsVisibleToIndependentResolversWithoutTtl() {
     // Given
-    val subject = UUID.randomUUID().toString();
-    val actor = Actor.user(subject, Set.of(), Set.of());
+    val subject = transactions.nativeUser(UserStatus.ACTIVE);
+    val actor = Actor.user(subject.toString(), Set.of(), Set.of());
     val grant = fixtures.globalReader(subject);
     val first = resolverAt(clock);
     val second = resolverAt(clock);
@@ -78,8 +77,8 @@ class RoleGrantTest {
   @Test
   void shouldKeepGrantWhenRevokeRollsBack() {
     // Given
-    val subject = UUID.randomUUID().toString();
-    val actor = Actor.user(subject, Set.of(), Set.of());
+    val subject = transactions.nativeUser(UserStatus.ACTIVE);
+    val actor = Actor.user(subject.toString(), Set.of(), Set.of());
     val grant = fixtures.globalReader(subject);
     val resolver = resolverAt(clock);
 
@@ -94,8 +93,8 @@ class RoleGrantTest {
   @Test
   void shouldExposeRevocationOnlyAfterCommit() throws Exception {
     // Given
-    val subject = UUID.randomUUID().toString();
-    val actor = Actor.user(subject, Set.of(), Set.of());
+    val subject = transactions.nativeUser(UserStatus.ACTIVE);
+    val actor = Actor.user(subject.toString(), Set.of(), Set.of());
     val grant = fixtures.globalReader(subject);
     val resolver = resolverAt(clock);
     val deleted = new CountDownLatch(1);
@@ -119,9 +118,9 @@ class RoleGrantTest {
     // Given
     val now = clock.instant();
     val expiry = now.plus(GRANT_TTL);
-    val subject = UUID.randomUUID().toString();
+    val subject = transactions.nativeUser(UserStatus.ACTIVE);
     fixtures.readerUntil(subject, expiry);
-    val actor = Actor.user(subject, Set.of(), Set.of());
+    val actor = Actor.user(subject.toString(), Set.of(), Set.of());
 
     // When
     val beforeExpiry =
@@ -138,11 +137,11 @@ class RoleGrantTest {
   @Test
   void revocationPreservesIndependentTokenRights() {
     // Given
-    val subject = UUID.randomUUID().toString();
+    val subject = transactions.nativeUser(UserStatus.ACTIVE);
     val grant = fixtures.globalReader(subject);
     val actor =
         Actor.user(
-            subject,
+            subject.toString(),
             Set.of(RoleFixtures.READER_ROLE),
             Set.of(Permission.of(CoursePermissions.MANAGE)));
     val resolver = resolverAt(clock);

@@ -10,7 +10,7 @@ with regenerated contracts.
 Users, passwords, sessions, action tokens, mail jobs, courses and notifications use Long/BIGINT row
 IDs. Root entities use named sequences with allocationSize/increment 1; repository creation returns
 saved domain objects. Password credentials keep the shared user PK and Persistable lifecycle state.
-Native actor/resource IDs are canonical positive decimal strings. OIDC encoded IDs, technical event
+Actor and resource IDs are canonical positive decimal strings, and an external principal's actor id is the id of its `users` row. Technical event
 and lease UUIDs, JDBC role/security-event IDs, public codes, guarded updates and locks are retained.
 Existing audit/role-grant int64 wire IDs are an explicit exception to new decimal-string entity IDs.
 

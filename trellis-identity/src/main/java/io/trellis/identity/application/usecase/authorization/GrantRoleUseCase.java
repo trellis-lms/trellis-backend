@@ -49,9 +49,10 @@ public class GrantRoleUseCase {
       throw new TrellisException(
           IdentityErrorCode.INVALID_EXPIRY, IdentityMessages.EXPIRES_AT_NOT_IN_FUTURE);
     }
-    grantTargetValidator.requireValid(subjectType, subjectId, scope);
+    final Long userId = grantTargetValidator.parseSubjectId(subjectId);
+    grantTargetValidator.requireValid(subjectType, userId, scope);
 
     return roleGrantStore.grant(
-        subjectType, subjectId, role, scope, ctx.requestTime(), ctx.actor().id(), expiresAt);
+        userId, role, scope, ctx.requestTime(), ctx.actor().id(), expiresAt);
   }
 }

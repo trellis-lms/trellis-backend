@@ -181,8 +181,8 @@ class ExternalPrincipalTest {
     assertNotEquals(nativeId, externalId);
     assertNull(users.userById(externalId).orElseThrow().email());
     assertEquals(nativeId, users.userByEmail(new EmailAddress(sharedEmail)).orElseThrow().id());
-    assertFalse(externalIdentities.hasExternalIdentity(nativeId));
-    assertTrue(externalIdentities.hasExternalIdentity(externalId));
+    assertTrue(externalIdentities.externalIdentityKind(nativeId).isEmpty());
+    assertEquals(UserType.USER, externalIdentities.externalIdentityKind(externalId).orElseThrow());
   }
 
   @Test
@@ -294,7 +294,41 @@ class ExternalPrincipalTest {
     // Then
     assertEquals(200, byToken.statusCode());
     assertTrue(identityApi.user(byToken).permissions().isEmpty());
-    assertEquals(401, byHeader.statusCode());
+    assertEquals(200, byHeader.statusCode());
+    assertTrue(identityApi.user(byHeader).permissions().isEmpty());
+  }
+
+  @Test
+  void shouldRejectADisabledExternalUserThroughTheUserIdHeader() throws Exception {
+    // Given
+    val userId = resolver.resolve(newPrincipal());
+    assertEquals(200, profileByHeader(userId.toString()).statusCode());
+    disable(userId);
+
+    // When
+    val response = profileByHeader(userId.toString());
+
+    // Then
+    assertEquals(401, response.statusCode());
+  }
+
+  @Test
+  void shouldRejectAnExternalServiceThroughTheUserIdHeader() throws Exception {
+    // Given
+    val serviceId =
+        resolver.resolve(
+            new ExternalPrincipal(
+                ExternalPrincipalKind.SERVICE,
+                issuer(),
+                "client-" + UUID.randomUUID(),
+                null,
+                null));
+
+    // When
+    val response = profileByHeader(serviceId.toString());
+
+    // Then
+    assertEquals(401, response.statusCode());
   }
 
   @Test
@@ -315,7 +349,16 @@ class ExternalPrincipalTest {
   }
 
   @Test
-  void shouldNotAcceptTheDecimalIdOfAnExternalUserAsANativeGrantSubject() {
+  void shouldAcceptAnExternalUserAsAGrantSubjectOfItsOwnType() {
+    // Given
+    val externalId = resolver.resolve(newPrincipal());
+
+    // When & Then
+    grantTargets.requireValid(GrantSubjectType.USER, externalId, ResourceScope.global());
+  }
+
+  @Test
+  void shouldRejectAGrantSubjectWhoseTypeDiffersFromTheUsersType() {
     // Given
     val externalId = resolver.resolve(newPrincipal());
 
@@ -325,7 +368,7 @@ class ExternalPrincipalTest {
             TrellisException.class,
             () ->
                 grantTargets.requireValid(
-                    GrantSubjectType.USER, externalId.toString(), ResourceScope.global()));
+                    GrantSubjectType.SERVICE, externalId, ResourceScope.global()));
 
     // Then
     assertEquals(IdentityErrorCode.INVALID_GRANT_SUBJECT, failure.errorCode());
@@ -422,8 +465,7 @@ class ExternalPrincipalTest {
         .executeWithoutResult(
             tx ->
                 grants.grant(
-                    GrantSubjectType.USER,
-                    userId.toString(),
+                    userId,
                     "transcript-worker",
                     ResourceScope.global(),
                     clock.instant(),

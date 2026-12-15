@@ -52,7 +52,7 @@ public final class LearningContentMessages {
     public static final String SENTENCE = "sentence";
     public static final String STATUS = "status";
     public static final String STUDY_DATE = "studyDate";
-    public static final String SUBJECT = "subject";
+    public static final String USER_ID = "userId";
     public static final String TARGET_LANGUAGE = "targetLanguage";
     public static final String TIME_ZONE = "timeZone";
     public static final String UPDATED_AT = "updatedAt";

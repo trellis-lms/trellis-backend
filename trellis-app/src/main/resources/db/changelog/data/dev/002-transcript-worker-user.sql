@@ -12,9 +12,9 @@ INSERT INTO users (type, email, display_name, status, email_verified_at, created
      TIMESTAMPTZ '2026-12-09 00:00:00+00', TIMESTAMPTZ '2026-12-09 00:00:00+00',
      TIMESTAMPTZ '2026-12-09 00:00:00+00');
 
-INSERT INTO role_grant (subject_type, subject_id, role_id, scope_type, scope_id, granted_at, granted_by) VALUES
-    ('USER', (SELECT id::text FROM users WHERE email = 'transcript-worker@example.test'),
+INSERT INTO role_grant (user_id, role_id, scope_type, scope_id, granted_at, granted_by) VALUES
+    ((SELECT id FROM users WHERE email = 'transcript-worker@example.test'),
      (SELECT id FROM role WHERE tenant_id IS NULL AND name = 'transcript-worker'), '*', '*',
      TIMESTAMPTZ '2026-12-09 00:00:00+00', 'liquibase:dev-seed');
---rollback DELETE FROM role_grant WHERE subject_type = 'USER' AND subject_id = (SELECT id::text FROM users WHERE email = 'transcript-worker@example.test') AND granted_by = 'liquibase:dev-seed';
+--rollback DELETE FROM role_grant WHERE user_id = (SELECT id FROM users WHERE email = 'transcript-worker@example.test') AND granted_by = 'liquibase:dev-seed';
 --rollback DELETE FROM users WHERE email = 'transcript-worker@example.test';

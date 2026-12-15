@@ -4,7 +4,6 @@ import io.trellis.common.page.CursorPage;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.platform.security.authz.GrantSubject;
-import io.trellis.platform.security.authz.GrantSubjectType;
 import java.time.Instant;
 import java.util.Set;
 
@@ -18,8 +17,7 @@ public interface RoleGrantStore {
   Set<String> rolesAtScope(GrantSubject subject, ResourceScope scope);
 
   RoleGrant grant(
-      GrantSubjectType subjectType,
-      String subjectId,
+      Long userId,
       String role,
       ResourceScope scope,
       Instant grantedAt,

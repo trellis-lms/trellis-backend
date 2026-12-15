@@ -5,64 +5,56 @@ import io.trellis.common.id.EntityIds;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.api.error.IdentityMessages;
-import io.trellis.identity.application.port.ExternalIdentityRepository;
 import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.domain.user.User;
 import io.trellis.platform.security.authz.GrantSubjectType;
-import io.trellis.platform.security.jwt.OidcPrincipalIdEncoder;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
-/** Validates new grants without treating external principals as native accounts. */
+/**
+ * Validates new grants. The database does not check that a user id names a row (ADR 0013), so this
+ * is the guard: the user must exist and, when a type is stated, be of that type.
+ */
 @RequiredArgsConstructor
 public class GrantTargetValidator {
 
   private final UserRepository userRepository;
 
-  private final ExternalIdentityRepository externalIdentities;
-
   private final Map<String, GrantResourceLookup> resourceLookups;
 
-  public void requireValid(
-      final GrantSubjectType subjectType, final String subjectId, final ResourceScope scope) {
-    if (subjectType == null || subjectId == null) {
-      throw invalidSubject();
-    }
-
-    switch (subjectType) {
-      case USER -> requireUser(subjectId);
-      case SERVICE -> {
-        if (!OidcPrincipalIdEncoder.isServiceId(subjectId)) {
-          throw invalidSubject();
-        }
-      }
-    }
-
-    requireScope(scope);
-  }
-
-  private void requireUser(final String subjectId) {
-    if (OidcPrincipalIdEncoder.isUserId(subjectId)) {
-      return;
-    }
-
-    final Long userId;
+  /** Parses a wire subject id; anything but a canonical decimal id is an invalid subject. */
+  public Long parseSubjectId(final String subjectId) {
     try {
-      userId = EntityIds.parse(subjectId);
+      return EntityIds.parse(subjectId);
     } catch (IllegalArgumentException malformed) {
       throw invalidSubject();
     }
+  }
 
-    if (userRepository.userById(userId).isEmpty()) {
-      throw new TrellisException(
-          IdentityErrorCode.GRANT_SUBJECT_NOT_FOUND, IdentityMessages.GRANT_SUBJECT_MISSING);
-    }
-
-    // The decimal id of an external principal is not a native USER until grants switch to user ids
-    // (phase L3 of ADR 0013); accepting it now would store a grant no actor could ever match.
-    if (externalIdentities.hasExternalIdentity(userId)) {
+  /**
+   * @param subjectType the type the caller states, or null when the caller does not state one (a
+   *     lifecycle grant to the creator of a resource)
+   */
+  public void requireValid(
+      final GrantSubjectType subjectType, final Long userId, final ResourceScope scope) {
+    if (userId == null) {
       throw invalidSubject();
     }
+
+    final User user =
+        userRepository
+            .userById(userId)
+            .orElseThrow(
+                () ->
+                    new TrellisException(
+                        IdentityErrorCode.GRANT_SUBJECT_NOT_FOUND,
+                        IdentityMessages.GRANT_SUBJECT_MISSING));
+    if (subjectType != null && !user.type().name().equals(subjectType.name())) {
+      throw invalidSubject();
+    }
+
+    requireScope(scope);
   }
 
   private void requireScope(final ResourceScope scope) {

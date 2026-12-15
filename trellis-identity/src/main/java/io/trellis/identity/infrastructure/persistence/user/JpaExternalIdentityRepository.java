@@ -30,8 +30,8 @@ public class JpaExternalIdentityRepository implements ExternalIdentityRepository
   }
 
   @Override
-  public boolean hasExternalIdentity(final Long userId) {
-    return identities.existsByUserId(userId);
+  public Optional<UserType> externalIdentityKind(final Long userId) {
+    return identities.findKindByUserId(userId).map(UserType::valueOf);
   }
 
   @Override

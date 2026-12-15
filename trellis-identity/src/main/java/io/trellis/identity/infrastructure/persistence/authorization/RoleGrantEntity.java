@@ -6,8 +6,6 @@ import io.trellis.platform.security.authz.GrantSubjectType;
 import jakarta.persistence.ColumnResult;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityResult;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.SqlResultSetMapping;
 import jakarta.persistence.Table;
@@ -21,15 +19,15 @@ import lombok.NoArgsConstructor;
 @SqlResultSetMapping(
     name = RoleGrantEntity.WITH_ROLE_NAME,
     entities = @EntityResult(entityClass = RoleGrantEntity.class),
-    columns = @ColumnResult(name = "role_name", type = String.class))
+    columns = {
+      @ColumnResult(name = "role_name", type = String.class),
+      @ColumnResult(name = "user_type", type = String.class)
+    })
 public class RoleGrantEntity {
   static final String WITH_ROLE_NAME = "RoleGrantWithRoleName";
   @Id private Long id;
 
-  @Enumerated(EnumType.STRING)
-  private GrantSubjectType subjectType;
-
-  private String subjectId;
+  private Long userId;
   private Long roleId;
   private String scopeType;
   private String scopeId;
@@ -37,11 +35,11 @@ public class RoleGrantEntity {
   private String grantedBy;
   private Instant expiresAt;
 
-  RoleGrant toDomain(String roleName) {
+  RoleGrant toDomain(String roleName, GrantSubjectType subjectType) {
     return new RoleGrant(
         id,
         subjectType,
-        subjectId,
+        userId,
         roleName,
         ResourceScope.of(scopeType, scopeId),
         grantedAt,

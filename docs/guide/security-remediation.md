@@ -23,100 +23,37 @@ under an unavailable version is retried, then marked FAILED at the attempt bound
 all jobs and rollback requirements are resolved. This implementation intentionally has one active
 decryption version, so a rolling key change cannot safely process old jobs without the drain.
 
-## Existing external principals
+## External principals
 
-1. Inventory external role_grant subjects, course owners, notification authors/publishers, pending event
-   envelopes and idempotency scopes before the identity key change. Native identifiers are canonical decimal Long strings under ADR 0004.
-2. Identify the trusted issuer and original subject/client ID for every external mapping. Compute
-   the new ID through OidcPrincipalIdEncoder.userId/serviceId in platform/security/jwt.
-   Empty or ambiguous issuer provenance must be resolved
-   against the identity-provider/operator inventory. A native ID collision requires row-level
-   provenance review before assigning any existing grant or ownership.
-3. Prepare a reviewed mapping and backup. Check uniqueness conflicts in role_grant. Merge only rows
-   whose role/scope/expiry semantics have been explicitly reconciled. Preserve audit history.
-4. Quiesce old writers and requests, drain pending events or transform their actor IDs under the
-   same reviewed mapping. Apply external ownership/grant changes and deploy compatible replicas
-   together. Existing external JWTs produce the new identity key without token content changes.
-5. Validate native login, OIDC /me, ownership, scoped grants, list/detail and operator role management
-   with real identities, then resume traffic. Replayed idempotency requests using the old principal
-   namespace must be assessed before enabling retries.
+Every external user and service has a `users` row (ADR 0013). The first verified token of a principal
+creates the row and its `user_identity` (issuer, kind and subject or client id) in one short
+transaction; the actor id is then the decimal id of that row, for people and services alike. A native
+account never links to an external one, even with an equal email, and a claim longer than its column
+is rejected rather than cut. Disabling the `users` row rejects the principal's next token and its
+`X-User-Id` delegation.
 
-No automatic issuer guessing or live identity-data backfill runs at application startup.
-Rollback binary and identity mappings together while traffic is quiesced. Keep a reverse mapping
-and reconcile new writes before rollback. Old binaries can otherwise restore identity collisions.
-
-### Reviewed mapping artifacts
-
-Operator scripts live in `trellis-app/src/main/resources/db/operations/identity/`:
-`prepare-principal-mapping.sql` creates temporary manifest tables; `apply-principal-mapping.sql`
-validates the selected rows, checks resulting grant uniqueness and changes grants, course owners,
-notification authors and notification publishers in the caller's transaction. They are not Liquibase changesets
-and never run at startup. They leave `audit_event`, `security_event` and `role_grant.granted_by` unchanged, and do not
-transform outbox envelopes, broker deliveries or idempotency records.
-
-Compute each target ID with the existing Java encoder, not a new SQL/Python hash implementation.
-For example, after `./gradlew :trellis-platform:jar`, use JDK 21 JShell with
-`--class-path trellis-platform/build/libs/trellis-platform-0.1.0-SNAPSHOT.jar` and call
-`io.trellis.platform.security.jwt.OidcPrincipalIdEncoder.userId(issuer, subject)` or `serviceId`.
-The issuer must be the exact validated claim value. The manifest records issuer and original
-subject for review; SQL checks the ID format, not the truth of that provenance or its hash.
-
-The reviewed manifest populates:
-
-- `principal_identity_map`: mapping UUID, USER/SERVICE, legacy ID, issuer, external subject,
-  encoded ID and `provenance_reviewed = TRUE`. Legacy ID must equal the original subject/client ID.
-- `principal_grant_map`: exact grant IDs plus mapping UUID, including any external bootstrap-admin
-  grants identified in the inventory.
-- `principal_course_map`: exact course Long IDs plus mapping UUID.
-- `principal_notification_map`: exact notification Long IDs, with separately selected author/publisher mappings.
-
-An OIDC subject may equal a native decimal ID. Select only rows confirmed to belong to the external
-principal; never update all rows by raw subject. Native bootstrap grants and ownership remain
-unselected. If one legacy row cannot be attributed unambiguously, stop and reconcile it before
-setting the review flag. Conflicting grants are rejected, not automatically merged or overwritten.
-
-First use a disposable database restored from the deployment backup. With writers/workers quiesced
-and dependent events/idempotency data reconciled, an operator's psql session performs:
-
-```sql
-\set ON_ERROR_STOP on
-BEGIN;
-\i trellis-app/src/main/resources/db/operations/identity/prepare-principal-mapping.sql
-\i /reviewed/principal-manifest.sql
-\i trellis-app/src/main/resources/db/operations/identity/apply-principal-mapping.sql
--- Inspect selected grants/owners and verify bootstrap access before deciding to persist.
-ROLLBACK;
-```
-
-Repeat with the same reviewed manifest and an explicit `COMMIT` only after the dry run and cutover
-checks. Set an appropriate session `lock_timeout` before starting; the apply step locks the three
-affected tables against concurrent writes. A preflight error aborts the transaction: issue
-`ROLLBACK`, resolve the manifest/conflict and restart. Replaying a completed mapping is a no-op
-for already-converted values and retains grant IDs, expiry and attribution.
-
-For a coordinated reverse migration, prepare the same manifest and execute
-`UPDATE principal_migration_direction SET reverse = TRUE` before the apply script. It runs the
-same row/uniqueness checks with source and target reversed. Dry-run first, reconcile writes since
-cutover, and roll back binaries together. This does not make old binaries safe from their original
-identity-collision behavior.
+The encoded `oidc-user:` and `oidc-service:` ids, the principal-mapping operator scripts and their
+tests were removed before the first deployment: nothing was stored under those ids, so no mapping is
+needed. If an environment ever held such ids, add the rows with a reviewed one-off statement; the
+application never rewrites identity data at startup.
 
 ### New grant target contract
 
 `GrantRoleUseCase` validates new targets inside its transaction, after permission/idempotency
-advice. A USER subject is a canonical positive decimal native Long ID naming an existing account, or an encoded OIDC
-user ID. A SERVICE subject is an encoded OIDC service ID. Native account existence is checked
-without requiring ACTIVE status; external existence is an operator/directory concern and does
-not require a row in `users` or a synchronous IdP call.
+advice. The subject is the canonical positive decimal id of an existing `users` row, and its `users.type`
+(`USER` or `SERVICE`) must equal the stated `subjectType`; the type is not stored on the grant and is
+derived from the row when grants are read. Existence is checked without requiring ACTIVE status. An
+external principal must have signed in once before it can be a subject; no IdP call is made.
 
 Global scope is exactly `(*, *)`. Non-global scope types require a registered `GrantResourceLookup`;
 currently `course` resolves a canonical positive decimal course Long ID through the existing JPA repository.
 Register further lookups only for scopes actually used by their authorization consumers. Unknown
-types and partial wildcards are rejected. Invalid subjects/scopes return 400; missing native
+types and partial wildcards are rejected. Invalid subjects/scopes (including a type mismatch) return 400; missing
 users/resources return 404. Denied callers receive 403 before target lookup. A successful idempotent
 replay returns its original response and does not create or revalidate a new grant.
 
-This is existence validation at creation, not a polymorphic FK or a future-deletion cleanup policy.
-Existing opaque grants are not rewritten or removed by the new validator.
+This is existence validation at creation. The database has no foreign key on `role_grant.user_id` (ADR 0004
+and 0013), so an id written outside this path is not checked; accounts are disabled, never deleted.
 
 ## Schema and transaction changes
 
@@ -171,7 +108,7 @@ Run targeted JUnit classes, then `./gradlew build` on JDK 21. The security scena
 `identity`, `security` and `course` test packages. They retain real HTTP/PostgreSQL checks and mock
 external SMTP delivery. See [the test refactor plan](../tasks/TL-117/plan-refactor-security-tests.md) for the
 scenario mapping and verification commands. `JwtDecodersTest` uses signed JWTs and a local JWKS
-endpoint. `OidcPrincipalIdEncoderTest`, `IdentityMailCipherTest` and `SecurityEventRecorderTest`
+endpoint. `ExternalPrincipalTest`, `IdentityMailCipherTest` and `SecurityEventRecorderTest`
 exercise isolated invariants.
 
 Production rollout still needs the external identity mapping, issuer/JWKS topology, mail secret,

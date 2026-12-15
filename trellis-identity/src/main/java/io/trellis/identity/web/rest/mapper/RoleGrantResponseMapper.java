@@ -13,7 +13,7 @@ public final class RoleGrantResponseMapper {
     return new RoleGrantView(
         grant.id(),
         grant.subjectType(),
-        grant.subjectId(),
+        grant.userId().toString(),
         grant.role(),
         grant.scope().type(),
         grant.scope().id(),

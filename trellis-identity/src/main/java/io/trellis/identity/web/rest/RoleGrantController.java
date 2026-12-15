@@ -4,10 +4,10 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.common.page.PageSize;
 import io.trellis.common.security.ResourceScope;
-import io.trellis.identity.application.port.RoleGrantFilter;
 import io.trellis.identity.application.usecase.authorization.GrantRoleUseCase;
 import io.trellis.identity.application.usecase.authorization.ListRoleGrantsUseCase;
 import io.trellis.identity.application.usecase.authorization.RevokeRoleGrantUseCase;
+import io.trellis.identity.application.usecase.authorization.RoleGrantQuery;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantPage;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantView;
@@ -49,7 +49,7 @@ class RoleGrantController {
     return RoleGrantResponseMapper.toRoleGrantPage(
         listRoleGrants.execute(
             ctx,
-            new RoleGrantFilter(subjectType, subjectId, role, scopeType, scopeId),
+            new RoleGrantQuery(subjectType, subjectId, role, scopeType, scopeId),
             after,
             first));
   }

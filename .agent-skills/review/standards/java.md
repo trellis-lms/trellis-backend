@@ -209,8 +209,7 @@ then:
 If a new grant bypasses the approved target contract or treats every external subject as a native
 user, then:
 
-- Validate in the application layer before persistence: native USER existence, correctly typed
-  encoded external IDs, global `(*, *)`, or a registered existing resource. Do not couple a grant
+- Validate in the application layer before persistence: existence and type of the user row, global `(*, *)`, or a registered existing resource. Do not couple a grant
   request to an IdP call. Scope IDs must match the consuming authorization checks.
 - Title: "Grant target contract"
 - Severity: high.

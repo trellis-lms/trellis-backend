@@ -7,4 +7,4 @@ package io.trellis.learningcontent.domain.course.policy;
  * @param userId the caller's user id, or null for services and the system (they own no courses)
  * @param manager holds {@code course:manage}: sees every course in every status
  */
-public record CourseReader(String userId, boolean manager) {}
+public record CourseReader(Long userId, boolean manager) {}

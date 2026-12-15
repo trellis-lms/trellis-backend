@@ -12,6 +12,8 @@ import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.identity.application.port.RoleGrantFilter;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.domain.authorization.Role;
+import io.trellis.identity.infrastructure.persistence.user.UserEntity;
+import io.trellis.identity.infrastructure.persistence.user.UserJpaRepository;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.persistence.keyset.KeyType;
 import io.trellis.platform.persistence.keyset.KeysetQuery;
@@ -24,6 +26,7 @@ import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import org.springframework.transaction.annotation.Transactional;
 
 /** PostgreSQL implementation of the role mapping and scoped-grant store. */
@@ -33,13 +36,14 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   private static final String ROLE_MAPPING_SOURCE = "role_permission";
   private static final String PAGE_SELECT =
       """
-            SELECT rg.*, r.name AS role_name
+            SELECT rg.*, r.name AS role_name, u.type AS user_type
               FROM role_grant rg
               JOIN role r ON r.id = rg.role_id
+              JOIN users u ON u.id = rg.user_id
              WHERE TRUE
             """;
-  private static final String SUBJECT_TYPE_IS = "rg.subject_type = :subjectType";
-  private static final String SUBJECT_ID_IS = "rg.subject_id = :subjectId";
+  private static final String SUBJECT_TYPE_IS = "u.type = :subjectType";
+  private static final String USER_ID_IS = "rg.user_id = :userId";
   private static final String ROLE_IS = "r.name = :role";
   private static final String SCOPE_TYPE_IS = "rg.scope_type = :scopeType";
   private static final String SCOPE_ID_IS = "rg.scope_id = :scopeId";
@@ -50,6 +54,7 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   private final RoleRepository roles;
   private final RolePermissionRepository mappings;
   private final RoleGrantRepository grants;
+  private final UserJpaRepository users;
   private final CursorCodec cursors;
   private final PermissionRegistry permissionRegistry;
 
@@ -66,25 +71,18 @@ public class JpaRoleGrantStore implements RoleGrantStore {
       final GrantSubject subject, final ResourceScope scope) {
     return permissions(
         mappings.forSubject(
-            subject.type().name(),
-            subject.id(),
-            subject.asOf(),
-            ResourceScope.GLOBAL,
-            scope.type(),
-            scope.id()));
+            subject.userId(), subject.asOf(), ResourceScope.GLOBAL, scope.type(), scope.id()));
   }
 
   @Override
   public Set<String> rolesAtScope(final GrantSubject subject, final ResourceScope scope) {
-    return grants.rolesAtScope(
-        subject.type().name(), subject.id(), scope.type(), scope.id(), subject.asOf());
+    return grants.rolesAtScope(subject.userId(), scope.type(), scope.id(), subject.asOf());
   }
 
   @Override
   @Transactional
   public RoleGrant grant(
-      final GrantSubjectType subjectType,
-      final String subjectId,
+      final Long userId,
       final String role,
       final ResourceScope scope,
       final Instant grantedAt,
@@ -92,16 +90,17 @@ public class JpaRoleGrantStore implements RoleGrantStore {
       final Instant expiresAt) {
     final Long roleId = roleIdByName(role);
     final long id =
-        grants.upsert(
-            subjectType.name(),
-            subjectId,
-            roleId,
-            scope.type(),
-            scope.id(),
-            grantedAt,
-            grantedBy,
-            expiresAt);
-    return new RoleGrant(id, subjectType, subjectId, role, scope, grantedAt, grantedBy, expiresAt);
+        grants.upsert(userId, roleId, scope.type(), scope.id(), grantedAt, grantedBy, expiresAt);
+    return new RoleGrant(
+        id, subjectTypeOf(userId), userId, role, scope, grantedAt, grantedBy, expiresAt);
+  }
+
+  private GrantSubjectType subjectTypeOf(final Long userId) {
+    final UserEntity holder =
+        users
+            .findById(userId)
+            .orElseThrow(() -> new NotFoundException(IdentityMessages.USER_NOT_FOUND));
+    return GrantSubjectType.valueOf(holder.getType().name());
   }
 
   /**
@@ -134,7 +133,10 @@ public class JpaRoleGrantStore implements RoleGrantStore {
     final List<RoleGrant> rows =
         results.stream()
             .map(Object[].class::cast)
-            .map(row -> ((RoleGrantEntity) row[0]).toDomain((String) row[1]))
+            .map(
+                row ->
+                    ((RoleGrantEntity) row[0])
+                        .toDomain((String) row[1], GrantSubjectType.valueOf((String) row[2])))
             .toList();
 
     return KEYSET.page(rows, limit, grant -> List.of(grant.id()), cursors);
@@ -143,7 +145,7 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   private static FilteredSelect select(final RoleGrantFilter filter) {
     return FilteredSelect.from(PAGE_SELECT)
         .andIfPresent(SUBJECT_TYPE_IS, "subjectType", filter.subjectType(), GrantSubjectType::name)
-        .andIfPresent(SUBJECT_ID_IS, "subjectId", filter.subjectId())
+        .andIfPresent(USER_ID_IS, "userId", filter.userId(), Function.identity())
         .andIfPresent(ROLE_IS, "role", filter.role())
         .andIfPresent(SCOPE_TYPE_IS, "scopeType", filter.scopeType())
         .andIfPresent(SCOPE_ID_IS, "scopeId", filter.scopeId());

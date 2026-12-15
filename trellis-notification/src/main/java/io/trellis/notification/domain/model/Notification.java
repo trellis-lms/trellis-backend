@@ -21,14 +21,14 @@ public record Notification(
     NotificationCode code,
     NotificationContent content,
     NotificationStatus status,
-    String authorId,
+    Long authorId,
     long version,
     int publishCount,
     Instant createdAt,
     Instant updatedAt,
     Instant firstPublishedAt,
     Instant publishedAt,
-    String publishedBy,
+    Long publishedBy,
     Instant archivedAt) {
   public static final String AGGREGATE_TYPE = "Notification";
   private static final long FIRST_VERSION = 1;
@@ -38,23 +38,25 @@ public record Notification(
     Checks.notNull(code, NotificationMessages.Fields.CODE);
     Checks.notNull(content, NotificationMessages.Fields.CONTENT);
     Checks.notNull(status, NotificationMessages.Fields.STATUS);
-    Checks.notNull(authorId, NotificationMessages.Fields.AUTHOR_ID);
   }
 
+  /**
+   * @param authorId the id of the author's {@code users} row; null for a notification the system
+   *     itself created, which belongs to nobody
+   */
   public static Draft draft(
       final NotificationCode code,
       final NotificationContent content,
-      final String authorId,
+      final Long authorId,
       final Instant now) {
     return new Draft(code, content, authorId, now);
   }
 
   public record Draft(
-      NotificationCode code, NotificationContent content, String authorId, Instant createdAt) {
+      NotificationCode code, NotificationContent content, Long authorId, Instant createdAt) {
     public Draft {
       Checks.notNull(code, NotificationMessages.Fields.CODE);
       Checks.notNull(content, NotificationMessages.Fields.CONTENT);
-      Checks.notNull(authorId, NotificationMessages.Fields.AUTHOR_ID);
       Checks.notNull(createdAt, NotificationMessages.Fields.CREATED_AT);
     }
 
@@ -97,7 +99,7 @@ public record Notification(
         archivedAt);
   }
 
-  public Notification publish(String publisherId, Instant now) {
+  public Notification publish(final Long publisherId, final Instant now) {
     require(status != NotificationStatus.PUBLISHED, "The notification is already published");
     return new Notification(
         id,
@@ -134,8 +136,9 @@ public record Notification(
         now);
   }
 
-  public boolean isAuthoredBy(String actorId) {
-    return authorId.equals(actorId);
+  /** False for everyone when the notification has no author or the caller has no user id. */
+  public boolean isAuthoredBy(final Long userId) {
+    return authorId != null && authorId.equals(userId);
   }
 
   private static void require(boolean allowed, String message) {

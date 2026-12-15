@@ -21,6 +21,25 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Grants, course owners and authors now point at account rows, and external ids are numbers
+
+- **What changed:** A person or service that signs in through the identity provider is now identified
+  everywhere by the numeric id of its account row, the same kind of id native accounts have. The long
+  `oidc-user:...` and `oidc-service:...` ids are gone from responses, grants, course owners, event
+  payloads and the `X-User-Id` header. Role grants, course owners, notification authors and the video
+  learner now store that numeric id (an account must exist and, for a grant, have signed in once). A
+  grant's `subjectType` is no longer stored: it follows the account (`USER` for a person, `SERVICE` for an
+  automated program), and creating a grant whose stated type differs is refused with a 400. The list
+  filter `subjectId` must be a numeric id, otherwise the request is refused with a 400. A disabled
+  external account can no longer act through `X-User-Id` either. The principal-mapping operator scripts
+  were removed because nothing was deployed under the old ids. The database still has no foreign keys, so
+  the application is what rejects a grant to a missing account.
+- **Who is affected:** Anyone who stored or sent the old `oidc-...` ids (scripts that grant roles to an
+  external user, tools that pass `X-User-Id`), and everyone with a local database.
+- **What to do:** Let the person or service sign in once, read its numeric id from `GET /api/auth/me`
+  or the grant list, and use that id. Recreate local databases (the original table definitions were
+  edited, so their checksums changed).
+
 ### Every external user and service now has an account row, and an email can be empty
 
 - **What changed:** The first time a person or service signs in through the identity provider, Trellis
@@ -28,8 +47,6 @@ environment variable, changes a URL, or requires a manual migration step.
   empty: external accounts keep the provider's email for reference only and never use it to sign in, so an
   equal email never links to a native account. Service accounts no longer receive the starting learner and
   instructor roles, only the grants they hold. A token from a disabled external account is now refused.
-  The numeric id of an external account is refused as `X-User-Id` and as a native grant target; the
-  encoded id still works until the next release step.
 - **Who is affected:** Anyone with a local database (the original table definitions were edited, so it must be recreated),
   operators who relied on the dev transcript worker receiving the learner role (it now holds only its
   `transcript-worker` grant), and tools that assume every account has an email.

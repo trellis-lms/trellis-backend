@@ -36,8 +36,7 @@ public class StoredResourceGrantWriter implements ResourceGrantWriter {
       throw new IllegalArgumentException(
           IdentityMessages.LIFECYCLE_ROLE_UNREGISTERED.formatted(role));
     }
-    targets.requireValid(subject.type(), subject.id(), scope);
-    grants.grant(
-        subject.type(), subject.id(), role, scope, ctx.requestTime(), SYSTEM_GRANTOR, null);
+    targets.requireValid(null, subject.userId(), scope);
+    grants.grant(subject.userId(), role, scope, ctx.requestTime(), SYSTEM_GRANTOR, null);
   }
 }

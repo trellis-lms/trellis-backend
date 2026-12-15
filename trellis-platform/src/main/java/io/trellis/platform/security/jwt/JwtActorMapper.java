@@ -34,7 +34,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimNames;
  *
  * <p>Every principal is linked to a {@code users} row through the {@link ExternalPrincipalResolver}
  * before the actor is built, so a disabled account is rejected and no token is accepted without a
- * row. The actor id stays the encoded id until phase L3 of ADR 0013.
+ * row. The actor id is the decimal id of that row (ADR 0013).
  */
 @RequiredArgsConstructor
 public final class JwtActorMapper {
@@ -62,36 +62,35 @@ public final class JwtActorMapper {
 
     final String clientId = token.getClaimAsString(properties.serviceClaim());
     if (clientId != null && !clientId.isBlank()) {
-      linkToUser(
-          new ExternalPrincipal(ExternalPrincipalKind.SERVICE, issuer, clientId, clientId, null));
-      return Actor.service(OidcPrincipalIdEncoder.serviceId(issuer, clientId), roles, permissions);
+      final Long serviceId =
+          linkToUser(
+              new ExternalPrincipal(
+                  ExternalPrincipalKind.SERVICE, issuer, clientId, clientId, null));
+      return Actor.service(serviceId.toString(), roles, permissions);
     }
 
     if (token.getSubject() == null || token.getSubject().isBlank()) {
       throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
     }
 
-    linkToUser(
-        new ExternalPrincipal(
-            ExternalPrincipalKind.USER,
-            issuer,
-            token.getSubject(),
-            displayNameOf(token),
-            token.getClaimAsString(StandardClaimNames.EMAIL)));
+    final Long userId =
+        linkToUser(
+            new ExternalPrincipal(
+                ExternalPrincipalKind.USER,
+                issuer,
+                token.getSubject(),
+                displayNameOf(token),
+                token.getClaimAsString(StandardClaimNames.EMAIL)));
 
-    return Actor.user(
-        OidcPrincipalIdEncoder.userId(issuer, token.getSubject()),
-        roles,
-        permissions,
-        IdentityOrigin.OIDC);
+    return Actor.user(userId.toString(), roles, permissions, IdentityOrigin.OIDC);
   }
 
-  private void linkToUser(final ExternalPrincipal principal) {
+  private Long linkToUser(final ExternalPrincipal principal) {
     final ExternalPrincipalResolver resolver = principalResolver.get();
     if (resolver == null) {
       throw new BadCredentialsException(PlatformMessages.IDENTITY_PRINCIPAL_RESOLVER_MISSING);
     }
-    resolver.resolve(principal);
+    return resolver.resolve(principal);
   }
 
   private static String displayNameOf(final Jwt token) {

@@ -20,18 +20,18 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
 
   @Override
   public VideoLearner findOrCreate(final VideoLearner draft) {
-    final Optional<VideoLearnerEntity> existing = learners.findBySubject(draft.subject());
+    final Optional<VideoLearnerEntity> existing = learners.findByUserId(draft.userId());
     if (existing.isPresent()) {
       return toDomain(existing.get());
     }
     learners.insertIfAbsent(
-        draft.subject(),
+        draft.userId(),
         draft.timeZone(),
         draft.dailyNewLimit(),
         draft.dailyReviewLimit(),
         draft.createdAt());
     return learners
-        .findBySubject(draft.subject())
+        .findByUserId(draft.userId())
         .map(JpaVideoLearnerRepository::toDomain)
         .orElseThrow(
             () ->
@@ -54,7 +54,7 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
   private static VideoLearner toDomain(final VideoLearnerEntity row) {
     return new VideoLearner(
         row.getId(),
-        row.getSubject(),
+        row.getUserId(),
         row.getTimeZone(),
         row.getDailyNewLimit(),
         row.getDailyReviewLimit(),

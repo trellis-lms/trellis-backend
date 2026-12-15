@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import tools.jackson.databind.json.JsonMapper;
 
 @SecurityTestContext
 @Import(RoleGrantApi.class)
@@ -38,6 +39,7 @@ class RoleGrantManagementTest {
   private final RoleFixtures fixtures;
   private final RoleGrantStore grants;
   private final AuditEventStore auditEvents;
+  private final JsonMapper jsonMapper;
 
   @Test
   void readerCannotReusePrivilegedIdempotencyKey() throws Exception {
@@ -74,7 +76,7 @@ class RoleGrantManagementTest {
     // Then
     assertEquals(HttpStatus.CREATED.value(), response.statusCode());
     val created = api.body(response);
-    val stored = grants.page(filter(request.subjectId()), null, 50);
+    val stored = grants.page(filter(Long.valueOf(request.subjectId())), null, 50);
     assertFalse(stored.hasNext());
     assertEquals(List.of(created.id()), stored.items().stream().map(RoleGrant::id).toList());
     val audit =
@@ -119,7 +121,7 @@ class RoleGrantManagementTest {
   @Test
   void revokeRemovesStoredGrant() throws Exception {
     // Given
-    val subject = UUID.randomUUID().toString();
+    val subject = identities.nativeUser(UserStatus.ACTIVE);
     val granted = fixtures.globalReader(subject);
     assertEquals(granted.id(), grants.page(filter(subject), null, 50).items().getFirst().id());
 
@@ -136,7 +138,7 @@ class RoleGrantManagementTest {
   @Test
   void repeatedRevocationReturnsNotFound() throws Exception {
     // Given
-    val granted = fixtures.globalReader(UUID.randomUUID().toString());
+    val granted = fixtures.globalReader(identities.nativeUser(UserStatus.ACTIVE));
     val actor = administrator();
     assertEquals(
         HttpStatus.NO_CONTENT.value(),
@@ -150,6 +152,29 @@ class RoleGrantManagementTest {
     assertEquals(HttpStatus.NOT_FOUND.value(), response.statusCode());
   }
 
+  @Test
+  void listDerivesTheSubjectTypeFromTheUserAndRejectsAMalformedSubjectFilter() throws Exception {
+    // Given
+    val service = identities.serviceUser();
+    fixtures.globalReader(service);
+
+    // When
+    val listed = api.list(port, administrator(), "?subjectId=" + service);
+    val malformed = api.list(port, administrator(), "?subjectId=not-an-id");
+
+    // Then
+    assertEquals(HttpStatus.OK.value(), listed.statusCode());
+    assertEquals(
+        List.of(GrantSubjectType.SERVICE),
+        jsonMapper
+            .readTree(listed.body())
+            .path("items")
+            .valueStream()
+            .map(item -> GrantSubjectType.valueOf(item.path("subjectType").asString()))
+            .toList());
+    assertEquals(HttpStatus.BAD_REQUEST.value(), malformed.statusCode());
+  }
+
   private RoleGrantRequest readerGrantRequest() {
     return new RoleGrantRequest(
         GrantSubjectType.USER,
@@ -160,7 +185,7 @@ class RoleGrantManagementTest {
         null);
   }
 
-  private RoleGrantFilter filter(final String subject) {
+  private RoleGrantFilter filter(final Long subject) {
     return new RoleGrantFilter(
         GrantSubjectType.USER,
         subject,

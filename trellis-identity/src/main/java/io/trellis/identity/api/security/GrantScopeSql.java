@@ -34,8 +34,7 @@ public final class GrantScopeSql {
                       FROM role_grant rg
                       JOIN role r ON r.id = rg.role_id AND r.tenant_id IS NULL
                       JOIN role_permission rp ON rp.role_id = rg.role_id
-                     WHERE rg.subject_type = :grantSubjectType
-                       AND rg.subject_id = :grantSubjectId
+                     WHERE rg.user_id = :grantUserId
                        AND rp.permission = :grantPermission
                        AND (rg.expires_at IS NULL OR rg.expires_at > :grantNow)
                        AND rg.scope_type = :grantGlobal
@@ -46,8 +45,7 @@ public final class GrantScopeSql {
                       FROM role_grant rg
                       JOIN role r ON r.id = rg.role_id AND r.tenant_id IS NULL
                       JOIN role_permission rp ON rp.role_id = rg.role_id
-                     WHERE rg.subject_type = :grantSubjectType
-                       AND rg.subject_id = :grantSubjectId
+                     WHERE rg.user_id = :grantUserId
                        AND rp.permission = :grantPermission
                        AND (rg.expires_at IS NULL OR rg.expires_at > :grantNow)
                        AND rg.scope_type = :grantScopeType
@@ -96,10 +94,8 @@ public final class GrantScopeSql {
     return new Fragment(
         GRANTED.formatted(JdbcSupport.identifier(resourceIdColumn)),
         Map.of(
-            "grantSubjectType",
-            subject.type().name(),
-            "grantSubjectId",
-            subject.id(),
+            "grantUserId",
+            subject.userId(),
             "grantPermission",
             permission,
             "grantScopeType",

@@ -7,14 +7,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * The signed-in learner of the video study feature, mapped 1-1 to {@code Actor.id()} ({@code
- * subject}: a native decimal user id or an encoded external principal {@code oidc-user:<sha256>}).
- * Owns study time zone, daily spaced-repetition limits and streak state without coupling this
- * module to {@code trellis-identity}.
+ * The signed-in learner of the video study feature, mapped 1-1 to a user ({@code userId}: the id of
+ * the {@code users} row, which is also the decimal {@code Actor.id()}). Owns study time zone, daily
+ * spaced-repetition limits and streak state without coupling this module to {@code
+ * trellis-identity}.
  */
 public record VideoLearner(
     Long id,
-    String subject,
+    Long userId,
     String timeZone,
     int dailyNewLimit,
     int dailyReviewLimit,
@@ -32,11 +32,7 @@ public record VideoLearner(
   public static final int MAX_DAILY_REVIEW_LIMIT = 2_000;
 
   public VideoLearner {
-    Checks.notNull(subject, LearningContentMessages.Fields.SUBJECT);
-    if (subject.isBlank()) {
-      throw new IllegalArgumentException(
-          CommonMessages.MUST_NOT_BE_BLANK.formatted(LearningContentMessages.Fields.SUBJECT));
-    }
+    Checks.notNull(userId, LearningContentMessages.Fields.USER_ID);
     Checks.notNull(timeZone, LearningContentMessages.Fields.TIME_ZONE);
     if (timeZone.isBlank()) {
       throw new IllegalArgumentException(
@@ -55,10 +51,10 @@ public record VideoLearner(
     Checks.notNull(updatedAt, LearningContentMessages.Fields.UPDATED_AT);
   }
 
-  public static VideoLearner draft(final String subject, final Instant now) {
+  public static VideoLearner draft(final Long userId, final Instant now) {
     return new VideoLearner(
         null,
-        subject,
+        userId,
         DEFAULT_TIME_ZONE,
         DEFAULT_DAILY_NEW_LIMIT,
         DEFAULT_DAILY_REVIEW_LIMIT,
@@ -77,7 +73,7 @@ public record VideoLearner(
       final Instant now) {
     return new VideoLearner(
         id,
-        subject,
+        userId,
         nextTimeZone,
         nextDailyNewLimit,
         nextDailyReviewLimit,

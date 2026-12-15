@@ -12,6 +12,9 @@ import io.trellis.identity.domain.token.TokenType;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
+import io.trellis.platform.security.ExternalPrincipal;
+import io.trellis.platform.security.ExternalPrincipalKind;
+import io.trellis.platform.security.ExternalPrincipalResolver;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -30,6 +33,7 @@ public class IdentityFixtures {
   private final Clock clock;
   private final TokenCodec tokens;
   private final IdentityProperties properties;
+  private final ExternalPrincipalResolver principals;
 
   public Long nativeUser(final UserStatus status) {
     val email = UUID.randomUUID() + "@example.test";
@@ -48,6 +52,20 @@ public class IdentityFixtures {
                             now),
                         passwords.hash(PASSWORD))
                     .id());
+  }
+
+  /** The users row an identity-provider token for this subject (and the test issuer) maps to. */
+  public Long externalUser(final String subject) {
+    return principals.resolve(
+        new ExternalPrincipal(
+            ExternalPrincipalKind.USER, TestJwtIssuer.ISSUER, subject, "External user", null));
+  }
+
+  /** The users row an identity-provider service token for this client id maps to. */
+  public Long externalService(final String clientId) {
+    return principals.resolve(
+        new ExternalPrincipal(
+            ExternalPrincipalKind.SERVICE, TestJwtIssuer.ISSUER, clientId, null, null));
   }
 
   /** A machine account: it has a row and an email but, like the dev worker, no way to sign in. */

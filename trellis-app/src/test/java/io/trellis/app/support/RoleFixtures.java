@@ -3,7 +3,6 @@ package io.trellis.app.support;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.identity.application.port.RoleGrantStore;
-import io.trellis.platform.security.authz.GrantSubjectType;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -20,25 +19,24 @@ public class RoleFixtures {
   private final IdentityFixtures transactions;
   private final Clock clock;
 
-  public RoleGrant globalReader(final String subject) {
+  public RoleGrant globalReader(final Long subject) {
     return readerUntil(subject, null);
   }
 
-  public RoleGrant readerUntil(final String subject, final Instant expiry) {
+  public RoleGrant readerUntil(final Long subject, final Instant expiry) {
     return grant(subject, READER_ROLE, expiry);
   }
 
-  public RoleGrant globalAdministrator(final String subject) {
+  public RoleGrant globalAdministrator(final Long subject) {
     return grant(subject, ADMINISTRATOR_ROLE, null);
   }
 
-  private RoleGrant grant(final String subject, final String role, final Instant expiry) {
+  private RoleGrant grant(final Long subject, final String role, final Instant expiry) {
     return transactions
         .tx()
         .execute(
             status ->
                 grants.grant(
-                    GrantSubjectType.USER,
                     subject,
                     role,
                     ResourceScope.global(),
@@ -49,7 +47,7 @@ public class RoleFixtures {
 
   // No tenant-role creation port exists; deliberately bypass global-role lookup to seed this
   // boundary.
-  public String tenantRole(final String subject) {
+  public String tenantRole(final Long subject) {
     val name = "tenant-" + UUID.randomUUID();
     val role =
         jdbc.sql(
@@ -61,7 +59,7 @@ public class RoleFixtures {
         .param("id", role)
         .update();
     jdbc.sql(
-            "INSERT INTO role_grant(subject_type,subject_id,role_id,scope_type,scope_id,granted_at,granted_by) VALUES('USER',:subject,:role,'*','*',CURRENT_TIMESTAMP,'fixture')")
+            "INSERT INTO role_grant(user_id,role_id,scope_type,scope_id,granted_at,granted_by) VALUES(:subject,:role,'*','*',CURRENT_TIMESTAMP,'fixture')")
         .param("subject", subject)
         .param("role", role)
         .update();

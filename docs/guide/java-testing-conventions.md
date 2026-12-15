@@ -54,18 +54,26 @@ public Actor toActor(final Jwt token) {
 
   final String clientId = token.getClaimAsString(properties.serviceClaim());
   if (clientId != null && !clientId.isBlank()) {
-    return Actor.service(OidcPrincipalIdEncoder.serviceId(issuer, clientId), roles, permissions);
+    final Long serviceId =
+        linkToUser(
+            new ExternalPrincipal(ExternalPrincipalKind.SERVICE, issuer, clientId, clientId, null));
+    return Actor.service(serviceId.toString(), roles, permissions);
   }
 
   if (token.getSubject() == null || token.getSubject().isBlank()) {
     throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
   }
 
-  return Actor.user(
-      OidcPrincipalIdEncoder.userId(issuer, token.getSubject()),
-      roles,
-      permissions,
-      IdentityOrigin.OIDC);
+  final Long userId =
+      linkToUser(
+          new ExternalPrincipal(
+              ExternalPrincipalKind.USER,
+              issuer,
+              token.getSubject(),
+              displayNameOf(token),
+              token.getClaimAsString(StandardClaimNames.EMAIL)));
+
+  return Actor.user(userId.toString(), roles, permissions, IdentityOrigin.OIDC);
 }
 ```
 

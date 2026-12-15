@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.application.video.support;
 
 import io.trellis.common.context.Actor;
+import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
@@ -20,9 +21,11 @@ public class VideoLearners {
   private final Clock clock;
 
   public VideoLearner resolve(final RequestContext ctx) {
-    if (!(ctx.actor() instanceof Actor.UserActor user) || user.id().isBlank()) {
+    if (!(ctx.actor() instanceof Actor.UserActor)) {
       throw VideoErrors.learnerRequired();
     }
-    return learnerRepository.findOrCreate(VideoLearner.draft(user.id(), clock.instant()));
+    final Long userId = ActorIds.userIdOf(ctx.actor()).orElseThrow(VideoErrors::learnerRequired);
+
+    return learnerRepository.findOrCreate(VideoLearner.draft(userId, clock.instant()));
   }
 }

@@ -1,6 +1,6 @@
 package io.trellis.learningcontent.application.course.support;
 
-import io.trellis.common.context.Actor;
+import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.NotFoundException;
 import io.trellis.common.security.AuthorizationService;
@@ -38,7 +38,7 @@ public class CourseAccess {
   private final Clock clock;
 
   public CourseReader reader(final RequestContext ctx) {
-    final String userId = ctx.actor() instanceof Actor.UserActor user ? user.id() : null;
+    final Long userId = ActorIds.userIdOf(ctx.actor()).orElse(null);
     return new CourseReader(
         userId, authorizationService.decide(ctx, MANAGE, ResourceScope.global()).allowed());
   }

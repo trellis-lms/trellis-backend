@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
+import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.ResourceScope;
@@ -51,7 +52,10 @@ public class CreateCourseUseCase {
 
     final Course.Draft draft =
         Course.draft(
-            CourseCode.generate(courseCodeGenerator), details, ctx.actor().id(), clock.instant());
+            CourseCode.generate(courseCodeGenerator),
+            details,
+            ActorIds.userIdOf(ctx.actor()).orElse(null),
+            clock.instant());
 
     final Course draftCourse = courseRepository.create(draft);
 

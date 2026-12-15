@@ -10,6 +10,7 @@ import io.trellis.common.context.ActorType;
 import io.trellis.common.context.IdentityOrigin;
 import io.trellis.common.security.Permission;
 import io.trellis.learningcontent.api.security.CoursePermissions;
+import io.trellis.platform.security.ExternalPrincipalKind;
 import io.trellis.platform.security.ExternalPrincipalResolver;
 import io.trellis.platform.security.SecurityProperties;
 import io.trellis.platform.security.jwt.JwtActorMapper;
@@ -28,6 +29,7 @@ class JwtActorMapperTest {
   private static final String SUBJECT = "same-id";
   private static final String READER_ROLE = "learner";
   private static final Long LINKED_USER_ID = 1L;
+  private static final Long LINKED_SERVICE_ID = 2L;
   private SecurityProperties securityProperties;
   private JwtActorMapper mapper;
 
@@ -38,7 +40,12 @@ class JwtActorMapperTest {
     ReflectionTestUtils.setField(properties, "permissionsClaim", "permissions");
     ReflectionTestUtils.setField(properties, "serviceClaim", "client_id");
     securityProperties = properties;
-    mapper = mapperWith(principal -> LINKED_USER_ID);
+    mapper =
+        mapperWith(
+            principal ->
+                principal.kind() == ExternalPrincipalKind.SERVICE
+                    ? LINKED_SERVICE_ID
+                    : LINKED_USER_ID);
   }
 
   @Test
@@ -70,7 +77,7 @@ class JwtActorMapperTest {
   }
 
   @Test
-  void shouldPartitionUserAndServiceIdsForTheSameSubject() {
+  void shouldUseTheLinkedUserRowIdAsTheActorIdForUsersAndServices() {
     // Given
     val user = userToken();
     val service = serviceToken();
@@ -80,6 +87,8 @@ class JwtActorMapperTest {
     val serviceActor = mapper.toActor(service);
 
     // Then
+    assertEquals(LINKED_USER_ID.toString(), userActor.id());
+    assertEquals(LINKED_SERVICE_ID.toString(), serviceActor.id());
     assertNotEquals(userActor.id(), serviceActor.id());
   }
 

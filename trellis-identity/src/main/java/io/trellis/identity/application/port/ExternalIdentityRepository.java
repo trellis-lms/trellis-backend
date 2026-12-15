@@ -10,8 +10,11 @@ public interface ExternalIdentityRepository {
   /** One indexed read; the whole cost of a repeat sign-in. */
   Optional<User> findUser(String issuer, UserType kind, String externalId);
 
-  /** Whether the user row belongs to an external principal rather than a native account. */
-  boolean hasExternalIdentity(Long userId);
+  /**
+   * The kind of external identity behind a user row, or empty for a native account. An external
+   * principal must never be treated as a native account (and so never get its default roles).
+   */
+  Optional<UserType> externalIdentityKind(Long userId);
 
   /**
    * Inserts the {@code users} row and its identity and flushes both. Must run in the caller's

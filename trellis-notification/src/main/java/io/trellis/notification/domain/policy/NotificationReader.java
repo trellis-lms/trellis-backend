@@ -9,4 +9,4 @@ package io.trellis.notification.domain.policy;
  * @param manager holds {@code notification:manage}: sees every notification in every status
  * @param staffReader holds {@code notification:read-staff} (or manage): sees STAFF notifications
  */
-public record NotificationReader(String userId, boolean manager, boolean staffReader) {}
+public record NotificationReader(Long userId, boolean manager, boolean staffReader) {}
