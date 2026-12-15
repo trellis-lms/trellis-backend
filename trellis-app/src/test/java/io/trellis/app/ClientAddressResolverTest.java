@@ -52,4 +52,40 @@ class ClientAddressResolverTest {
     // Then
     assertEquals(first, second);
   }
+
+  @Test
+  void clientsBehindTheSameTrustedProxyGetDistinctAddresses() {
+    // Given
+    val resolver = new ClientAddressResolver("10.0.0.0/8");
+    val first = new MockHttpServletRequest();
+    first.setRemoteAddr("10.0.0.1");
+    first.addHeader("X-Forwarded-For", "198.51.100.1");
+    val second = new MockHttpServletRequest();
+    second.setRemoteAddr("10.0.0.1");
+    second.addHeader("X-Forwarded-For", "198.51.100.2");
+
+    // When
+    val firstAddress = resolver.resolve(first);
+    val secondAddress = resolver.resolve(second);
+
+    // Then
+    assertEquals("198.51.100.1", firstAddress);
+    assertEquals("198.51.100.2", secondAddress);
+  }
+
+  @Test
+  void spoofedEntryInAnEarlierHeaderLineDoesNotWinOverTheProxyEntry() {
+    // Given
+    val request = new MockHttpServletRequest();
+    request.setRemoteAddr("10.0.0.1");
+    request.addHeader("X-Forwarded-For", "203.0.113.50");
+    request.addHeader("X-Forwarded-For", "192.0.2.7");
+    val resolver = new ClientAddressResolver("10.0.0.0/8");
+
+    // When
+    val address = resolver.resolve(request);
+
+    // Then
+    assertEquals("192.0.2.7", address);
+  }
 }

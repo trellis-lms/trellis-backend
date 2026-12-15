@@ -16,7 +16,9 @@ import io.trellis.platform.web.error.ProblemMapper;
 import io.trellis.platform.web.error.ProblemResponseWriter;
 import io.trellis.platform.web.error.TrellisProblemMapper;
 import io.trellis.platform.web.filter.AmbientRequestContextFilter;
+import io.trellis.platform.web.filter.ConcurrencyLimitFilter;
 import io.trellis.platform.web.filter.CorrelationIdFilter;
+import io.trellis.platform.web.filter.RequestBodyLimitFilter;
 import io.trellis.platform.web.filter.RequestLoggingFilter;
 import java.time.Clock;
 import java.util.List;
@@ -153,9 +155,39 @@ public class WebAutoConfiguration {
   }
 
   @Bean
+  FilterRegistrationBean<ConcurrencyLimitFilter> concurrencyLimitFilter(
+      final WebProperties properties,
+      final ProblemResponseWriter problems,
+      final MeterRegistry meters,
+      final Clock clock) {
+    final FilterRegistrationBean<ConcurrencyLimitFilter> registration =
+        new FilterRegistrationBean<>(
+            new ConcurrencyLimitFilter(
+                properties.maxInFlight(), properties.retryAfter(), problems, meters, clock));
+    registration.setOrder(WebFilterOrder.CONCURRENCY_LIMIT);
+    return registration;
+  }
+
+  @Bean
+  FilterRegistrationBean<RequestBodyLimitFilter> requestBodyLimitFilter(
+      final WebProperties properties, final ProblemResponseWriter problems) {
+    final FilterRegistrationBean<RequestBodyLimitFilter> registration =
+        new FilterRegistrationBean<>(
+            new RequestBodyLimitFilter(
+                properties.requestBodyMaxSize(),
+                properties.requestBodyLargeMaxSize(),
+                properties.requestBodyLargePaths(),
+                problems));
+    registration.setOrder(WebFilterOrder.REQUEST_BODY_LIMIT);
+    return registration;
+  }
+
+  @Bean
   FilterRegistrationBean<AmbientRequestContextFilter> ambientRequestContextFilter(
-      RequestContextFactory factory, ProblemResponseWriter problems, MeterRegistry meters) {
-    var registration =
+      final RequestContextFactory factory,
+      final ProblemResponseWriter problems,
+      final MeterRegistry meters) {
+    final FilterRegistrationBean<AmbientRequestContextFilter> registration =
         new FilterRegistrationBean<>(new AmbientRequestContextFilter(factory, problems, meters));
     registration.setOrder(WebFilterOrder.REQUEST_CONTEXT);
     return registration;

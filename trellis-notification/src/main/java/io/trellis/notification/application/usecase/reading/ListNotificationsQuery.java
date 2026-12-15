@@ -1,5 +1,6 @@
 package io.trellis.notification.application.usecase.reading;
 
+import io.trellis.common.page.PageSize;
 import io.trellis.notification.api.dto.NotificationAudience;
 
 /**
@@ -11,7 +12,7 @@ import io.trellis.notification.api.dto.NotificationAudience;
 public record ListNotificationsQuery(
     int first, String after, NotificationAudience audience, String titleContains) {
   public static final int DEFAULT_FIRST = 20;
-  public static final int MAX_FIRST = 100;
+  public static final int MAX_FIRST = PageSize.MAX;
 
   public ListNotificationsQuery {
     first = first <= 0 ? DEFAULT_FIRST : Math.min(first, MAX_FIRST);

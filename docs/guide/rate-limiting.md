@@ -23,6 +23,96 @@ rewriting. The limiter must inspect the real TCP peer before trusting X-Forwarde
 The ingress must overwrite untrusted incoming headers and restrict backend origin access.
 With an empty trust list the limiter uses the peer address.
 
+### Client address topology (TL-170 D1)
+
+Every per-client quota keys on the address `ClientAddressResolver` derives. It starts at the TCP
+peer and, while the current hop is a trusted proxy, steps left through `X-Forwarded-For` (all
+header lines, rightmost first) until it reaches an untrusted address, which becomes the client. A
+client behind an untrusted peer can therefore never choose its address.
+
+- The BFF (trellis-web) drops every client-supplied address header (`X-Forwarded-For`,
+  `X-Real-IP`, `Forwarded`, `CF-Connecting-IP`, `True-Client-IP`). When `TRELLIS_CLIENT_IP_HEADER`
+  names a header the platform sets and clients cannot spoof (`cf-connecting-ip` on Cloudflare
+  Workers) and its value is a valid IP, the BFF sends exactly that as `X-Forwarded-For`; otherwise
+  it sends none.
+- Put the BFF or ingress egress ranges, and only those, in `TRELLIS_RATE_LIMIT_TRUSTED_PROXIES`. If
+  the list is empty the backend sees the BFF's address, and all users share one bucket. If it
+  holds ranges a client can reach directly, the client can pick its own bucket.
+- Restrict the backend origin to those ranges at the network level (D4); a direct caller outside
+  them is limited by its own peer address.
+
+## Baseline quotas (TL-170 D3)
+
+Besides the route and operation policies above, every `/api` request spends tokens from three
+shared buckets, all through the same engine and store, configured under `trellis.rate-limit.http`:
+
+| Policy | Default | Subject and hook |
+| --- | --- | --- |
+| `client` | 600/PT1M | the resolved client address; `ClientQuotaFilter`, in the security chain right after the internal-key filter and before the auth route policies. OPTIONS is not counted. |
+| `actor` | 1200/PT1M | the authenticated actor (`USER:<id>` or `SERVICE:<id>`); `ActorQuotaFilter`, a servlet filter ordered right after the request-context filter, so it runs after bearer and internal-key authentication and the preview lens. Anonymous and system callers are skipped. |
+| `graphql-cost` | 6000/PT1M | the actor, or the client address when anonymous; `GraphQlCostInstrumentation`, which charges the operation's computed complexity (field count, the number `max-complexity` limits) before execution. |
+
+A refused REST request is 429 with `Retry-After`. A refused GraphQL operation carries
+`extensions.code = RATE_LIMITED` and `retryAfterSeconds`, and the HTTP response gets the
+`Retry-After` header. A request pays the client bucket, then the route policy (auth routes), then
+the actor bucket: a flood from one address is refused before it reaches authentication, and one
+account cannot spend another's quota. Size the numbers against the BFF topology above: if every
+user shares the BFF's address, the client bucket becomes a global limit.
+
+### Per-address baseline and the web proxy
+
+The per-address bucket is only meaningful when the backend can tell callers apart. Three rules
+keep it from becoming a global limit:
+
+- A caller verified by the internal key (a worker or the BFF's service delegation) is **not**
+  charged to the address bucket: workers share a pod address and the BFF shares its own. The
+  per-actor bucket still bounds them.
+- `trellis.rate-limit.http.client-quota.enabled` (`TRELLIS_RATE_LIMIT_CLIENT_QUOTA_ENABLED`,
+  default `true`) switches the per-address baseline off. The route policies, the actor quota and
+  the GraphQL cost quota are unaffected.
+- The `prod` profile refuses to start when the client quota is enabled and `trusted-proxies` is
+  empty (`WebMessages.CLIENT_QUOTA_REQUIRES_TRUSTED_PROXIES`). Declare the BFF or ingress ranges in
+  `TRELLIS_RATE_LIMIT_TRUSTED_PROXIES`, or set `TRELLIS_RATE_LIMIT_CLIENT_QUOTA_ENABLED=false`
+  knowing that no per-address baseline then applies. Dev and test keep the defaults.
+
+An address that cannot be parsed is answered 400 `INVALID_CLIENT_ADDRESS` as a problem response.
+
+The new policies have new ids, so existing keys, the revision and the namespace are unchanged and
+no cutover is needed. Setting a different bandwidth for an existing policy follows the release
+rules below.
+
+**Redis failure policy (provisional, owner decision open).** The three baseline policies fail
+open: when the store is down the request is allowed, `trellis.rate.limit` counts it with outcome
+`fail_open`, and one WARNING is logged per open circuit. The `/api/auth` route policies and every
+`@RateLimited` operation keep failing closed (503), because a login or reset flood is the abuse
+the limit exists for. The split is a placeholder until the owner decides the policy per route.
+
+## Server resource limits (TL-170 D2)
+
+Rate limits do not bound what an admitted request can cost, so the server also limits resources.
+Every value is a key in `config/web.yml` or `config/persistence.yml` with a `TRELLIS_*` override.
+
+| Limit | Default | Effect |
+| --- | --- | --- |
+| `server.max-http-request-header-size` | 16KB | larger headers get 431 |
+| `server.tomcat.max-swallow-size` | 2MB | an unread body past this closes the connection |
+| `server.tomcat.connection-timeout` | 20s | slow or idle connections are dropped |
+| `server.tomcat.max-connections` | 8192 | Tomcat's own default, unchanged |
+| `server.tomcat.max-http-form-post-size` | 64KB | the API takes no forms |
+| `trellis.web.request-body.max-size` | 1MB | larger `/api` body gets 413 (declared or streamed) |
+| `trellis.web.request-body.large-max-size` / `large-paths` | 8MB / `/api/video-transcripts/**` | worker and browser transcript uploads carry up to 1,000,000 characters of text |
+| `trellis.web.concurrency.max-in-flight` | 200 | the next `/api` request is answered 503 `SERVER_OVERLOADED` with `Retry-After` |
+| `trellis.web.concurrency.retry-after` | PT1S | the `Retry-After` of a shed request |
+| `spring.datasource.hikari.connection-timeout` | 2000 ms | a saturated pool fails fast |
+| `trellis.persistence.statement-timeout` | 15s | PostgreSQL `statement_timeout` on every pooled connection |
+
+Virtual threads give no backpressure, so the in-flight cap is what keeps latency bounded under a
+flood; the management port serves its own context and is never counted. Watch
+`trellis.http.in.flight` (gauge) and `trellis.http.shed` (counter). The one-shot setup job runs
+Liquibase on the application pool, so `config/persistence.yml` sets the statement timeout to 0
+whenever `trellis.setup.enabled=true`; a slow migration is never cut off and nothing needs to be
+set by hand. List pages are clamped to `PageSize.MAX` (100) in one place.
+
 ## Release and rollback
 
 1. Deploy compatible binary versions with exactly the same active policy values, revision,

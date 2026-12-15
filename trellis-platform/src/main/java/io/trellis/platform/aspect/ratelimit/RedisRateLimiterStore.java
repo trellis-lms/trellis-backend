@@ -34,7 +34,13 @@ public final class RedisRateLimiterStore implements RateLimiterStore, AutoClosea
   }
 
   @Override
-  public Duration tryConsume(String bucketKey, List<RateLimitPolicy.Limit> limits) {
+  public Duration tryConsume(final String bucketKey, final List<RateLimitPolicy.Limit> limits) {
+    return tryConsume(bucketKey, limits, 1);
+  }
+
+  @Override
+  public Duration tryConsume(
+      final String bucketKey, final List<RateLimitPolicy.Limit> limits, final long permits) {
     var builder = BucketConfiguration.builder();
     limits.forEach(
         limit ->
@@ -48,7 +54,7 @@ public final class RedisRateLimiterStore implements RateLimiterStore, AutoClosea
         buckets
             .builder()
             .build((KEY_PREFIX + bucketKey).getBytes(StandardCharsets.UTF_8), () -> config)
-            .tryConsumeAndReturnRemaining(1);
+            .tryConsumeAndReturnRemaining(permits);
     return probe.isConsumed() ? Duration.ZERO : Duration.ofNanos(probe.getNanosToWaitForRefill());
   }
 

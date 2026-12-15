@@ -10,12 +10,14 @@ from trellis_contracts.api.resources.audit_event import AuditEventResource
 from trellis_contracts.api.resources.audit_settings import AuditSettingsResource
 from trellis_contracts.api.resources.auth import AuthResource
 from trellis_contracts.api.resources.course import CourseResource
+from trellis_contracts.api.resources.learner_course import LearnerCourseResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
 from trellis_contracts.api.resources.preview import PreviewResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
 from trellis_contracts.api.resources.security_event import SecurityEventResource
+from trellis_contracts.api.resources.user_admin import UserAdminResource
 from trellis_contracts.api.resources.video_practice import VideoPracticeResource
 from trellis_contracts.api.resources.video_study_me import VideoStudyMeResource
 from trellis_contracts.api.resources.video_transcript import VideoTranscriptResource
@@ -52,6 +54,10 @@ class GeneratedResources:
         return CourseResource(self.http)
 
     @cached_property
+    def learner_course(self) -> LearnerCourseResource:
+        return LearnerCourseResource(self.http)
+
+    @cached_property
     def my_capabilities(self) -> MyCapabilitiesResource:
         return MyCapabilitiesResource(self.http)
 
@@ -74,6 +80,10 @@ class GeneratedResources:
     @cached_property
     def security_event(self) -> SecurityEventResource:
         return SecurityEventResource(self.http)
+
+    @cached_property
+    def user_admin(self) -> UserAdminResource:
+        return UserAdminResource(self.http)
 
     @cached_property
     def video_practice(self) -> VideoPracticeResource:

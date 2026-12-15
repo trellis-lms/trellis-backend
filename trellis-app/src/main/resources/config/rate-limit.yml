@@ -28,3 +28,16 @@ trellis:
       recovery: 20/PT1M
       action: 60/PT1M
       session: 120/PT1M
+      # Baseline quotas (TL-170 D3), on top of the route and operation policies above. They fail open
+      # when Redis is down (provisional; the failure policy is an owner decision, see the guide).
+      # Per client address, every /api request. Callers verified by the internal key are not charged.
+      client: 600/PT1M
+      client-quota:
+        # false switches the per-address baseline off. The prod profile refuses to start with it on
+        # and an empty trusted-proxies, because behind the web proxy every caller would then share
+        # one bucket: declare the proxy ranges, or turn it off on purpose.
+        enabled: ${TRELLIS_RATE_LIMIT_CLIENT_QUOTA_ENABLED:true}
+      # Per authenticated actor, every /api request.
+      actor: 1200/PT1M
+      # GraphQL tokens per actor (client address when anonymous); an operation costs its field count.
+      graphql-cost: 6000/PT1M

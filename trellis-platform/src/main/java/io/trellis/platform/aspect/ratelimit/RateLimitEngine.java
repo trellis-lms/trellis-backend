@@ -17,23 +17,28 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class RateLimitEngine {
   private static final String HMAC = Algorithms.HMAC_SHA_256;
   private static final Duration RECOVERY = Duration.ofSeconds(5);
+  private static final String OUTCOME_FAIL_OPEN = "fail_open";
+  private static final Logger log = LoggerFactory.getLogger(RateLimitEngine.class);
   private final RateLimiterStore store;
   private final Map<String, RateLimitPolicy> policies;
   private final RateLimitProperties properties;
   private final MeterRegistry meters;
   private final Clock clock;
   private volatile Instant unavailableUntil = Instant.MIN;
+  private volatile Instant warnedCircuit = Instant.MIN;
 
   public RateLimitEngine(
-      RateLimiterStore store,
-      List<RateLimitPolicy> policies,
-      RateLimitProperties properties,
-      MeterRegistry meters,
-      Clock clock) {
+      final RateLimiterStore store,
+      final List<RateLimitPolicy> policies,
+      final RateLimitProperties properties,
+      final MeterRegistry meters,
+      final Clock clock) {
     this.store = store;
     this.properties = properties;
     this.meters = meters;
@@ -52,8 +57,46 @@ public final class RateLimitEngine {
           PlatformMessages.RATE_LIMIT_POLICY_UNKNOWN.formatted(policyId));
   }
 
-  public Duration consume(String policyId, String subject) {
-    RateLimitPolicy policy = policies.get(policyId);
+  public Duration consume(final String policyId, final String subject) {
+    return consume(policyId, subject, 1);
+  }
+
+  /**
+   * For baseline quotas, where an outage of the store must not take the API down with it: a store
+   * failure allows the request, counts it as {@code fail_open} and warns once per open circuit.
+   * Per-route and per-operation policies keep {@link #consume}, which fails closed.
+   */
+  public Duration consumeFailOpen(final String policyId, final String subject) {
+    return consumeFailOpen(policyId, subject, 1);
+  }
+
+  public Duration consumeFailOpen(final String policyId, final String subject, final long permits) {
+    try {
+      return consume(policyId, subject, permits);
+    } catch (ServiceUnavailableException unavailable) {
+      meters
+          .counter(
+              "trellis.rate.limit",
+              "policy",
+              policyId,
+              "layer",
+              layer(policies.get(policyId)),
+              "outcome",
+              OUTCOME_FAIL_OPEN,
+              "store",
+              properties.store())
+          .increment();
+      warnOncePerCircuit(policyId);
+      return Duration.ZERO;
+    }
+  }
+
+  /**
+   * Takes {@code permits} tokens, clamped to the smallest capacity of the policy so an expensive
+   * request can drain a bucket but never ask for more than it can hold.
+   */
+  public Duration consume(final String policyId, final String subject, final long permits) {
+    final RateLimitPolicy policy = policies.get(policyId);
     if (policy == null)
       throw new IllegalArgumentException(PlatformMessages.RATE_LIMIT_POLICY_NOT_FOUND);
     if (subject == null || subject.isBlank())
@@ -71,14 +114,14 @@ public final class RateLimitEngine {
             + digest(policy.subjectType() + "\0" + canonical);
     if (clock.instant().isBefore(unavailableUntil)) throw unavailable(null);
     try {
-      Duration wait = store.tryConsume(key, policy.limits());
+      final Duration wait = take(key, policy, permits);
       meters
           .counter(
               "trellis.rate.limit",
               "policy",
               policyId,
               "layer",
-              policy.subjectType().equals("ip") ? "http" : "operation",
+              layer(policy),
               "outcome",
               wait.isZero() ? "allowed" : "exceeded",
               "store",
@@ -93,7 +136,7 @@ public final class RateLimitEngine {
               "policy",
               policyId,
               "layer",
-              policy.subjectType().equals("ip") ? "http" : "operation",
+              layer(policy),
               "outcome",
               "store_error",
               "store",
@@ -103,7 +146,28 @@ public final class RateLimitEngine {
     }
   }
 
-  private ServiceUnavailableException unavailable(Throwable cause) {
+  private Duration take(final String key, final RateLimitPolicy policy, final long permits) {
+    if (permits <= 1) return store.tryConsume(key, policy.limits());
+    final long smallest =
+        policy.limits().stream().mapToLong(RateLimitPolicy.Limit::capacity).min().orElseThrow();
+    return store.tryConsume(key, policy.limits(), Math.min(permits, smallest));
+  }
+
+  private static String layer(final RateLimitPolicy policy) {
+    return policy.subjectType().equals("ip") ? "http" : "operation";
+  }
+
+  private void warnOncePerCircuit(final String policyId) {
+    final Instant circuit = unavailableUntil;
+    if (!circuit.equals(warnedCircuit)) {
+      warnedCircuit = circuit;
+      log.atWarn()
+          .addKeyValue("policy", policyId)
+          .log("Rate limit store unavailable, allowing requests under fail-open policies");
+    }
+  }
+
+  private ServiceUnavailableException unavailable(final Throwable cause) {
     return new ServiceUnavailableException(
         PlatformMessages.RATE_LIMIT_SERVICE_UNAVAILABLE, RECOVERY, cause);
   }

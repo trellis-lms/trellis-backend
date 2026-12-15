@@ -5,10 +5,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import org.springframework.security.web.util.matcher.IpAddressMatcher;
 
 public final class ClientAddressResolver {
+  /** Request attribute holding the resolved address once a quota filter has computed it. */
+  public static final String ATTRIBUTE = ClientAddressResolver.class.getName() + ".ADDRESS";
+
   private static final String FORWARDED_FOR = "X-Forwarded-For";
   private final List<IpAddressMatcher> trusted;
 
@@ -23,8 +27,10 @@ public final class ClientAddressResolver {
 
   public String resolve(HttpServletRequest request) {
     String address = canonical(request.getRemoteAddr());
-    String header = request.getHeader(FORWARDED_FOR);
-    if (header == null || !isTrusted(address)) return address;
+    // A proxy may append its entry as a second header line; reading only the first would let the
+    // client's own line decide the address.
+    String header = String.join(",", Collections.list(request.getHeaders(FORWARDED_FOR)));
+    if (header.isEmpty() || !isTrusted(address)) return address;
     String[] chain = header.split(",", -1);
     for (int i = chain.length - 1; i >= 0 && isTrusted(address); i--)
       address = canonical(chain[i].trim());

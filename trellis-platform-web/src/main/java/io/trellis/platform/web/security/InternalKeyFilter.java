@@ -83,6 +83,7 @@ final class InternalKeyFilter extends OncePerRequestFilter {
               delegatedUserResolver.resolve(delegatedUserIds.getFirst())));
 
       SecurityContextHolder.setContext(securityContext);
+      request.setAttribute(ClientQuotaFilter.INTERNAL_CALLER_ATTRIBUTE, Boolean.TRUE);
     } catch (AuthenticationException exception) {
       SecurityContextHolder.clearContext();
       problemResponseWriter.write(request, response, exception);

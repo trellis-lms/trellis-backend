@@ -12,6 +12,18 @@ spring:
 server:
   port: ${TRELLIS_SERVER_PORT:8080}
   shutdown: graceful
+  # Bounds what one connection can make the server hold (TL-170 D2). Oversized headers get 431.
+  max-http-request-header-size: ${TRELLIS_SERVER_MAX_HEADER_SIZE:16KB}
+  tomcat:
+    # A rejected request's unread body is swallowed up to this size so the client can read the
+    # error; past it the connection is closed instead of draining a flood.
+    max-swallow-size: ${TRELLIS_SERVER_MAX_SWALLOW_SIZE:2MB}
+    # Idle or slow connections (slowloris) are dropped after this time.
+    connection-timeout: ${TRELLIS_SERVER_CONNECTION_TIMEOUT:20s}
+    # Tomcat's own default; lower it only after measuring, because the edge should hold the surplus.
+    max-connections: ${TRELLIS_SERVER_MAX_CONNECTIONS:8192}
+    # Form posts are not part of the JSON API; trellis.web.request-body bounds JSON bodies.
+    max-http-form-post-size: ${TRELLIS_SERVER_MAX_FORM_POST_SIZE:64KB}
   error:
     include-message: never
     include-stacktrace: never
@@ -23,6 +35,17 @@ springdoc:
 trellis:
   web:
     request-log: ${TRELLIS_WEB_REQUEST_LOG:true}
+    # Body cap of an /api request; Tomcat bounds only form posts. The larger cap applies to the paths
+    # listed, which carry worker results with up to 1,000,000 characters of transcript text.
+    request-body:
+      max-size: ${TRELLIS_WEB_REQUEST_BODY_MAX_SIZE:1MB}
+      large-max-size: ${TRELLIS_WEB_REQUEST_BODY_LARGE_MAX_SIZE:8MB}
+      large-paths: ${TRELLIS_WEB_REQUEST_BODY_LARGE_PATHS:/api/video-transcripts/**}
+    # Virtual threads never run out, so this cap is the only backpressure: the request over the cap
+    # is answered 503 with Retry-After at once. The management port is not counted.
+    concurrency:
+      max-in-flight: ${TRELLIS_WEB_MAX_IN_FLIGHT:200}
+      retry-after: ${TRELLIS_WEB_SHED_RETRY_AFTER:PT1S}
   graphql:
     max-depth: ${TRELLIS_GRAPHQL_MAX_DEPTH:15}
     max-complexity: ${TRELLIS_GRAPHQL_MAX_COMPLEXITY:200}

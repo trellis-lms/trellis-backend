@@ -4,6 +4,7 @@ import io.trellis.common.error.ErrorCode;
 import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.common.error.ProblemFields;
 import io.trellis.common.validation.Violation;
+import io.trellis.platform.web.filter.RequestBodyTooLargeException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Map;
@@ -37,9 +38,16 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 public final class FrameworkProblemMapper implements ProblemMapper {
   private static final String INVALID_VALUE = "INVALID";
 
+  private static boolean causedByOversizedBody(final Throwable error) {
+    for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+      if (cause instanceof RequestBodyTooLargeException) return true;
+    }
+    return false;
+  }
+
   @Override
-  public Optional<MappedProblem> map(Throwable error) {
-    MappedProblem problem =
+  public Optional<MappedProblem> map(final Throwable error) {
+    final MappedProblem problem =
         switch (error) {
           case BindException e ->
               validation(
@@ -71,6 +79,9 @@ public final class FrameworkProblemMapper implements ProblemMapper {
               MappedProblem.of(
                   PlatformErrorCode.TYPE_MISMATCH,
                   "Parameter '" + e.getName() + "' has the wrong type");
+          case HttpMessageNotReadableException e when causedByOversizedBody(e) ->
+              MappedProblem.of(
+                  PlatformErrorCode.PAYLOAD_TOO_LARGE, "The request body exceeds the size limit");
           case HttpMessageNotReadableException e ->
               MappedProblem.of(
                   PlatformErrorCode.MALFORMED_REQUEST,
