@@ -20,7 +20,7 @@ public record NotificationFilter(
     boolean unrestricted,
     Set<NotificationStatus> visibleStatuses,
     Set<NotificationAudience> visibleAudiences,
-    String ownerId,
+    Long ownerId,
     NotificationAudience audience,
     String titleContains) {
   public NotificationFilter {

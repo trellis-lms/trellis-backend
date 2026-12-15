@@ -29,7 +29,7 @@ io.trellis.learningcontent
     command/      CourseCommands                          writes: tx, audit, AOP stack
     query/        CourseQueries, ListCoursesQuery, CourseAccess
     port/         CourseRepository, CourseFilter
-    view/         CourseView, CourseSummary
+    view/         CourseView, CourseListItemView
     mapper/       CourseMapper
     validation/   CourseValidator                         CommandValidator
   infrastructure/

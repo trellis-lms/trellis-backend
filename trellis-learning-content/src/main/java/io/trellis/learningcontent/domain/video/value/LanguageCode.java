@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.domain.video.value;
 
-import java.util.Objects;
+import io.trellis.common.validation.Checks;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import java.util.Set;
 
 /**
@@ -16,9 +17,9 @@ public record LanguageCode(String value) {
           "ro", "ru", "sv", "th", "tr", "uk", "vi", "zh", "zh-CN", "zh-Hans", "zh-Hant", "zh-TW");
 
   public LanguageCode {
-    Objects.requireNonNull(value, "value");
+    Checks.notNull(value, LearningContentMessages.Fields.VALUE);
     if (!isSupported(value)) {
-      throw new IllegalArgumentException("Unsupported language code");
+      throw new IllegalArgumentException(LearningContentMessages.LANGUAGE_CODE_UNSUPPORTED);
     }
   }
 

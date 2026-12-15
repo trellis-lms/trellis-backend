@@ -37,6 +37,10 @@ databaseChangeLog:
       file: db/changelog/schema/identity/008-platform-roles.sql
   - include:
       file: db/changelog/schema/identity/009-identity-roles.sql
+  - include:
+      file: db/changelog/schema/identity/010-instructor-role.sql
+  - include:
+      file: db/changelog/schema/identity/011-preview-session.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql
@@ -54,3 +58,5 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/004-video-practice-answer.sql
   - include:
       file: db/changelog/schema/learning-content/005-learning-content-roles.sql
+  - include:
+      file: db/changelog/schema/learning-content/006-course-owner-role.sql

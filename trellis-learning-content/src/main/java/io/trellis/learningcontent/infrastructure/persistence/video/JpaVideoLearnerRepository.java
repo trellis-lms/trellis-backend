@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
@@ -19,20 +20,23 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
 
   @Override
   public VideoLearner findOrCreate(final VideoLearner draft) {
-    final Optional<VideoLearnerEntity> existing = learners.findBySubject(draft.subject());
+    final Optional<VideoLearnerEntity> existing = learners.findByUserId(draft.userId());
     if (existing.isPresent()) {
       return toDomain(existing.get());
     }
     learners.insertIfAbsent(
-        draft.subject(),
+        draft.userId(),
         draft.timeZone(),
         draft.dailyNewLimit(),
         draft.dailyReviewLimit(),
         draft.createdAt());
     return learners
-        .findBySubject(draft.subject())
+        .findByUserId(draft.userId())
         .map(JpaVideoLearnerRepository::toDomain)
-        .orElseThrow(() -> new IllegalStateException("VideoLearner vanished after insertIfAbsent"));
+        .orElseThrow(
+            () ->
+                new IllegalStateException(
+                    LearningContentMessages.VIDEO_LEARNER_VANISHED_AFTER_INSERT));
   }
 
   @Override
@@ -50,7 +54,7 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
   private static VideoLearner toDomain(final VideoLearnerEntity row) {
     return new VideoLearner(
         row.getId(),
-        row.getSubject(),
+        row.getUserId(),
         row.getTimeZone(),
         row.getDailyNewLimit(),
         row.getDailyReviewLimit(),

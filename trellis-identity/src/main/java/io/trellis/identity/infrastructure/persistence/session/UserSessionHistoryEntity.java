@@ -23,7 +23,7 @@ import org.springframework.data.domain.Persistable;
  * Row of {@code user_session_history}: one per native session, written when it opens, closed once
  * when it ends, never deleted. The replacement chain and the client provenance of every session
  * survive here after the live row is purged (ADR 0009). Shares the session's ID, so new-state
- * tracking is explicit, as for {@code user_password}.
+ * tracking is explicit, as for {@code user_credential}.
  */
 @Entity
 @Table(name = "user_session_history")

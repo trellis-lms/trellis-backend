@@ -1,0 +1,30 @@
+package io.trellis.identity.infrastructure.persistence.user;
+
+import java.time.Instant;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/** Native SQL over {@code user_credential} (ADR 0004). */
+public interface UserCredentialJpaRepository extends JpaRepository<UserCredentialEntity, Long> {
+
+  @Query(value = "SELECT c.* FROM user_credential c WHERE c.user_id = :userId", nativeQuery = true)
+  Optional<UserCredentialEntity> findByUserId(@Param("userId") Long userId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+                    UPDATE user_credential
+                       SET password_hash = :passwordHash,
+                           password_changed_at = :changedAt
+                     WHERE user_id = :userId
+                    """,
+      nativeQuery = true)
+  int changePassword(
+      @Param("userId") Long userId,
+      @Param("passwordHash") String passwordHash,
+      @Param("changedAt") Instant changedAt);
+}

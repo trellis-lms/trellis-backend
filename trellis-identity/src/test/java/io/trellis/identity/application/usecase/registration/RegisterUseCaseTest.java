@@ -25,6 +25,7 @@ import io.trellis.identity.domain.action.UserActionType;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.identity.domain.user.UserType;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,7 +85,14 @@ class RegisterUseCaseTest {
     // Given
     val persistedUser =
         new User(
-            42L, "new@example.test", "New User", UserStatus.PENDING_VERIFICATION, null, NOW, NOW);
+            42L,
+            UserType.USER,
+            "new@example.test",
+            "New User",
+            UserStatus.PENDING_VERIFICATION,
+            null,
+            NOW,
+            NOW);
     when(userRepository.createUser(any(), eq("password-hash"))).thenReturn(persistedUser);
     when(passwordHasher.hash("password")).thenReturn("password-hash");
     when(actionTokens.issue(

@@ -1,5 +1,8 @@
 package io.trellis.platform.aspect.lock;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.security.Algorithms;
+import io.trellis.platform.error.PlatformMessages;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -54,7 +57,8 @@ public final class PostgresAdvisoryLockProvider implements LockProvider {
       }
     } catch (SQLException e) {
       closeQuietly(connection);
-      throw new DataAccessResourceFailureException("Advisory lock failed for " + name, e);
+      throw new DataAccessResourceFailureException(
+          PlatformMessages.ADVISORY_LOCK_FAILED.formatted(name), e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       closeQuietly(connection);
@@ -95,10 +99,12 @@ public final class PostgresAdvisoryLockProvider implements LockProvider {
   static long lockId(String name) {
     try {
       byte[] digest =
-          MessageDigest.getInstance("SHA-256").digest(name.getBytes(StandardCharsets.UTF_8));
+          MessageDigest.getInstance(Algorithms.SHA_256)
+              .digest(name.getBytes(StandardCharsets.UTF_8));
       return ByteBuffer.wrap(digest, 0, Long.BYTES).getLong();
     } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("SHA-256 is mandatory on every JVM", e);
+      throw new IllegalStateException(
+          CommonMessages.MANDATORY_ON_EVERY_JVM.formatted(Algorithms.SHA_256), e);
     }
   }
 

@@ -2,6 +2,9 @@
 
 Jira: [TL-117](https://tama-nguyen.atlassian.net/browse/TL-117)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: behavior-preserving Java and JUnit cleanup (`8257691` on main).
+
 Trạng thái: đã triển khai và xác minh thành công ngày 2026-11-24. Owner đã yêu cầu thực hiện sau review plan.
 Áp dụng guideline Java/JUnit được cung cấp ngày 2026-11-24.
 Owner đã yêu cầu gom lịch sử và commit implementation cuối theo phases.

@@ -1,6 +1,7 @@
 package io.trellis.identity.infrastructure.persistence.user;
 
 import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.identity.domain.user.UserType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -15,7 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Row of {@code users}. Credentials live in {@link UserPasswordEntity}, never here. */
+/** Row of {@code users}. Credentials live in {@link UserCredentialEntity}, never here. */
 @Entity
 @Table(name = "users")
 @Getter
@@ -29,7 +30,11 @@ public class UserEntity {
   @Column(name = "id", nullable = false)
   private Long id;
 
-  @Column(name = "email", nullable = false)
+  @Enumerated(EnumType.STRING)
+  @Column(name = "type", nullable = false)
+  private UserType type;
+
+  @Column(name = "email")
   private String email;
 
   @Column(name = "display_name", nullable = false)

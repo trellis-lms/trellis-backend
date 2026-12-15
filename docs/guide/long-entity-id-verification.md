@@ -10,7 +10,7 @@ with regenerated contracts.
 Users, passwords, sessions, action tokens, mail jobs, courses and notifications use Long/BIGINT row
 IDs. Root entities use named sequences with allocationSize/increment 1; repository creation returns
 saved domain objects. Password credentials keep the shared user PK and Persistable lifecycle state.
-Native actor/resource IDs are canonical positive decimal strings. OIDC encoded IDs, technical event
+Actor and resource IDs are canonical positive decimal strings, and an external principal's actor id is the id of its `users` row. Technical event
 and lease UUIDs, JDBC role/security-event IDs, public codes, guarded updates and locks are retained.
 Existing audit/role-grant int64 wire IDs are an explicit exception to new decimal-string entity IDs.
 
@@ -95,7 +95,7 @@ On a disposable PostgreSQL 17 database, `./gradlew --offline :trellis-app:bootRu
 --args='--spring.profiles.active=dev,migrate --spring.liquibase.enabled=true'` completed successfully.
 Queries against `pg_sequences` and `information_schema.columns` confirmed that all six sequences
 specified by JPA exist, increment by one and are the defaults of their `BIGINT` ID columns.
-`user_password.user_id` is a shared `BIGINT` key without a generated default. The IDE
+`user_credential.user_id` is a shared `BIGINT` key without a generated default. The IDE
 [sequence troubleshooting guide](running.md#intellij-báo-cannot-resolve-sequence-course_id_seq)
 explains how to distinguish the previous UUID schema from stale IDE metadata.
 

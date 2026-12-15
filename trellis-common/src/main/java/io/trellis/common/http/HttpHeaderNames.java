@@ -26,5 +26,8 @@ public final class HttpHeaderNames {
   /** Client user-agent header captured once on session creation for incident investigation. */
   public static final String USER_AGENT = "User-Agent";
 
+  /** Id of the audience preview the request is made under; see {@code PreviewLens}. */
+  public static final String PREVIEW_SESSION = "Trellis-Preview";
+
   private HttpHeaderNames() {}
 }

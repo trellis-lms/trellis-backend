@@ -24,6 +24,11 @@ class RoleGrantApi {
     return http.request(port, HttpMethod.POST.name(), GRANTS, actor, payload, headers);
   }
 
+  HttpResponse<String> list(final int port, final String actor, final String query)
+      throws Exception {
+    return http.request(port, HttpMethod.GET.name(), GRANTS + query, actor, null);
+  }
+
   HttpResponse<String> revoke(final int port, final String actor, final long id) throws Exception {
     return http.request(port, HttpMethod.DELETE.name(), GRANTS + "/" + id, actor, null);
   }

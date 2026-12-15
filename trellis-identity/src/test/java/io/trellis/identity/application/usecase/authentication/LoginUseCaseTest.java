@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -22,6 +23,7 @@ import io.trellis.identity.api.event.IdentitySessionReplacedV1;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
+import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserRepository;
@@ -208,7 +210,11 @@ class LoginUseCaseTest {
     // Given
     val singleSessionLogin =
         newLoginUseCase(
-            new SingleSessionPolicy(userRepository, userSessionRepository, REFRESH_GRACE));
+            new SingleSessionPolicy(
+                userRepository,
+                userSessionRepository,
+                mock(PreviewSessionRepository.class),
+                REFRESH_GRACE));
     val user = user(UserStatus.ACTIVE);
     givenValidCredentials(user);
     when(userRepository.lockUserById(user.id())).thenReturn(user);
@@ -242,7 +248,11 @@ class LoginUseCaseTest {
     // Given
     val singleSessionLogin =
         newLoginUseCase(
-            new SingleSessionPolicy(userRepository, userSessionRepository, REFRESH_GRACE));
+            new SingleSessionPolicy(
+                userRepository,
+                userSessionRepository,
+                mock(PreviewSessionRepository.class),
+                REFRESH_GRACE));
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
         .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
@@ -348,6 +358,7 @@ class LoginUseCaseTest {
     final User template = user(UserStatus.ACTIVE);
     return new User(
         template.id(),
+        template.type(),
         email,
         template.displayName(),
         template.status(),

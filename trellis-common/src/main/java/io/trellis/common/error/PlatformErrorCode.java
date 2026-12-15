@@ -15,6 +15,7 @@ public enum PlatformErrorCode implements ErrorCode {
   FEATURE_DISABLED(ErrorCategory.NOT_FOUND, "Feature is not available"),
   METHOD_NOT_ALLOWED(ErrorCategory.METHOD_NOT_ALLOWED, "HTTP method not allowed"),
   NOT_ACCEPTABLE(ErrorCategory.NOT_ACCEPTABLE, "Requested media type is not available"),
+  PREVIEW_READ_ONLY(ErrorCategory.FORBIDDEN, "A preview is read-only"),
   CONCURRENT_MODIFICATION(ErrorCategory.CONFLICT, "The resource was changed by someone else"),
   IDEMPOTENCY_IN_PROGRESS(
       ErrorCategory.CONFLICT, "A request with this idempotency key is still running"),
@@ -24,7 +25,9 @@ public enum PlatformErrorCode implements ErrorCode {
   UNSUPPORTED_MEDIA_TYPE(ErrorCategory.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type"),
   RATE_LIMITED(ErrorCategory.RATE_LIMITED, "Too many requests"),
   SERVICE_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "Service temporarily unavailable"),
-  INTERNAL_ERROR(ErrorCategory.INTERNAL, "Unexpected error");
+  INTERNAL_ERROR(ErrorCategory.INTERNAL, "Unexpected error"),
+  PREVIEW_SIDE_EFFECT_FORBIDDEN(
+      ErrorCategory.INTERNAL, "A request under a preview attempted a side effect");
 
   private final ErrorCategory category;
   private final String title;

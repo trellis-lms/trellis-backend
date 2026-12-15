@@ -53,7 +53,7 @@ public interface NotificationJpaRepository extends JpaRepository<NotificationEnt
       @Param("updatedAt") Instant updatedAt,
       @Param("firstPublishedAt") Instant firstPublishedAt,
       @Param("publishedAt") Instant publishedAt,
-      @Param("publishedBy") String publishedBy,
+      @Param("publishedBy") Long publishedBy,
       @Param("archivedAt") Instant archivedAt,
       @Param("expectedVersion") long expectedVersion);
 }

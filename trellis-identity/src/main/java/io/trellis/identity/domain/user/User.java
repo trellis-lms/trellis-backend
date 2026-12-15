@@ -2,9 +2,14 @@ package io.trellis.identity.domain.user;
 
 import java.time.Instant;
 
-/** Native user metadata; password material is deliberately held in a separate type and table. */
+/**
+ * User metadata; password material is deliberately held in a separate type and table. {@code email}
+ * is the native login id and is null for an external principal, which never signs in with an email
+ * and password.
+ */
 public record User(
     Long id,
+    UserType type,
     String email,
     String displayName,
     UserStatus status,

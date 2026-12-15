@@ -9,17 +9,25 @@ import io.trellis.app.support.TestApiClient;
 import io.trellis.common.page.Cursor;
 import io.trellis.common.page.CursorCodec;
 import io.trellis.learningcontent.api.dto.CourseStatus;
-import io.trellis.learningcontent.application.course.view.CourseSummary;
+import io.trellis.learningcontent.api.security.CoursePermissions;
+import io.trellis.learningcontent.application.course.view.CourseListItemView;
 import io.trellis.learningcontent.infrastructure.persistence.course.CourseJpaRepository;
+import io.trellis.platform.security.authz.ResourceRelationship;
+import io.trellis.platform.web.rest.VersionETags;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
 @Import({CourseFixtures.class, CourseApi.class})
@@ -72,21 +80,81 @@ class CourseAuthorizationTest {
     assertEquals(countBefore, courses.count());
   }
 
-  @Test
-  void globalManagerCanCreateCourse() throws Exception {
+  private enum Creator {
+    ADMINISTRATOR,
+    NATIVE_INSTRUCTOR
+  }
+
+  private String bearerOf(final Creator creator) throws Exception {
+    return switch (creator) {
+      case ADMINISTRATOR -> fixtures.administrator();
+      case NATIVE_INSTRUCTOR -> fixtures.nativeInstructor(port);
+    };
+  }
+
+  private static List<String> permissionsOf(final JsonNode capabilities) {
+    return capabilities.path("permissions").valueStream().map(JsonNode::asString).toList();
+  }
+
+  @ParameterizedTest
+  @EnumSource(Creator.class)
+  void creatorOwnsAndCanManageTheCreatedCourse(final Creator creator) throws Exception {
     // Given
-    val administrator = fixtures.administrator();
+    val bearer = bearerOf(creator);
     val details = fixtures.details();
 
     // When
-    val response = api.create(port, administrator, details);
+    val response = api.create(port, bearer, details);
+    val created = api.course(response);
+    val capabilities =
+        http.assertJsonBody(
+            http.request(
+                port, "GET", "/api/me/capabilities?scope=course:" + created.id(), bearer, null),
+            HttpStatus.OK.value());
+    val update =
+        http.request(
+            port,
+            "PUT",
+            "/api/courses/" + created.code(),
+            bearer,
+            fixtures.editedDetails(),
+            Map.of(HttpHeaders.IF_MATCH, VersionETags.of(created.version())));
 
     // Then
     assertEquals(HttpStatus.CREATED.value(), response.statusCode());
-    val created = api.course(response);
     assertEquals(details.name(), created.name());
     assertEquals(CourseStatus.DRAFT, created.status());
     assertTrue(courses.findByCode(created.code()).isPresent());
+    assertEquals(ResourceRelationship.OWNER.name(), capabilities.path("relationship").asString());
+    assertTrue(permissionsOf(capabilities).contains(CoursePermissions.MANAGE));
+    assertEquals(HttpStatus.OK.value(), update.statusCode());
+  }
+
+  @Test
+  void nativeInstructorHasNoPowerOverCoursesTheyDoNotOwn() throws Exception {
+    // Given
+    val details = fixtures.details();
+    val instructor = fixtures.nativeInstructor(port);
+    val other = fixtures.active();
+    val hidden = fixtures.draft();
+
+    // When
+    val capabilities =
+        http.assertJsonBody(
+            http.request(
+                port, "GET", "/api/me/capabilities?scope=course:" + other.id(), instructor, null),
+            HttpStatus.OK.value());
+    val unknownScope =
+        http.request(port, "GET", "/api/me/capabilities?scope=unknown:1", instructor, null);
+    val hiddenDetail = api.detail(port, instructor, hidden);
+    val foreignUpdate = api.update(port, instructor, other, details);
+
+    // Then
+    assertEquals(ResourceRelationship.NONE.name(), capabilities.path("relationship").asString());
+    assertFalse(permissionsOf(capabilities).contains(CoursePermissions.MANAGE));
+    assertEquals(HttpStatus.BAD_REQUEST.value(), unknownScope.statusCode());
+    assertEquals(HttpStatus.NOT_FOUND.value(), hiddenDetail.statusCode());
+    assertEquals(HttpStatus.FORBIDDEN.value(), foreignUpdate.statusCode());
   }
 
   @Test
@@ -180,7 +248,8 @@ class CourseAuthorizationTest {
     assertEquals(HttpStatus.OK.value(), response.statusCode());
     val page = api.courses(response);
     assertEquals(
-        List.of(assigned.code().value()), page.items().stream().map(CourseSummary::code).toList());
+        List.of(assigned.code().value()),
+        page.items().stream().map(CourseListItemView::code).toList());
     assertFalse(page.hasNext());
   }
 

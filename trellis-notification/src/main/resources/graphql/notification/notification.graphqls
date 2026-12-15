@@ -43,7 +43,7 @@ type Notification {
 }
 
 "A list row: a notification without its body."
-type NotificationSummary {
+type NotificationListItem {
   code: ID!
   title: String!
   severity: NotificationSeverity!
@@ -61,7 +61,7 @@ type NotificationStats {
 }
 
 type NotificationPage {
-  items: [NotificationSummary!]!
+  items: [NotificationListItem!]!
   nextCursor: String
   hasNext: Boolean!
 }

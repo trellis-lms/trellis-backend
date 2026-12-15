@@ -32,6 +32,9 @@ trellis:
       worker-enabled: false
     session-purge:
       worker-enabled: false
+  preview:
+    purge:
+      worker-enabled: false
   pagination:
     cursor-secret: ${TRELLIS_CURSOR_SECRET:}
   rate-limit:

@@ -1,6 +1,6 @@
 package io.trellis.learningcontent.application.course.mapper;
 
-import io.trellis.learningcontent.application.course.view.CourseSummary;
+import io.trellis.learningcontent.application.course.view.CourseListItemView;
 import io.trellis.learningcontent.application.course.view.CourseView;
 import io.trellis.learningcontent.domain.course.model.Course;
 
@@ -10,6 +10,7 @@ public final class CourseMapper {
 
   public static CourseView toCourseView(final Course c) {
     return new CourseView(
+        c.id().toString(),
         c.code().value(),
         c.details().name(),
         c.details().description(),
@@ -21,8 +22,13 @@ public final class CourseMapper {
         c.archivedAt());
   }
 
-  public static CourseSummary toCourseSummary(final Course c) {
-    return new CourseSummary(
-        c.code().value(), c.details().name(), c.status(), c.createdAt(), c.activatedAt());
+  public static CourseListItemView toCourseListItemView(final Course c) {
+    return new CourseListItemView(
+        c.id().toString(),
+        c.code().value(),
+        c.details().name(),
+        c.status(),
+        c.createdAt(),
+        c.activatedAt());
   }
 }

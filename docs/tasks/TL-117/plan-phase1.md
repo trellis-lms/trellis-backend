@@ -2,6 +2,10 @@
 
 Jira: [TL-117](https://tama-nguyen.atlassian.net/browse/TL-117)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: database-backed scoped authorization, steps 0-5 (`38a5978`, `de8898f`). Step 5A was still in
+> progress when written; native identity exists today (ADR 0003). Step 6 was left for later.
+
 Kế hoạch cho use case đầu tiên của Trellis. Trạng thái: **Bước 0–5 đã thực thi; Bước 5A
 (native identity + OIDC) đang triển khai; Bước 6 để lại**.
 

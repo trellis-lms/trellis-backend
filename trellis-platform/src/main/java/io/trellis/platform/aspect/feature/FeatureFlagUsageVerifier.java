@@ -1,6 +1,7 @@
 package io.trellis.platform.aspect.feature;
 
 import io.trellis.common.aop.RequiresFeature;
+import io.trellis.platform.error.PlatformMessages;
 import java.lang.reflect.Method;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -37,13 +38,13 @@ public final class FeatureFlagUsageVerifier implements SmartInitializingSingleto
         AnnotatedElementUtils.findMergedAnnotation(method, RequiresFeature.class);
     if (!flags.flagNames().contains(toggle.flag())) {
       throw new IllegalStateException(
-          "@RequiresFeature on " + method + " names undeclared flag '" + toggle.flag() + "'");
+          PlatformMessages.REQUIRES_FEATURE_UNDECLARED_FLAG.formatted(method, toggle.flag()));
     }
     if (!toggle.fallback().isEmpty()
         && ReflectionUtils.findMethod(type, toggle.fallback(), method.getParameterTypes())
             == null) {
       throw new IllegalStateException(
-          "@RequiresFeature fallback '" + toggle.fallback() + "' not found for " + method);
+          PlatformMessages.REQUIRES_FEATURE_FALLBACK_MISSING.formatted(toggle.fallback(), method));
     }
   }
 }

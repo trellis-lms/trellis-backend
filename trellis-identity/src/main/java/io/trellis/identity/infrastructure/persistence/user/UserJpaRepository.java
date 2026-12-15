@@ -20,27 +20,29 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
   @Query(value = "SELECT u.* FROM users u WHERE u.id = :id FOR UPDATE", nativeQuery = true)
   Optional<UserEntity> lockById(@Param("id") Long id);
 
-  @Query(value = "SELECT u.* FROM users u WHERE u.email = :email", nativeQuery = true)
-  Optional<UserEntity> findByEmail(@Param("email") String email);
-
   /**
-   * Resolves the user behind a live access token in one statement. Kept as a join rather than two
-   * lookups because it runs on every request that carries a native token; only a rejected token
-   * costs a second lookup ({@code UserSessionJpaRepository.findEndedByAccessToken}).
+   * The user behind an external identity, in one indexed read: the unique key {@code (issuer, kind,
+   * external_id)} finds the identity, the primary key finds the user. This is the only statement a
+   * repeat sign-in of a known principal runs.
    */
   @Query(
       value =
           """
-                    SELECT a.*
-                      FROM user_session s
-                      JOIN users a ON a.id = s.user_id
-                     WHERE s.access_token_hash = :tokenHash
-                       AND s.revoked_at IS NULL
-                       AND s.access_expires_at > :now
-                    """,
+          SELECT u.*
+            FROM user_identity i
+            JOIN users u ON u.id = i.user_id
+           WHERE i.issuer = :issuer
+             AND i.kind = :kind
+             AND i.external_id = :externalId
+          """,
       nativeQuery = true)
-  Optional<UserEntity> findByActiveAccessToken(
-      @Param("tokenHash") String tokenHash, @Param("now") Instant now);
+  Optional<UserEntity> findByExternalIdentity(
+      @Param("issuer") String issuer,
+      @Param("kind") String kind,
+      @Param("externalId") String externalId);
+
+  @Query(value = "SELECT u.* FROM users u WHERE u.email = :email", nativeQuery = true)
+  Optional<UserEntity> findByEmail(@Param("email") String email);
 
   /**
    * Guarded by the current status, so a replayed verification link changes nothing.

@@ -1,5 +1,7 @@
 package io.trellis.app.setup;
 
+import io.trellis.app.error.AppMessages;
+import io.trellis.common.validation.Checks;
 import java.io.IOException;
 import java.io.StringReader;
 import java.net.URI;
@@ -8,7 +10,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.Objects;
 import java.util.regex.Pattern;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamConstants;
@@ -36,7 +37,8 @@ final class S3BucketCreator {
         HttpClient.newBuilder()
             .connectTimeout(
                 positiveTimeout(
-                    Objects.requireNonNull(properties, "properties").connectTimeout(), "connect"))
+                    Checks.notNull(properties, AppMessages.Fields.PROPERTIES).connectTimeout(),
+                    "connect"))
             .build(),
         clock,
         properties.requestTimeout());
@@ -44,8 +46,8 @@ final class S3BucketCreator {
 
   /** Test/integration constructor: enables injecting a configured HTTP client. */
   S3BucketCreator(final HttpClient http, final Clock clock, final Duration requestTimeout) {
-    this.http = Objects.requireNonNull(http, "http");
-    this.clock = Objects.requireNonNull(clock, "clock");
+    this.http = Checks.notNull(http, AppMessages.Fields.HTTP);
+    this.clock = Checks.notNull(clock, AppMessages.Fields.CLOCK);
     this.requestTimeout = positiveTimeout(requestTimeout, "request");
   }
 
@@ -56,7 +58,7 @@ final class S3BucketCreator {
    * @throws InterruptedException if the calling thread is interrupted while waiting
    */
   boolean createBucket(final S3Properties s3) throws IOException, InterruptedException {
-    Objects.requireNonNull(s3, "s3");
+    Checks.notNull(s3, AppMessages.Fields.S3);
     // The signer needs these three; a blank one yields a request MinIO rejects with an
     // opaque 403, so fail here with the name of the missing setting instead.
     requireNonBlank(s3.region(), "region");
@@ -81,7 +83,7 @@ final class S3BucketCreator {
       return false;
     }
     // Do not include the raw response body or credentials in the exception.
-    throw new IOException("S3 bucket creation failed with HTTP " + response.statusCode());
+    throw new IOException(AppMessages.S3_BUCKET_CREATION_FAILED.formatted(response.statusCode()));
   }
 
   private static URI bucketUri(final S3Properties s3) {
@@ -95,13 +97,12 @@ final class S3BucketCreator {
         || (endpoint.getRawPath() != null
             && !endpoint.getRawPath().isEmpty()
             && !"/".equals(endpoint.getRawPath()))) {
-      throw new IllegalArgumentException(
-          "S3 endpoint must be an HTTP(S) origin with no path, query, fragment, or userinfo");
+      throw new IllegalArgumentException(AppMessages.S3_ENDPOINT_NOT_AN_ORIGIN);
     }
 
     val bucket = requireNonBlank(s3.bucket(), "bucket");
     if (!BUCKET_NAME.matcher(bucket).matches()) {
-      throw new IllegalArgumentException("Invalid S3 bucket name (expected a DNS-style name)");
+      throw new IllegalArgumentException(AppMessages.S3_BUCKET_NAME_INVALID);
     }
     // The endpoint is restricted to an origin, so the request and canonical URI always match.
     return URI.create(endpoint.getScheme() + "://" + endpoint.getRawAuthority() + "/" + bucket);
@@ -109,14 +110,14 @@ final class S3BucketCreator {
 
   private static String requireNonBlank(final String value, final String name) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException("S3 " + name + " must not be blank");
+      throw new IllegalArgumentException(AppMessages.S3_SETTING_BLANK.formatted(name));
     }
     return value;
   }
 
   private static Duration positiveTimeout(final Duration value, final String name) {
     if (value == null || value.isZero() || value.isNegative()) {
-      throw new IllegalArgumentException("S3 " + name + " timeout must be positive");
+      throw new IllegalArgumentException(AppMessages.S3_TIMEOUT_NOT_POSITIVE.formatted(name));
     }
     return value;
   }

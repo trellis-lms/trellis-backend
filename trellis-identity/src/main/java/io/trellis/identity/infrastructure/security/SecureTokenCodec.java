@@ -1,5 +1,6 @@
 package io.trellis.identity.infrastructure.security;
 
+import io.trellis.common.security.Algorithms;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.domain.token.TokenType;
 import java.nio.charset.StandardCharsets;
@@ -14,7 +15,7 @@ public final class SecureTokenCodec implements TokenCodec {
   private static final String ACCESS_PREFIX = "tr_at_";
   private static final String REFRESH_PREFIX = "tr_rt_";
   private static final String ACTION_PREFIX = "tr_ac_";
-  private static final String HASH_ALGORITHM = "SHA-256";
+  private static final String HASH_ALGORITHM = Algorithms.SHA_256;
   private static final int TOKEN_BYTES = 32;
 
   private final SecureRandom random;

@@ -7,4 +7,5 @@ public final class IdentityRateLimitPolicies {
   public static final String REGISTER = "identity.register";
   public static final String FORGOT = "identity.forgot";
   public static final String RESET = "identity.reset";
+  public static final String PREVIEW_START = "identity.preview-start";
 }

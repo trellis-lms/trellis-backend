@@ -1,5 +1,6 @@
 package io.trellis.common.page;
 
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.common.error.TrellisException;
 
@@ -19,7 +20,8 @@ public final class PageSize {
   public static void require(final int first) {
     if (first < 1 || first > MAX) {
       throw new TrellisException(
-          PlatformErrorCode.INVALID_PAGE_SIZE, "first must be between 1 and " + MAX);
+          PlatformErrorCode.INVALID_PAGE_SIZE,
+          CommonMessages.PAGE_SIZE_OUT_OF_RANGE.formatted(MAX));
     }
   }
 }

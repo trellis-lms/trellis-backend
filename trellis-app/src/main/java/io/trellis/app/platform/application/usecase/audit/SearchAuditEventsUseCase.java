@@ -1,5 +1,6 @@
 package io.trellis.app.platform.application.usecase.audit;
 
+import io.trellis.app.error.AppMessages;
 import io.trellis.app.platform.PlatformErrorCode;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
@@ -33,7 +34,7 @@ public class SearchAuditEventsUseCase {
         && filter.occurredTo() != null
         && !filter.occurredFrom().isBefore(filter.occurredTo())) {
       throw new TrellisException(
-          PlatformErrorCode.INVALID_TIME_RANGE, "occurredFrom must be before occurredTo");
+          PlatformErrorCode.INVALID_TIME_RANGE, AppMessages.OCCURRED_RANGE_INVERTED);
     }
 
     return auditEventStore.page(filter, after, first);

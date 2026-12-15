@@ -58,7 +58,7 @@ A hand edit to a generated file **is** a finding ("Generated file edited by hand
    calls, a change in `infrastructure/persistence/` against the port in `application/port/`.
 3. `standards/java.md` — the rule list. Keep it open; cite rule titles in findings.
 4. Only when the change adds a module, endpoint, event, migration, config property or feature
-   flag: the matching entry of "How to add..." in `AGENTS.md`, which lists the edit points a
+   flag: the matching entry of "How to add..." in `docs/guide/new-module.md`, which lists the edit points a
    change of that kind must touch. A missing edit point is a finding.
 
 For test refactors, compare the original scenarios, assertions, persisted effects and transaction/

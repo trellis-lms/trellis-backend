@@ -1,5 +1,6 @@
 package io.trellis.common.id;
 
+import io.trellis.common.error.CommonMessages;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
@@ -40,7 +41,7 @@ public final class UuidV7 {
   /** The creation time embedded in a v7 id. */
   public static Instant timestampOf(UUID id) {
     if (id.version() != 7) {
-      throw new IllegalArgumentException("Not a UUIDv7: " + id);
+      throw new IllegalArgumentException(CommonMessages.UUID_NOT_V7.formatted(id));
     }
     return Instant.ofEpochMilli(id.getMostSignificantBits() >>> TIMESTAMP_SHIFT);
   }

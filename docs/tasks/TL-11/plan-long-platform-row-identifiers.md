@@ -2,6 +2,9 @@
 
 Jira: [TL-11](https://tama-nguyen.atlassian.net/browse/TL-11)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Historical: superseded by the entity-per-table plan, which delivered the change (`d22dc24`).
+
 Status: superseded 2026-12-13 by the owner's no-UUID decision; implemented in
 [the entity-per-table plan](plan-entity-per-table.md#bỏ-uuid). The text below is the original proposal.
 

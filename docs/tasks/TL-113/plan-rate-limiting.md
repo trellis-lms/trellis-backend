@@ -2,6 +2,10 @@
 
 Jira: [TL-113](https://tama-nguyen.atlassian.net/browse/TL-113)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: layered HTTP and operation rate limits (`db2d670`, `b3eee9e`, `5f0d374`, `d1f05a4`; ADR 0005).
+> Open: verify the production topology with the runbook before rollout.
+
 Trạng thái: đã triển khai trong working tree; kiểm chứng topology production theo runbook trước rollout. Ngày: 2026-11-24.
 Baseline: `cc77c62` — cấu hình bằng Spring field `@Value`, Google Java Format.
 

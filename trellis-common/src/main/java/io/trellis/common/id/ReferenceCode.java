@@ -1,5 +1,6 @@
 package io.trellis.common.id;
 
+import io.trellis.common.error.CommonMessages;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -41,7 +42,8 @@ public record ReferenceCode(String value) {
 
   public ReferenceCode {
     if (value == null || !CANONICAL.matcher(value).matches()) {
-      throw new IllegalArgumentException("Not a canonical reference code: " + value);
+      throw new IllegalArgumentException(
+          CommonMessages.REFERENCE_CODE_NOT_CANONICAL.formatted(value));
     }
   }
 
@@ -79,8 +81,7 @@ public record ReferenceCode(String value) {
 
   static String requirePrefix(String prefix) {
     if (prefix == null || !PREFIX.matcher(prefix).matches()) {
-      throw new IllegalArgumentException(
-          "Reference code prefix must be 2-4 upper-case letters: " + prefix);
+      throw new IllegalArgumentException(CommonMessages.REFERENCE_PREFIX_INVALID.formatted(prefix));
     }
     return prefix;
   }

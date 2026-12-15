@@ -4,6 +4,7 @@ import java.time.Instant;
 
 /** Account state before the database assigns its identifier. */
 public record NewUser(
+    UserType type,
     String email,
     String displayName,
     UserStatus status,

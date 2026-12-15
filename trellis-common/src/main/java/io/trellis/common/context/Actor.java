@@ -1,7 +1,9 @@
 package io.trellis.common.context;
 
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.security.Permission;
-import java.util.Objects;
+import io.trellis.common.validation.Checks;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -51,17 +53,38 @@ public sealed interface Actor
     return AnonymousActor.INSTANCE;
   }
 
-  record UserActor(String id, Set<String> roles, Set<Permission> permissions, IdentityOrigin origin)
+  /**
+   * @param loginSessionId the native login session this request authenticated with, or null for an
+   *     identity-provider caller, which has no session row; used to bind a preview to its login
+   */
+  record UserActor(
+      String id,
+      Set<String> roles,
+      Set<Permission> permissions,
+      IdentityOrigin origin,
+      Long loginSessionId)
       implements Actor {
     public UserActor(final String id, final Set<String> roles, final Set<Permission> permissions) {
       this(id, roles, permissions, IdentityOrigin.NATIVE);
     }
 
+    public UserActor(
+        final String id,
+        final Set<String> roles,
+        final Set<Permission> permissions,
+        final IdentityOrigin origin) {
+      this(id, roles, permissions, origin, null);
+    }
+
     public UserActor {
-      Objects.requireNonNull(origin, "origin");
+      Checks.notNull(origin, CommonMessages.Fields.ORIGIN);
       requireId(id);
       roles = Set.copyOf(roles);
       permissions = Set.copyOf(permissions);
+    }
+
+    public Optional<Long> findLoginSessionId() {
+      return Optional.ofNullable(loginSessionId);
     }
 
     @Override
@@ -129,8 +152,6 @@ public sealed interface Actor
   }
 
   private static void requireId(final String id) {
-    if (Objects.requireNonNull(id, "id").isBlank()) {
-      throw new IllegalArgumentException("actor id must not be blank");
-    }
+    Checks.notBlank(id, CommonMessages.Fields.ACTOR_ID);
   }
 }

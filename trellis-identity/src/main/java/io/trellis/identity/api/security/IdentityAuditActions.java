@@ -1,18 +1,25 @@
 package io.trellis.identity.api.security;
 
+import io.trellis.common.preview.PreviewLens;
+
 public final class IdentityAuditActions {
   private IdentityAuditActions() {}
 
   public static final String AGGREGATE_TYPE = "Identity";
+  public static final String USER_AGGREGATE_TYPE = "User";
   public static final String USER_SESSION_AGGREGATE_TYPE = "UserSession";
   public static final String LOGIN = "identity.login";
   public static final String REGISTER = "identity.register";
+  public static final String USER_PROVISIONED = "identity.user-provisioned";
   public static final String VERIFY_EMAIL = "identity.verify-email";
   public static final String REFRESH = "identity.refresh";
   public static final String LOGOUT = "identity.logout";
   public static final String SESSION_REPLACED = "identity.session.replaced";
   public static final String FORGOT_PASSWORD = "identity.forgot-password";
   public static final String RESET_PASSWORD = "identity.reset-password";
+  public static final String PREVIEW_AGGREGATE_TYPE = "PreviewSession";
+  public static final String PREVIEW_STARTED = PreviewLens.LIFECYCLE_AUDIT_PREFIX + "started";
+  public static final String PREVIEW_ENDED = PreviewLens.LIFECYCLE_AUDIT_PREFIX + "ended";
   public static final String AUTH_SETTINGS_AGGREGATE_TYPE = "AuthMethodSettings";
   public static final String AUTH_METHODS_UPDATED = "auth.methods.updated";
 }

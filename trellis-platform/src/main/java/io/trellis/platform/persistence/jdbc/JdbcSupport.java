@@ -1,6 +1,7 @@
 package io.trellis.platform.persistence.jdbc;
 
 import io.trellis.common.error.ConcurrentModificationException;
+import io.trellis.platform.error.PlatformMessages;
 import java.util.regex.Pattern;
 
 /**
@@ -46,7 +47,7 @@ public final class JdbcSupport {
    */
   public static String identifier(final String name) {
     if (name == null || !IDENTIFIER.matcher(name).matches()) {
-      throw new IllegalArgumentException("Not a safe SQL identifier: " + name);
+      throw new IllegalArgumentException(PlatformMessages.SQL_IDENTIFIER_UNSAFE.formatted(name));
     }
     return name;
   }

@@ -25,8 +25,8 @@ native slice. Native sign-in and recovery work while Keycloak is stopped.
 - Session termination and account changes remove user query data. Temporary refresh outages
   preserve the session; definitive rejection ends it.
 - The browser BFF removes `X-Internal-Key` and `X-User-Id` in both directions. An AI service may
-  use that pair only when it has no bearer token: the backend resolves an ACTIVE native decimal Long ID or an
-  encoded OIDC principal and then applies that user's ordinary permissions. A key alone grants no
+  use that pair only when it has no bearer token: the backend resolves an ACTIVE user by decimal Long ID and then
+  applies that user's ordinary permissions (an external user keeps only its stored grants; an external service is refused). A key alone grants no
   user permission; malformed or mixed bearer/internal authentication receives 401.
 
 The initial browser attempts exposed terminal native-token fallback to JWT, a missing header
@@ -122,7 +122,7 @@ The backend is configured with `TRELLIS_INTERNAL_KEY` only in the disposable bac
 The direct check selected an ACTIVE fixture user, called `GET /api/auth/me` using the configured key
 and that user's decimal ID, and confirmed the returned ID matched. A request with an incorrect key
 returned 401. The command deliberately did not print the key, bearer credential, email or response
-body. `InternalKeySecurityTest` independently covers native status checks, encoded OIDC principals,
+body. `InternalKeySecurityTest` independently covers native status checks, external users by id, disabled accounts,
 current role grants, bad keys and incomplete header pairs. The Playwright security-boundary test
 confirms a browser-supplied pair is stripped by the BFF and cannot authenticate.
 

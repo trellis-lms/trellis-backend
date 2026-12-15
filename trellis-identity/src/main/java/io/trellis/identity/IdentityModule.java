@@ -6,13 +6,17 @@ import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.PasswordHasher;
+import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.BreakGlassAccounts;
+import io.trellis.identity.application.support.CapabilityScopeParser;
 import io.trellis.identity.application.support.GrantTargetValidator;
 import io.trellis.identity.application.support.MultiSessionPolicy;
+import io.trellis.identity.application.support.PreviewScopes;
+import io.trellis.identity.application.support.ResourceRoleRegistry;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SingleSessionPolicy;
 import io.trellis.identity.application.usecase.settings.UpdateAuthMethodSettingsCommand;
@@ -22,12 +26,14 @@ import io.trellis.identity.infrastructure.security.RolePermissionVerifier;
 import io.trellis.identity.infrastructure.security.SecureTokenCodec;
 import io.trellis.identity.infrastructure.security.StoredPermissionResolver;
 import io.trellis.platform.security.authz.PermissionResolver;
+import io.trellis.platform.security.authz.ResourceRoleRelationship;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -44,7 +50,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
   IdentityProperties.class,
   IdentityMailProperties.class,
   SingleSessionProperties.class,
-  SessionPurgeProperties.class
+  SessionPurgeProperties.class,
+  PreviewProperties.class,
+  PreviewPurgeProperties.class
 })
 @ComponentScan(
     basePackages = {
@@ -89,12 +97,26 @@ public class IdentityModule {
   SessionConcurrencyPolicy sessionConcurrencyPolicy(
       final SingleSessionProperties singleSession,
       final UserRepository userRepository,
-      final UserSessionRepository userSessionRepository) {
+      final UserSessionRepository userSessionRepository,
+      final PreviewSessionRepository previewSessionRepository) {
     if (!singleSession.enabled()) {
       return new MultiSessionPolicy();
     }
     return new SingleSessionPolicy(
-        userRepository, userSessionRepository, singleSession.refreshGrace());
+        userRepository,
+        userSessionRepository,
+        previewSessionRepository,
+        singleSession.refreshGrace());
+  }
+
+  /** Only scopes whose owning module registers a preview permission can be previewed. */
+  @Bean
+  PreviewScopes previewScopes(final List<GrantResourceLookup> resourceLookups) {
+    return new PreviewScopes(
+        resourceLookups.stream()
+            .filter(lookup -> lookup.previewPermission().isPresent())
+            .collect(
+                Collectors.toUnmodifiableMap(GrantResourceLookup::scopeType, Function.identity())));
   }
 
   @Bean
@@ -107,6 +129,21 @@ public class IdentityModule {
   @ConditionalOnMissingBean(PermissionResolver.class)
   PermissionResolver permissionResolver(RoleGrantStore grants, Clock clock) {
     return new StoredPermissionResolver(grants, clock);
+  }
+
+  @Bean
+  ResourceRoleRegistry resourceRoleRegistry(
+      final ObjectProvider<ResourceRoleRelationship> declarations) {
+    // Optional: an app without a resource-owning module simply registers no lifecycle roles.
+    return new ResourceRoleRegistry(declarations.orderedStream().toList());
+  }
+
+  @Bean
+  CapabilityScopeParser capabilityScopeParser(final List<GrantResourceLookup> resourceLookups) {
+    return new CapabilityScopeParser(
+        resourceLookups.stream()
+            .map(GrantResourceLookup::scopeType)
+            .collect(Collectors.toUnmodifiableSet()));
   }
 
   /** Validates new grants; each resource scope is registered by the module that owns it. */

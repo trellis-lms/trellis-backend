@@ -8,6 +8,8 @@
 --comment: truth for what a role may do, whether the role arrives in a token or through a stored grant;
 --comment: its primary key leads with role_id, which is how every permission lookup joins. Ids come from a
 --comment: sequence owned by the column, increment 1 (ADR 0004); seeds find a role by name, never by id.
+--comment: role_permission.role_id is the id of a role row (no foreign key, ADR 0004) and is covered by the
+--comment: primary key. role.tenant_id names a tenant, which is not modelled yet (no tenant table).
 CREATE SEQUENCE role_id_seq INCREMENT BY 1;
 CREATE TABLE role (
     id          BIGINT       DEFAULT nextval('role_id_seq') PRIMARY KEY,

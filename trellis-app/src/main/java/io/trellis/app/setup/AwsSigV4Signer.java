@@ -1,5 +1,7 @@
 package io.trellis.app.setup;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.security.Algorithms;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -89,19 +91,22 @@ final class AwsSigV4Signer {
 
   private static byte[] sha256(final String input) {
     try {
-      return MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8));
+      return MessageDigest.getInstance(Algorithms.SHA_256)
+          .digest(input.getBytes(StandardCharsets.UTF_8));
     } catch (GeneralSecurityException e) {
-      throw new IllegalStateException("SHA-256 is unavailable", e);
+      throw new IllegalStateException(
+          CommonMessages.IS_UNAVAILABLE.formatted(Algorithms.SHA_256), e);
     }
   }
 
   private static byte[] hmac(final byte[] key, final String input) {
     try {
-      Mac mac = Mac.getInstance("HmacSHA256");
-      mac.init(new SecretKeySpec(key, "HmacSHA256"));
+      Mac mac = Mac.getInstance(Algorithms.HMAC_SHA_256);
+      mac.init(new SecretKeySpec(key, Algorithms.HMAC_SHA_256));
       return mac.doFinal(input.getBytes(StandardCharsets.UTF_8));
     } catch (GeneralSecurityException e) {
-      throw new IllegalStateException("HmacSHA256 is unavailable", e);
+      throw new IllegalStateException(
+          CommonMessages.IS_UNAVAILABLE.formatted(Algorithms.HMAC_SHA_256), e);
     }
   }
 

@@ -23,7 +23,7 @@ import java.util.Set;
 public record CourseFilter(
     boolean unrestricted,
     Set<CourseStatus> visibleStatuses,
-    String ownerId,
+    Long ownerId,
     GrantSubject grantSubject,
     CourseStatus status,
     String nameContains) {

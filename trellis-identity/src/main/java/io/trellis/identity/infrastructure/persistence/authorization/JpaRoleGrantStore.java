@@ -7,10 +7,13 @@ import io.trellis.common.page.CursorPage;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.identity.application.port.RoleGrantFilter;
 import io.trellis.identity.application.port.RoleGrantStore;
+import io.trellis.identity.application.support.GrantSubjectTypes;
 import io.trellis.identity.domain.authorization.Role;
+import io.trellis.identity.domain.user.UserType;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.persistence.keyset.KeyType;
 import io.trellis.platform.persistence.keyset.KeysetQuery;
@@ -23,6 +26,7 @@ import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import org.springframework.transaction.annotation.Transactional;
 
 /** PostgreSQL implementation of the role mapping and scoped-grant store. */
@@ -32,13 +36,14 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   private static final String ROLE_MAPPING_SOURCE = "role_permission";
   private static final String PAGE_SELECT =
       """
-            SELECT rg.*, r.name AS role_name
+            SELECT rg.*, r.name AS role_name, u.type AS user_type
               FROM role_grant rg
               JOIN role r ON r.id = rg.role_id
+              JOIN users u ON u.id = rg.user_id
              WHERE TRUE
             """;
-  private static final String SUBJECT_TYPE_IS = "rg.subject_type = :subjectType";
-  private static final String SUBJECT_ID_IS = "rg.subject_id = :subjectId";
+  private static final String SUBJECT_TYPE_IS = "u.type = :subjectType";
+  private static final String USER_ID_IS = "rg.user_id = :userId";
   private static final String ROLE_IS = "r.name = :role";
   private static final String SCOPE_TYPE_IS = "rg.scope_type = :scopeType";
   private static final String SCOPE_ID_IS = "rg.scope_id = :scopeId";
@@ -65,19 +70,19 @@ public class JpaRoleGrantStore implements RoleGrantStore {
       final GrantSubject subject, final ResourceScope scope) {
     return permissions(
         mappings.forSubject(
-            subject.type().name(),
-            subject.id(),
-            subject.asOf(),
-            ResourceScope.GLOBAL,
-            scope.type(),
-            scope.id()));
+            subject.userId(), subject.asOf(), ResourceScope.GLOBAL, scope.type(), scope.id()));
+  }
+
+  @Override
+  public Set<String> rolesAtScope(final GrantSubject subject, final ResourceScope scope) {
+    return grants.rolesAtScope(subject.userId(), scope.type(), scope.id(), subject.asOf());
   }
 
   @Override
   @Transactional
   public RoleGrant grant(
+      final Long userId,
       final GrantSubjectType subjectType,
-      final String subjectId,
       final String role,
       final ResourceScope scope,
       final Instant grantedAt,
@@ -85,16 +90,8 @@ public class JpaRoleGrantStore implements RoleGrantStore {
       final Instant expiresAt) {
     final Long roleId = roleIdByName(role);
     final long id =
-        grants.upsert(
-            subjectType.name(),
-            subjectId,
-            roleId,
-            scope.type(),
-            scope.id(),
-            grantedAt,
-            grantedBy,
-            expiresAt);
-    return new RoleGrant(id, subjectType, subjectId, role, scope, grantedAt, grantedBy, expiresAt);
+        grants.upsert(userId, roleId, scope.type(), scope.id(), grantedAt, grantedBy, expiresAt);
+    return new RoleGrant(id, subjectType, userId, role, scope, grantedAt, grantedBy, expiresAt);
   }
 
   /**
@@ -106,7 +103,8 @@ public class JpaRoleGrantStore implements RoleGrantStore {
         .systemRole(role)
         .map(RoleEntity::toDomain)
         .map(Role::id)
-        .orElseThrow(() -> new NotFoundException("Role " + role + " is not defined"));
+        .orElseThrow(
+            () -> new NotFoundException(IdentityMessages.ROLE_NOT_DEFINED.formatted(role)));
   }
 
   @Override
@@ -126,7 +124,12 @@ public class JpaRoleGrantStore implements RoleGrantStore {
     final List<RoleGrant> rows =
         results.stream()
             .map(Object[].class::cast)
-            .map(row -> ((RoleGrantEntity) row[0]).toDomain((String) row[1]))
+            .map(
+                row ->
+                    ((RoleGrantEntity) row[0])
+                        .toDomain(
+                            (String) row[1],
+                            GrantSubjectTypes.of(UserType.valueOf((String) row[2]))))
             .toList();
 
     return KEYSET.page(rows, limit, grant -> List.of(grant.id()), cursors);
@@ -135,7 +138,7 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   private static FilteredSelect select(final RoleGrantFilter filter) {
     return FilteredSelect.from(PAGE_SELECT)
         .andIfPresent(SUBJECT_TYPE_IS, "subjectType", filter.subjectType(), GrantSubjectType::name)
-        .andIfPresent(SUBJECT_ID_IS, "subjectId", filter.subjectId())
+        .andIfPresent(USER_ID_IS, "userId", filter.userId(), Function.identity())
         .andIfPresent(ROLE_IS, "role", filter.role())
         .andIfPresent(SCOPE_TYPE_IS, "scopeType", filter.scopeType())
         .andIfPresent(SCOPE_ID_IS, "scopeId", filter.scopeId());

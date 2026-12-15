@@ -2,6 +2,10 @@
 
 Jira: [TL-112](https://tama-nguyen.atlassian.net/browse/TL-112)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Delivered: native registration, verification, login, refresh, logout and password recovery, end to end.
+> Open: production BFF session storage, CSRF, server-side route gating and the OIDC browser callback.
+
 Status: native REST integration implemented and verified locally against Docker-backed services.
 Production BFF session storage and browser OIDC login remain open decisions.
 

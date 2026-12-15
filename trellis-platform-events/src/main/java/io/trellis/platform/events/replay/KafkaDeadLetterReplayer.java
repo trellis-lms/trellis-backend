@@ -1,6 +1,7 @@
 package io.trellis.platform.events.replay;
 
 import io.trellis.platform.events.EventHeaders;
+import io.trellis.platform.events.error.EventsMessages;
 import io.trellis.platform.events.outbox.TopicResolver;
 import io.trellis.platform.events.transport.EventTransport;
 import io.trellis.platform.events.transport.OutboundEvent;
@@ -72,7 +73,7 @@ public final class KafkaDeadLetterReplayer implements DeadLetterReplayer {
                   DeadLetters.originalHeaders(headers));
           SendOutcome outcome = transport.send(List.of(event), SEND_TIMEOUT).getFirst();
           if (!(outcome instanceof SendOutcome.Sent)) {
-            throw new IllegalStateException("Replay send failed: " + outcome);
+            throw new IllegalStateException(EventsMessages.REPLAY_SEND_FAILED.formatted(outcome));
           }
           replayed++;
         }

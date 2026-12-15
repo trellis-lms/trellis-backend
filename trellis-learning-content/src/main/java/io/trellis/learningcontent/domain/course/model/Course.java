@@ -1,11 +1,12 @@
 package io.trellis.learningcontent.domain.course.model;
 
 import io.trellis.common.error.ConflictException;
+import io.trellis.common.validation.Checks;
 import io.trellis.learningcontent.api.dto.CourseStatus;
 import io.trellis.learningcontent.api.error.CourseErrorCode;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.domain.course.value.CourseCode;
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * The Course aggregate. Immutable: each transition returns the next state with {@code version + 1};
@@ -23,7 +24,7 @@ public record Course(
     CourseCode code,
     CourseDetails details,
     CourseStatus status,
-    String ownerId,
+    Long ownerId,
     long version,
     Instant createdAt,
     Instant updatedAt,
@@ -33,24 +34,26 @@ public record Course(
   private static final long FIRST_VERSION = 1;
 
   public Course {
-    Objects.requireNonNull(id, "id");
-    Objects.requireNonNull(code, "code");
-    Objects.requireNonNull(details, "details");
-    Objects.requireNonNull(status, "status");
-    Objects.requireNonNull(ownerId, "ownerId");
+    Checks.notNull(id, LearningContentMessages.Fields.ID);
+    Checks.notNull(code, LearningContentMessages.Fields.CODE);
+    Checks.notNull(details, LearningContentMessages.Fields.DETAILS);
+    Checks.notNull(status, LearningContentMessages.Fields.STATUS);
   }
 
+  /**
+   * @param ownerId the id of the creator's {@code users} row; null for a course the system itself
+   *     created, which has no human owner and so is owned by nobody
+   */
   public static Draft draft(
-      final CourseCode code, final CourseDetails details, final String ownerId, final Instant now) {
+      final CourseCode code, final CourseDetails details, final Long ownerId, final Instant now) {
     return new Draft(code, details, ownerId, now);
   }
 
-  public record Draft(CourseCode code, CourseDetails details, String ownerId, Instant createdAt) {
+  public record Draft(CourseCode code, CourseDetails details, Long ownerId, Instant createdAt) {
     public Draft {
-      Objects.requireNonNull(code, "code");
-      Objects.requireNonNull(details, "details");
-      Objects.requireNonNull(ownerId, "ownerId");
-      Objects.requireNonNull(createdAt, "createdAt");
+      Checks.notNull(code, LearningContentMessages.Fields.CODE);
+      Checks.notNull(details, LearningContentMessages.Fields.DETAILS);
+      Checks.notNull(createdAt, LearningContentMessages.Fields.CREATED_AT);
     }
 
     public CourseStatus status() {
@@ -118,8 +121,9 @@ public record Course(
         now);
   }
 
-  public boolean isOwnedBy(String actorId) {
-    return ownerId.equals(actorId);
+  /** False for everyone when the course has no owner or the caller has no user id. */
+  public boolean isOwnedBy(final Long userId) {
+    return ownerId != null && ownerId.equals(userId);
   }
 
   private static void require(boolean allowed, String message) {

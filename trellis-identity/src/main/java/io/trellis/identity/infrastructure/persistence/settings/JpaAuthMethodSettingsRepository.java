@@ -1,6 +1,7 @@
 package io.trellis.identity.infrastructure.persistence.settings;
 
 import io.trellis.identity.api.dto.AuthMethods;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.domain.settings.AuthMethodSettings;
 import lombok.RequiredArgsConstructor;
@@ -26,9 +27,7 @@ class JpaAuthMethodSettingsRepository implements AuthMethodSettingsRepository {
     return settings
         .findSingleton()
         .map(JpaAuthMethodSettingsRepository::toDomain)
-        .orElseThrow(
-            () ->
-                new IllegalStateException("Singleton auth_method_setting row (id = 1) is missing"));
+        .orElseThrow(() -> new IllegalStateException(IdentityMessages.AUTH_METHOD_SETTING_MISSING));
   }
 
   @Override

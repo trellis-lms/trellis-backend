@@ -1,7 +1,8 @@
 package io.trellis.common.page;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.validation.Checks;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Decoded keyset position: the sort-key values of the last row of the previous page, in ORDER BY
@@ -9,9 +10,9 @@ import java.util.Objects;
  */
 public record Cursor(List<String> keys) {
   public Cursor {
-    Objects.requireNonNull(keys, "keys");
+    Checks.notNull(keys, CommonMessages.Fields.KEYS);
     if (keys.isEmpty()) {
-      throw new IllegalArgumentException("A cursor needs at least one key");
+      throw new IllegalArgumentException(CommonMessages.CURSOR_WITHOUT_KEYS);
     }
     keys = List.copyOf(keys);
   }

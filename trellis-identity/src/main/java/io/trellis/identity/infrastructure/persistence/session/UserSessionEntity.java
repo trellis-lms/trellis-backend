@@ -1,14 +1,18 @@
 package io.trellis.identity.infrastructure.persistence.session;
 
 import io.trellis.identity.domain.session.SessionEndReason;
+import io.trellis.identity.infrastructure.persistence.user.UserEntity;
 import jakarta.persistence.Column;
+import jakarta.persistence.ColumnResult;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityResult;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.SqlResultSetMapping;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import lombok.Getter;
@@ -26,7 +30,12 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@SqlResultSetMapping(
+    name = UserSessionEntity.WITH_USER,
+    entities = @EntityResult(entityClass = UserEntity.class),
+    columns = @ColumnResult(name = "session_id", type = Long.class))
 public class UserSessionEntity {
+  public static final String WITH_USER = "UserSessionWithUser";
 
   @Id
   @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "user_session_ids")

@@ -19,6 +19,7 @@ public final class UserEntities {
   public static User toDomain(final UserEntity entity) {
     return new User(
         entity.getId(),
+        entity.getType(),
         entity.getEmail(),
         entity.getDisplayName(),
         entity.getStatus(),
@@ -29,6 +30,7 @@ public final class UserEntities {
 
   static UserEntity toEntity(final NewUser user) {
     final UserEntity entity = new UserEntity();
+    entity.setType(user.type());
     entity.setEmail(user.email());
     entity.setDisplayName(user.displayName());
     entity.setStatus(user.status());
@@ -38,9 +40,9 @@ public final class UserEntities {
     return entity;
   }
 
-  static UserPasswordEntity toPasswordEntity(
+  static UserCredentialEntity toCredentialEntity(
       final Long userId, final String passwordHash, final Instant changedAt) {
-    final UserPasswordEntity entity = new UserPasswordEntity();
+    final UserCredentialEntity entity = new UserCredentialEntity();
     entity.setUserId(userId);
     entity.setPasswordHash(passwordHash);
     entity.setPasswordChangedAt(changedAt);

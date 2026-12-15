@@ -11,7 +11,6 @@ import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.identity.domain.user.UserStatus;
-import io.trellis.platform.security.jwt.OidcPrincipalIdEncoder;
 import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.UUID;
@@ -63,32 +62,28 @@ class InternalKeySecurityTest {
   }
 
   @Test
-  void shouldResolveOidcUsersFromTheirStoredPrincipalIdAndCurrentGrants() throws Exception {
+  void shouldResolveExternalUsersFromTheirUserIdAndCurrentGrants() throws Exception {
     // Given
-    val principal =
-        OidcPrincipalIdEncoder.userId(
-            "https://identity.example.test", UUID.randomUUID().toString());
+    val principal = identities.externalUser(UUID.randomUUID().toString());
     roles.globalAdministrator(principal);
 
     // When
-    val response = profile(INTERNAL_KEY, principal);
+    val response = profile(INTERNAL_KEY, principal.toString());
 
     // Then
     assertEquals(200, response.statusCode());
     val user = identityApi.user(response);
-    assertEquals(principal, user.id());
+    assertEquals(principal.toString(), user.id());
     assertTrue(user.permissions().contains("course:manage"));
   }
 
   @Test
   void shouldNotInventOidcRolesWhenTheUserHasNoGrants() throws Exception {
     // Given
-    val principal =
-        OidcPrincipalIdEncoder.userId(
-            "https://identity.example.test", UUID.randomUUID().toString());
+    val principal = identities.externalUser(UUID.randomUUID().toString());
 
     // When
-    val response = profile(INTERNAL_KEY, principal);
+    val response = profile(INTERNAL_KEY, principal.toString());
 
     // Then
     assertEquals(200, response.statusCode());

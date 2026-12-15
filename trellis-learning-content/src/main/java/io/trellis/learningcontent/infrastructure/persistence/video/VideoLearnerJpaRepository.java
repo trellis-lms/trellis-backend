@@ -14,25 +14,25 @@ public interface VideoLearnerJpaRepository extends JpaRepository<VideoLearnerEnt
       value =
           """
           SELECT l.* FROM video_learner l
-           WHERE l.subject = :subject
+           WHERE l.user_id = :userId
           """,
       nativeQuery = true)
-  Optional<VideoLearnerEntity> findBySubject(@Param("subject") String subject);
+  Optional<VideoLearnerEntity> findByUserId(@Param("userId") Long userId);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
           """
           INSERT INTO video_learner
-                 (subject, time_zone, daily_new_limit, daily_review_limit,
+                 (user_id, time_zone, daily_new_limit, daily_review_limit,
                   current_streak, longest_streak, last_study_date, created_at, updated_at, version)
-          VALUES (:subject, :timeZone, :dailyNewLimit, :dailyReviewLimit,
+          VALUES (:userId, :timeZone, :dailyNewLimit, :dailyReviewLimit,
                   0, 0, NULL, :now, :now, 1)
-          ON CONFLICT ON CONSTRAINT uq_video_learner_subject DO NOTHING
+          ON CONFLICT ON CONSTRAINT uq_video_learner_user_id DO NOTHING
           """,
       nativeQuery = true)
   int insertIfAbsent(
-      @Param("subject") String subject,
+      @Param("userId") Long userId,
       @Param("timeZone") String timeZone,
       @Param("dailyNewLimit") int dailyNewLimit,
       @Param("dailyReviewLimit") int dailyReviewLimit,

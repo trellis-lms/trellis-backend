@@ -52,7 +52,7 @@ public class LoginUseCase {
    * Verified when no user matches, so a wrong email costs the same time as a wrong password.
    * Without it, response timing tells an attacker which addresses are registered.
    */
-  private static final String ABSENT_USER_PASSWORD = "not-a-real-user-password";
+  private static final String UNKNOWN_ACCOUNT_PASSWORD = "not-a-real-user-password";
 
   private final UserRepository userRepository;
   private final UserSessionRepository userSessionRepository;
@@ -66,7 +66,7 @@ public class LoginUseCase {
   private final AuditRecorder auditRecorder;
   private final OutboxWriter outboxWriter;
   private final Clock clock;
-  private final String absentUserPasswordHash;
+  private final String unknownAccountPasswordHash;
 
   public LoginUseCase(
       final UserRepository userRepository,
@@ -93,7 +93,7 @@ public class LoginUseCase {
     this.auditRecorder = auditRecorder;
     this.outboxWriter = outboxWriter;
     this.clock = clock;
-    this.absentUserPasswordHash = passwordHasher.hash(ABSENT_USER_PASSWORD);
+    this.unknownAccountPasswordHash = passwordHasher.hash(UNKNOWN_ACCOUNT_PASSWORD);
   }
 
   @SecurityAudited(value = SecurityAction.LOGIN, actor = "#result.actor()")
@@ -113,7 +113,7 @@ public class LoginUseCase {
     final Optional<UserCredentials> userCredentials =
         userRepository.credentialsByEmail(emailAddress);
     final String passwordHash =
-        userCredentials.map(UserCredentials::passwordHash).orElse(absentUserPasswordHash);
+        userCredentials.map(UserCredentials::passwordHash).orElse(unknownAccountPasswordHash);
     if (!passwordHasher.matches(password, passwordHash) || userCredentials.isEmpty()) {
       throw IdentityErrors.invalidCredentials();
     }

@@ -2,6 +2,10 @@
 
 Jira: [TL-163](https://tama-nguyen.atlassian.net/browse/TL-163)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Phases 0-2 done and merged with PR 12 (`510b9db`): native single session (`97021e9`, `a6a462f`, `d76b151`).
+> Open: Phase 3 (OIDC) and the exam hooks owned by TL-151/TL-166.
+
 Trạng thái: **plan đã được owner duyệt ngày 2026-12-13 (gồm D6); Pha 0–2 đã triển khai** (native).
 Sau review 2026-12-13, D6 lưu theo cách tách bảng nóng/lạnh (§5.1, §6) và toàn bộ schema/cổng OIDC
 chuyển sang Pha 3 (§5.3, §7).

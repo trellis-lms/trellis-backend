@@ -1,10 +1,13 @@
 package io.trellis.platform.persistence.keyset;
 
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.common.error.TrellisException;
 import io.trellis.common.page.Cursor;
 import io.trellis.common.page.CursorCodec;
 import io.trellis.common.page.CursorPage;
+import io.trellis.common.validation.Checks;
+import io.trellis.platform.error.PlatformMessages;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import java.time.DateTimeException;
 import java.time.Instant;
@@ -12,7 +15,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -38,7 +40,8 @@ public final class KeysetQuery {
 
   private KeysetQuery(List<SortKey> keys, boolean descending) {
     if (keys.isEmpty()) {
-      throw new IllegalArgumentException("At least one sort key is required");
+      throw new IllegalArgumentException(
+          CommonMessages.IS_REQUIRED.formatted(PlatformMessages.Fields.AT_LEAST_ONE_SORT_KEY));
     }
     this.keys = List.copyOf(keys);
     this.descending = descending;
@@ -99,7 +102,7 @@ public final class KeysetQuery {
           params.put(KEY_PARAM_PREFIX + i, keys.get(i).type().toParameter(cursor.key(i)));
         } catch (IllegalArgumentException | DateTimeException invalidKey) {
           throw new TrellisException(
-              PlatformErrorCode.INVALID_CURSOR, "The page cursor is invalid");
+              PlatformErrorCode.INVALID_CURSOR, PlatformMessages.CURSOR_INVALID);
         }
       }
     }
@@ -116,7 +119,8 @@ public final class KeysetQuery {
 
   private Cursor toCursor(List<Object> values) {
     if (values.size() != keys.size()) {
-      throw new IllegalArgumentException("Expected " + keys.size() + " key values");
+      throw new IllegalArgumentException(
+          PlatformMessages.CURSOR_KEY_COUNT_MISMATCH.formatted(keys.size()));
     }
     return new Cursor(
         values.stream()
@@ -127,7 +131,7 @@ public final class KeysetQuery {
   private void requireArity(Cursor cursor) {
     if (cursor.keys().size() != keys.size()) {
       // A cursor from another endpoint or an older key layout: reject rather than guess.
-      throw new TrellisException(PlatformErrorCode.INVALID_CURSOR, "The page cursor is invalid");
+      throw new TrellisException(PlatformErrorCode.INVALID_CURSOR, PlatformMessages.CURSOR_INVALID);
     }
   }
 
@@ -135,7 +139,7 @@ public final class KeysetQuery {
   public record SortKey(String column, KeyType type) {
     public SortKey {
       JdbcSupport.identifier(column);
-      Objects.requireNonNull(type, "type");
+      Checks.notNull(type, PlatformMessages.Fields.TYPE);
     }
 
     public static SortKey of(String column, KeyType type) {

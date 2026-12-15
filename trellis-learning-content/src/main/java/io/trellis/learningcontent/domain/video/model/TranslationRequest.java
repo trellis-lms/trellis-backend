@@ -1,11 +1,12 @@
 package io.trellis.learningcontent.domain.video.model;
 
+import io.trellis.common.validation.Checks;
 import io.trellis.learningcontent.api.dto.TranscriptStatus;
 import io.trellis.learningcontent.api.dto.TranslationFailureCode;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * A request for the server to translate one ready transcript into one language. The worker moves it
@@ -30,11 +31,11 @@ public record TranslationRequest(
   private static final long FIRST_VERSION = 1;
 
   public TranslationRequest {
-    Objects.requireNonNull(targetLanguage, "targetLanguage");
-    Objects.requireNonNull(status, "status");
-    Objects.requireNonNull(requestedAt, "requestedAt");
+    Checks.notNull(targetLanguage, LearningContentMessages.Fields.TARGET_LANGUAGE);
+    Checks.notNull(status, LearningContentMessages.Fields.STATUS);
+    Checks.notNull(requestedAt, LearningContentMessages.Fields.REQUESTED_AT);
     if ((status == TranscriptStatus.FAILED) != (failureCode != null)) {
-      throw new IllegalArgumentException("failureCode is set exactly when the request failed");
+      throw new IllegalArgumentException(LearningContentMessages.FAILURE_CODE_MISMATCH);
     }
   }
 
@@ -69,7 +70,7 @@ public record TranslationRequest(
    */
   public TranslationRequest retry(final Instant now) {
     if (status == TranscriptStatus.READY) {
-      throw new IllegalStateException("A ready translation is never requested again");
+      throw new IllegalStateException(LearningContentMessages.READY_TRANSLATION_REQUESTED);
     }
     return new TranslationRequest(
         id, transcriptId, targetLanguage, TranscriptStatus.PENDING, null, now, null, version + 1);
@@ -90,7 +91,7 @@ public record TranslationRequest(
 
   public TranslationRequest fail(final TranslationFailureCode code, final Instant now) {
     requirePending();
-    Objects.requireNonNull(code, "code");
+    Checks.notNull(code, LearningContentMessages.Fields.CODE);
     return new TranslationRequest(
         id,
         transcriptId,
@@ -104,7 +105,7 @@ public record TranslationRequest(
 
   private void requirePending() {
     if (!isPending()) {
-      throw new IllegalStateException("Only a pending translation request can be answered");
+      throw new IllegalStateException(LearningContentMessages.TRANSLATION_REQUEST_NOT_PENDING);
     }
   }
 }

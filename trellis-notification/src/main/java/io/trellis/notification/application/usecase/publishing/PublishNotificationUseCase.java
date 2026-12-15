@@ -5,6 +5,7 @@ import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
+import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.notification.api.event.NotificationPublishedV1;
@@ -52,7 +53,7 @@ public class PublishNotificationUseCase {
       final RequestContext ctx, final String code, final String idempotencyKey) {
     final Notification currentNotification = notificationLoader.loadVisible(ctx, code);
     final Notification publishedNotification =
-        currentNotification.publish(ctx.actor().id(), clock.instant());
+        currentNotification.publish(ActorIds.userIdOf(ctx.actor()).orElse(null), clock.instant());
 
     notificationRepository.update(publishedNotification);
     final NotificationPublishedV1 notificationPublishedEvent =
@@ -61,7 +62,8 @@ public class PublishNotificationUseCase {
             publishedNotification.content().title(),
             publishedNotification.content().audience(),
             publishedNotification.publishedAt(),
-            publishedNotification.publishedBy());
+            // From the actor, not the nullable column: a system publisher still has a name.
+            ctx.actor().id());
     final OutboxMessage outboxMessage =
         OutboxMessage.of(
                 NotificationPublishedV1.EVENT_TYPE,

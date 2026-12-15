@@ -2,6 +2,9 @@
 
 Jira storage owner: [TL-9 — [EPIC-08] Practice, Personalization & Analytics](https://tama-nguyen.atlassian.net/browse/TL-9).
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done (mock UI): messaging rebuild C0-C3 in trellis-web (`9b038d1`). Open: runtime integration.
+
 Owner amendment 2026-12-02: rebuild the existing Chat page immediately after Admin P4,
 before Admin P5. Add recall, read receipts, image messages, GIFs, stickers and the supporting
 messaging workflows. This is an owner-requested extension to the learner UI plan, not an

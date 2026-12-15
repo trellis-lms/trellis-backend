@@ -1,5 +1,6 @@
 package io.trellis.platform.security.jwt;
 
+import io.trellis.platform.error.PlatformMessages;
 import io.trellis.platform.security.SecurityProperties;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,22 +32,19 @@ public final class JwtDecoders {
   public static JwtDecoder create(SecurityProperties properties, boolean lenientProfile) {
     if (!properties.hasKeySource()) {
       if (!lenientProfile) {
-        throw new IllegalStateException(
-            "trellis.security.issuer-uri or trellis.security.jwk-set-uri must be set outside the dev and test profiles");
+        throw new IllegalStateException(PlatformMessages.JWT_SOURCE_REQUIRED_OUTSIDE_DEV);
       }
       log.warn("No JWT issuer configured: every bearer token will be rejected (dev/test only)");
       return token -> {
-        throw new BadJwtException("No JWT issuer is configured");
+        throw new BadJwtException(PlatformMessages.JWT_ISSUER_NOT_CONFIGURED);
       };
     }
     if (properties.issuerUri() == null || properties.issuerUri().isBlank()) {
-      throw new IllegalStateException(
-          "OIDC requires trellis.security.issuer-uri, including with an explicit JWKS URI");
+      throw new IllegalStateException(PlatformMessages.OIDC_ISSUER_URI_REQUIRED);
     }
     if (!properties.hasAudience()) {
       if (!lenientProfile) {
-        throw new IllegalStateException(
-            "trellis.security.audiences must contain at least one audience outside the dev and test profiles");
+        throw new IllegalStateException(PlatformMessages.AUDIENCES_REQUIRED_OUTSIDE_DEV);
       }
       log.warn("No JWT audience configured: audience validation is disabled (dev/test only)");
     }
@@ -66,7 +64,7 @@ public final class JwtDecoders {
       } catch (BadJwtException e) {
         throw e;
       } catch (RuntimeException e) {
-        throw new AuthenticationServiceException("Identity provider unavailable", e);
+        throw new AuthenticationServiceException(PlatformMessages.IDENTITY_PROVIDER_UNAVAILABLE, e);
       }
     }
   }

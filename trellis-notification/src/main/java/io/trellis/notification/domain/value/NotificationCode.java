@@ -3,6 +3,7 @@ package io.trellis.notification.domain.value;
 import io.trellis.common.id.ReferenceCode;
 import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.notification.api.error.NotificationErrors;
+import io.trellis.notification.api.error.NotificationMessages;
 import java.util.Optional;
 
 /**
@@ -16,7 +17,8 @@ public record NotificationCode(String value) {
 
   public NotificationCode {
     if (!new ReferenceCode(value).hasPrefix(PREFIX)) {
-      throw new IllegalArgumentException("Not a notification code: " + value);
+      throw new IllegalArgumentException(
+          NotificationMessages.NOTIFICATION_CODE_INVALID.formatted(value));
     }
   }
 

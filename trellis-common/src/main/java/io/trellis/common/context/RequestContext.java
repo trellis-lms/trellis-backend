@@ -1,10 +1,12 @@
 package io.trellis.common.context;
 
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.id.UuidV7;
+import io.trellis.common.preview.PreviewLens;
+import io.trellis.common.validation.Checks;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -22,6 +24,8 @@ import java.util.Optional;
  * @param tenantId placeholder for multi-tenancy; null in single-tenant deployments
  * @param requestTime when the operation started; business code uses this instead of reading the
  *     clock again
+ * @param previewLens the audience preview this request is made under, or null; read it through
+ *     {@link #preview()}
  */
 public record RequestContext(
     Actor actor,
@@ -29,16 +33,14 @@ public record RequestContext(
     String traceId,
     Locale locale,
     String tenantId,
-    Instant requestTime) {
+    Instant requestTime,
+    PreviewLens previewLens) {
 
   public RequestContext {
-    Objects.requireNonNull(actor, "actor");
-    Objects.requireNonNull(correlationId, "correlationId");
-    if (correlationId.isBlank()) {
-      throw new IllegalArgumentException("correlationId must not be blank");
-    }
-    Objects.requireNonNull(locale, "locale");
-    Objects.requireNonNull(requestTime, "requestTime");
+    Checks.notNull(actor, CommonMessages.Fields.ACTOR);
+    Checks.notBlank(correlationId, CommonMessages.Fields.CORRELATION_ID);
+    Checks.notNull(locale, CommonMessages.Fields.LOCALE);
+    Checks.notNull(requestTime, CommonMessages.Fields.REQUEST_TIME);
   }
 
   /** Context for work the application starts itself (scheduler, relay, migration). */
@@ -61,7 +63,13 @@ public record RequestContext(
         .traceId(traceId)
         .locale(locale)
         .tenantId(tenantId)
-        .requestTime(requestTime);
+        .requestTime(requestTime)
+        .previewLens(previewLens);
+  }
+
+  /** The audience preview this request runs under; empty for every ordinary request. */
+  public Optional<PreviewLens> preview() {
+    return Optional.ofNullable(previewLens);
   }
 
   public Optional<String> findTraceId() {
@@ -92,6 +100,10 @@ public record RequestContext(
     return toBuilder().tenantId(newTenantId).build();
   }
 
+  public RequestContext withPreview(PreviewLens newLens) {
+    return toBuilder().previewLens(newLens).build();
+  }
+
   /** Mutable builder; {@link #build()} validates. */
   public static final class Builder {
     private Actor actor = Actor.anonymous();
@@ -100,6 +112,7 @@ public record RequestContext(
     private Locale locale = Locale.ENGLISH;
     private String tenantId;
     private Instant requestTime;
+    private PreviewLens previewLens;
 
     private Builder() {}
 
@@ -133,8 +146,14 @@ public record RequestContext(
       return this;
     }
 
+    public Builder previewLens(PreviewLens value) {
+      this.previewLens = value;
+      return this;
+    }
+
     public RequestContext build() {
-      return new RequestContext(actor, correlationId, traceId, locale, tenantId, requestTime);
+      return new RequestContext(
+          actor, correlationId, traceId, locale, tenantId, requestTime, previewLens);
     }
   }
 }

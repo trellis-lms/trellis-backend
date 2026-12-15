@@ -6,6 +6,7 @@ import io.trellis.common.error.RateLimitedException;
 import io.trellis.platform.aspect.AspectOrder;
 import io.trellis.platform.aspect.support.AspectContexts;
 import io.trellis.platform.aspect.support.SpelKeyEvaluator;
+import io.trellis.platform.error.PlatformMessages;
 import java.time.Clock;
 import java.time.Duration;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -31,7 +32,7 @@ public class RateLimitedAspect {
   public Object limit(ProceedingJoinPoint pjp, RateLimited limited) throws Throwable {
     if (limited.onExceeded() == RateLimited.OnExceeded.SKIP_VOID
         && AspectContexts.method(pjp).getReturnType() != void.class) {
-      throw new IllegalStateException("SKIP_VOID rate limiting requires a void method");
+      throw new IllegalStateException(PlatformMessages.SKIP_VOID_REQUIRES_VOID_METHOD);
     }
     String key =
         limited.key().isEmpty()

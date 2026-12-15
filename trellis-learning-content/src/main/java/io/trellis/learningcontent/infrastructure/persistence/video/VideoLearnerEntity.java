@@ -33,8 +33,8 @@ public class VideoLearnerEntity {
   @Column(name = "id", nullable = false)
   private Long id;
 
-  @Column(name = "subject", nullable = false, length = 200)
-  private String subject;
+  @Column(name = "user_id", nullable = false)
+  private Long userId;
 
   @Column(name = "time_zone", nullable = false, length = 64)
   private String timeZone;

@@ -10,6 +10,8 @@ import io.trellis.common.context.ActorType;
 import io.trellis.common.context.IdentityOrigin;
 import io.trellis.common.security.Permission;
 import io.trellis.learningcontent.api.security.CoursePermissions;
+import io.trellis.platform.security.ExternalPrincipalKind;
+import io.trellis.platform.security.ExternalPrincipalResolver;
 import io.trellis.platform.security.SecurityProperties;
 import io.trellis.platform.security.jwt.JwtActorMapper;
 import java.util.List;
@@ -26,6 +28,9 @@ class JwtActorMapperTest {
   private static final String ISSUER = "https://issuer.example.test";
   private static final String SUBJECT = "same-id";
   private static final String READER_ROLE = "learner";
+  private static final Long LINKED_USER_ID = 1L;
+  private static final Long LINKED_SERVICE_ID = 2L;
+  private SecurityProperties securityProperties;
   private JwtActorMapper mapper;
 
   @BeforeEach
@@ -34,7 +39,13 @@ class JwtActorMapperTest {
     ReflectionTestUtils.setField(properties, "rolesClaim", "realm_access.roles");
     ReflectionTestUtils.setField(properties, "permissionsClaim", "permissions");
     ReflectionTestUtils.setField(properties, "serviceClaim", "client_id");
-    mapper = new JwtActorMapper(properties, () -> Set.of(Permission.of(CoursePermissions.READ)));
+    securityProperties = properties;
+    mapper =
+        mapperWith(
+            principal ->
+                principal.kind() == ExternalPrincipalKind.SERVICE
+                    ? LINKED_SERVICE_ID
+                    : LINKED_USER_ID);
   }
 
   @Test
@@ -66,7 +77,7 @@ class JwtActorMapperTest {
   }
 
   @Test
-  void shouldPartitionUserAndServiceIdsForTheSameSubject() {
+  void shouldUseTheLinkedUserRowIdAsTheActorIdForUsersAndServices() {
     // Given
     val user = userToken();
     val service = serviceToken();
@@ -76,6 +87,8 @@ class JwtActorMapperTest {
     val serviceActor = mapper.toActor(service);
 
     // Then
+    assertEquals(LINKED_USER_ID.toString(), userActor.id());
+    assertEquals(LINKED_SERVICE_ID.toString(), serviceActor.id());
     assertNotEquals(userActor.id(), serviceActor.id());
   }
 
@@ -95,6 +108,23 @@ class JwtActorMapperTest {
 
     // When & Then
     assertThrows(BadCredentialsException.class, () -> mapper.toActor(token));
+  }
+
+  @Test
+  void shouldRejectEveryExternalTokenWhenNoPrincipalResolverIsAvailable() {
+    // Given
+    val failClosed =
+        new JwtActorMapper(
+            securityProperties, () -> Set.of(Permission.of(CoursePermissions.READ)), () -> null);
+
+    // When & Then
+    assertThrows(BadCredentialsException.class, () -> failClosed.toActor(userToken()));
+    assertThrows(BadCredentialsException.class, () -> failClosed.toActor(serviceToken()));
+  }
+
+  private JwtActorMapper mapperWith(final ExternalPrincipalResolver resolver) {
+    return new JwtActorMapper(
+        securityProperties, () -> Set.of(Permission.of(CoursePermissions.READ)), () -> resolver);
   }
 
   private Jwt userToken() {

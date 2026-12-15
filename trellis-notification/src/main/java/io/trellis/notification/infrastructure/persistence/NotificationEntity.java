@@ -61,8 +61,8 @@ public class NotificationEntity {
   @Column(name = "status", nullable = false, length = 16)
   private NotificationStatus status;
 
-  @Column(name = "author_id", nullable = false, length = 200)
-  private String authorId;
+  @Column(name = "author_id")
+  private Long authorId;
 
   @Column(name = "version", nullable = false)
   private long version;
@@ -82,8 +82,8 @@ public class NotificationEntity {
   @Column(name = "published_at")
   private Instant publishedAt;
 
-  @Column(name = "published_by", length = 200)
-  private String publishedBy;
+  @Column(name = "published_by")
+  private Long publishedBy;
 
   @Column(name = "archived_at")
   private Instant archivedAt;

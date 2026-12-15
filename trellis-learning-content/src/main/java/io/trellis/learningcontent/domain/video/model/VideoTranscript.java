@@ -1,8 +1,10 @@
 package io.trellis.learningcontent.domain.video.model;
 
 import io.trellis.common.error.ConflictException;
+import io.trellis.common.validation.Checks;
 import io.trellis.learningcontent.api.dto.TranscriptFailureCode;
 import io.trellis.learningcontent.api.dto.TranscriptStatus;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.api.error.VideoErrorCode;
 import io.trellis.learningcontent.domain.video.value.CaptionTrack;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
@@ -12,7 +14,6 @@ import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -54,12 +55,12 @@ public record VideoTranscript(
       Set.of(TranscriptFailureCode.UPSTREAM_BLOCKED, TranscriptFailureCode.UPSTREAM_ERROR);
 
   public VideoTranscript {
-    Objects.requireNonNull(id, "id");
-    Objects.requireNonNull(videoSourceId, "videoSourceId");
-    Objects.requireNonNull(videoId, "videoId");
-    Objects.requireNonNull(language, "language");
-    Objects.requireNonNull(status, "status");
-    Objects.requireNonNull(requestedAt, "requestedAt");
+    Checks.notNull(id, LearningContentMessages.Fields.ID);
+    Checks.notNull(videoSourceId, LearningContentMessages.Fields.VIDEO_SOURCE_ID);
+    Checks.notNull(videoId, LearningContentMessages.Fields.VIDEO_ID);
+    Checks.notNull(language, LearningContentMessages.Fields.LANGUAGE);
+    Checks.notNull(status, LearningContentMessages.Fields.STATUS);
+    Checks.notNull(requestedAt, LearningContentMessages.Fields.REQUESTED_AT);
     segments = List.copyOf(segments);
     translation = List.copyOf(translation);
   }
@@ -79,9 +80,9 @@ public record VideoTranscript(
       LanguageCode translateTo,
       Instant requestedAt) {
     public Draft {
-      Objects.requireNonNull(videoId, "videoId");
-      Objects.requireNonNull(language, "language");
-      Objects.requireNonNull(requestedAt, "requestedAt");
+      Checks.notNull(videoId, LearningContentMessages.Fields.VIDEO_ID);
+      Checks.notNull(language, LearningContentMessages.Fields.LANGUAGE);
+      Checks.notNull(requestedAt, LearningContentMessages.Fields.REQUESTED_AT);
     }
 
     public long version() {
@@ -197,7 +198,7 @@ public record VideoTranscript(
   public VideoTranscript fail(
       final TranscriptFailureCode code, final VideoMetadata reportedVideo, final Instant now) {
     require(isPending(), "Only a pending transcript can fail");
-    Objects.requireNonNull(code, "code");
+    Checks.notNull(code, LearningContentMessages.Fields.CODE);
     return new VideoTranscript(
         id,
         videoSourceId,

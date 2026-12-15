@@ -24,7 +24,10 @@ public enum IdentityErrorCode implements ErrorCode {
   INVALID_GRANT_SCOPE(ErrorCategory.VALIDATION, "Invalid grant scope"),
   GRANT_SUBJECT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Grant subject not found"),
   GRANT_RESOURCE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Grant resource not found"),
-  ROLE_GRANT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Role grant not found");
+  ROLE_GRANT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Role grant not found"),
+  PREVIEW_NOT_ACTIVE(ErrorCategory.GONE, "Preview is not active"),
+  PREVIEW_SCOPE_INVALID(ErrorCategory.VALIDATION, "Preview scope invalid"),
+  PREVIEW_NOT_ALLOWED(ErrorCategory.CONFLICT, "Preview not allowed");
 
   private final ErrorCategory category;
   private final String title;

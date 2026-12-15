@@ -43,6 +43,15 @@ public class IdentityRateLimitConfiguration {
         forgot);
   }
 
+  @Value("${trellis.rate-limit.policies.identity-preview-start:20/PT1M}")
+  private String previewStart;
+
+  @Bean
+  RateLimitPolicy identityPreviewStartPolicy() {
+    return io.trellis.platform.aspect.ratelimit.RateLimitPolicies.parse(
+        IdentityRateLimitPolicies.PREVIEW_START, "actor", value -> value, previewStart);
+  }
+
   @Value("${trellis.rate-limit.policies.identity-reset:5/PT15M}")
   private String reset;
 

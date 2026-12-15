@@ -1,6 +1,5 @@
 package io.trellis.app.course;
 
-import static io.trellis.app.support.TestJwtIssuer.ISSUER;
 import static io.trellis.app.support.TestJwtIssuer.jwt;
 
 import io.trellis.app.support.IdentityFixtures;
@@ -14,7 +13,6 @@ import io.trellis.learningcontent.domain.course.model.Course;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import io.trellis.learningcontent.domain.course.value.CourseCode;
 import io.trellis.platform.security.authz.GrantSubjectType;
-import io.trellis.platform.security.jwt.OidcPrincipalIdEncoder;
 import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -54,20 +52,24 @@ class CourseFixtures {
     return jwt(UUID.randomUUID().toString(), ADMINISTRATOR_ROLE);
   }
 
+  String nativeInstructor(final int port) throws Exception {
+    return api.login(port, identities.nativeUser(UserStatus.ACTIVE));
+  }
+
   String reader() {
     return jwt(UUID.randomUUID().toString(), READER_ROLE);
   }
 
   String readerOf(final Course course) {
     val subject = UUID.randomUUID().toString();
-    grant(OidcPrincipalIdEncoder.userId(ISSUER, subject), READER_ROLE, course);
+    grant(identities.externalUser(subject), READER_ROLE, course);
     // No role claim: READ comes exclusively from the persisted course-scoped grant.
     return jwt(subject, null);
   }
 
   String nativeManagerOf(final Course course, final int port) throws Exception {
     val user = identities.nativeUser(UserStatus.ACTIVE);
-    grant(user.toString(), ADMINISTRATOR_ROLE, course);
+    grant(user, ADMINISTRATOR_ROLE, course);
     return api.login(port, user);
   }
 
@@ -78,12 +80,7 @@ class CourseFixtures {
         .execute(
             status -> {
               val draft =
-                  courses.create(
-                      Course.draft(
-                          CourseCode.generate(codes),
-                          details(),
-                          UUID.randomUUID().toString(),
-                          now));
+                  courses.create(Course.draft(CourseCode.generate(codes), details(), null, now));
               if (!active) {
                 return draft;
               }
@@ -93,14 +90,14 @@ class CourseFixtures {
             });
   }
 
-  private void grant(final String subject, final String role, final Course course) {
+  private void grant(final Long subject, final String role, final Course course) {
     identities
         .tx()
         .executeWithoutResult(
             status ->
                 grants.grant(
-                    GrantSubjectType.USER,
                     subject,
+                    GrantSubjectType.USER,
                     role,
                     ResourceScope.of(RESOURCE_TYPE, course.id().toString()),
                     clock.instant(),

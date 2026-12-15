@@ -21,6 +21,89 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Grants, course owners and authors now point at account rows, and external ids are numbers
+
+- **What changed:** A person or service that signs in through the identity provider is now identified
+  everywhere by the numeric id of its account row, the same kind of id native accounts have. The long
+  `oidc-user:...` and `oidc-service:...` ids are gone from responses, grants, course owners, event
+  payloads and the `X-User-Id` header. Role grants, course owners, notification authors and the video
+  learner now store that numeric id (an account must exist and, for a grant, have signed in once). A
+  grant's `subjectType` is no longer stored: it follows the account (`USER` for a person, `SERVICE` for an
+  automated program), and creating a grant whose stated type differs is refused with a 400. The list
+  filter `subjectId` must be a numeric id, otherwise the request is refused with a 400. A disabled
+  external account can no longer act through `X-User-Id` either. The principal-mapping operator scripts
+  were removed because nothing was deployed under the old ids. The database still has no foreign keys, so
+  the application is what rejects a grant to a missing account.
+- **Who is affected:** Anyone who stored or sent the old `oidc-...` ids (scripts that grant roles to an
+  external user, tools that pass `X-User-Id`), and everyone with a local database.
+- **What to do:** Let the person or service sign in once, read its numeric id from `GET /api/auth/me`
+  or the grant list, and use that id. Recreate local databases (the original table definitions were
+  edited, so their checksums changed).
+
+### Every external user and service now has an account row, and an email can be empty
+
+- **What changed:** The first time a person or service signs in through the identity provider, Trellis
+  creates an account row for them. Accounts now have a type (`USER` for a person, `SERVICE` for an automated program) and an email that may be
+  empty: external accounts keep the provider's email for reference only and never use it to sign in, so an
+  equal email never links to a native account. Service accounts no longer receive the starting learner and
+  instructor roles, only the grants they hold. A token from a disabled external account is now refused.
+- **Who is affected:** Anyone with a local database (the original table definitions were edited, so it must be recreated),
+  operators who relied on the dev transcript worker receiving the learner role (it now holds only its
+  `transcript-worker` grant), and tools that assume every account has an email.
+- **What to do:** Recreate the local database. Grant service accounts any role they need explicitly.
+
+### The learning relationship is named LEARNER instead of STUDENT
+
+- **What changed:** In the API description of `GET /api/me/capabilities`, the `relationship` value that
+  means "studies this resource" is now `LEARNER`; it was `STUDENT`. The role, tables and permissions
+  already used the word learner, so the API now matches them. The server still answers only `OWNER` or
+  `NONE` today, so no live response changes; generated clients change.
+- **Who is affected:** Anyone who compiled a client against the previous contract package and compares
+  against `STUDENT`.
+- **What to do:** Regenerate the client from the new contract and compare against `LEARNER`.
+
+### Every account can teach, and creating a course needs a new permission
+
+- **What changed:** Every active account now gets two starting roles, learner and instructor, so anyone
+  can create their own course without an administrator. The setting that names these roles was renamed
+  from `TRELLIS_IDENTITY_DEFAULT_ROLE` (one role) to `TRELLIS_IDENTITY_DEFAULT_ROLES` (a comma-separated
+  list, default `learner,instructor`); the old name is no longer read. Creating a course now needs the
+  `course:create` permission instead of `course:manage`. Whoever creates a course becomes its owner and
+  can manage that course only; existing courses are given to their current owners by the migration.
+- **Who is affected:** Operators who set `TRELLIS_IDENTITY_DEFAULT_ROLE`, and anyone whose identity
+  provider roles grant only `course:manage` and expect it to allow course creation.
+- **What to do:** Rename the variable (set it to `learner` to keep a learner-only start). Add
+  `course:create` to custom roles that must create courses. See ADR 0012.
+
+### The course list item has a new name in the API description
+
+- **What changed:** The item of the course list is described in the API document as
+  `CourseListItemView` instead of `CourseSummary`, and it now carries the course `id`. The JSON sent and
+  received is otherwise the same.
+- **Who is affected:** Code generated from the API document that refers to `CourseSummary` by name.
+- **What to do:** Regenerate the client and use the new name.
+
+### The notification list item has a new name in the API and GraphQL
+
+- **What changed:** The item of the notification list is described in the API document as
+  `NotificationListItemView` instead of `NotificationSummary`, and in the GraphQL schema as
+  `NotificationListItem` instead of `NotificationSummary`. The JSON fields are unchanged.
+- **Who is affected:** Code generated from the API document or GraphQL schema that refers to the old
+  names, and GraphQL queries or fragments written `on NotificationSummary`.
+- **What to do:** Regenerate the clients and change fragments to `on NotificationListItem`.
+
+### The password table is now `user_credential`
+
+- **What changed:** The table that holds a native account's password hash is renamed from
+  `user_password` to `user_credential`, because it will also hold other local sign-in data later
+  (failed attempts, lockout, a second factor). Its columns are unchanged and it is still a separate
+  table sharing the user's key, so reading a user never loads it. The first database change was
+  edited in place, so the database tool sees it as changed.
+- **Who is affected:** Developers and testers with a local database created before this change.
+- **What to do:** Recreate that database, for a local stack with
+  `build-logic/scripts/dev/trellis-dev.sh reset --yes`, which deletes its data. There is no upgrade
+  path; this is acceptable only because no environment holds data that must be kept.
+
 ### All database migration files moved into `trellis-app`
 
 - **What changed:** Every database migration file now lives in one place, `trellis-app/src/main/resources/db/changelog/`

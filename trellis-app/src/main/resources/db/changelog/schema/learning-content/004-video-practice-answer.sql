@@ -6,6 +6,8 @@
 --comment: learner_id is video_learner.id; study_date is the learner's local day at answer time, stored
 --comment: because the time zone can change later. The two indexes are the planned read paths of the
 --comment: progress screens: a learner's history newest first, and per video (latest answer per segment).
+--comment: No foreign keys (ADR 0004): learner_id and transcript_id are ids. learner_id leads both indexes;
+--comment: transcript_id (nullable) has no read path, so it has no index.
 CREATE SEQUENCE video_practice_answer_id_seq INCREMENT BY 1;
 CREATE TABLE video_practice_answer (
     id               BIGINT        DEFAULT nextval('video_practice_answer_id_seq') PRIMARY KEY,

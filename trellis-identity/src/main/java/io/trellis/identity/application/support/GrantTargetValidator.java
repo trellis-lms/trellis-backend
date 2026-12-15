@@ -4,14 +4,18 @@ import io.trellis.common.error.TrellisException;
 import io.trellis.common.id.EntityIds;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.domain.user.User;
 import io.trellis.platform.security.authz.GrantSubjectType;
-import io.trellis.platform.security.jwt.OidcPrincipalIdEncoder;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
-/** Validates new grants without treating external principals as native accounts. */
+/**
+ * Validates new grants. The database does not check that a user id names a row (ADR 0013), so this
+ * is the guard: the user must exist and, when a type is stated, be of that type.
+ */
 @RequiredArgsConstructor
 public class GrantTargetValidator {
 
@@ -19,40 +23,41 @@ public class GrantTargetValidator {
 
   private final Map<String, GrantResourceLookup> resourceLookups;
 
-  public void requireValid(
-      final GrantSubjectType subjectType, final String subjectId, final ResourceScope scope) {
-    if (subjectType == null || subjectId == null) {
-      throw invalidSubject();
-    }
-
-    switch (subjectType) {
-      case USER -> requireUser(subjectId);
-      case SERVICE -> {
-        if (!OidcPrincipalIdEncoder.isServiceId(subjectId)) {
-          throw invalidSubject();
-        }
-      }
-    }
-
-    requireScope(scope);
-  }
-
-  private void requireUser(final String subjectId) {
-    if (OidcPrincipalIdEncoder.isUserId(subjectId)) {
-      return;
-    }
-
-    final Long userId;
+  /** Parses a wire subject id; anything but a canonical decimal id is an invalid subject. */
+  public Long parseSubjectId(final String subjectId) {
     try {
-      userId = EntityIds.parse(subjectId);
+      return EntityIds.parse(subjectId);
     } catch (IllegalArgumentException malformed) {
       throw invalidSubject();
     }
+  }
 
-    if (userRepository.userById(userId).isEmpty()) {
-      throw new TrellisException(
-          IdentityErrorCode.GRANT_SUBJECT_NOT_FOUND, "Native grant subject does not exist");
+  /**
+   * @param subjectType the type the caller states, or null when the caller does not state one (a
+   *     lifecycle grant to the creator of a resource)
+   * @return the holder's subject type, derived from the loaded user
+   */
+  public GrantSubjectType requireValid(
+      final GrantSubjectType subjectType, final Long userId, final ResourceScope scope) {
+    if (userId == null) {
+      throw invalidSubject();
     }
+
+    final User user =
+        userRepository
+            .userById(userId)
+            .orElseThrow(
+                () ->
+                    new TrellisException(
+                        IdentityErrorCode.GRANT_SUBJECT_NOT_FOUND,
+                        IdentityMessages.GRANT_SUBJECT_MISSING));
+    final GrantSubjectType holderType = GrantSubjectTypes.of(user.type());
+    if (subjectType != null && subjectType != holderType) {
+      throw invalidSubject();
+    }
+
+    requireScope(scope);
+    return holderType;
   }
 
   private void requireScope(final ResourceScope scope) {
@@ -73,19 +78,17 @@ public class GrantTargetValidator {
 
     if (!resourceLookup.exists(scope.id())) {
       throw new TrellisException(
-          IdentityErrorCode.GRANT_RESOURCE_NOT_FOUND, "Grant resource does not exist");
+          IdentityErrorCode.GRANT_RESOURCE_NOT_FOUND, IdentityMessages.GRANT_RESOURCE_MISSING);
     }
   }
 
   private TrellisException invalidSubject() {
     return new TrellisException(
-        IdentityErrorCode.INVALID_GRANT_SUBJECT,
-        "Grant subject must be a canonical native user ID or a matching encoded external ID");
+        IdentityErrorCode.INVALID_GRANT_SUBJECT, IdentityMessages.GRANT_SUBJECT_INVALID);
   }
 
   private TrellisException invalidScope() {
     return new TrellisException(
-        IdentityErrorCode.INVALID_GRANT_SCOPE,
-        "Grant scope must be global or use a registered resource type");
+        IdentityErrorCode.INVALID_GRANT_SCOPE, IdentityMessages.GRANT_SCOPE_INVALID);
   }
 }

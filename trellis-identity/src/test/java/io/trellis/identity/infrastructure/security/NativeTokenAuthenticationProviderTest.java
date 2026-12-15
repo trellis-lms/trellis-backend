@@ -12,7 +12,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.trellis.common.context.Actor;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
@@ -20,6 +22,7 @@ import io.trellis.identity.application.support.MultiSessionPolicy;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SingleSessionPolicy;
+import io.trellis.identity.domain.session.ActiveAccessSession;
 import io.trellis.identity.domain.session.EndedAccessSession;
 import io.trellis.identity.domain.session.SessionEndReason;
 import io.trellis.identity.domain.token.TokenType;
@@ -41,6 +44,7 @@ import org.springframework.security.oauth2.server.resource.authentication.Bearer
 class NativeTokenAuthenticationProviderTest {
   private final Clock clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
   private final TokenCodec tokens = mock(TokenCodec.class);
+  private static final Long LOGIN_SESSION_ID = 77L;
   private final UserSessionRepository sessions = mock(UserSessionRepository.class);
   private final AuthenticationProvider oidc = mock(AuthenticationProvider.class);
 
@@ -61,7 +65,12 @@ class NativeTokenAuthenticationProviderTest {
   @Test
   void shouldSurfaceSessionReplacedForTheAccountWithoutFallingBackToOidc() {
     // Given
-    val policy = new SingleSessionPolicy(mock(UserRepository.class), sessions, REFRESH_GRACE);
+    val policy =
+        new SingleSessionPolicy(
+            mock(UserRepository.class),
+            sessions,
+            mock(PreviewSessionRepository.class),
+            REFRESH_GRACE);
     val manager = new ProviderManager(List.of(provider(policy), oidc));
     val token = givenToken("replaced-access");
     val account = user(UserStatus.ACTIVE);
@@ -103,8 +112,8 @@ class NativeTokenAuthenticationProviderTest {
     // Given
     val token = givenToken("valid-access");
     val account = user(UserStatus.ACTIVE);
-    when(sessions.userByActiveAccessToken("valid-access-hash", clock.instant()))
-        .thenReturn(Optional.of(account));
+    when(sessions.findActiveAccessSession("valid-access-hash", clock.instant()))
+        .thenReturn(Optional.of(new ActiveAccessSession(account, LOGIN_SESSION_ID)));
 
     // When
     val authenticated =
@@ -112,6 +121,9 @@ class NativeTokenAuthenticationProviderTest {
 
     // Then
     assertEquals(account.id().toString(), authenticated.actor().id());
+    assertEquals(
+        Optional.of(LOGIN_SESSION_ID),
+        ((Actor.UserActor) authenticated.actor()).findLoginSessionId());
     verify(sessions, never()).findEndedAccessSession(any(), any());
   }
 

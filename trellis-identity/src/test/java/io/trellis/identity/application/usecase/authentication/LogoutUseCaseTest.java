@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.domain.token.TokenType;
@@ -20,13 +21,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class LogoutUseCaseTest {
   @Mock private UserSessionRepository userSessionRepository;
 
+  @Mock private PreviewSessionRepository previewSessionRepository;
+
   @Mock private TokenCodec tokenCodec;
 
   private LogoutUseCase logoutUseCase;
 
   @BeforeEach
   void setUp() {
-    logoutUseCase = new LogoutUseCase(userSessionRepository, tokenCodec);
+    logoutUseCase = new LogoutUseCase(userSessionRepository, previewSessionRepository, tokenCodec);
   }
 
   @Test

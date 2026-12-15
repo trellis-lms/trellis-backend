@@ -9,7 +9,9 @@
 --comment: user_session_history is the permanent, never-deleted record: written in the transaction that
 --comment: opens the session, closed once when it ends (EXPIRED when the purge removes a row that never
 --comment: ended explicitly). The replacement chain and the client IP and user agent live only there.
---comment: No foreign keys: the live row is purged while its history stays (ADR 0004).
+--comment: No foreign keys (ADR 0004): user_id is the id of a users row, and the live session row is purged
+--comment: while its history stays, so session_id and replaced_by_session_id name rows that may be gone.
+--comment: Accounts are disabled, never deleted, so history keeps its user.
 CREATE SEQUENCE user_session_id_seq INCREMENT BY 1;
 CREATE TABLE user_session (
     id                          BIGINT      DEFAULT nextval('user_session_id_seq') PRIMARY KEY,

@@ -58,6 +58,11 @@ public class GraphQlPlatformAutoConfiguration {
     }
 
     @Bean
+    PreviewReadOnlyInstrumentation previewReadOnlyInstrumentation() {
+      return new PreviewReadOnlyInstrumentation();
+    }
+
+    @Bean
     TrellisGraphQlExceptionResolver trellisGraphQlExceptionResolver(ProblemFactory problems) {
       return new TrellisGraphQlExceptionResolver(problems);
     }

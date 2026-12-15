@@ -28,13 +28,29 @@ trellis:
     verify-email-token-ttl: ${TRELLIS_IDENTITY_VERIFY_EMAIL_TOKEN_TTL:PT30M}
     reset-password-code-ttl: ${TRELLIS_IDENTITY_RESET_PASSWORD_CODE_TTL:PT15M}
     bcrypt-strength: ${TRELLIS_IDENTITY_BCRYPT_STRENGTH:12}
-    default-role: ${TRELLIS_IDENTITY_DEFAULT_ROLE:learner}
+    # Comma-separated baseline roles for every active native account; resource grants stay scoped.
+    default-roles: ${TRELLIS_IDENTITY_DEFAULT_ROLES:learner,instructor}
     # Set true only once the Google identity provider exists in the OIDC provider; Google sign-in
     # cannot be enabled until then. Password sign-in cannot be turned off yet in either case.
     google-idp-configured: ${TRELLIS_IDENTITY_GOOGLE_IDP_CONFIGURED:false}
     # Comma-separated administrator emails that may still use a password while password sign-in is
     # disabled (recovery path against lockout). Leave empty unless that situation needs it.
     break-glass-emails: ${TRELLIS_IDENTITY_BREAK_GLASS_EMAILS:}
+
+  preview:
+    # Idle lifetime of an audience preview; reading it slides the expiry by this much.
+    ttl: ${TRELLIS_PREVIEW_TTL:PT2H}
+    # Active previews one user may hold at once; starting another is refused until one ends.
+    max-active-per-user: ${TRELLIS_PREVIEW_MAX_ACTIVE_PER_USER:3}
+    purge:
+      # Deletes preview rows that ended or expired longer ago than the retention.
+      worker-enabled: ${TRELLIS_PREVIEW_PURGE_WORKER_ENABLED:true}
+      # Delay between purge runs; each run drains every finished row in batches.
+      interval: ${TRELLIS_PREVIEW_PURGE_INTERVAL:PT15M}
+      # Rows deleted per transaction, bounding lock time and WAL per batch.
+      batch-size: ${TRELLIS_PREVIEW_PURGE_BATCH_SIZE:500}
+      # How long a finished preview stays, so a client that returns answers 410 rather than 404.
+      retention: ${TRELLIS_PREVIEW_PURGE_RETENTION:PT24H}
 
 spring:
   mail:

@@ -2,6 +2,9 @@
 
 Jira: [TL-117](https://tama-nguyen.atlassian.net/browse/TL-117)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Historical: an unexecuted proposal superseded by [plan-phase1.md](plan-phase1.md). Do not act on it.
+
 Kế hoạch cho use case đầu tiên của Trellis. Trạng thái: **đề xuất, chưa thực thi**.
 
 Quy ước dẫn chiếu [AGENTS.md](../../../AGENTS.md) và

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -17,6 +18,27 @@ import org.springframework.data.repository.query.Param;
  * the driver without Hibernate's enum conversion.
  */
 public interface UserSessionJpaRepository extends JpaRepository<UserSessionEntity, Long> {
+
+  /**
+   * Hot path of bearer authentication: the live session behind an unexpired access token and its
+   * owner in one statement, because it runs on every request that carries a native token. Column 0
+   * of each row is the {@code UserEntity}, column 1 the session id (aliased so it does not collide
+   * with {@code users.id}); see {@link UserSessionEntity#WITH_USER}. A rejected token costs a
+   * second lookup ({@link #findEndedByAccessToken}).
+   */
+  @NativeQuery(
+      value =
+          """
+        SELECT u.*, s.id AS session_id
+          FROM user_session s
+          JOIN users u ON u.id = s.user_id
+         WHERE s.access_token_hash = :tokenHash
+           AND s.revoked_at IS NULL
+           AND s.access_expires_at > :now
+        """,
+      sqlResultSetMapping = UserSessionEntity.WITH_USER)
+  List<Object[]> findActiveWithUserByAccessToken(
+      @Param("tokenHash") String tokenHash, @Param("now") Instant now);
 
   /** Cold path of bearer authentication: an unexpired access token of an ended session. */
   @Query(

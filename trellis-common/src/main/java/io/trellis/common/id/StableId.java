@@ -1,6 +1,8 @@
 package io.trellis.common.id;
 
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.json.CanonicalJson;
+import io.trellis.common.security.Algorithms;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -28,7 +30,8 @@ public final class StableId {
 
   public static UUID of(String namespace, Map<String, ?> fields) {
     if (namespace == null || namespace.isBlank()) {
-      throw new IllegalArgumentException("namespace is required");
+      throw new IllegalArgumentException(
+          CommonMessages.IS_REQUIRED.formatted(CommonMessages.Fields.NAMESPACE));
     }
     byte[] ns = namespace.getBytes(StandardCharsets.UTF_8);
     byte[] body = CanonicalJson.write(fields).getBytes(StandardCharsets.UTF_8);
@@ -45,9 +48,10 @@ public final class StableId {
 
   private static byte[] sha256(byte[] input) {
     try {
-      return MessageDigest.getInstance("SHA-256").digest(input);
+      return MessageDigest.getInstance(Algorithms.SHA_256).digest(input);
     } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("SHA-256 is mandatory on every JVM", e);
+      throw new IllegalStateException(
+          CommonMessages.MANDATORY_ON_EVERY_JVM.formatted(Algorithms.SHA_256), e);
     }
   }
 }

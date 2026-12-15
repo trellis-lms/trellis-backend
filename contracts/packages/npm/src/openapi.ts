@@ -225,6 +225,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyCapabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications": {
         parameters: {
             query?: never;
@@ -380,6 +396,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/previews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete: operations["end"];
         options?: never;
         head?: never;
         patch?: never;
@@ -620,20 +668,21 @@ export interface components {
             description: string;
             name: string;
         };
-        CoursePage: {
-            hasNext: boolean;
-            items: components["schemas"]["CourseSummary"][];
-            nextCursor?: string;
-        };
-        CourseSummary: {
+        CourseListItemView: {
             /** Format: date-time */
             activatedAt?: string;
             code: string;
             /** Format: date-time */
             createdAt: string;
+            id: string;
             name: string;
             /** @enum {string} */
             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+        };
+        CoursePage: {
+            hasNext: boolean;
+            items: components["schemas"]["CourseListItemView"][];
+            nextCursor?: string;
         };
         CourseView: {
             /** Format: date-time */
@@ -644,6 +693,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             description: string;
+            id: string;
             name: string;
             /** @enum {string} */
             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
@@ -664,6 +714,12 @@ export interface components {
         LogoutRequest: {
             refreshToken: string;
         };
+        MyCapabilitiesView: {
+            permissions: string[];
+            /** @enum {string} */
+            relationship: "OWNER" | "INSTRUCTOR" | "LEARNER" | "NONE";
+            scope: string;
+        };
         NotificationContentRequest: {
             /** @enum {string} */
             audience: "ALL" | "STAFF";
@@ -672,12 +728,7 @@ export interface components {
             severity: "INFO" | "WARNING" | "CRITICAL";
             title: string;
         };
-        NotificationPage: {
-            hasNext: boolean;
-            items: components["schemas"]["NotificationSummary"][];
-            nextCursor?: string;
-        };
-        NotificationSummary: {
+        NotificationListItemView: {
             /** @enum {string} */
             audience: "ALL" | "STAFF";
             code: string;
@@ -690,6 +741,11 @@ export interface components {
             /** @enum {string} */
             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
             title: string;
+        };
+        NotificationPage: {
+            hasNext: boolean;
+            items: components["schemas"]["NotificationListItemView"][];
+            nextCursor?: string;
         };
         NotificationView: {
             /** Format: date-time */
@@ -716,6 +772,19 @@ export interface components {
             /** Format: date-time */
             answeredAt: string;
             id: string;
+        };
+        PreviewResponse: {
+            /** @enum {string} */
+            audience: "LEARNER" | "INSTRUCTOR";
+            /** @enum {string} */
+            contentVersion: "PUBLISHED" | "DRAFT";
+            /** Format: date-time */
+            expiresAt: string;
+            id: string;
+            resourceId: string;
+            resourceType: string;
+            /** Format: date-time */
+            startedAt: string;
         };
         /** @description RFC 7807 problem details plus Trellis extensions */
         Problem: {
@@ -848,6 +917,14 @@ export interface components {
             /** Format: int64 */
             startMs: number;
             text: string;
+        };
+        StartPreviewRequest: {
+            /** @enum {string} */
+            audience: "LEARNER" | "INSTRUCTOR";
+            /** @enum {string} */
+            contentVersion?: "PUBLISHED" | "DRAFT";
+            resourceId: string;
+            resourceType: string;
         };
         Track: {
             /** @enum {string} */
@@ -1477,6 +1554,37 @@ export interface operations {
             };
         };
     };
+    getMyCapabilities: {
+        parameters: {
+            query: {
+                scope: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyCapabilitiesView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listNotifications: {
         parameters: {
             query?: {
@@ -1879,6 +1987,99 @@ export interface operations {
         };
     };
     revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    end: {
         parameters: {
             query?: never;
             header?: never;

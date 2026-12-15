@@ -45,6 +45,18 @@ SQL fragment appears as an inline literal, then:
 
 ---
 
+## Method layout
+
+If a method nests calls instead of naming values in `final` locals, validates after the main path
+instead of with early `throw`/`return` guards, hides its steps in one unbroken block, or
+hand-wraps a multi-argument call, then:
+
+- Flag it and point to "Method layout" in `docs/guide/java-testing-conventions.md`.
+- Title: "Method layout"
+- Severity: low; do not flag a method that is already short and clear.
+
+---
+
 ## Layering
 
 If `web/` touches a repository, `EntityManager` or the outbox, or holds an `if` that is a business
@@ -197,8 +209,7 @@ then:
 If a new grant bypasses the approved target contract or treats every external subject as a native
 user, then:
 
-- Validate in the application layer before persistence: native USER existence, correctly typed
-  encoded external IDs, global `(*, *)`, or a registered existing resource. Do not couple a grant
+- Validate in the application layer before persistence: existence and type of the user row, global `(*, *)`, or a registered existing resource. Do not couple a grant
   request to an IdP call. Scope IDs must match the consuming authorization checks.
 - Title: "Grant target contract"
 - Severity: high.

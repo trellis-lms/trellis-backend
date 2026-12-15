@@ -1,0 +1,681 @@
+// Snapshot of included Liquibase schema, working tree 2026-12-15.
+// Source: trellis-app/src/main/resources/db/changelog/db.changelog-schema.yaml
+// ALL Ref lines below are LOGICAL associations, NOT database-enforced foreign keys.
+// Do not use DBML SQL export as a migration: PostgreSQL-specific checks/index predicates
+// and NULLS NOT DISTINCT semantics are documented in Notes rather than reproduced as DDL.
+Project trellis {
+  database_type: 'PostgreSQL'
+  Note: '''Sơ đồ từ Liquibase trong working tree ngày 2026-12-15.
+Không phải introspection DB đang chạy. Dev/test/prod dùng chung schema; dev thêm seed.
+Hiện không có FOREIGN KEY trong các changeset. Mọi đường nối là quan hệ logic.
+Mọi user và service (native hoặc OIDC) đều có một dòng users; các cột id chủ sở hữu/người thực hiện lưu users.id (BIGINT), NULL nghĩa là system actor (không có dòng users).
+Không gồm bảng nội bộ DATABASECHANGELOG / DATABASECHANGELOGLOCK do Liquibase tự tạo.
+Các bảng enrolment, lesson, assessment mới nằm trong kế hoạch, chưa có DDL.
+'''
+}
+
+Table audit_event {
+  id bigint [pk, not null, increment]
+  occurred_at timestamptz [not null]
+  actor_type varchar(16) [not null]
+  actor_id varchar(200) [not null]
+  action varchar(100) [not null]
+  aggregate_type varchar(100) [not null]
+  aggregate_id varchar(200) [null]
+  correlation_id varchar(100) [not null]
+  trace_id varchar(32) [null]
+  indexes {
+    (aggregate_type, aggregate_id, id) [name: 'ix_audit_event_aggregate']
+    (occurred_at) [name: 'ix_audit_event_occurred']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/aop/001-audit-event.sql
+@Audited appends one row inside the business transaction, so a state change and its trail commit or roll back together. The identity column is the event's id: a database sequence, not a client-generated key (no UUIDs, TL-11). The aggregate index serves the audit search (filter by aggregate, newest id first); the occurred_at index serves its time-range filter.
+INDEX ix_audit_event_aggregate: (aggregate_type, aggregate_id, id)
+INDEX ix_audit_event_occurred: (occurred_at)
+'''
+}
+
+Table idempotency_record {
+  scope varchar(200) [not null]
+  idem_key varchar(200) [not null]
+  status varchar(16) [not null]
+  response text [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  indexes {
+    (scope, idem_key) [pk]
+    (expires_at) [name: 'ix_idempotency_record_expires']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/aop/002-idempotency-record.sql
+@Idempotent claims (scope, key) with an insert before the method runs, so two concurrent retries of one request cannot both execute it; the stored response answers later retries. expires_at is indexed for the purge job and lets an expired claim be taken over in place.
+PRIMARY KEY (scope, idem_key)
+CONSTRAINT ck_idempotency_record_status CHECK (status IN ('IN_PROGRESS', 'COMPLETED'))
+INDEX ix_idempotency_record_expires: (expires_at)
+'''
+}
+
+Table security_event {
+  id bigint [pk, not null, increment]
+  occurred_at timestamptz [not null]
+  actor_type varchar(16) [not null]
+  actor_id varchar(200) [not null]
+  action varchar(60) [not null]
+  outcome varchar(16) [not null]
+  error_code varchar(150) [null]
+  correlation_id varchar(100) [not null]
+  indexes {
+    (occurred_at) [name: 'ix_security_event_occurred']
+    (actor_type, actor_id, occurred_at) [name: 'ix_security_event_actor']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/security/003-security-event.sql
+@SecurityAudited records every outcome of a sign-in or authorization-sensitive call, rejections included, which audit_event cannot do because it commits with the business transaction. The row key is the identity column (a sequence owned by the column, no UUIDs). Indexes serve retention by time and per-account investigations (actor, newest first).
+INDEX ix_security_event_occurred: (occurred_at)
+INDEX ix_security_event_actor: (actor_type, actor_id, occurred_at)
+'''
+}
+
+Table outbox_event {
+  id bigint [pk, not null, increment]
+  event_id uuid [not null]
+  event_type varchar(150) [not null]
+  event_version smallint [not null, default: `1`]
+  aggregate_type varchar(100) [not null]
+  aggregate_id varchar(200) [not null]
+  partition_key varchar(200) [not null]
+  shard smallint [not null]
+  topic varchar(200) [not null]
+  payload jsonb [not null]
+  headers jsonb [not null, default: `'{}'::jsonb`]
+  status varchar(16) [not null, default: `'NEW'`]
+  attempts int [not null, default: `0`]
+  next_attempt_at timestamptz [not null, default: `now()`]
+  last_error varchar(2000) [null]
+  created_at timestamptz [not null, default: `now()`]
+  published_at timestamptz [null]
+  indexes {
+    (event_id) [unique, name: 'uq_outbox_event_event_id']
+    (shard, next_attempt_at, id) [name: 'ix_outbox_event_due']
+    (partition_key, id) [name: 'ix_outbox_event_key_pending']
+    (created_at) [name: 'ix_outbox_event_created']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/events/001-outbox-event.sql
+Transactional outbox: business code appends here in its own transaction and the relay publishes later, so an event is sent if and only if the change committed. Column names stay Debezium-outbox friendly so a CDC relay can replace polling.
+CONSTRAINT uq_outbox_event_event_id UNIQUE (event_id)
+CONSTRAINT ck_outbox_event_status CHECK (status IN ('NEW', 'PUBLISHED', 'FAILED'))
+INDEX ix_outbox_event_due: (shard, next_attempt_at, id) WHERE status = 'NEW'
+INDEX ix_outbox_event_key_pending: (partition_key, id) WHERE status IN ('NEW', 'FAILED')
+INDEX ix_outbox_event_created: (created_at)
+'''
+}
+
+Table processed_event {
+  consumer_name varchar(100) [not null]
+  event_id uuid [not null]
+  correlation_id varchar(100) [null]
+  processed_at timestamptz [not null, default: `now()`]
+  indexes {
+    (consumer_name, event_id) [pk]
+    (processed_at) [name: 'ix_processed_event_at']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/events/002-processed-event.sql
+Consumer inbox: one row per (consumer, event), inserted in the consumer's transaction, so a redelivered event is recognised and skipped. processed_at is indexed for the retention sweep. The Python workers create the same table and index (IF NOT EXISTS) in dev; keep names in step.
+PRIMARY KEY (consumer_name, event_id)
+INDEX ix_processed_event_at: (processed_at)
+'''
+}
+
+Table users {
+  id bigint [pk, not null, default: `nextval('users_id_seq')`]
+  type varchar(16) [not null]
+  email varchar(320) [null]
+  display_name varchar(200) [not null]
+  status varchar(24) [not null]
+  email_verified_at timestamptz [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (email) [unique, name: 'uq_users_email']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/001-user.sql
+One row per principal that can own data or hold a grant (ADR 0013): a native account, an external (OIDC) user, or a service. type: USER is a person, SERVICE is an automated program (the same two values as user_identity.kind). email is the native login id and the target of every sign-in lookup, hence unique; it is NULL for a principal that has no native login (an external account keeps its provider email on user_identity only, so an equal email never collides with or links to a native account). status gates sign-in. The table is plural because "user" is reserved in PostgreSQL. The local sign-in credential (the password hash today; lockout and MFA data later) shares the user's primary key in its own table, user_credential, so reading a user never carries it (ADR 0004: shared PK with explicit new-state tracking). The credential's primary key is the user's id; no foreign keys, as everywhere (ADR 0004): relations are named by id. Sequence increment stays 1 because native defaults and Hibernate share it (ADR 0004).
+CONSTRAINT uq_users_email UNIQUE (email)
+CONSTRAINT ck_users_type CHECK (type IN ('USER', 'SERVICE'))
+CONSTRAINT ck_users_status CHECK (status IN ('PENDING_VERIFICATION', 'ACTIVE', 'DISABLED'))
+'''
+}
+
+Table user_identity {
+  id bigint [pk, not null, default: `nextval('user_identity_id_seq')`]
+  user_id bigint [not null]
+  kind varchar(16) [not null]
+  issuer varchar(512) [not null]
+  external_id varchar(255) [not null]
+  email varchar(320) [null]
+  created_at timestamptz [not null]
+  indexes {
+    (issuer, kind, external_id) [unique, name: 'uq_user_identity_external']
+    (user_id) [name: 'ix_user_identity_user']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/001-user.sql
+How an external principal signs in. (issuer, kind, external_id) is the lookup of every token request, so the unique constraint is its index; user_id (the id of a users row, no foreign key) has the second index. Sizes bound what a token can make us store: an oversized claim is rejected, never truncated, because truncation could merge two principals. external_id is the token subject, or the client id of a service.
+CONSTRAINT uq_user_identity_external UNIQUE (issuer, kind, external_id)
+CONSTRAINT ck_user_identity_kind CHECK (kind IN ('USER', 'SERVICE'))
+INDEX ix_user_identity_user: (user_id)
+'''
+}
+
+Table user_credential {
+  user_id bigint [pk, not null]
+  password_hash varchar(100) [not null]
+  password_changed_at timestamptz [not null]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/001-user.sql
+One row per principal that can own data or hold a grant (ADR 0013): a native account, an external (OIDC) user, or a service. type: USER is a person, SERVICE is an automated program (the same two values as user_identity.kind). email is the native login id and the target of every sign-in lookup, hence unique; it is NULL for a principal that has no native login (an external account keeps its provider email on user_identity only, so an equal email never collides with or links to a native account). status gates sign-in. The table is plural because "user" is reserved in PostgreSQL. The local sign-in credential (the password hash today; lockout and MFA data later) shares the user's primary key in its own table, user_credential, so reading a user never carries it (ADR 0004: shared PK with explicit new-state tracking). The credential's primary key is the user's id; no foreign keys, as everywhere (ADR 0004): relations are named by id. Sequence increment stays 1 because native defaults and Hibernate share it (ADR 0004).
+'''
+}
+
+Table user_session {
+  id bigint [pk, not null, default: `nextval('user_session_id_seq')`]
+  user_id bigint [not null]
+  access_token_hash varchar(64) [not null]
+  refresh_token_hash varchar(64) [not null]
+  previous_refresh_token_hash varchar(64) [null]
+  access_expires_at timestamptz [not null]
+  refresh_expires_at timestamptz [not null]
+  created_at timestamptz [not null]
+  rotated_at timestamptz [null]
+  revoked_at timestamptz [null]
+  end_reason varchar(24) [null]
+  indexes {
+    (access_token_hash) [unique, name: 'uq_user_session_access_token']
+    (refresh_token_hash) [unique, name: 'uq_user_session_refresh_token']
+    (user_id) [name: 'ix_user_session_active_user']
+    (previous_refresh_token_hash) [name: 'ix_user_session_previous_refresh_token']
+    (refresh_expires_at) [name: 'ix_user_session_refresh_expires']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/002-user-session.sql
+Native sessions in two tables (ADR 0009). user_session is the live state, read on every native request and purged once no token can reach a row, so it stays narrow. Only token hashes are stored; VARCHAR, not CHAR, because bpchar blank-pads and ignores trailing spaces, the wrong semantics for a digest. end_reason says why a session ended (error mapping) and previous_refresh_token_hash is the token it rotated away from (refresh grace). user_session_history is the permanent, never-deleted record: written in the transaction that opens the session, closed once when it ends (EXPIRED when the purge removes a row that never ended explicitly). The replacement chain and the client IP and user agent live only there. No foreign keys (ADR 0004): user_id is the id of a users row, and the live session row is purged while its history stays, so session_id and replaced_by_session_id name rows that may be gone. Accounts are disabled, never deleted, so history keeps its user.
+CONSTRAINT uq_user_session_access_token UNIQUE (access_token_hash)
+CONSTRAINT uq_user_session_refresh_token UNIQUE (refresh_token_hash)
+CONSTRAINT ck_user_session_end_reason CHECK (end_reason IN ('LOGOUT', 'REPLACED', 'PASSWORD_RESET', 'REPLAY'))
+CONSTRAINT ck_user_session_end_reason_revoked CHECK ((end_reason IS NULL) = (revoked_at IS NULL))
+CONSTRAINT ck_user_session_previous_refresh_rotated CHECK (previous_refresh_token_hash IS NULL OR rotated_at IS NOT NULL)
+INDEX ix_user_session_active_user: (user_id) WHERE revoked_at IS NULL
+INDEX ix_user_session_previous_refresh_token: (previous_refresh_token_hash) WHERE previous_refresh_token_hash IS NOT NULL
+INDEX ix_user_session_refresh_expires: (refresh_expires_at)
+'''
+}
+
+Table user_session_history {
+  session_id bigint [pk, not null]
+  user_id bigint [not null]
+  created_at timestamptz [not null]
+  ended_at timestamptz [null]
+  end_reason varchar(24) [null]
+  replaced_by_session_id bigint [null]
+  client_ip inet [null]
+  user_agent varchar(512) [null]
+  indexes {
+    (user_id, created_at) [name: 'ix_user_session_history_user_created']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/002-user-session.sql
+Native sessions in two tables (ADR 0009). user_session is the live state, read on every native request and purged once no token can reach a row, so it stays narrow. Only token hashes are stored; VARCHAR, not CHAR, because bpchar blank-pads and ignores trailing spaces, the wrong semantics for a digest. end_reason says why a session ended (error mapping) and previous_refresh_token_hash is the token it rotated away from (refresh grace). user_session_history is the permanent, never-deleted record: written in the transaction that opens the session, closed once when it ends (EXPIRED when the purge removes a row that never ended explicitly). The replacement chain and the client IP and user agent live only there. No foreign keys: the live row is purged while its history stays (ADR 0004).
+CONSTRAINT ck_user_session_history_end_reason CHECK (end_reason IN ('LOGOUT', 'REPLACED', 'PASSWORD_RESET', 'REPLAY', 'EXPIRED'))
+CONSTRAINT ck_user_session_history_ended CHECK ((end_reason IS NULL) = (ended_at IS NULL))
+CONSTRAINT ck_user_session_history_replacement CHECK ((replaced_by_session_id IS NOT NULL) = (end_reason IS NOT DISTINCT FROM 'REPLACED'))
+INDEX ix_user_session_history_user_created: (user_id, created_at)
+'''
+}
+
+Table preview_session {
+  id bigint [pk, not null, default: `nextval('preview_session_id_seq')`]
+  user_id bigint [not null]
+  user_session_id bigint [null]
+  audience varchar(16) [not null]
+  resource_type varchar(60) [not null]
+  resource_id varchar(200) [not null]
+  content_version varchar(16) [not null]
+  started_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  ended_at timestamptz [null]
+  indexes {
+    (user_id) [name: 'ix_preview_session_active_user']
+    (expires_at) [name: 'ix_preview_session_expires']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/011-preview-session.sql
+A preview session lets one signed-in user look at a resource as an audience would see it (a course as a learner). user_id is the id of a users row (no foreign key, ADR 0004; the application validates it, ADR 0013). user_session_id is the native login session that started it, NULL for an identity-provider caller, which has no user_session row; it names no foreign key because live sessions are purged while previews outlive them briefly. Logout and single-session replacement end previews explicitly and the purge job deletes ended or expired rows, so nothing cascades. resource_type and resource_id name the previewed scope of any registered resource type. The partial index serves "this user's active previews", read on every start and every sign-out.
+CONSTRAINT ck_preview_session_audience CHECK (audience IN ('LEARNER', 'INSTRUCTOR'))
+CONSTRAINT ck_preview_session_content_version CHECK (content_version IN ('PUBLISHED', 'DRAFT'))
+INDEX ix_preview_session_active_user: (user_id) WHERE ended_at IS NULL
+INDEX ix_preview_session_expires: (expires_at)
+'''
+}
+
+Table user_action_token {
+  id bigint [pk, not null, default: `nextval('user_action_token_id_seq')`]
+  user_id bigint [not null]
+  token_type varchar(24) [not null]
+  token_hash varchar(64) [not null]
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null]
+  consumed_at timestamptz [null]
+  indexes {
+    (token_hash) [unique, name: 'uq_user_action_token_hash']
+    (user_id, token_type) [unique, name: 'uq_user_action_token_outstanding']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/003-user-action-token.sql
+Single-use email verification and password reset tokens; only the hash is stored and consumed_at makes a replay a no-op. Issuing a token retires the outstanding one of the same kind under a user row lock; the partial unique index is the database backstop for that rule, so a code path that skips the lock fails instead of leaving two live links. user_id is the id of a users row (no foreign key, ADR 0004).
+CONSTRAINT uq_user_action_token_hash UNIQUE (token_hash)
+CONSTRAINT ck_user_action_token_type CHECK (token_type IN ('VERIFY_EMAIL', 'RESET_PASSWORD'))
+INDEX uq_user_action_token_outstanding: (user_id, token_type) WHERE consumed_at IS NULL
+'''
+}
+
+Table identity_mail_job {
+  id bigint [pk, not null, default: `nextval('identity_mail_job_id_seq')`]
+  status varchar(16) [not null, default: `'PENDING'`]
+  action_hash varchar(64) [not null]
+  key_version varchar(32) [not null]
+  payload text [not null]
+  attempts integer [not null, default: `0`]
+  next_attempt_at timestamptz [not null]
+  lease_until timestamptz [null]
+  completed_at timestamptz [null]
+  created_at timestamptz [not null]
+  indexes {
+    (next_attempt_at, id) [name: 'ix_identity_mail_job_due']
+    (completed_at) [name: 'ix_identity_mail_job_completed']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/004-identity-mail-job.sql
+Durable queue of account mail (verify, reset), so an SMTP outage delays a mail instead of failing the sign-up. A worker claims due rows with a lease (FOR UPDATE SKIP LOCKED) and only while the token in action_hash is still live; every claim increments attempts, so the attempt number is the fencing token that lets only the latest claim complete the job (no lease id); the payload is encrypted under key_version and cleared once the job ends. The due index matches the claim order; the completed index serves the cleanup delete.
+CONSTRAINT ck_identity_mail_job_status CHECK (status IN ('PENDING', 'SENT', 'FAILED', 'CANCELLED'))
+CONSTRAINT ck_identity_mail_job_attempts CHECK (attempts >= 0)
+INDEX ix_identity_mail_job_due: (next_attempt_at, id) WHERE completed_at IS NULL
+INDEX ix_identity_mail_job_completed: (completed_at) WHERE completed_at IS NOT NULL
+'''
+}
+
+Table auth_method_setting {
+  id smallint [pk, not null]
+  password_enabled boolean [not null]
+  google_enabled boolean [not null]
+  updated_at timestamptz [not null]
+  updated_by varchar(200) [not null]
+  version bigint [not null]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/005-auth-method-setting.sql
+Which sign-in methods are enabled (password, Google via OIDC). A singleton row (id = 1) with an optimistic version, so concurrent admin edits cannot overwrite each other, and a CHECK that one method stays enabled, so a setting can never lock every user out. Every revision is kept in auth_method_setting_history for the audit trail (docs/tasks/TL-7). The singleton row and its first revision are required data: the sign-in rules and app config read the row.
+CONSTRAINT ck_auth_method_setting_singleton CHECK (id = 1)
+CONSTRAINT ck_auth_method_setting_at_least_one CHECK (password_enabled OR google_enabled)
+'''
+}
+
+Table auth_method_setting_history {
+  id bigint [pk, not null, default: `nextval('auth_method_setting_history_id_seq')`]
+  revision bigint [not null]
+  password_enabled boolean [not null]
+  google_enabled boolean [not null]
+  reason varchar(500) [not null]
+  changed_by varchar(200) [not null]
+  changed_at timestamptz [not null]
+  indexes {
+    (revision) [unique, name: 'uq_auth_method_setting_history_revision']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/005-auth-method-setting.sql
+Which sign-in methods are enabled (password, Google via OIDC). A singleton row (id = 1) with an optimistic version, so concurrent admin edits cannot overwrite each other, and a CHECK that one method stays enabled, so a setting can never lock every user out. Every revision is kept in auth_method_setting_history for the audit trail (docs/tasks/TL-7). The singleton row and its first revision are required data: the sign-in rules and app config read the row.
+CONSTRAINT uq_auth_method_setting_history_revision UNIQUE (revision)
+'''
+}
+
+Table role {
+  id bigint [pk, not null, default: `nextval('role_id_seq')`]
+  tenant_id varchar(100) [null]
+  name varchar(100) [not null]
+  description varchar(500) [null]
+  created_at timestamptz [not null]
+  indexes {
+    (tenant_id, name) [unique, name: 'uq_role_name']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/006-role.sql
+A role is a row, not a string: it has an owner (tenant_id NULL means a system role) and an identity of its own, so two tenants can both define "Manager" with different permissions. Names are matched against the identity provider's role claim, hence unique per tenant; NULLS NOT DISTINCT makes two system roles with one name collide. role_permission is the one source of truth for what a role may do, whether the role arrives in a token or through a stored grant; its primary key leads with role_id, which is how every permission lookup joins. Ids come from a sequence owned by the column, increment 1 (ADR 0004); seeds find a role by name, never by id. role_permission.role_id is the id of a role row (no foreign key, ADR 0004) and is covered by the primary key. role.tenant_id names a tenant, which is not modelled yet (no tenant table).
+CONSTRAINT uq_role_name UNIQUE NULLS NOT DISTINCT (tenant_id, name)
+'''
+}
+
+Table role_permission {
+  role_id bigint [not null]
+  permission varchar(150) [not null]
+  indexes {
+    (role_id, permission) [pk]
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/006-role.sql
+A role is a row, not a string: it has an owner (tenant_id NULL means a system role) and an identity of its own, so two tenants can both define "Manager" with different permissions. Names are matched against the identity provider's role claim, hence unique per tenant; NULLS NOT DISTINCT makes two system roles with one name collide. role_permission is the one source of truth for what a role may do, whether the role arrives in a token or through a stored grant; its primary key leads with role_id, which is how every permission lookup joins. Ids come from a sequence owned by the column, increment 1 (ADR 0004); seeds find a role by name, never by id.
+PRIMARY KEY (role_id, permission)
+'''
+}
+
+Table role_grant {
+  id bigint [pk, not null, increment]
+  user_id bigint [not null]
+  role_id bigint [not null]
+  scope_type varchar(60) [not null]
+  scope_id varchar(200) [not null]
+  granted_at timestamptz [not null]
+  granted_by varchar(200) [not null]
+  expires_at timestamptz [null]
+  indexes {
+    (user_id, role_id, scope_type, scope_id) [unique, name: 'uq_role_grant']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/007-role-grant.sql
+Who holds which role over which scope; scope ('*', '*') is a global grant. user_id is the id of a users row (no foreign key, ADR 0004; the application validates it, ADR 0013): a person is users.type USER and a program SERVICE, so the grant stores neither. role_id is the id of a role row (roles are never deleted). scope_id names a resource of any registered type, and granted_by may hold values such as 'system' or 'liquibase:dev-seed', so it is not an id. No secondary index: the unique constraint leads with user_id, which is how every permission check and grant listing arrives, and it is also the upsert target of a re-grant.
+CONSTRAINT uq_role_grant UNIQUE (user_id, role_id, scope_type, scope_id)
+'''
+}
+
+Table notification {
+  id bigint [pk, not null, default: `nextval('notification_id_seq')`]
+  code varchar(17) [not null]
+  title varchar(200) [not null]
+  body text [not null]
+  severity varchar(16) [not null]
+  audience varchar(16) [not null]
+  status varchar(16) [not null]
+  author_id bigint [null]
+  version bigint [not null]
+  publish_count integer [not null, default: `0`]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  first_published_at timestamptz [null]
+  published_at timestamptz [null]
+  published_by bigint [null]
+  archived_at timestamptz [null]
+  indexes {
+    (code) [unique, name: 'uq_notification_code']
+    (created_at, id) [name: 'ix_notification_created']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/notification/001-notification.sql
+Notification aggregate of the sample module. code is the public id (unique, the lookup key of every endpoint); version is the optimistic lock and the ETag. The created index matches the list API's keyset order (created_at DESC, id DESC). Sequence increment stays 1 because native defaults and Hibernate share it (ADR 0004). author_id and published_by are ids of users rows (ADR 0013), NULL when the system acted, which has no row.
+CONSTRAINT uq_notification_code UNIQUE (code)
+INDEX ix_notification_created: (created_at DESC, id DESC)
+'''
+}
+
+Table notification_stats {
+  notification_code varchar(17) [pk, not null]
+  publish_count integer [not null]
+  first_published_at timestamptz [null]
+  last_published_at timestamptz [null]
+  updated_at timestamptz [not null]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/notification/002-notification-stats.sql
+Read models fed by notification.published and rebuildable from the notification table, so losing them loses nothing. notification_stats belongs to the Java NotificationStatsProjection. notification_stats_counter belongs to the Python notification-stats worker when it shares this database; the worker creates the same DDL from its own dev copy, hence IF NOT EXISTS - keep both in step.
+'''
+}
+
+Table notification_stats_counter {
+  counter_key varchar(100) [pk, not null]
+  value bigint [not null, default: `0`]
+  updated_at timestamptz [not null, default: `now()`]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/notification/002-notification-stats.sql
+Read models fed by notification.published and rebuildable from the notification table, so losing them loses nothing. notification_stats belongs to the Java NotificationStatsProjection. notification_stats_counter belongs to the Python notification-stats worker when it shares this database; the worker creates the same DDL from its own dev copy, hence IF NOT EXISTS - keep both in step.
+'''
+}
+
+Table course {
+  id bigint [pk, not null, default: `nextval('course_id_seq')`]
+  code varchar(17) [not null]
+  name varchar(200) [not null]
+  description text [not null]
+  status varchar(16) [not null]
+  owner_id bigint [null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  activated_at timestamptz [null]
+  archived_at timestamptz [null]
+  indexes {
+    (code) [unique, name: 'uq_course_code']
+    (created_at, id) [name: 'ix_course_created']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/001-course.sql
+Course aggregate. code is the public id (unique, the lookup key of every endpoint); version is the optimistic lock and the ETag. The created index matches the list API's keyset order (created_at DESC, id DESC). owner_id is the id of the creator's users row (ADR 0013), NULL for a course the system created, which has no owner and holds no grant. No foreign keys between aggregates or modules (ADR 0004). Sequence increment stays 1 because native defaults and Hibernate share it.
+CONSTRAINT uq_course_code UNIQUE (code)
+CONSTRAINT ck_course_status CHECK (status IN ('DRAFT', 'ACTIVE', 'ARCHIVED'))
+CONSTRAINT ck_course_version CHECK (version >= 1)
+INDEX ix_course_created: (created_at DESC, id DESC)
+'''
+}
+
+Table video_source {
+  id bigint [pk, not null, default: `nextval('video_source_id_seq')`]
+  youtube_video_id varchar(11) [not null]
+  title varchar(500) [null]
+  channel_name varchar(300) [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (youtube_video_id) [unique, name: 'uq_video_source_youtube_video_id']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/002-video-transcript.sql
+Shared transcript cache of the video feature (docs/tasks/TL-7), so a hundred learners pasting the same link cost one upstream fetch and one translation. video_source is one row per YouTube video; video_transcript one row per (video, language, translation target); video_transcript_translation one row per (transcript, target language), made on a learner's device or by the server - the first saved is kept; video_translation_request is the server-side translation job, one per (transcript, target language) so concurrent asks become one job. Every lookup arrives by those natural keys, so the unique constraints are the only indexes; repositories name them in ON CONFLICT ON CONSTRAINT. version guards a worker's answer against a retry. No foreign keys: rows name each other by id only (ADR 0004).
+CONSTRAINT uq_video_source_youtube_video_id UNIQUE (youtube_video_id)
+'''
+}
+
+Table video_transcript {
+  id bigint [pk, not null, default: `nextval('video_transcript_id_seq')`]
+  video_source_id bigint [not null]
+  requested_language varchar(35) [not null]
+  translate_to varchar(35) [null]
+  status varchar(16) [not null]
+  failure_code varchar(32) [null]
+  track_kind varchar(16) [null]
+  source_language varchar(35) [null]
+  segments jsonb [not null, default: `'[]'::jsonb`]
+  translation jsonb [not null, default: `'[]'::jsonb`]
+  requested_at timestamptz [not null]
+  completed_at timestamptz [null]
+  version bigint [not null]
+  indexes {
+    (video_source_id, requested_language, translate_to) [unique, name: 'uq_video_transcript_request']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/002-video-transcript.sql
+Shared transcript cache of the video feature (docs/tasks/TL-7), so a hundred learners pasting the same link cost one upstream fetch and one translation. video_source is one row per YouTube video; video_transcript one row per (video, language, translation target); video_transcript_translation one row per (transcript, target language), made on a learner's device or by the server - the first saved is kept; video_translation_request is the server-side translation job, one per (transcript, target language) so concurrent asks become one job. Every lookup arrives by those natural keys, so the unique constraints are the only indexes; repositories name them in ON CONFLICT ON CONSTRAINT. version guards a worker's answer against a retry. No foreign keys: rows name each other by id only (ADR 0004).
+CONSTRAINT uq_video_transcript_request UNIQUE NULLS NOT DISTINCT (video_source_id, requested_language, translate_to)
+CONSTRAINT ck_video_transcript_status CHECK (status IN ('PENDING', 'READY', 'FAILED'))
+CONSTRAINT ck_video_transcript_failure_code CHECK ( (status = 'FAILED') = (failure_code IS NOT NULL) AND (failure_code IS NULL OR failure_code IN ( 'NO_CAPTIONS', 'VIDEO_UNAVAILABLE', 'LOGIN_REQUIRED', 'LANGUAGE_UNAVAILABLE', 'UPSTREAM_BLOCKED', 'UPSTREAM_ERROR')))
+CONSTRAINT ck_video_transcript_track_kind CHECK ( track_kind IS NULL OR track_kind IN ('MANUAL', 'GENERATED'))
+CONSTRAINT ck_video_transcript_segments CHECK ( jsonb_typeof(segments) = 'array' AND jsonb_typeof(translation) = 'array')
+CONSTRAINT ck_video_transcript_completed CHECK ((status = 'PENDING') = (completed_at IS NULL))
+CONSTRAINT ck_video_transcript_version CHECK (version >= 1)
+'''
+}
+
+Table video_transcript_translation {
+  id bigint [pk, not null, default: `nextval('video_transcript_translation_id_seq')`]
+  transcript_id bigint [not null]
+  target_language varchar(35) [not null]
+  engine varchar(32) [not null]
+  segments jsonb [not null]
+  created_at timestamptz [not null]
+  contributed_by_learner_id bigint [null]
+  indexes {
+    (transcript_id, target_language) [unique, name: 'uq_video_transcript_translation']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/002-video-transcript.sql
+Shared transcript cache of the video feature (docs/tasks/TL-7), so a hundred learners pasting the same link cost one upstream fetch and one translation. video_source is one row per YouTube video; video_transcript one row per (video, language, translation target); video_transcript_translation one row per (transcript, target language), made on a learner's device or by the server - the first saved is kept; video_translation_request is the server-side translation job, one per (transcript, target language) so concurrent asks become one job. Every lookup arrives by those natural keys, so the unique constraints are the only indexes; repositories name them in ON CONFLICT ON CONSTRAINT. version guards a worker's answer against a retry. No foreign keys: rows name each other by id only (ADR 0004).
+CONSTRAINT uq_video_transcript_translation UNIQUE (transcript_id, target_language)
+CONSTRAINT ck_video_transcript_translation_engine CHECK (engine IN ('BROWSER_ON_DEVICE', 'SERVER_MACHINE'))
+CONSTRAINT ck_video_transcript_translation_segments CHECK (jsonb_typeof(segments) = 'array')
+'''
+}
+
+Table video_translation_request {
+  id bigint [pk, not null, default: `nextval('video_translation_request_id_seq')`]
+  transcript_id bigint [not null]
+  target_language varchar(35) [not null]
+  status varchar(16) [not null]
+  failure_code varchar(32) [null]
+  requested_at timestamptz [not null]
+  completed_at timestamptz [null]
+  version bigint [not null]
+  indexes {
+    (transcript_id, target_language) [unique, name: 'uq_video_translation_request']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/002-video-transcript.sql
+Shared transcript cache of the video feature (docs/tasks/TL-7), so a hundred learners pasting the same link cost one upstream fetch and one translation. video_source is one row per YouTube video; video_transcript one row per (video, language, translation target); video_transcript_translation one row per (transcript, target language), made on a learner's device or by the server - the first saved is kept; video_translation_request is the server-side translation job, one per (transcript, target language) so concurrent asks become one job. Every lookup arrives by those natural keys, so the unique constraints are the only indexes; repositories name them in ON CONFLICT ON CONSTRAINT. version guards a worker's answer against a retry. No foreign keys: rows name each other by id only (ADR 0004).
+CONSTRAINT uq_video_translation_request UNIQUE (transcript_id, target_language)
+CONSTRAINT ck_video_translation_request_status CHECK (status IN ('PENDING', 'READY', 'FAILED'))
+CONSTRAINT ck_video_translation_request_failure CHECK ( (status = 'FAILED') = (failure_code IS NOT NULL))
+CONSTRAINT ck_video_translation_request_failure_code CHECK ( failure_code IS NULL OR failure_code IN ('NOT_CONFIGURED', 'OUTPUT_INVALID', 'UPSTREAM_ERROR'))
+'''
+}
+
+Table video_learner {
+  id bigint [pk, not null, default: `nextval('video_learner_id_seq')`]
+  user_id bigint [not null]
+  time_zone varchar(64) [not null]
+  daily_new_limit integer [not null, default: `20`]
+  daily_review_limit integer [not null, default: `200`]
+  current_streak integer [not null, default: `0`]
+  longest_streak integer [not null, default: `0`]
+  last_study_date date [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  version bigint [not null]
+  indexes {
+    (user_id) [unique, name: 'uq_video_learner_user_id']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/003-video-learner.sql
+The learner of the video feature, one row per user (user_id: the id of a users row, which is also Actor.id(); no foreign key), so native and external principals both own study data, time zone and review limits without coupling learning-content to identity (docs/tasks/TL-7/plan-video-learner-account-and-progress.md). user_id is unique because the row is created on first use with ON CONFLICT DO NOTHING; version is the optimistic lock.
+CONSTRAINT uq_video_learner_user_id UNIQUE (user_id)
+CONSTRAINT ck_video_learner_limits CHECK ( daily_new_limit BETWEEN 0 AND 500 AND daily_review_limit BETWEEN 0 AND 2000)
+CONSTRAINT ck_video_learner_streaks CHECK ( current_streak >= 0 AND longest_streak >= current_streak)
+'''
+}
+
+Table video_practice_answer {
+  id bigint [pk, not null, default: `nextval('video_practice_answer_id_seq')`]
+  learner_id bigint [not null]
+  youtube_video_id varchar(11) [not null]
+  transcript_id bigint [null]
+  language varchar(35) [not null]
+  exercise_kind varchar(32) [not null]
+  segment_start_ms bigint [not null]
+  segment_end_ms bigint [not null]
+  sentence varchar(1000) [not null]
+  answers jsonb [not null]
+  correct_count integer [not null]
+  total_count integer [not null]
+  score integer [not null]
+  answered_at timestamptz [not null]
+  study_date date [not null]
+  indexes {
+    (learner_id, answered_at, id) [name: 'ix_video_practice_answer_learner']
+    (learner_id, youtube_video_id, answered_at) [name: 'ix_video_practice_answer_learner_video']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/004-video-practice-answer.sql
+Every answered practice exercise of the video feature, append-only, kept for progress, review scheduling and lesson building (docs/tasks/TL-7). Only answered exercises are written. learner_id is video_learner.id; study_date is the learner's local day at answer time, stored because the time zone can change later. The two indexes are the planned read paths of the progress screens: a learner's history newest first, and per video (latest answer per segment). No foreign keys (ADR 0004): learner_id and transcript_id are ids. learner_id leads both indexes; transcript_id (nullable) has no read path, so it has no index.
+CONSTRAINT ck_video_practice_answer_kind CHECK ( exercise_kind IN ('FILL_BLANK', 'DICTATION', 'SHADOWING'))
+CONSTRAINT ck_video_practice_answer_segment CHECK ( segment_start_ms >= 0 AND segment_end_ms > segment_start_ms)
+CONSTRAINT ck_video_practice_answer_counts CHECK ( correct_count >= 0 AND total_count >= correct_count AND score BETWEEN 0 AND 100)
+CONSTRAINT ck_video_practice_answer_answers CHECK (jsonb_typeof(answers) = 'array')
+INDEX ix_video_practice_answer_learner: (learner_id, answered_at DESC, id DESC)
+INDEX ix_video_practice_answer_learner_video: (learner_id, youtube_video_id, answered_at DESC)
+'''
+}
+
+TableGroup platform {
+  audit_event
+  idempotency_record
+  security_event
+  outbox_event
+  processed_event
+}
+
+TableGroup identity {
+  users
+  user_identity
+  user_credential
+  user_session
+  user_session_history
+  preview_session
+  user_action_token
+  identity_mail_job
+  auth_method_setting
+  auth_method_setting_history
+  role
+  role_permission
+  role_grant
+}
+
+TableGroup notification {
+  notification
+  notification_stats
+  notification_stats_counter
+}
+
+TableGroup learning_content {
+  course
+  video_source
+  video_transcript
+  video_transcript_translation
+  video_translation_request
+  video_learner
+  video_practice_answer
+}
+
+// LOGICAL ONLY: no FK enforcement (ADR 0004, 0013); the application validates every id. Accounts are disabled,
+// never deleted, so history keeps its user. A nullable owner/author id means the system actor, which has no users row.
+Ref logical_1: user_identity.user_id > users.id
+Ref logical_2: user_credential.user_id - users.id
+Ref logical_3: user_session.user_id > users.id
+Ref logical_4: user_session_history.user_id > users.id
+Ref logical_5: user_action_token.user_id > users.id
+Ref logical_6: role_permission.role_id > role.id
+Ref logical_7: role_grant.role_id > role.id
+Ref logical_8: role_grant.user_id > users.id
+Ref logical_9: course.owner_id > users.id [note: 'NULL = created by the system actor']
+Ref logical_10: notification.author_id > users.id [note: 'NULL = authored by the system actor']
+Ref logical_11: notification.published_by > users.id [note: 'NULL = published by the system actor']
+Ref logical_12: video_learner.user_id - users.id
+Ref logical_13: video_transcript.video_source_id > video_source.id
+Ref logical_14: video_transcript_translation.transcript_id > video_transcript.id
+Ref logical_15: video_translation_request.transcript_id > video_transcript.id
+Ref logical_16: video_transcript_translation.contributed_by_learner_id > video_learner.id
+Ref logical_17: video_practice_answer.learner_id > video_learner.id
+Ref logical_18: video_practice_answer.transcript_id > video_transcript.id
+Ref logical_19: preview_session.user_id > users.id
+
+// Columns that are NOT an id of one table, so no Ref:
+// audit_event, security_event, outbox_event, processed_event, idempotency_record: records that outlive or precede the row.
+// user_session_history.session_id / replaced_by_session_id, preview_session.user_session_id: live sessions are purged.
+// role_grant.scope_id: may name any resource type ((*,*) means global).
+// granted_by, updated_by, changed_by: also hold values such as 'system' or 'liquibase:dev-seed'.
+// notification_stats: an event projection that can be rebuilt; its counter belongs to Python.

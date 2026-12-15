@@ -14,9 +14,16 @@ public interface RoleGrantStore {
 
   Set<Permission> permissionsForSubject(GrantSubject subject, ResourceScope scope);
 
+  /** Active system roles granted at this exact scope, excluding global grants. */
+  Set<String> rolesAtScope(GrantSubject subject, ResourceScope scope);
+
+  /**
+   * @param subjectType the holder's type, only echoed in the returned grant: it is derived from
+   *     {@code users.type} and never stored on the grant
+   */
   RoleGrant grant(
+      Long userId,
       GrantSubjectType subjectType,
-      String subjectId,
       String role,
       ResourceScope scope,
       Instant grantedAt,

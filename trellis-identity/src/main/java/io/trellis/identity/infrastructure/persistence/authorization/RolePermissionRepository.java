@@ -27,19 +27,13 @@ public interface RolePermissionRepository
               FROM role_grant rg
               JOIN role r ON r.id = rg.role_id AND r.tenant_id IS NULL
               JOIN role_permission rp ON rp.role_id = rg.role_id
-             WHERE rg.subject_type = :subjectType
-               AND rg.subject_id = :subjectId
+             WHERE rg.user_id = :userId
                AND (rg.expires_at IS NULL OR rg.expires_at > :now)
                AND ((rg.scope_type = :global AND rg.scope_id = :global)
                     OR (rg.scope_type = :scopeType AND rg.scope_id = :scopeId))
             """)
   List<String> forSubject(
-      String subjectType,
-      String subjectId,
-      Instant now,
-      String global,
-      String scopeType,
-      String scopeId);
+      Long userId, Instant now, String global, String scopeType, String scopeId);
 
   @Query(nativeQuery = true, value = "SELECT DISTINCT permission FROM role_permission")
   List<String> declaredMappings();

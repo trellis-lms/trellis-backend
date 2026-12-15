@@ -2,6 +2,10 @@
 
 Jira: [TL-11](https://tama-nguyen.atlassian.net/browse/TL-11)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: generated Long IDs merged with PR 4 (`8bb66d1`, `3bd9122`, `cc2c8db`).
+> Operational note, not verifiable in git: the owner's reset of the old local stack.
+
 Status: implemented and committed on the feature branch, with verification recorded in
 [the evidence/runbook](../../guide/long-entity-id-verification.md). The old local environment still
 requires its owner-operated reset. No production infrastructure was changed.

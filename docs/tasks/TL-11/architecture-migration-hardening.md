@@ -2,6 +2,10 @@
 
 Jira: [TL-11](https://tama-nguyen.atlassian.net/browse/TL-11)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: merged with PR 5 (`3755dde`): one setup switch, smaller startup guard, shared list queries,
+> no data-migration runner, split module generator.
+
 Observed 2026-11-28. Baseline: latest `origin/main`, `8781af1be0908dda2fd979352ca01a3b2a27376e`.
 Branch: `fix/TL-11-architecture-migration-safety`. Implementation authorized by the owner's
 architecture-hardening request. The owner authorized the commits and the branch push on 2026-11-28;

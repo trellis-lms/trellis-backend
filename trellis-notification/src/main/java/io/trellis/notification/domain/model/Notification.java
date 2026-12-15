@@ -1,11 +1,12 @@
 package io.trellis.notification.domain.model;
 
 import io.trellis.common.error.ConflictException;
+import io.trellis.common.validation.Checks;
 import io.trellis.notification.api.dto.NotificationStatus;
 import io.trellis.notification.api.error.NotificationErrorCode;
+import io.trellis.notification.api.error.NotificationMessages;
 import io.trellis.notification.domain.value.NotificationCode;
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * The Notification aggregate. Immutable: each transition returns the next state with {@code version
@@ -20,41 +21,43 @@ public record Notification(
     NotificationCode code,
     NotificationContent content,
     NotificationStatus status,
-    String authorId,
+    Long authorId,
     long version,
     int publishCount,
     Instant createdAt,
     Instant updatedAt,
     Instant firstPublishedAt,
     Instant publishedAt,
-    String publishedBy,
+    Long publishedBy,
     Instant archivedAt) {
   public static final String AGGREGATE_TYPE = "Notification";
   private static final long FIRST_VERSION = 1;
 
   public Notification {
-    Objects.requireNonNull(id, "id");
-    Objects.requireNonNull(code, "code");
-    Objects.requireNonNull(content, "content");
-    Objects.requireNonNull(status, "status");
-    Objects.requireNonNull(authorId, "authorId");
+    Checks.notNull(id, NotificationMessages.Fields.ID);
+    Checks.notNull(code, NotificationMessages.Fields.CODE);
+    Checks.notNull(content, NotificationMessages.Fields.CONTENT);
+    Checks.notNull(status, NotificationMessages.Fields.STATUS);
   }
 
+  /**
+   * @param authorId the id of the author's {@code users} row; null for a notification the system
+   *     itself created, which belongs to nobody
+   */
   public static Draft draft(
       final NotificationCode code,
       final NotificationContent content,
-      final String authorId,
+      final Long authorId,
       final Instant now) {
     return new Draft(code, content, authorId, now);
   }
 
   public record Draft(
-      NotificationCode code, NotificationContent content, String authorId, Instant createdAt) {
+      NotificationCode code, NotificationContent content, Long authorId, Instant createdAt) {
     public Draft {
-      Objects.requireNonNull(code, "code");
-      Objects.requireNonNull(content, "content");
-      Objects.requireNonNull(authorId, "authorId");
-      Objects.requireNonNull(createdAt, "createdAt");
+      Checks.notNull(code, NotificationMessages.Fields.CODE);
+      Checks.notNull(content, NotificationMessages.Fields.CONTENT);
+      Checks.notNull(createdAt, NotificationMessages.Fields.CREATED_AT);
     }
 
     public NotificationStatus status() {
@@ -96,7 +99,7 @@ public record Notification(
         archivedAt);
   }
 
-  public Notification publish(String publisherId, Instant now) {
+  public Notification publish(final Long publisherId, final Instant now) {
     require(status != NotificationStatus.PUBLISHED, "The notification is already published");
     return new Notification(
         id,
@@ -133,8 +136,9 @@ public record Notification(
         now);
   }
 
-  public boolean isAuthoredBy(String actorId) {
-    return authorId.equals(actorId);
+  /** False for everyone when the notification has no author or the caller has no user id. */
+  public boolean isAuthoredBy(final Long userId) {
+    return authorId != null && authorId.equals(userId);
   }
 
   private static void require(boolean allowed, String message) {

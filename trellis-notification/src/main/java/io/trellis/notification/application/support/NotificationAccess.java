@@ -1,6 +1,6 @@
 package io.trellis.notification.application.support;
 
-import io.trellis.common.context.Actor;
+import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.AuthorizationService;
 import io.trellis.common.security.PermissionRequirement;
@@ -33,7 +33,7 @@ public class NotificationAccess {
   private final AuthorizationService authorizationService;
 
   public NotificationReader reader(final RequestContext ctx) {
-    final String userId = ctx.actor() instanceof Actor.UserActor user ? user.id() : null;
+    final Long userId = ActorIds.userIdOf(ctx.actor()).orElse(null);
     return new NotificationReader(
         userId,
         authorizationService.decide(ctx, MANAGE, ResourceScope.global()).allowed(),

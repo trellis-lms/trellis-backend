@@ -258,28 +258,7 @@
         ],
         "type": "object"
       },
-      "CoursePage": {
-        "properties": {
-          "hasNext": {
-            "type": "boolean"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/CourseSummary"
-            },
-            "type": "array"
-          },
-          "nextCursor": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "hasNext",
-          "items"
-        ],
-        "type": "object"
-      },
-      "CourseSummary": {
+      "CourseListItemView": {
         "properties": {
           "activatedAt": {
             "format": "date-time",
@@ -290,6 +269,9 @@
           },
           "createdAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "id": {
             "type": "string"
           },
           "name": {
@@ -307,8 +289,30 @@
         "required": [
           "code",
           "createdAt",
+          "id",
           "name",
           "status"
+        ],
+        "type": "object"
+      },
+      "CoursePage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourseListItemView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasNext",
+          "items"
         ],
         "type": "object"
       },
@@ -330,6 +334,9 @@
             "type": "string"
           },
           "description": {
+            "type": "string"
+          },
+          "id": {
             "type": "string"
           },
           "name": {
@@ -356,6 +363,7 @@
           "code",
           "createdAt",
           "description",
+          "id",
           "name",
           "status",
           "updatedAt",
@@ -410,6 +418,34 @@
         ],
         "type": "object"
       },
+      "MyCapabilitiesView": {
+        "properties": {
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "relationship": {
+            "enum": [
+              "OWNER",
+              "INSTRUCTOR",
+              "LEARNER",
+              "NONE"
+            ],
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "permissions",
+          "relationship",
+          "scope"
+        ],
+        "type": "object"
+      },
       "NotificationContentRequest": {
         "properties": {
           "audience": {
@@ -442,28 +478,7 @@
         ],
         "type": "object"
       },
-      "NotificationPage": {
-        "properties": {
-          "hasNext": {
-            "type": "boolean"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/NotificationSummary"
-            },
-            "type": "array"
-          },
-          "nextCursor": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "hasNext",
-          "items"
-        ],
-        "type": "object"
-      },
-      "NotificationSummary": {
+      "NotificationListItemView": {
         "properties": {
           "audience": {
             "enum": [
@@ -510,6 +525,27 @@
           "severity",
           "status",
           "title"
+        ],
+        "type": "object"
+      },
+      "NotificationPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationListItemView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasNext",
+          "items"
         ],
         "type": "object"
       },
@@ -594,6 +630,51 @@
         "required": [
           "answeredAt",
           "id"
+        ],
+        "type": "object"
+      },
+      "PreviewResponse": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "LEARNER",
+              "INSTRUCTOR"
+            ],
+            "type": "string"
+          },
+          "contentVersion": {
+            "enum": [
+              "PUBLISHED",
+              "DRAFT"
+            ],
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "audience",
+          "contentVersion",
+          "expiresAt",
+          "id",
+          "resourceId",
+          "resourceType",
+          "startedAt"
         ],
         "type": "object"
       },
@@ -1067,6 +1148,38 @@
           "endMs",
           "startMs",
           "text"
+        ],
+        "type": "object"
+      },
+      "StartPreviewRequest": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "LEARNER",
+              "INSTRUCTOR"
+            ],
+            "type": "string"
+          },
+          "contentVersion": {
+            "enum": [
+              "PUBLISHED",
+              "DRAFT"
+            ],
+            "type": "string"
+          },
+          "resourceId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "resourceType": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "audience",
+          "resourceId",
+          "resourceType"
         ],
         "type": "object"
       },
@@ -2041,6 +2154,46 @@
         ]
       }
     },
+    "/api/me/capabilities": {
+      "get": {
+        "operationId": "getMyCapabilities",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCapabilitiesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-capabilities"
+        ]
+      }
+    },
     "/api/notifications": {
       "get": {
         "operationId": "listNotifications",
@@ -2721,6 +2874,119 @@
         },
         "tags": [
           "role-grant"
+        ]
+      }
+    },
+    "/api/previews": {
+      "post": {
+        "operationId": "start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "preview"
+        ]
+      }
+    },
+    "/api/previews/{id}": {
+      "delete": {
+        "operationId": "end",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "preview"
+        ]
+      },
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "preview"
         ]
       }
     },

@@ -1,18 +1,20 @@
 package io.trellis.learningcontent.domain.video.model;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.validation.Checks;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Objects;
 
 /**
- * The signed-in learner of the video study feature, mapped 1-1 to {@code Actor.id()} ({@code
- * subject}: a native decimal user id or an encoded external principal {@code oidc-user:<sha256>}).
- * Owns study time zone, daily spaced-repetition limits and streak state without coupling this
- * module to {@code trellis-identity}.
+ * The signed-in learner of the video study feature, mapped 1-1 to a user ({@code userId}: the id of
+ * the {@code users} row, which is also the decimal {@code Actor.id()}). Owns study time zone, daily
+ * spaced-repetition limits and streak state without coupling this module to {@code
+ * trellis-identity}.
  */
 public record VideoLearner(
     Long id,
-    String subject,
+    Long userId,
     String timeZone,
     int dailyNewLimit,
     int dailyReviewLimit,
@@ -30,31 +32,29 @@ public record VideoLearner(
   public static final int MAX_DAILY_REVIEW_LIMIT = 2_000;
 
   public VideoLearner {
-    Objects.requireNonNull(subject, "subject");
-    if (subject.isBlank()) {
-      throw new IllegalArgumentException("subject must not be blank");
-    }
-    Objects.requireNonNull(timeZone, "timeZone");
+    Checks.notNull(userId, LearningContentMessages.Fields.USER_ID);
+    Checks.notNull(timeZone, LearningContentMessages.Fields.TIME_ZONE);
     if (timeZone.isBlank()) {
-      throw new IllegalArgumentException("timeZone must not be blank");
+      throw new IllegalArgumentException(
+          CommonMessages.MUST_NOT_BE_BLANK.formatted(LearningContentMessages.Fields.TIME_ZONE));
     }
     if (dailyNewLimit < 0 || dailyNewLimit > MAX_DAILY_NEW_LIMIT) {
-      throw new IllegalArgumentException("dailyNewLimit out of range");
+      throw new IllegalArgumentException(LearningContentMessages.DAILY_NEW_LIMIT_OUT_OF_RANGE);
     }
     if (dailyReviewLimit < 0 || dailyReviewLimit > MAX_DAILY_REVIEW_LIMIT) {
-      throw new IllegalArgumentException("dailyReviewLimit out of range");
+      throw new IllegalArgumentException(LearningContentMessages.DAILY_REVIEW_LIMIT_OUT_OF_RANGE);
     }
     if (currentStreak < 0 || longestStreak < currentStreak) {
-      throw new IllegalArgumentException("invalid streak bounds");
+      throw new IllegalArgumentException(LearningContentMessages.STREAK_BOUNDS_INVALID);
     }
-    Objects.requireNonNull(createdAt, "createdAt");
-    Objects.requireNonNull(updatedAt, "updatedAt");
+    Checks.notNull(createdAt, LearningContentMessages.Fields.CREATED_AT);
+    Checks.notNull(updatedAt, LearningContentMessages.Fields.UPDATED_AT);
   }
 
-  public static VideoLearner draft(final String subject, final Instant now) {
+  public static VideoLearner draft(final Long userId, final Instant now) {
     return new VideoLearner(
         null,
-        subject,
+        userId,
         DEFAULT_TIME_ZONE,
         DEFAULT_DAILY_NEW_LIMIT,
         DEFAULT_DAILY_REVIEW_LIMIT,
@@ -73,7 +73,7 @@ public record VideoLearner(
       final Instant now) {
     return new VideoLearner(
         id,
-        subject,
+        userId,
         nextTimeZone,
         nextDailyNewLimit,
         nextDailyReviewLimit,

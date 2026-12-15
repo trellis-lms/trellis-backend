@@ -2,6 +2,7 @@ package io.trellis.identity.application.support;
 
 import io.trellis.common.error.TrellisException;
 import io.trellis.identity.api.error.IdentityErrors;
+import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.domain.session.SessionEndReason;
@@ -21,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public final class SingleSessionPolicy implements SessionConcurrencyPolicy {
   private final UserRepository userRepository;
   private final UserSessionRepository userSessionRepository;
+  private final PreviewSessionRepository previewSessionRepository;
   private final Duration refreshGrace;
 
   @Override
@@ -32,7 +34,11 @@ public final class SingleSessionPolicy implements SessionConcurrencyPolicy {
   @Override
   public List<Long> afterSignIn(
       final Long userId, final Long newSessionId, final Instant signedInAt) {
-    return userSessionRepository.replaceOtherActiveSessions(userId, newSessionId, signedInAt);
+    final List<Long> replaced =
+        userSessionRepository.replaceOtherActiveSessions(userId, newSessionId, signedInAt);
+    // A preview belongs to the session that started it; the replaced session can no longer use it.
+    previewSessionRepository.endActiveForUser(userId, signedInAt);
+    return replaced;
   }
 
   @Override

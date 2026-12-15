@@ -1,7 +1,8 @@
 package io.trellis.common.id;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.validation.Checks;
 import java.security.SecureRandom;
-import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 /**
@@ -24,7 +25,7 @@ public final class ReferenceCodeGenerator {
   /** Tests pass a seeded generator. */
   public ReferenceCodeGenerator(String prefix, RandomGenerator random) {
     this.prefix = ReferenceCode.requirePrefix(prefix);
-    this.random = Objects.requireNonNull(random, "random");
+    this.random = Checks.notNull(random, CommonMessages.Fields.RANDOM);
   }
 
   public ReferenceCode next() {

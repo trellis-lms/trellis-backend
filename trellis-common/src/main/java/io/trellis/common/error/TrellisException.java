@@ -1,7 +1,7 @@
 package io.trellis.common.error;
 
+import io.trellis.common.validation.Checks;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * Root of every exception the platform maps to a client-facing error.
@@ -25,7 +25,7 @@ public class TrellisException extends RuntimeException {
   public TrellisException(
       ErrorCode errorCode, String message, Map<String, Object> properties, Throwable cause) {
     super(message, cause);
-    this.errorCode = Objects.requireNonNull(errorCode, "errorCode");
+    this.errorCode = Checks.notNull(errorCode, CommonMessages.Fields.ERROR_CODE);
     this.properties = Map.copyOf(properties);
   }
 

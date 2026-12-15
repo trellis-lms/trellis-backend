@@ -7,6 +7,7 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.NotFoundException;
 import io.trellis.common.security.PlatformPermissions;
+import io.trellis.platform.events.error.EventsMessages;
 import io.trellis.platform.events.replay.DeadLetterReplayer;
 import io.trellis.platform.events.replay.ReadModelRebuilder;
 import java.util.List;
@@ -57,7 +58,7 @@ public class EventOperations {
     return rebuilders.stream()
         .filter(r -> r.name().equals(name))
         .findFirst()
-        .orElseThrow(() -> new NotFoundException("No read model named " + name))
+        .orElseThrow(() -> new NotFoundException(EventsMessages.READ_MODEL_UNKNOWN.formatted(name)))
         .rebuild(ctx);
   }
 

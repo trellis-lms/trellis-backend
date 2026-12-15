@@ -8,7 +8,6 @@ import io.trellis.learningcontent.application.course.port.CourseFilter;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.security.authz.GrantSubject;
-import io.trellis.platform.security.authz.GrantSubjectType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -65,7 +64,7 @@ final class CourseListQuery {
     return HAS_VISIBLE_STATUS;
   }
 
-  private static String ownedBy(final FilteredSelect select, final String ownerId) {
+  private static String ownedBy(final FilteredSelect select, final Long ownerId) {
     select.bind("ownerId", ownerId);
     return OWNED_BY_CALLER;
   }
@@ -88,9 +87,8 @@ final class CourseListQuery {
                 CourseScopes.COURSE,
                 subject,
                 READ_GRANT_PARAMETERS));
-    // Only a user can own a course; null makes the owner comparison match nothing.
-    final String owner = subject.type() == GrantSubjectType.USER ? subject.id() : null;
-    select.bind("readStatus", CourseStatus.ACTIVE.name()).bind("readOwner", owner);
+    // A course without an owner has owner_id NULL, which no comparison matches.
+    select.bind("readStatus", CourseStatus.ACTIVE.name()).bind("readOwner", subject.userId());
 
     return "(" + granted + " AND " + ACTIVE_OR_OWN + ")";
   }

@@ -31,6 +31,8 @@ continue within the authorized refactor without inventing an approval gate.
 ## Refactor in cohesive slices
 
 Use the guide's production/test variable rules, capability names and focused fixture helpers.
+Apply the guide's "Method layout": guard clauses first, named `final` locals, the happy-path
+`return` last, steps separated by one blank line.
 Keep meaningful assertions visible; split distinct behaviors while preserving integration
 collaborators. Preserve API/DTO/schema/configuration names, bean wiring, SpEL parameters and
 security semantics. Check evaluation order, exception handling and transaction side effects.

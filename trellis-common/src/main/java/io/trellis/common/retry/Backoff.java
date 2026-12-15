@@ -1,7 +1,8 @@
 package io.trellis.common.retry;
 
+import io.trellis.common.error.CommonMessages;
+import io.trellis.common.validation.Checks;
 import java.time.Duration;
-import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.random.RandomGenerator;
 
@@ -31,16 +32,17 @@ public record Backoff(Duration baseDelay, double multiplier, Duration maxDelay) 
   private static final double DEFAULT_MULTIPLIER = 2.0;
 
   public Backoff {
-    Objects.requireNonNull(baseDelay, "baseDelay");
-    Objects.requireNonNull(maxDelay, "maxDelay");
+    Checks.notNull(baseDelay, CommonMessages.Fields.BASE_DELAY);
+    Checks.notNull(maxDelay, CommonMessages.Fields.MAX_DELAY);
     if (baseDelay.isNegative() || baseDelay.isZero()) {
-      throw new IllegalArgumentException("baseDelay must be positive");
+      throw new IllegalArgumentException(
+          CommonMessages.MUST_BE_POSITIVE.formatted(CommonMessages.Fields.BASE_DELAY));
     }
     if (maxDelay.compareTo(baseDelay) < 0) {
-      throw new IllegalArgumentException("maxDelay must be >= baseDelay");
+      throw new IllegalArgumentException(CommonMessages.MAX_DELAY_BELOW_BASE_DELAY);
     }
     if (multiplier < 1.0) {
-      throw new IllegalArgumentException("multiplier must be >= 1");
+      throw new IllegalArgumentException(CommonMessages.MULTIPLIER_BELOW_ONE);
     }
   }
 
@@ -62,7 +64,7 @@ public record Backoff(Duration baseDelay, double multiplier, Duration maxDelay) 
    */
   public long delayMillis(int attempt, double uniform) {
     if (uniform < 0.0 || uniform >= 1.0) {
-      throw new IllegalArgumentException("uniform must be in [0, 1)");
+      throw new IllegalArgumentException(CommonMessages.UNIFORM_OUT_OF_RANGE);
     }
     return (long) Math.floor(uniform * ceilingMillis(attempt));
   }

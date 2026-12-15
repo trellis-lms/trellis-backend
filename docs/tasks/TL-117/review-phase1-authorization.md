@@ -2,6 +2,10 @@
 
 Jira: [TL-117](https://tama-nguyen.atlassian.net/browse/TL-117)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Historical: review of then-staged changes; roles and grants have since moved to `trellis-identity`.
+> Items 2.5-2.7 and 3.3 were open when written (section 0) and have not been re-verified.
+
 Phạm vi: các file chưa commit của Bước 1–5 (ADR 0002 → access grant API). **Không** xét
 `../../trellis-identity` vì đang làm giữa dở.
 

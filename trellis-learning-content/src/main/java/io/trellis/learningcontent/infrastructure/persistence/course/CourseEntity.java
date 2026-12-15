@@ -47,8 +47,8 @@ public class CourseEntity {
   @Column(name = "status", nullable = false, length = 16)
   private CourseStatus status;
 
-  @Column(name = "owner_id", nullable = false, length = 200)
-  private String ownerId;
+  @Column(name = "owner_id")
+  private Long ownerId;
 
   @Column(name = "version", nullable = false)
   private long version;

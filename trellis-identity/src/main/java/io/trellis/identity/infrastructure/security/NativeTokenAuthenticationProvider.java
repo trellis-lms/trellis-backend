@@ -5,6 +5,7 @@ import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
+import io.trellis.identity.domain.session.ActiveAccessSession;
 import io.trellis.identity.domain.session.EndedAccessSession;
 import io.trellis.identity.domain.token.TokenType;
 import io.trellis.identity.domain.user.User;
@@ -44,12 +45,13 @@ public class NativeTokenAuthenticationProvider implements AuthenticationProvider
 
     final String tokenHash = tokens.hash(token);
     final Instant now = clock.instant();
-    final Optional<User> activeUser = userSessions.userByActiveAccessToken(tokenHash, now);
-    if (activeUser.isEmpty()) {
+    final Optional<ActiveAccessSession> activeSession =
+        userSessions.findActiveAccessSession(tokenHash, now);
+    if (activeSession.isEmpty()) {
       throw rejectInactiveToken(tokenHash, now);
     }
 
-    final User user = activeUser.orElseThrow();
+    final User user = activeSession.orElseThrow().user();
     if (user.status() == UserStatus.DISABLED) {
       throw new DisabledException(INVALID_BEARER);
     }
@@ -58,7 +60,8 @@ public class NativeTokenAuthenticationProvider implements AuthenticationProvider
       throw new NativeTokenRejectedException();
     }
 
-    return new ActorBearerAuthenticationToken(nativeActors.of(user));
+    return new ActorBearerAuthenticationToken(
+        nativeActors.of(user, activeSession.orElseThrow().sessionId()));
   }
 
   /**

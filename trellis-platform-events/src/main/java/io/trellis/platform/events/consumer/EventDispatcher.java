@@ -11,6 +11,7 @@ import io.trellis.platform.events.EventHeaders;
 import io.trellis.platform.events.EventsProperties;
 import io.trellis.platform.events.envelope.EventEnvelope;
 import io.trellis.platform.events.envelope.EventOriginator;
+import io.trellis.platform.events.error.EventsMessages;
 import io.trellis.platform.events.outbox.TopicResolver;
 import java.time.Clock;
 import java.util.Set;
@@ -135,13 +136,8 @@ public final class EventDispatcher {
       // Processing a payload we do not understand is worse than processing it late: dead-letter,
       // replay later.
       throw new NonRetryableEventException(
-          "Event version "
-              + envelope.eventVersion()
-              + " is newer than "
-              + handler.consumerName()
-              + " understands ("
-              + handler.maxEventVersion()
-              + ")");
+          EventsMessages.EVENT_VERSION_TOO_NEW.formatted(
+              envelope.eventVersion(), handler.consumerName(), handler.maxEventVersion()));
     }
     if (!inbox.firstDelivery(
         handler.consumerName(), envelope.eventId(), envelope.correlationId())) {
@@ -166,7 +162,9 @@ public final class EventDispatcher {
   /**
    * The envelope names who caused the change, but carries no authority. A consumer therefore runs
    * with an actor that holds no role and no permission: anything it needs, it must be granted in
-   * its own right.
+   * its own right. The rebuilt user actor also has an origin that is not verified (the
+   * three-argument {@code Actor.user} defaults to NATIVE), so a handler must not use it for a
+   * native profile lookup or to apply default roles.
    */
   private Actor actorOf(final EventOriginator originator) {
     if (originator == null || originator.id() == null || originator.id().isBlank()) {
@@ -213,7 +211,7 @@ public final class EventDispatcher {
       Thread.sleep(millis);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException("Interrupted during event retry backoff", e);
+      throw new IllegalStateException(EventsMessages.RETRY_BACKOFF_INTERRUPTED, e);
     }
   }
 

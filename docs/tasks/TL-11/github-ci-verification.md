@@ -2,6 +2,9 @@
 
 Jira: [TL-11](https://tama-nguyen.atlassian.net/browse/TL-11)
 
+> **Outcome** (checked against `origin/main`, 2026-12-15)
+> Done: build-only GitHub Actions merged with PR 4 (`8781af1`). Release of contracts came later (TL-156).
+
 Implemented locally on `ci/TL-11-github-actions` in backend, web and AI. Inspected 2026-11-28.
 GitHub-hosted execution is tracked through the integration PRs; local results below precede those runs.
 

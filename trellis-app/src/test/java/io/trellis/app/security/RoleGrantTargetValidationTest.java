@@ -1,6 +1,5 @@
 package io.trellis.app.security;
 
-import static io.trellis.app.support.TestJwtIssuer.ISSUER;
 import static io.trellis.app.support.TestJwtIssuer.jwt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,7 +13,6 @@ import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrantFilter;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.domain.user.UserStatus;
-import io.trellis.identity.infrastructure.persistence.user.UserJpaRepository;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
 import io.trellis.learningcontent.api.security.CourseScopes;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
@@ -24,7 +22,6 @@ import io.trellis.learningcontent.domain.course.value.CourseCode;
 import io.trellis.platform.audit.AuditEventFilter;
 import io.trellis.platform.audit.AuditEventStore;
 import io.trellis.platform.security.authz.GrantSubjectType;
-import io.trellis.platform.security.jwt.OidcPrincipalIdEncoder;
 import java.time.Clock;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -38,6 +35,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
 @SecurityTestContext
@@ -48,7 +46,7 @@ class RoleGrantTargetValidationTest {
 
   private final RoleGrantApi api;
   private final IdentityFixtures identities;
-  private final UserJpaRepository nativeUsers;
+  private final JdbcClient jdbc;
   private final RoleGrantStore roleGrantStore;
   private final CourseRepository courseRepository;
   private final JsonMapper jsonMapper;
@@ -111,12 +109,11 @@ class RoleGrantTargetValidationTest {
 
   @ParameterizedTest
   @EnumSource(GrantSubjectType.class)
-  void shouldAllowEncodedExternalSubjectWithoutCreatingNativeUser(final GrantSubjectType type)
-      throws Exception {
+  void shouldAllowAnExternalSubjectOnceItHasSignedIn(final GrantSubjectType type) throws Exception {
     // Given
-    val subject = externalId(type);
+    val subject = externalSubject(type);
     val request = globalRequest(type, subject);
-    val nativeCount = nativeUsers.count();
+    val nativeCount = nativeAccounts();
 
     // When
     val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);
@@ -124,16 +121,36 @@ class RoleGrantTargetValidationTest {
     // Then
     assertEquals(HttpStatus.CREATED.value(), response.statusCode());
     assertEquals(subject, api.body(response).subjectId());
-    assertEquals(nativeCount, nativeUsers.count());
+    assertEquals(type, api.body(response).subjectType());
+    assertEquals(nativeCount, nativeAccounts());
     assertEquals(1, roleGrantStore.page(filter(request), null, 50).items().size());
   }
 
   @ParameterizedTest
-  @MethodSource("invalidSubjects")
-  void shouldRejectMalformedOrTypeMismatchedSubject(
-      final GrantSubjectType type, final String subject) throws Exception {
+  @MethodSource("malformedSubjects")
+  void shouldRejectAMalformedSubject(final GrantSubjectType type, final String subject)
+      throws Exception {
     // Given
     val request = globalRequest(type, subject);
+
+    // When
+    val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);
+
+    // Then
+    assertEquals(HttpStatus.BAD_REQUEST.value(), response.statusCode());
+    assertEquals(
+        "INVALID_GRANT_SUBJECT", jsonMapper.readTree(response.body()).path("code").asString());
+    assertTrue(roleGrantStore.page(filter(request), null, 50).items().isEmpty());
+  }
+
+  @ParameterizedTest
+  @EnumSource(GrantSubjectType.class)
+  void shouldRejectASubjectWhoseTypeDiffersFromTheUsersType(final GrantSubjectType statedType)
+      throws Exception {
+    // Given
+    val otherType =
+        statedType == GrantSubjectType.USER ? GrantSubjectType.SERVICE : GrantSubjectType.USER;
+    val request = globalRequest(statedType, existingSubject(otherType));
 
     // When
     val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);
@@ -184,7 +201,7 @@ class RoleGrantTargetValidationTest {
     val request =
         new RoleGrantRequest(
             GrantSubjectType.USER,
-            externalId(GrantSubjectType.USER),
+            externalSubject(GrantSubjectType.USER),
             RoleFixtures.READER_ROLE,
             scopeType,
             scopeId,
@@ -219,7 +236,7 @@ class RoleGrantTargetValidationTest {
         Course.draft(
             CourseCode.generate(new ReferenceCodeGenerator(CourseCode.PREFIX)),
             new CourseDetails("Grant target", "Existing course resource"),
-            "fixture-owner",
+            null,
             clock.instant());
     return identities.tx().execute(status -> courseRepository.create(draft));
   }
@@ -227,7 +244,7 @@ class RoleGrantTargetValidationTest {
   private RoleGrantRequest courseRequest(final String resourceId) {
     return new RoleGrantRequest(
         GrantSubjectType.USER,
-        externalId(GrantSubjectType.USER),
+        externalSubject(GrantSubjectType.USER),
         RoleFixtures.READER_ROLE,
         CourseScopes.COURSE,
         resourceId,
@@ -242,7 +259,7 @@ class RoleGrantTargetValidationTest {
   private RoleGrantFilter filter(final RoleGrantRequest request) {
     return new RoleGrantFilter(
         request.subjectType(),
-        request.subjectId(),
+        numeric(request.subjectId()),
         request.role(),
         request.scopeType(),
         request.scopeId());
@@ -252,20 +269,37 @@ class RoleGrantTargetValidationTest {
     return jwt(UUID.randomUUID().toString(), RoleFixtures.ADMINISTRATOR_ROLE);
   }
 
-  private static String externalId(final GrantSubjectType type) {
+  /** The id of a user that has signed in through the identity provider, as the API names it. */
+  private String externalSubject(final GrantSubjectType type) {
     val subject = UUID.randomUUID().toString();
     return switch (type) {
-      case USER -> OidcPrincipalIdEncoder.userId(ISSUER, subject);
-      case SERVICE -> OidcPrincipalIdEncoder.serviceId(ISSUER, subject);
+      case USER -> identities.externalUser(subject).toString();
+      case SERVICE -> identities.externalService(subject).toString();
     };
   }
 
-  private static Stream<Arguments> invalidSubjects() {
+  private String existingSubject(final GrantSubjectType type) {
+    return switch (type) {
+      case USER -> identities.nativeUser(UserStatus.ACTIVE).toString();
+      case SERVICE -> identities.serviceUser().toString();
+    };
+  }
+
+  /** A filter cannot hold text, so a subject that is not an id matches nothing. */
+  private static Long numeric(final String subject) {
+    try {
+      return Long.valueOf(subject);
+    } catch (NumberFormatException notAnId) {
+      return -1L;
+    }
+  }
+
+  private static Stream<Arguments> malformedSubjects() {
     return Stream.of(
         Arguments.of(GrantSubjectType.USER, "unqualified-subject"),
-        Arguments.of(GrantSubjectType.USER, OidcPrincipalIdEncoder.serviceId(ISSUER, "client")),
-        Arguments.of(GrantSubjectType.SERVICE, UUID.randomUUID().toString()),
-        Arguments.of(GrantSubjectType.SERVICE, OidcPrincipalIdEncoder.userId(ISSUER, "user")));
+        Arguments.of(GrantSubjectType.USER, "0"),
+        Arguments.of(GrantSubjectType.USER, "-5"),
+        Arguments.of(GrantSubjectType.SERVICE, "oidc-service:" + "a".repeat(64)));
   }
 
   private static Stream<Arguments> invalidScopes() {
@@ -273,5 +307,15 @@ class RoleGrantTargetValidationTest {
         Arguments.of(ResourceScope.GLOBAL, UUID.randomUUID().toString()),
         Arguments.of(CourseScopes.COURSE, ResourceScope.GLOBAL),
         Arguments.of("unregistered", UUID.randomUUID().toString()));
+  }
+
+  /**
+   * Native accounts are the ones with a login email. The administrator's own token provisions an
+   * external row on its first request, so counting every user would also count that.
+   */
+  private long nativeAccounts() {
+    return jdbc.sql("SELECT count(*) FROM users WHERE email IS NOT NULL")
+        .query(Long.class)
+        .single();
   }
 }

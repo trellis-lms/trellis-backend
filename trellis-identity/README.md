@@ -5,6 +5,12 @@ rotation, password reset. It sits **beside** the OIDC provider rather than repla
 with a Keycloak JWT or with a native bearer token, and both resolve to the same `Actor`
 (decision in [`docs/adr/0003-native-identity-and-oidc.md`](../docs/adr/0003-native-identity-and-oidc.md)).
 
+Every principal has a `users` row (`type` `USER` for a person, `SERVICE` for an automated program). A
+token from the identity provider is linked to its row through `user_identity` on first sight
+(`ExternalPrincipalResolver`, [ADR 0013](../docs/adr/0013-linked-principals.md)), and `Actor.id()` is that
+row's decimal id for native and external principals alike. Other modules store the id with no foreign key;
+a disabled row rejects the principal's next request.
+
 This module owns authentication only. **Authorization is not here**: what an actor may do comes from
 `role_permission` and `role_grant`, owned by `trellis-platform`
 ([`docs/adr/0002-authorization-model.md`](../docs/adr/0002-authorization-model.md)).
@@ -49,9 +55,9 @@ Its changesets live in `trellis-app/src/main/resources/db/changelog/schema/ident
 
 ## Tables
 
-`users`, `user_password`, `user_session`, `user_action_token` - plural, because `user` is a reserved word in
-PostgreSQL. The password hash lives in its own
-table so an account read never carries the credential. Sessions and action tokens store **only** a SHA-256 hash
+`users`, `user_credential`, `user_session`, `user_action_token` - plural, because `user` is a reserved word in
+PostgreSQL. The credential (the password hash today; lockout and MFA
+data later) lives in its own table so an account read never carries it. Sessions and action tokens store **only** a SHA-256 hash
 of the secret: a database dump cannot be replayed as a token.
 
 ## Dev accounts
@@ -59,7 +65,7 @@ of the secret: a database dump cannot be replayed as a token.
 `trellis-app/.../db/changelog/data/dev/001-dev-users.sql` seeds `reader@example.test`, `staff@example.test` and
 `admin@example.test` (passwords `reader-dev`, `staff-dev`, `admin-dev`) from `db.changelog-dev.yaml` only,
 mirroring the Keycloak personas so both providers offer the same three roles. The same file grants them their
-roles in `role_grant`, because a native token carries only `trellis.identity.default-role` — everything else a
+roles in `role_grant`, because a native actor carries the configured `trellis.identity.default-roles` (`learner,instructor`) — everything else a
 native account may do is a stored grant. Details: [`docs/architecture/credential.md`](../docs/architecture/credential.md).
 
 ## What a copy of this base should check first

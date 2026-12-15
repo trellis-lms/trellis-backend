@@ -6,6 +6,7 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.common.validation.Violations;
+import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.event.VideoTranscriptTranslationRequestedV1;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
@@ -104,7 +105,9 @@ public class RequestServerTranslationUseCase {
     return requestRepository
         .find(transcript.id(), target)
         .orElseThrow(
-            () -> new IllegalStateException("Translation request vanished after conflict"));
+            () ->
+                new IllegalStateException(
+                    LearningContentMessages.TRANSLATION_REQUEST_VANISHED_AFTER_CONFLICT));
   }
 
   private void requestWork(

@@ -33,6 +33,61 @@ semantics. Formatting alone does not establish that a workflow or test is readab
   Spring field `@Value`; this is distinct from the prohibited Lombok `@Value`. Keep defaults in
   configuration placeholders and avoid redundant constructor validation of those defaults.
 
+## Method layout
+
+Lay a method out as short steps, not as one block. The reference is
+`JwtActorMapper.toActor` in `trellis-platform`:
+
+```java
+public Actor toActor(final Jwt token) {
+  final String issuer = token.getClaimAsString(JwtClaimNames.ISS);
+  if (issuer == null || issuer.isBlank()) {
+    throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
+  }
+
+  final Set<String> roles = stringsAtPath(token.getClaims(), properties.rolesClaim());
+  final Set<Permission> permissions =
+      DeclaredPermissions.parse(
+          stringsAtPath(token.getClaims(), properties.permissionsClaim()),
+          permissionRegistry,
+          DeclaredPermissions.SOURCE_TOKEN);
+
+  final String clientId = token.getClaimAsString(properties.serviceClaim());
+  if (clientId != null && !clientId.isBlank()) {
+    final Long serviceId =
+        linkToUser(
+            new ExternalPrincipal(ExternalPrincipalKind.SERVICE, issuer, clientId, clientId, null));
+    return Actor.service(serviceId.toString(), roles, permissions);
+  }
+
+  if (token.getSubject() == null || token.getSubject().isBlank()) {
+    throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
+  }
+
+  final Long userId =
+      linkToUser(
+          new ExternalPrincipal(
+              ExternalPrincipalKind.USER,
+              issuer,
+              token.getSubject(),
+              displayNameOf(token),
+              token.getClaimAsString(StandardClaimNames.EMAIL)));
+
+  return Actor.user(userId.toString(), roles, permissions, IdentityOrigin.OIDC);
+}
+```
+
+- One logical step per block, separated by one blank line: read a value and check it, build the
+  next values, branch, return. Blank lines separate steps, not every statement; a value and the
+  guard on it stay together.
+- Pull a value into a well-named `final` local (`issuer`, `roles`, `permissions`, `clientId`)
+  instead of nesting calls. A local exists only when it names something or is used twice.
+- Guard clauses validate and `throw` or `return` early, before the main path, with at most one
+  level of nesting where practical. The happy-path `return` is the last statement.
+- Leave multi-argument calls to google-java-format's one-argument-per-line wrapping; do not
+  hand-wrap.
+- No blank line right after `{` or right before `}`, and no comments that restate the steps.
+
 ## Persistence and package organization
 
 Every table has a JPA entity (ADR 0004). Adapters and entities live in
@@ -158,3 +213,13 @@ documentation, rules and skills. Avoid adding a commit for each review correctio
 consolidate only the unpublished history authorized by the owner; preserve backups and user edits,
 verify the final source tree and report the resulting commits. Never infer remote rewrite
 authorization from a local cleanup request.
+
+## Platform guardrail tests
+
+Platform/tooling guardrails include `ArchitectureTest` (ArchUnit rules),
+`ContextLoadTest`, `ConfigClassificationTest` (never disable), `AspectOrderingTest`, `EnvelopeContractTest`
+(serialised envelope vs `contracts/events/envelope.schema.json`), `SharedVectorsTest` (Java must match
+`contracts/testdata/*.json`, shared with Python), `NotificationFlowTest` (the template's reference flow: REST publish ->
+outbox -> in-memory relay -> projection exactly once, idempotent replay, STAFF 404, GraphQL stats; real RS256
+tokens from a test key via `@TestBean JwtDecoder`) and `ApiContractsExport` (tooling, tag `api-contracts`,
+excluded from `test`; run by `exportApiContracts`/`checkApiContracts`).

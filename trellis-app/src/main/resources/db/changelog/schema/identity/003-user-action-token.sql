@@ -4,7 +4,8 @@
 --comment: Single-use email verification and password reset tokens; only the hash is stored and
 --comment: consumed_at makes a replay a no-op. Issuing a token retires the outstanding one of the same
 --comment: kind under a user row lock; the partial unique index is the database backstop for that rule,
---comment: so a code path that skips the lock fails instead of leaving two live links.
+--comment: so a code path that skips the lock fails instead of leaving two live links. user_id is the
+--comment: id of a users row (no foreign key, ADR 0004).
 CREATE SEQUENCE user_action_token_id_seq INCREMENT BY 1;
 CREATE TABLE user_action_token (
     id          BIGINT      DEFAULT nextval('user_action_token_id_seq') PRIMARY KEY,
