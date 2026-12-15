@@ -23,21 +23,19 @@ exported OpenAPI document and GraphQL schema, published as client packages) and 
 
 ## Repo map
 
-| Path | What | Rules / docs |
-| --- | --- | --- |
-| `trellis-common/` | plain Java, no Spring: error model, context, ids, paging, AOP annotations | this file |
-| `trellis-platform/` | Spring infrastructure: persistence, authorization, observability, AOP aspects | this file, `docs/architecture/backend.md` |
-| `trellis-platform-events/` | outbox, relay, inbox, transports, dead letters | same |
-| `trellis-platform-web/` | REST, GraphQL, OpenAPI, security filter chain | same |
-| `trellis-identity/` | native account/password/session lifecycle; Keycloak remains provider two | `docs/adr/0003-native-identity-and-oidc.md` |
-| `trellis-notification/` | the sample business module - copy it to start a real one | `trellis-notification/README.md` |
-| `trellis-learning-content/` | business module grouping the `course`, `lesson`, `authoring`, `publishing` features (decision T26) | `trellis-learning-content/README.md` |
-| `trellis-app/` | the deployable that assembles everything | this file |
-| `contracts/` | event schemas, OpenAPI, GraphQL schema; published as packages | `docs/architecture/contracts.md` |
-| `build-logic/docker/`, `build-logic/scripts/dev/` | images and the local stack (`build-logic/scripts/dev/trellis-dev.sh --help`) | `docs/architecture/delivery.md` |
-| `.github/workflows/` | GitHub Actions build checks; tag-driven contract release (ADR 0008); no deploy | `docs/architecture/delivery.md` |
-| `docs/` | ADRs (`docs/adr/`), architecture, `docs/how/breaking-changes.md` | - |
-| `.agent-skills/`, `.claude/` | portable agent skills; Claude Code settings and hooks | `.agent-skills/README.md` |
+| Path | What |
+| --- | --- |
+| `trellis-common/` | plain Java, no Spring: error model, context, ids, paging, AOP annotations |
+| `trellis-platform/`, `-events/`, `-web/` | Spring infrastructure; outbox/inbox and transports; the HTTP edge |
+| `trellis-identity/` | native accounts and sessions, roles and grants; Keycloak is provider two |
+| `trellis-notification/` | the sample business module - copy it to start a real one |
+| `trellis-learning-content/` | `course`, `lesson`, `authoring`, `publishing` (decision T26) |
+| `trellis-app/` | the deployable: assembly, configuration, every Liquibase changeset |
+| `contracts/` | event schemas, OpenAPI, GraphQL schema (`docs/architecture/contracts.md`) |
+| `build-logic/`, `.github/workflows/` | images, local stack, CI (`docs/architecture/delivery.md`) |
+| `docs/`, `.agent-skills/`, `.claude/` | ADRs, guides, `docs/how/breaking-changes.md`; skills; Claude settings |
+
+Module dependencies and what each owns: [module map](docs/architecture/backend.md#13-module-map).
 
 Directory names are the Gradle project name without the `trellis-` prefix (decision T25), so
 `trellis-platform-events/` is `:trellis-platform-events`. Tool versions are pinned in `mise.toml`.
@@ -70,10 +68,9 @@ Adding a business module: `docs/guide/new-module.md`. Using `trellis-common` (an
 utilities, where new shared code goes): `docs/guide/trellis-common.md`. How the three repos talk to
 each other: `docs/architecture/cross-repo.md`.
 
-
 Full run guide for all three repos: `docs/guide/running.md`.
 
-See "Commands" below for the full list. The short version:
+The short version (more under "Commands" below):
 
 ```bash
 ./gradlew build                      # compile, test, ArchUnit, contract check
@@ -172,53 +169,20 @@ Micrometer bridge, Bucket4j, ArchUnit, Testcontainers, Spring for GraphQL 2.0 (g
 
 Always run with JDK 21 (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)` on macOS; `mise` pins it too).
 
-| Command                                   | What                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| `./gradlew build`                         | Compile (javac `-Werror`), Spotless check, all tests (needs Docker)  |
-| `./gradlew lintCheck` / `lintFix`         | Spotless (Google Java Format, ktlint for `*.gradle.kts`) check/fix |
-| `./gradlew format`                        | Alias of `lintFix`                                                   |
-| `./gradlew test jacocoTestReport`         | Tests + XML coverage in `build/reports/jacoco/test/` (CI)            |
-| `./gradlew :trellis-app:bootRun`          | Run the app (profile `dev` by default)                               |
-| `./gradlew :trellis-app:bootJar`          | The runnable jar used by `build-logic/docker/backend.Dockerfile`                 |
-| `./gradlew :trellis-app:exportApiContracts` | Boots the app (test profile, Testcontainers) and writes `contracts/openapi/openapi.json` + `contracts/graphql/schema.graphqls` |
-| `./gradlew :trellis-app:checkApiContracts`  | Same, but fails when the committed contracts are stale (part of `check`/`build`) |
-| `docker compose -f build-logic/docker/compose.yml --profile minimal up -d --wait` | Postgres on 15432 for `bootRun` |
-| `docker compose -f build-logic/docker/compose.yml --profile full up -d --wait postgres kafka` | + Kafka on 19092 |
-
-The only Spring profiles are `dev`, `test` and `prod`. `TRELLIS_SETUP_ENABLED=true` (with `SPRING_MAIN_WEB_APPLICATION_TYPE=none`) runs the one-shot setup
-job (Liquibase, optional Kafka topics and S3 bucket, exit 0/1). Dev-only round trip (the `dev` profile adds the `dev.ping` topic to the setup list, so it also works on the Kafka transport): `POST /api/dev/outbox/ping`, then
-`GET /api/dev/outbox/received`. Actuator is on port 8081 (`/actuator/health/{liveness,readiness}`,
-`/actuator/prometheus`).
+The only Spring profiles are `dev`, `test` and `prod`. Command list, setup job and ports: [command reference](docs/guide/running.md#10-command-reference).
 
 ## Module map
 
-| Module                           | Package                          | Depends on                 | Owns                                                                                     |
-| -------------------------------- | -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
-| `trellis-common`                 | `io.trellis.common`              | nothing (no Spring/Jackson) | error model, `RequestContext`/`Actor`, `UuidV7`/`StableId`, `Backoff`, `Cursor`, `Violations`, `Permission`, `HttpHeaderNames`/`LogKeys`, the eight AOP annotations (`aop/`); test fixtures: `MutableClock` |
-| `trellis-platform`               | `io.trellis.platform.{persistence,security,observability,aspect}` | common | base Spring infrastructure every deployable needs: `JdbcSupport` (SQL helpers, no `JdbcClient`), `RetryingTransactions`, `KeysetQuery`, `FilteredSelect`, trace accessor and context-propagating `TaskDecorator`, `ActorResolver`, `AuthorizationService`, `SensitiveProperties`, the aspects + stores behind the annotations, `AspectOrder`, audit/security-event/idempotency entities. No servlet, no GraphQL |
-| `trellis-platform-events`        | `io.trellis.platform.events`     | common, platform           | outbox and inbox entities, relay, transports, consumer framework, DLQ replay, read-model rebuild SPI |
-| `trellis-platform-web`           | `io.trellis.platform.web`        | common, platform           | the HTTP edge: RFC 7807 errors (`ProblemMapper`s), correlation id, request log, `RequestContext` argument resolver, the security filter chain + `JwtDecoder` + `@PublicEndpoint` (`web.security`), Spring for GraphQL wiring (`web.graphql`: context, error mapping, depth/complexity limits, `DateTime` scalar, `Query.ping`) |
-| `trellis-identity`               | `io.trellis.identity`            | common, platform, web      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
-| `trellis-notification`                 | `io.trellis.notification`              | common, platform, events, web | the sample business module; copy it (`trellis-notification/README.md`)   |
-| `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform, events, web | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
-| `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, every Liquibase changeset and master (`db/changelog`, ADR 0011), `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
-
-Every platform module registers itself through `META-INF/spring/...AutoConfiguration.imports` (one entry per
-concern: persistence, observability, security, aspects; web, web security, GraphQL); adding the
-Gradle dependency is all an app needs. Web-only beans stay `@ConditionalOnWebApplication(SERVLET)` so a
-setup job or consumer run never instantiates them. Component scanning covers `io.trellis.app` only; a business module
-registers a `<Name>Module` auto-configuration that scans its own `application`, `infrastructure` and `web`
-packages.
+Read [the module map](docs/architecture/backend.md#13-module-map) before adding a dependency between
+modules or deciding where platform code goes. Every platform module registers itself through
+`META-INF/spring/...AutoConfiguration.imports`. Web-only beans stay `@ConditionalOnWebApplication(SERVLET)`
+so a setup job or consumer run never instantiates them. Component scanning covers `io.trellis.app` only;
+a business module registers a `<Name>Module` auto-configuration that scans its own `application`,
+`infrastructure` and `web` packages.
 
 ## How big is a business module (decision T26)
 
-A module is **a group of features with one lifecycle**, not one aggregate. Keep the three levels apart:
-
-| Level | Example | Its own Gradle module? |
-| --- | --- | --- |
-| business domain | Learning Management | no |
-| bounded context | Learning Content, Assessment, Billing | yes, when the boundary is real |
-| feature / use case | Create Course, Publish Lesson, Submit Quiz | no - a package and a class |
+A module is **a group of features with one lifecycle**, not one aggregate. Keep business domain, bounded context and feature apart ([table](docs/guide/new-module.md#11-business-domain-bounded-context-feature)).
 
 Thirty use cases do not mean thirty modules. **The default is to add a feature to an existing module**; a new
 module needs condition T18 *and* a short ADR answering: what business and data would it own that the current
@@ -233,46 +197,12 @@ A business module is a Gradle module `<name>/` at the repo root (Gradle path `:t
 (`trellis-notification/README.md`). Every layer has fixed sub-packages (decision T17); a sub-package exists once it
 holds a class, and the layer rules are enforced by ArchUnit rather than by marker files:
 
-```text
-io.trellis.<name>
-  <Name>Module      auto-configuration that scans application/, infrastructure/, web/
-  api/              no Spring
-    dto/            wire vocabulary (enums) shared with clients and other modules
-    event/          event payload records, one per contract version
-    security/       <Name>Permissions (@PermissionCatalog)
-    error/          <Name>ErrorCode enum, exception factories
-  domain/           no Spring, no SQL (ArchUnit)
-    model/          aggregate + entities: immutable, transitions return the next state
-    value/          value objects (ids such as reference codes)
-    policy/         optional: actual pure domain policies, not a catch-all folder
-  application/
-    usecase/<capability>/   one class per use case, <Verb><Noun>UseCase, one public execute
-    support/        collaborators several use cases share (loaders, guards); no AOP annotations
-    port/           repository interfaces, filters; implemented by infrastructure
-    view/           read models returned by use cases (plain records)
-    mapper/         <Aggregate>Mapper: static to<Target>(...) methods that build views from domain state or other views
-    validation/     CommandValidators run through ValidationPipeline
-  infrastructure/
-    persistence/    JPA entities, repositories and adapters; <Aggregate>EntityMapper (entity -> view); keyset pages via EntityManager native queries
-    messaging/      EventHandlers, ReadModelRebuilders
-    client/         external clients (only when there is one)
-  web/
-    rest/           @RestController, one endpoint per use case
-      dto/<capability>/   request and response records, validated for shape only
-    rest/mapper/    <Aggregate>ResponseMapper: application result -> response record, when the controller would otherwise build it
-    graphql/        @Controller with @QueryMapping/@SchemaMapping/@BatchMapping
-resources: graphql/<name>/*.graphqls, META-INF/spring/...imports   (its changesets live in trellis-app, ADR 0011)
-```
+Where each kind of class goes: [package layout](docs/architecture/backend.md#14-business-module-package-layout)
+(read before adding a class to a module).
 
-**A module with more than one feature** inserts one feature level into `domain/` and `application/` only -
-`domain/course/model/`, `application/lesson/usecase/authoring/` - and keeps the relevant T17
-sub-packages inside it. Keep the module's published surface and adapter roots; group persistence
-files by capability when needed, as identity does with `persistence/user`, `session`, `action` and
-`mail`, and learning-content with `persistence/course` and `persistence/video`; there is no
-`persistence/entity` type folder, entities sit beside their repositories. Background workers and
-queue adapters go in `infrastructure/messaging`, external service adapters (SMTP) in `infrastructure/client`. Identity domain types are grouped by `user`, `session`, `action` and `token`. Do not create
-empty policy folders or reorganize unrelated packages just for symmetry. `trellis-learning-content`
-is the multi-feature example; `trellis-notification` has one feature and needs no extra feature level.
+**A module with more than one feature** inserts one feature level into `domain/` and `application/` only
+(`trellis-learning-content` is the example). There is no `persistence/entity` type folder. Do not create
+empty policy folders or reorganize unrelated packages just for symmetry.
 
 Multi-word module names use hyphens in the directory and the Gradle path, and no hyphens in the package:
 `trellis-learning-content/` is `:trellis-learning-content` and `io.trellis.learningcontent`. **Never nest the
@@ -337,17 +267,12 @@ still go through the domain.
 
 ## REST, GraphQL and generated clients (decision T12)
 
-- **REST** (`web/rest`) is for ordinary reads, commands, integrations, workers and ops: RFC 7807 errors, `ETag`/`If-Match` on
-  updates (`VersionETags`), `Idempotency-Key` on retried creates/sends, keyset pages `{items, nextCursor,
-  hasNext}` with `first`/`after`. springdoc documents it at `/v3/api-docs` (on in `dev`/`test`); the document gets
-  a `Problem` schema as every operation's `default` response and tags named after the controller's resource.
-- **GraphQL** (`web/graphql`, `POST /api/graphql`) is for composed UI read models. Schema files per module under
-  `src/main/resources/graphql/<module>/*.graphqls` (`extend type Query`; `DateTime` and `Query.ping` come from
-  `trellis-platform-web`, package `web.graphql`). Take `@ContextValue(GraphQlContextKeys.REQUEST_CONTEXT) RequestContext ctx` and call
-  the same application services as REST: authorization stays there, never only in a resolver. Fields that would
-  query per parent use `@BatchMapping` (one call per request). Errors carry `extensions.code`
-  (`GraphQlErrorCode`), `errorCode` (the module code), `correlationId`, `traceId`; 5xx messages are generic.
-  Limits: `trellis.graphql.max-depth` (15), `max-complexity` (200); introspection and GraphiQL only in `dev`.
+REST (`web/rest`) is for ordinary reads, commands, integrations, workers and ops; GraphQL
+(`web/graphql`) is for composed UI read models. Both call the same application services: authorization
+stays there, never only in a resolver. Fields that would query per parent use `@BatchMapping`. Before
+writing an endpoint, resolver or schema, read
+[conventions for each transport](docs/architecture/backend.md#conventions-for-each-transport).
+
 - **Contracts** are generated, committed and drift-checked: `./gradlew :trellis-app:exportApiContracts` writes
   `contracts/openapi/openapi.json` and `contracts/graphql/schema.graphqls`; `checkApiContracts` runs in `check`.
   After changing an endpoint or schema: export, run `build-logic/scripts/contracts/generate.sh`, then
@@ -477,45 +402,27 @@ decision; `AspectOrderingTest` pins it.
 
 ## How to add...
 
-- **A feature** (the common case, decision T26): a feature package under `domain/` and `application/` of the
-  module that owns that lifecycle, plus its classes in the module's existing `api/`, `infrastructure/` and
-  `web/`. No Gradle module, no wiring.
-- **A module** (only when the ADR of T26 says so): `build-logic/scripts/dev/new-module.sh --slug <slug>
-  --name <aggregate> --features <a,b,c>`, which writes the module and its wiring
-  (`docs/guide/new-module.md`). By hand: copy `trellis-notification/` and follow its README ("How to copy this
-  module") - add it to `settings.gradle.kts` and as a dependency of `trellis-app`, keep the T17 sub-packages,
-  permissions in `api/security/<Name>Permissions`, and the roles that hold them in a
-  `trellis-app/.../db/changelog/schema/<module>/NNN-<name>-roles.sql` changeset (role to permission is data in `role_permission`,
-  never a configuration property).
-- **An endpoint**: a thin controller in `web/rest` taking `RequestContext ctx` and calling an application
-  use-case class. Unauthenticated only with `@PublicEndpoint` (rare). Errors are exceptions with an `ErrorCode`.
-  Then export the contracts and regenerate the clients (see above).
-- **A GraphQL field**: add it to the module's `.graphqls`, map it in `web/graphql` (`@BatchMapping` for anything
-  loaded per parent), export the contracts, `npm run contracts:generate` in trellis-web.
-- **An event**: write `contracts/events/<type>/v1.schema.json` first; add a payload record and the event-type
-  constant; call `outbox.append(ctx, OutboxMessage.of(TYPE, "Aggregate", id, payload))` inside the
-  transaction; add the type to `trellis.setup.topics`. Consumers implement `EventHandler<T>` with a unique,
-  stable `consumerName()`. Breaking payload change: new version, publish both during migration.
+Recipes for a feature, module, endpoint, GraphQL field, event, migration, config property or feature
+flag, with every edit point: [how to add](docs/guide/new-module.md#12-how-to-add). Read the matching one
+first. Rules that always apply:
+
+- A feature is a package in the module that owns that lifecycle, not a new module.
+- Endpoints are unauthenticated only with `@PublicEndpoint` (rare). Role to permission is data in
+  `role_permission`, never a configuration property.
+- Event consumers have a unique, stable `consumerName()`. A breaking payload change is a new version,
+  publishing both during migration.
 - **A migration**: every changeset lives in `trellis-app` (ADR 0011), never in a business module. Schema change
   = new formatted-SQL file
   `trellis-app/src/main/resources/db/changelog/schema/<module>/NNN-<change>.sql`, included at the end of that module's section of the shared `db/changelog/db.changelog-schema.yaml` (each environment has its own master that includes it; one schema for every environment, environments differ only by data: dev-only seed data goes in `db/changelog/data/dev/NNN-<name>.sql`, id `dev-NNN-<name>`, included by `db.changelog-dev.yaml`).
   One changeset per file, id `<module>-<NNN>-<change>` matching the file, author `tam.nguyenthanh`, a
   `--comment` saying why and a working `--rollback` (ADR 0010). Never edit an applied changeset. There is
   no backfill framework: a small data fix is a changeset; a large or resumable one needs its own reviewed design.
-- **A config property**: typed Spring `@Value` field in a plain properties class, key + comment in
-  the owning `config/*.yml` file (imported by `application.yml`), classification in `SensitiveProperties`.
-- **A feature flag**: component in `FeatureFlags` with owner and sunset in `application.yml`; if the browser
-  needs it, `client-visible: true` and the same key in `web/src/shared/lib/featureFlags.ts`.
-
 ## Testing (decision T5)
 
-Platform/tooling guardrails include `ArchitectureTest` (ArchUnit rules),
-`ContextLoadTest`, `ConfigClassificationTest` (never disable), `AspectOrderingTest`, `EnvelopeContractTest`
-(serialised envelope vs `contracts/events/envelope.schema.json`), `SharedVectorsTest` (Java must match
-`contracts/testdata/*.json`, shared with Python), `NotificationFlowTest` (the template's reference flow: REST publish ->
-outbox -> in-memory relay -> projection exactly once, idempotent replay, STAFF 404, GraphQL stats; real RS256
-tokens from a test key via `@TestBean JwtDecoder`) and `ApiContractsExport` (tooling, tag `api-contracts`,
-excluded from `test`; run by `exportApiContracts`/`checkApiContracts`). Maintain owner-authorized
+Guardrail tests and what each pins: [platform guardrail tests](docs/guide/java-testing-conventions.md#platform-guardrail-tests).
+`ConfigClassificationTest` is never disabled. Java must match the
+shared vectors in `contracts/testdata/*.json` (`SharedVectorsTest`).
+Maintain owner-authorized
 feature suites; add new feature tests when requested. Follow the focused behavior, fixture and SQL
 rules in [Java and JUnit conventions](docs/guide/java-testing-conventions.md).
 

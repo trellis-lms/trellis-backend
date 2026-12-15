@@ -357,3 +357,23 @@ từ Keycloak rồi gọi backend **trong container**: tạo notification trả 
 
 **Đã chạy ở các bước trước, không chạy lại hôm nay:** worker Python đếm đúng một lần dù event phát
 lại, và các lệnh kiểm tra của web và `trellis-ai`.
+
+## 10. Command reference
+
+| Command                                   | What                                                                 |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| `./gradlew build`                         | Compile (javac `-Werror`), Spotless check, all tests (needs Docker)  |
+| `./gradlew lintCheck` / `lintFix`         | Spotless (Google Java Format, ktlint for `*.gradle.kts`) check/fix |
+| `./gradlew format`                        | Alias of `lintFix`                                                   |
+| `./gradlew test jacocoTestReport`         | Tests + XML coverage in `build/reports/jacoco/test/` (CI)            |
+| `./gradlew :trellis-app:bootRun`          | Run the app (profile `dev` by default)                               |
+| `./gradlew :trellis-app:bootJar`          | The runnable jar used by `build-logic/docker/backend.Dockerfile`                 |
+| `./gradlew :trellis-app:exportApiContracts` | Boots the app (test profile, Testcontainers) and writes `contracts/openapi/openapi.json` + `contracts/graphql/schema.graphqls` |
+| `./gradlew :trellis-app:checkApiContracts`  | Same, but fails when the committed contracts are stale (part of `check`/`build`) |
+| `docker compose -f build-logic/docker/compose.yml --profile minimal up -d --wait` | Postgres on 15432 for `bootRun` |
+| `docker compose -f build-logic/docker/compose.yml --profile full up -d --wait postgres kafka` | + Kafka on 19092 |
+
+`TRELLIS_SETUP_ENABLED=true` (with `SPRING_MAIN_WEB_APPLICATION_TYPE=none`) runs the one-shot setup
+job (Liquibase, optional Kafka topics and S3 bucket, exit 0/1). Dev-only round trip (the `dev` profile adds the `dev.ping` topic to the setup list, so it also works on the Kafka transport): `POST /api/dev/outbox/ping`, then
+`GET /api/dev/outbox/received`. Actuator is on port 8081 (`/actuator/health/{liveness,readiness}`,
+`/actuator/prometheus`).

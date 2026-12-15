@@ -213,3 +213,13 @@ documentation, rules and skills. Avoid adding a commit for each review correctio
 consolidate only the unpublished history authorized by the owner; preserve backups and user edits,
 verify the final source tree and report the resulting commits. Never infer remote rewrite
 authorization from a local cleanup request.
+
+## Platform guardrail tests
+
+Platform/tooling guardrails include `ArchitectureTest` (ArchUnit rules),
+`ContextLoadTest`, `ConfigClassificationTest` (never disable), `AspectOrderingTest`, `EnvelopeContractTest`
+(serialised envelope vs `contracts/events/envelope.schema.json`), `SharedVectorsTest` (Java must match
+`contracts/testdata/*.json`, shared with Python), `NotificationFlowTest` (the template's reference flow: REST publish ->
+outbox -> in-memory relay -> projection exactly once, idempotent replay, STAFF 404, GraphQL stats; real RS256
+tokens from a test key via `@TestBean JwtDecoder`) and `ApiContractsExport` (tooling, tag `api-contracts`,
+excluded from `test`; run by `exportApiContracts`/`checkApiContracts`).

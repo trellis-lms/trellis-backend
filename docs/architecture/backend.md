@@ -166,6 +166,20 @@ flowchart LR
   limits) are registered in every app mode, because Boot builds the schema even in the non-web `setup` run.
 - Cursor format and semantics are identical in both APIs (same `CursorCodec`).
 
+### Conventions for each transport
+
+- **REST** (`web/rest`) is for ordinary reads, commands, integrations, workers and ops: RFC 7807 errors, `ETag`/`If-Match` on
+  updates (`VersionETags`), `Idempotency-Key` on retried creates/sends, keyset pages `{items, nextCursor,
+  hasNext}` with `first`/`after`. springdoc documents it at `/v3/api-docs` (on in `dev`/`test`); the document gets
+  a `Problem` schema as every operation's `default` response and tags named after the controller's resource.
+- **GraphQL** (`web/graphql`, `POST /api/graphql`) is for composed UI read models. Schema files per module under
+  `src/main/resources/graphql/<module>/*.graphqls` (`extend type Query`; `DateTime` and `Query.ping` come from
+  `trellis-platform-web`, package `web.graphql`). Take `@ContextValue(GraphQlContextKeys.REQUEST_CONTEXT) RequestContext ctx` and call
+  the same application services as REST: authorization stays there, never only in a resolver. Fields that would
+  query per parent use `@BatchMapping` (one call per request). Errors carry `extensions.code`
+  (`GraphQlErrorCode`), `errorCode` (the module code), `correlationId`, `traceId`; 5xx messages are generic.
+  Limits: `trellis.graphql.max-depth` (15), `max-complexity` (200); introspection and GraphiQL only in `dev`.
+
 ## 6. Contract and codegen pipeline
 
 ```text
@@ -296,3 +310,69 @@ Spring Boot 4.0.9 worked for everything; no fallback to 3.5 was needed.
 Rate limiting placement follows ADR 0005. Public controller methods declare @RateLimited.
 Its aspect runs before delegation to application services. Application services own authorization,
 transactions and business behavior. Direct application calls have no HTTP rate-limit dependency.
+
+## 13. Module map
+
+| Module                           | Package                          | Depends on                 | Owns                                                                                     |
+| -------------------------------- | -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `trellis-common`                 | `io.trellis.common`              | nothing (no Spring/Jackson) | error model, `RequestContext`/`Actor`, `UuidV7`/`StableId`, `Backoff`, `Cursor`, `Violations`, `Permission`, `HttpHeaderNames`/`LogKeys`, the eight AOP annotations (`aop/`); test fixtures: `MutableClock` |
+| `trellis-platform`               | `io.trellis.platform.{persistence,security,observability,aspect}` | common | base Spring infrastructure every deployable needs: `JdbcSupport` (SQL helpers, no `JdbcClient`), `RetryingTransactions`, `KeysetQuery`, `FilteredSelect`, trace accessor and context-propagating `TaskDecorator`, `ActorResolver`, `AuthorizationService`, `SensitiveProperties`, the aspects + stores behind the annotations, `AspectOrder`, audit/security-event/idempotency entities. No servlet, no GraphQL |
+| `trellis-platform-events`        | `io.trellis.platform.events`     | common, platform           | outbox and inbox entities, relay, transports, consumer framework, DLQ replay, read-model rebuild SPI |
+| `trellis-platform-web`           | `io.trellis.platform.web`        | common, platform           | the HTTP edge: RFC 7807 errors (`ProblemMapper`s), correlation id, request log, `RequestContext` argument resolver, the security filter chain + `JwtDecoder` + `@PublicEndpoint` (`web.security`), Spring for GraphQL wiring (`web.graphql`: context, error mapping, depth/complexity limits, `DateTime` scalar, `Query.ping`) |
+| `trellis-identity`               | `io.trellis.identity`            | common, platform, web      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
+| `trellis-notification`                 | `io.trellis.notification`              | common, platform, events, web | the sample business module; copy it (`trellis-notification/README.md`)   |
+| `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform, events, web | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
+| `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, every Liquibase changeset and master (`db/changelog`, ADR 0011), `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
+
+Every platform module registers itself through `META-INF/spring/...AutoConfiguration.imports` (one entry per
+concern: persistence, observability, security, aspects; web, web security, GraphQL); adding the
+Gradle dependency is all an app needs. Web-only beans stay `@ConditionalOnWebApplication(SERVLET)` so a
+setup job or consumer run never instantiates them. Component scanning covers `io.trellis.app` only; a business module
+registers a `<Name>Module` auto-configuration that scans its own `application`, `infrastructure` and `web`
+packages.
+
+## 14. Business module package layout
+
+The binding rules are in [AGENTS.md](../../AGENTS.md#layering-of-a-business-module); this is where
+each kind of class goes.
+
+```text
+io.trellis.<name>
+  <Name>Module      auto-configuration that scans application/, infrastructure/, web/
+  api/              no Spring
+    dto/            wire vocabulary (enums) shared with clients and other modules
+    event/          event payload records, one per contract version
+    security/       <Name>Permissions (@PermissionCatalog)
+    error/          <Name>ErrorCode enum, exception factories
+  domain/           no Spring, no SQL (ArchUnit)
+    model/          aggregate + entities: immutable, transitions return the next state
+    value/          value objects (ids such as reference codes)
+    policy/         optional: actual pure domain policies, not a catch-all folder
+  application/
+    usecase/<capability>/   one class per use case, <Verb><Noun>UseCase, one public execute
+    support/        collaborators several use cases share (loaders, guards); no AOP annotations
+    port/           repository interfaces, filters; implemented by infrastructure
+    view/           read models returned by use cases (plain records)
+    mapper/         <Aggregate>Mapper: static to<Target>(...) methods that build views from domain state or other views
+    validation/     CommandValidators run through ValidationPipeline
+  infrastructure/
+    persistence/    JPA entities, repositories and adapters; <Aggregate>EntityMapper (entity -> view); keyset pages via EntityManager native queries
+    messaging/      EventHandlers, ReadModelRebuilders
+    client/         external clients (only when there is one)
+  web/
+    rest/           @RestController, one endpoint per use case
+      dto/<capability>/   request and response records, validated for shape only
+    rest/mapper/    <Aggregate>ResponseMapper: application result -> response record, when the controller would otherwise build it
+    graphql/        @Controller with @QueryMapping/@SchemaMapping/@BatchMapping
+resources: graphql/<name>/*.graphqls, META-INF/spring/...imports   (its changesets live in trellis-app, ADR 0011)
+```
+
+**A module with more than one feature** inserts one feature level into `domain/` and `application/` only -
+`domain/course/model/`, `application/lesson/usecase/authoring/` - and keeps the relevant T17
+sub-packages inside it. Keep the module's published surface and adapter roots; group persistence
+files by capability when needed, as identity does with `persistence/user`, `session`, `action` and
+`mail`, and learning-content with `persistence/course` and `persistence/video`; there is no
+`persistence/entity` type folder, entities sit beside their repositories. Background workers and
+queue adapters go in `infrastructure/messaging`, external service adapters (SMTP) in `infrastructure/client`. Identity domain types are grouped by `user`, `session`, `action` and `token`. Do not create
+empty policy folders or reorganize unrelated packages just for symmetry. `trellis-learning-content`
+is the multi-feature example; `trellis-notification` has one feature and needs no extra feature level.

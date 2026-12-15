@@ -331,3 +331,39 @@ Gỡ module khỏi `settings.gradle.kts`, dependency trong `trellis-app/build.gr
 trong master changelog và quota tạo mới trong `config/rate-limit.yml`. Nếu đã chạy trên database nào
 thì cần thêm một changeset xoá bảng.
 Chạy `./gradlew build` để xác nhận.
+
+## 11. Business domain, bounded context, feature
+
+| Level | Example | Its own Gradle module? |
+| --- | --- | --- |
+| business domain | Learning Management | no |
+| bounded context | Learning Content, Assessment, Billing | yes, when the boundary is real |
+| feature / use case | Create Course, Publish Lesson, Submit Quiz | no - a package and a class |
+
+## 12. How to add...
+
+- **A feature** (the common case, decision T26): a feature package under `domain/` and `application/` of the
+  module that owns that lifecycle, plus its classes in the module's existing `api/`, `infrastructure/` and
+  `web/`. No Gradle module, no wiring.
+- **A module** (only when the ADR of T26 says so): `build-logic/scripts/dev/new-module.sh --slug <slug>
+  --name <aggregate> --features <a,b,c>`, which writes the module and its wiring
+  (`docs/guide/new-module.md`). By hand: copy `trellis-notification/` and follow its README ("How to copy this
+  module") - add it to `settings.gradle.kts` and as a dependency of `trellis-app`, keep the T17 sub-packages,
+  permissions in `api/security/<Name>Permissions`, and the roles that hold them in a
+  `trellis-app/.../db/changelog/schema/<module>/NNN-<name>-roles.sql` changeset (role to permission is data in `role_permission`,
+  never a configuration property).
+- **An endpoint**: a thin controller in `web/rest` taking `RequestContext ctx` and calling an application
+  use-case class. Unauthenticated only with `@PublicEndpoint` (rare). Errors are exceptions with an `ErrorCode`.
+  Then export the contracts and regenerate the clients ([updating contracts](../architecture/contracts.md#updating-contracts)).
+- **A GraphQL field**: add it to the module's `.graphqls`, map it in `web/graphql` (`@BatchMapping` for anything
+  loaded per parent), export the contracts, `npm run contracts:generate` in trellis-web.
+- **An event**: write `contracts/events/<type>/v1.schema.json` first; add a payload record and the event-type
+  constant; call `outbox.append(ctx, OutboxMessage.of(TYPE, "Aggregate", id, payload))` inside the
+  transaction; add the type to `trellis.setup.topics`. Consumers implement `EventHandler<T>` with a unique,
+  stable `consumerName()`. Breaking payload change: new version, publish both during migration.
+- **A migration**: file layout, ids and the never-edit rule are in
+  [AGENTS.md](../../AGENTS.md#how-to-add).
+- **A config property**: typed Spring `@Value` field in a plain properties class, key + comment in
+  the owning `config/*.yml` file (imported by `application.yml`), classification in `SensitiveProperties`.
+- **A feature flag**: component in `FeatureFlags` with owner and sunset in `application.yml`; if the browser
+  needs it, `client-visible: true` and the same key in `web/src/shared/lib/featureFlags.ts`.
