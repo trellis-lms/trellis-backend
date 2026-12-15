@@ -22,7 +22,8 @@ not a cosmetic one. Nothing is deployed, so baseline changesets may still be edi
 ## Decision
 
 1. **One `users` row per principal.** Every user or service that can own data or hold a grant has a
-   `users` row. `users.type` is `HUMAN` or `SERVICE`; `users.email` becomes nullable (still unique).
+   `users` row. `users.type` is `USER` (a person) or `SERVICE` (an automated program), the same two values as
+   `user_identity.kind`; `users.email` becomes nullable (still unique).
 2. **`user_identity`** records how an external principal signs in: `(issuer, kind, external_id)` is unique,
    `user_id` is the id of the `users` row. An OIDC email lives on the identity only, so a matching email
    never collides with or links to a native account (ADR 0003 still forbids automatic linking). A claim
@@ -48,7 +49,8 @@ not a cosmetic one. Nothing is deployed, so baseline changesets may still be edi
 7. **Locking.** `UserJpaRepository.lockById` stays `FOR UPDATE`.
 8. **Decisions D1-D4** (owner-delegated, 2026-12-15): `SERVICE` accounts get no default roles; an external
    principal must sign in once before it can receive a grant; the legacy principal mapping scripts and
-   their tests are removed; seven feature tests protect course ownership and identity linking.
+   their tests are removed; seven feature tests protect course ownership and identity linking; D6: the
+   `users.type` value for a person is `USER`, matching `ActorType` and the API.
 
 ## Trade-off
 

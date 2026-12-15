@@ -44,7 +44,7 @@ public final class IdentityTestFixtures {
   public static User user(final UserStatus status) {
     return new User(
         1L,
-        UserType.HUMAN,
+        UserType.USER,
         "learner@example.test",
         "Learner",
         status,

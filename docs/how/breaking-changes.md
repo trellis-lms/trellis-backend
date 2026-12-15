@@ -24,7 +24,7 @@ environment variable, changes a URL, or requires a manual migration step.
 ### Every external user and service now has an account row, and an email can be empty
 
 - **What changed:** The first time a person or service signs in through the identity provider, Trellis
-  creates an account row for them. Accounts now have a type (person or service) and an email that may be
+  creates an account row for them. Accounts now have a type (`USER` for a person, `SERVICE` for an automated program) and an email that may be
   empty: external accounts keep the provider's email for reference only and never use it to sign in, so an
   equal email never links to a native account. Service accounts no longer receive the starting learner and
   instructor roles, only the grants they hold. A token from a disabled external account is now refused.

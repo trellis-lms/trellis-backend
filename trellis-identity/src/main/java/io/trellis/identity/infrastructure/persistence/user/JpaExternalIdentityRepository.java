@@ -2,10 +2,10 @@ package io.trellis.identity.infrastructure.persistence.user;
 
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.ExternalIdentityRepository;
-import io.trellis.identity.domain.user.ExternalIdentityKind;
 import io.trellis.identity.domain.user.NewExternalAccount;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.identity.domain.user.UserType;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
@@ -23,7 +23,7 @@ public class JpaExternalIdentityRepository implements ExternalIdentityRepository
 
   @Override
   public Optional<User> findUser(
-      final String issuer, final ExternalIdentityKind kind, final String externalId) {
+      final String issuer, final UserType kind, final String externalId) {
     return users
         .findByExternalIdentity(issuer, kind.name(), externalId)
         .map(UserEntities::toDomain);
@@ -62,7 +62,7 @@ public class JpaExternalIdentityRepository implements ExternalIdentityRepository
       final Long userId, final NewExternalAccount account) {
     final UserIdentityEntity entity = new UserIdentityEntity();
     entity.setUserId(userId);
-    entity.setKind(account.kind());
+    entity.setKind(account.type());
     entity.setIssuer(account.issuer());
     entity.setExternalId(account.externalId());
     entity.setEmail(account.email());

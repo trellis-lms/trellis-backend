@@ -5,7 +5,6 @@ import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.ExternalIdentityRepository;
 import io.trellis.identity.application.support.ExternalAccounts;
 import io.trellis.identity.application.support.ExternalPrincipalRejectedException;
-import io.trellis.identity.domain.user.ExternalIdentityKind;
 import io.trellis.identity.domain.user.NewExternalAccount;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
@@ -51,8 +50,7 @@ public class ResolveExternalPrincipalUseCase {
   }
 
   private Optional<User> findUser(final NewExternalAccount account) {
-    final ExternalIdentityKind kind = account.kind();
-    return identities.findUser(account.issuer(), kind, account.externalId());
+    return identities.findUser(account.issuer(), account.type(), account.externalId());
   }
 
   private static Long requireActive(final User user) {

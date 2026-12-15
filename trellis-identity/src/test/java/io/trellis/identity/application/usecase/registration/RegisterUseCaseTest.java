@@ -86,7 +86,7 @@ class RegisterUseCaseTest {
     val persistedUser =
         new User(
             42L,
-            UserType.HUMAN,
+            UserType.USER,
             "new@example.test",
             "New User",
             UserStatus.PENDING_VERIFICATION,

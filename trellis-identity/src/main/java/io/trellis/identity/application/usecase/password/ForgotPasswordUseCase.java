@@ -56,7 +56,7 @@ public class ForgotPasswordUseCase {
 
   private void sendResetCode(final User user, final Instant now) {
     // A service account is not a person and has no password to reset, even when it keeps an email.
-    if (user.status() == UserStatus.DISABLED || user.type() != UserType.HUMAN) {
+    if (user.status() == UserStatus.DISABLED || user.type() != UserType.USER) {
       return;
     }
 

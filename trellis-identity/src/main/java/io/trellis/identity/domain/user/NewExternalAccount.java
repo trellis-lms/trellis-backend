@@ -10,7 +10,6 @@ import java.time.Instant;
 public record NewExternalAccount(
     UserType type,
     String displayName,
-    ExternalIdentityKind kind,
     String issuer,
     String externalId,
     String email,

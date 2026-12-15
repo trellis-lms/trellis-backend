@@ -56,7 +56,7 @@ public class RegisterUseCase {
     final Instant requestTime = ctx.requestTime();
     final NewUser newUser =
         new NewUser(
-            UserType.HUMAN,
+            UserType.USER,
             EmailAddress.of(email).value(),
             displayName.trim(),
             UserStatus.PENDING_VERIFICATION,

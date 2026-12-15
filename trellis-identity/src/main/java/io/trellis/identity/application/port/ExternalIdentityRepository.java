@@ -1,14 +1,14 @@
 package io.trellis.identity.application.port;
 
-import io.trellis.identity.domain.user.ExternalIdentityKind;
 import io.trellis.identity.domain.user.NewExternalAccount;
 import io.trellis.identity.domain.user.User;
+import io.trellis.identity.domain.user.UserType;
 import java.util.Optional;
 
 /** Persistence boundary for principals that sign in through an external identity provider. */
 public interface ExternalIdentityRepository {
   /** One indexed read; the whole cost of a repeat sign-in. */
-  Optional<User> findUser(String issuer, ExternalIdentityKind kind, String externalId);
+  Optional<User> findUser(String issuer, UserType kind, String externalId);
 
   /** Whether the user row belongs to an external principal rather than a native account. */
   boolean hasExternalIdentity(Long userId);

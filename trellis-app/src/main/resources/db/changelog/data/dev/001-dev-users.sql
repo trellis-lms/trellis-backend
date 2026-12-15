@@ -5,17 +5,17 @@
 --comment: mirroring the Keycloak dev personas, so both providers offer the same three. Passwords are
 --comment: bcrypt(cost 12) of 'reader-dev', 'staff-dev' and 'admin-dev': weak and committed on purpose,
 --comment: like the rest of the local stack, which binds to 127.0.0.1 only. A native token carries only
---comment: trellis.identity.default-role, so everything else these users may do is a stored grant - the
+--comment: trellis.identity.default-roles, so everything else these users may do is a stored grant - the
 --comment: worked example of the grant model; scope ('*', '*') means everywhere. Generated ids are
 --comment: resolved by unique email and system roles by name.
 INSERT INTO users (type, email, display_name, status, email_verified_at, created_at, updated_at) VALUES
-    ('HUMAN', 'reader@example.test', 'Dev Reader', 'ACTIVE',
+    ('USER', 'reader@example.test', 'Dev Reader', 'ACTIVE',
      TIMESTAMPTZ '2026-01-01 00:00:00+00', TIMESTAMPTZ '2026-01-01 00:00:00+00',
      TIMESTAMPTZ '2026-01-01 00:00:00+00'),
-    ('HUMAN', 'staff@example.test', 'Dev Staff', 'ACTIVE',
+    ('USER', 'staff@example.test', 'Dev Staff', 'ACTIVE',
      TIMESTAMPTZ '2026-01-01 00:00:00+00', TIMESTAMPTZ '2026-01-01 00:00:00+00',
      TIMESTAMPTZ '2026-01-01 00:00:00+00'),
-    ('HUMAN', 'admin@example.test', 'Dev Admin', 'ACTIVE',
+    ('USER', 'admin@example.test', 'Dev Admin', 'ACTIVE',
      TIMESTAMPTZ '2026-01-01 00:00:00+00', TIMESTAMPTZ '2026-01-01 00:00:00+00',
      TIMESTAMPTZ '2026-01-01 00:00:00+00');
 

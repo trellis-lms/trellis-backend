@@ -39,7 +39,7 @@ public class IdentityFixtures {
                 users
                     .createUser(
                         new NewUser(
-                            UserType.HUMAN,
+                            UserType.USER,
                             email,
                             "Native user",
                             status,

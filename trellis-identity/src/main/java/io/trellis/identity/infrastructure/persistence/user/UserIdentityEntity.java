@@ -1,6 +1,6 @@
 package io.trellis.identity.infrastructure.persistence.user;
 
-import io.trellis.identity.domain.user.ExternalIdentityKind;
+import io.trellis.identity.domain.user.UserType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -37,7 +37,7 @@ public class UserIdentityEntity {
 
   @Enumerated(EnumType.STRING)
   @Column(name = "kind", nullable = false)
-  private ExternalIdentityKind kind;
+  private UserType kind;
 
   @Column(name = "issuer", nullable = false)
   private String issuer;

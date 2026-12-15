@@ -21,7 +21,7 @@ import io.trellis.identity.application.port.ExternalIdentityRepository;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.GrantTargetValidator;
-import io.trellis.identity.domain.user.ExternalIdentityKind;
+import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.ExternalIdentityLimits;
 import io.trellis.identity.domain.user.NewExternalAccount;
 import io.trellis.identity.domain.user.UserStatus;
@@ -180,12 +180,7 @@ class ExternalPrincipalTest {
     // Then
     assertNotEquals(nativeId, externalId);
     assertNull(users.userById(externalId).orElseThrow().email());
-    assertEquals(
-        nativeId,
-        users
-            .userByEmail(new io.trellis.identity.domain.user.EmailAddress(sharedEmail))
-            .orElseThrow()
-            .id());
+    assertEquals(nativeId, users.userByEmail(new EmailAddress(sharedEmail)).orElseThrow().id());
     assertFalse(externalIdentities.hasExternalIdentity(nativeId));
     assertTrue(externalIdentities.hasExternalIdentity(externalId));
   }
@@ -197,7 +192,7 @@ class ExternalPrincipalTest {
     assertEquals(200, profileByToken(subject).statusCode());
     disable(
         externalIdentities
-            .findUser(TestJwtIssuer.ISSUER, ExternalIdentityKind.USER, subject)
+            .findUser(TestJwtIssuer.ISSUER, UserType.USER, subject)
             .orElseThrow()
             .id());
 
@@ -230,6 +225,39 @@ class ExternalPrincipalTest {
   }
 
   @Test
+  void shouldRejectAControlCharacterInTheSubjectAndDropOneFromTheEmail() {
+    // Given
+    val withNul =
+        new ExternalPrincipal(ExternalPrincipalKind.USER, issuer(), "subject\u0000", "Name", null);
+    val badEmail =
+        new ExternalPrincipal(
+            ExternalPrincipalKind.USER,
+            issuer(),
+            UUID.randomUUID().toString(),
+            "Name",
+            "a\u0000@example.test");
+
+    // When
+    val acceptedId = resolver.resolve(badEmail);
+
+    // Then
+    assertThrows(BadCredentialsException.class, () -> resolver.resolve(withNul));
+    assertEquals(
+        0,
+        jdbc.sql("SELECT count(*) FROM user_identity WHERE issuer = :issuer")
+            .param("issuer", withNul.issuer())
+            .query(Integer.class)
+            .single());
+    assertTrue(acceptedId > 0);
+    assertNull(
+        jdbc.sql("SELECT email FROM user_identity WHERE user_id = :id")
+            .param("id", acceptedId)
+            .query()
+            .singleRow()
+            .get("email"));
+  }
+
+  @Test
   void shouldBoundAnOversizedDisplayNameToItsColumn() {
     // Given
     val principal =
@@ -256,7 +284,7 @@ class ExternalPrincipalTest {
     val byToken = profileByToken(subject);
     val userId =
         externalIdentities
-            .findUser(TestJwtIssuer.ISSUER, ExternalIdentityKind.USER, subject)
+            .findUser(TestJwtIssuer.ISSUER, UserType.USER, subject)
             .orElseThrow()
             .id();
 
@@ -438,9 +466,8 @@ class ExternalPrincipalTest {
 
     private NewExternalAccount accountOf(final ExternalPrincipal source) {
       return new NewExternalAccount(
-          UserType.HUMAN,
+          UserType.USER,
           source.displayName(),
-          ExternalIdentityKind.USER,
           source.issuer(),
           source.externalId(),
           source.email(),

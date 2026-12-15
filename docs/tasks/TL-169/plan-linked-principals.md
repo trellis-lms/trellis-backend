@@ -64,7 +64,8 @@ users ──< user_identity            external sign-in (OIDC user or service)
 
 ### 3.1 `users` and `user_identity` (edit `identity/001-user.sql`)
 
-- `users.type VARCHAR(16) NOT NULL`, `CHECK (type IN ('HUMAN', 'SERVICE'))`.
+- `users.type VARCHAR(16) NOT NULL`, `CHECK (type IN ('USER', 'SERVICE'))` (D6: `USER` is a person,
+  `SERVICE` is an automated program).
 - `users.email` becomes nullable and stays unique. Null means "no native login email". An OIDC email
   is stored on the identity only, so a matching email neither collides with nor links to a native
   account (ADR 0003 forbids automatic linking).
@@ -155,7 +156,7 @@ cache, so disabling an account applies to the next request.
 ### 4.3 Internal key (`X-User-Id`)
 
 Accepts the decimal id. A user with a `user_identity` row resolves with `OIDC` origin and no roles,
-as today. A native `HUMAN` keeps the defaults; a `SERVICE` account gets none (D1). The encoded `oidc-user:` form is no longer accepted.
+as today. A native `USER` keeps the defaults; a `SERVICE` account gets none (D1). The encoded `oidc-user:` form is no longer accepted.
 
 ### 4.4 Grants API
 
@@ -280,6 +281,7 @@ own request from the same message.
 | D3 | Remove the legacy principal mapping scripts, `OidcPrincipalMigrationTest` and `PrincipalMigrationFixtures` | They map string ids that no longer exist, and nothing was deployed |
 | D4 | Write the seven tests of section 6 | They protect course ownership, which preview depends on |
 | D5 | One word for a person who studies: `learner`, replacing `student` in all three repositories (section 9) | Every account can study on its own (video, library, review) without joining a class; `learner` covers both cases and pairs with `instructor` |
+| D6 | `users.type` values are `USER` and `SERVICE`, not `HUMAN` | One vocabulary with `ActorType`, `GrantSubjectType`, `user_identity.kind` and the API's `subjectType`; done before L3 as its own commit |
 
 ## 9. Vocabulary: `student` becomes `learner`
 

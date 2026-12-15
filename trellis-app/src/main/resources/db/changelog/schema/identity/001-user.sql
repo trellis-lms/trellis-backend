@@ -2,13 +2,14 @@
 
 --changeset tam.nguyenthanh:identity-001-user
 --comment: One row per principal that can own data or hold a grant (ADR 0013): a native account, an
---comment: external (OIDC) user, or a service. type tells people from machines. email is the native login
---comment: id and the target of every sign-in lookup, hence unique; it is NULL for a principal that has no
---comment: native login (an external account keeps its provider email on user_identity only, so an equal
---comment: email never collides with or links to a native account). status gates sign-in. The table is plural because "user" is reserved in
---comment: PostgreSQL. The local sign-in credential (the password hash today; lockout and MFA data later)
---comment: shares the user's primary key in its own table, user_credential, so reading a user never
---comment: carries it (ADR 0004: shared PK with explicit new-state tracking). The credential's primary key
+--comment: external (OIDC) user, or a service. type: USER is a person, SERVICE is an automated program
+--comment: (the same two values as user_identity.kind). email is the native login id and the target of
+--comment: every sign-in lookup, hence unique; it is NULL for a principal that has no native login (an
+--comment: external account keeps its provider email on user_identity only, so an equal email never
+--comment: collides with or links to a native account). status gates sign-in. The table is plural
+--comment: because "user" is reserved in PostgreSQL. The local sign-in credential (the password hash
+--comment: today; lockout and MFA data later) shares the user's primary key in its own table,
+--comment: user_credential, so reading a user never carries it (ADR 0004: shared PK with explicit new-state tracking). The credential's primary key
 --comment: is the user's id; no foreign keys, as everywhere (ADR 0004): relations are named by id.
 --comment: Sequence increment stays 1 because native defaults and Hibernate share it (ADR 0004).
 CREATE SEQUENCE users_id_seq INCREMENT BY 1;
@@ -22,7 +23,7 @@ CREATE TABLE users (
     created_at        TIMESTAMPTZ  NOT NULL,
     updated_at        TIMESTAMPTZ  NOT NULL,
     CONSTRAINT uq_users_email UNIQUE (email),
-    CONSTRAINT ck_users_type CHECK (type IN ('HUMAN', 'SERVICE')),
+    CONSTRAINT ck_users_type CHECK (type IN ('USER', 'SERVICE')),
     CONSTRAINT ck_users_status CHECK (status IN ('PENDING_VERIFICATION', 'ACTIVE', 'DISABLED'))
 );
 ALTER SEQUENCE users_id_seq OWNED BY users.id;
