@@ -21,5 +21,11 @@ public final class WebFilterOrder {
   /** Right after the request context, so the per-actor quota sees the authenticated actor. */
   public static final int ACTOR_QUOTA = REQUEST_CONTEXT + 1;
 
+  /**
+   * After the actor quota, so the gate sees the authenticated actor and a quota-shed request never
+   * reads the maintenance state.
+   */
+  public static final int MAINTENANCE = ACTOR_QUOTA + 1;
+
   private WebFilterOrder() {}
 }

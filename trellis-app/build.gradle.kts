@@ -17,6 +17,8 @@ dependencies {
   // OpenAPI document at /v3/api-docs (exported to contracts/openapi/openapi.json).
   implementation(libs.springdoc.openapi.webmvc.api)
   implementation(libs.spring.boot.starter.actuator)
+  // Bounded, expiring cache of the maintenance gate's per-actor permission decision.
+  implementation(libs.caffeine)
 
   testImplementation(testFixtures(project(":trellis-common")))
   testImplementation(libs.spring.boot.testcontainers)

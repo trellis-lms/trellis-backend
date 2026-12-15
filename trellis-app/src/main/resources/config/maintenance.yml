@@ -1,0 +1,5 @@
+trellis:
+  maintenance:
+    # How long a node keeps the maintenance state it read, so the request gate does not query the database on
+    # every call. A write clears the cache of the node that served it; other nodes catch up within this time.
+    cache-ttl: ${TRELLIS_MAINTENANCE_CACHE_TTL:5s}

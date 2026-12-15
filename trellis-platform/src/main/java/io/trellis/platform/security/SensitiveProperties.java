@@ -32,6 +32,7 @@ public final class SensitiveProperties {
           "trellis.app.**",
           "trellis.audit.retention",
           "trellis.audit.export.max-rows",
+          "trellis.maintenance.cache-ttl",
           "trellis.web.**",
           "trellis.observability.**",
           "trellis.persistence.**",

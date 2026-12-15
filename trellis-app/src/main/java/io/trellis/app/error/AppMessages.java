@@ -11,6 +11,16 @@ public final class AppMessages {
   public static final String AUDIT_RETENTION_INVALID =
       "Audit retention must be a positive ISO-8601 duration or empty";
 
+  public static final String MAINTENANCE_CACHE_TTL_INVALID =
+      "Maintenance cache TTL must not be negative";
+  public static final String MAINTENANCE_ACTIVE = "The platform is in maintenance";
+  public static final String MAINTENANCE_STALE_VERSION =
+      "Maintenance settings were changed by someone else; reload and try again";
+  public static final String MAINTENANCE_MESSAGE_REQUIRED =
+      "%s is required while maintenance is enabled";
+  public static final String MAINTENANCE_SETTING_MISSING =
+      "The platform_maintenance singleton row is missing";
+
   public static final String OCCURRED_RANGE_INVERTED = "occurredFrom must be before occurredTo";
 
   public static final String S3_BUCKET_CREATION_FAILED = "S3 bucket creation failed with HTTP %s";
@@ -27,6 +37,7 @@ public final class AppMessages {
   public static final class Fields {
     public static final String CLOCK = "clock";
     public static final String HTTP = "http";
+    public static final String MESSAGE = "message";
     public static final String PROPERTIES = "properties";
     public static final String S3 = "s3";
 
