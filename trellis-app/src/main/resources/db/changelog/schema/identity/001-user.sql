@@ -9,8 +9,9 @@
 --comment: collides with or links to a native account). status gates sign-in. The table is plural
 --comment: because "user" is reserved in PostgreSQL. The local sign-in credential (the password hash
 --comment: today; lockout and MFA data later) shares the user's primary key in its own table,
---comment: user_credential, so reading a user never carries it (ADR 0004: shared PK with explicit new-state tracking). The credential's primary key
---comment: is the user's id; no foreign keys, as everywhere (ADR 0004): relations are named by id.
+--comment: user_credential, so reading a user never carries it (ADR 0004: shared PK with explicit
+--comment: new-state tracking). The credential's primary key is the user's id; no foreign keys, as
+--comment: everywhere (ADR 0004): relations are named by id.
 --comment: Sequence increment stays 1 because native defaults and Hibernate share it (ADR 0004).
 CREATE SEQUENCE users_id_seq INCREMENT BY 1;
 CREATE TABLE users (

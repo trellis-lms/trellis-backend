@@ -12,6 +12,7 @@ import io.trellis.learningcontent.application.course.port.CourseRepository;
 import io.trellis.learningcontent.domain.course.model.Course;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import io.trellis.learningcontent.domain.course.value.CourseCode;
+import io.trellis.platform.security.authz.GrantSubjectType;
 import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -96,6 +97,7 @@ class CourseFixtures {
             status ->
                 grants.grant(
                     subject,
+                    GrantSubjectType.USER,
                     role,
                     ResourceScope.of(RESOURCE_TYPE, course.id().toString()),
                     clock.instant(),

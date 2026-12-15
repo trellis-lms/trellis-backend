@@ -225,10 +225,24 @@ class ExternalPrincipalTest {
   }
 
   @Test
-  void shouldRejectAControlCharacterInTheSubjectAndDropOneFromTheEmail() {
+  void shouldRejectAControlCharacterInTheSubject() {
     // Given
     val withNul =
         new ExternalPrincipal(ExternalPrincipalKind.USER, issuer(), "subject\u0000", "Name", null);
+
+    // When & Then
+    assertThrows(BadCredentialsException.class, () -> resolver.resolve(withNul));
+    assertEquals(
+        0,
+        jdbc.sql("SELECT count(*) FROM user_identity WHERE issuer = :issuer")
+            .param("issuer", withNul.issuer())
+            .query(Integer.class)
+            .single());
+  }
+
+  @Test
+  void shouldDropAControlCharacterFromTheEmailAndAcceptThePrincipal() {
+    // Given
     val badEmail =
         new ExternalPrincipal(
             ExternalPrincipalKind.USER,
@@ -241,13 +255,6 @@ class ExternalPrincipalTest {
     val acceptedId = resolver.resolve(badEmail);
 
     // Then
-    assertThrows(BadCredentialsException.class, () -> resolver.resolve(withNul));
-    assertEquals(
-        0,
-        jdbc.sql("SELECT count(*) FROM user_identity WHERE issuer = :issuer")
-            .param("issuer", withNul.issuer())
-            .query(Integer.class)
-            .single());
     assertTrue(acceptedId > 0);
     assertNull(
         jdbc.sql("SELECT email FROM user_identity WHERE user_id = :id")
@@ -466,6 +473,7 @@ class ExternalPrincipalTest {
             tx ->
                 grants.grant(
                     userId,
+                    GrantSubjectType.SERVICE,
                     "transcript-worker",
                     ResourceScope.global(),
                     clock.instant(),

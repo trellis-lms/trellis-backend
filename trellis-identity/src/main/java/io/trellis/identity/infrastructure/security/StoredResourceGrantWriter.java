@@ -7,6 +7,7 @@ import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.application.support.GrantTargetValidator;
 import io.trellis.identity.application.support.ResourceRoleRegistry;
 import io.trellis.platform.security.authz.GrantSubject;
+import io.trellis.platform.security.authz.GrantSubjectType;
 import io.trellis.platform.security.authz.ResourceGrantWriter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -36,7 +37,8 @@ public class StoredResourceGrantWriter implements ResourceGrantWriter {
       throw new IllegalArgumentException(
           IdentityMessages.LIFECYCLE_ROLE_UNREGISTERED.formatted(role));
     }
-    targets.requireValid(null, subject.userId(), scope);
-    grants.grant(subject.userId(), role, scope, ctx.requestTime(), SYSTEM_GRANTOR, null);
+    final GrantSubjectType holderType = targets.requireValid(null, subject.userId(), scope);
+    grants.grant(
+        subject.userId(), holderType, role, scope, ctx.requestTime(), SYSTEM_GRANTOR, null);
   }
 }

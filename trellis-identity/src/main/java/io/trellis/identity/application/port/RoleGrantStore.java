@@ -4,6 +4,7 @@ import io.trellis.common.page.CursorPage;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.platform.security.authz.GrantSubject;
+import io.trellis.platform.security.authz.GrantSubjectType;
 import java.time.Instant;
 import java.util.Set;
 
@@ -16,8 +17,13 @@ public interface RoleGrantStore {
   /** Active system roles granted at this exact scope, excluding global grants. */
   Set<String> rolesAtScope(GrantSubject subject, ResourceScope scope);
 
+  /**
+   * @param subjectType the holder's type, only echoed in the returned grant: it is derived from
+   *     {@code users.type} and never stored on the grant
+   */
   RoleGrant grant(
       Long userId,
+      GrantSubjectType subjectType,
       String role,
       ResourceScope scope,
       Instant grantedAt,

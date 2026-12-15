@@ -50,9 +50,10 @@ public class GrantRoleUseCase {
           IdentityErrorCode.INVALID_EXPIRY, IdentityMessages.EXPIRES_AT_NOT_IN_FUTURE);
     }
     final Long userId = grantTargetValidator.parseSubjectId(subjectId);
-    grantTargetValidator.requireValid(subjectType, userId, scope);
+    final GrantSubjectType holderType =
+        grantTargetValidator.requireValid(subjectType, userId, scope);
 
     return roleGrantStore.grant(
-        userId, role, scope, ctx.requestTime(), ctx.actor().id(), expiresAt);
+        userId, holderType, role, scope, ctx.requestTime(), ctx.actor().id(), expiresAt);
   }
 }

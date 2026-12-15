@@ -11,9 +11,9 @@ import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.identity.application.port.RoleGrantFilter;
 import io.trellis.identity.application.port.RoleGrantStore;
+import io.trellis.identity.application.support.GrantSubjectTypes;
 import io.trellis.identity.domain.authorization.Role;
-import io.trellis.identity.infrastructure.persistence.user.UserEntity;
-import io.trellis.identity.infrastructure.persistence.user.UserJpaRepository;
+import io.trellis.identity.domain.user.UserType;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.persistence.keyset.KeyType;
 import io.trellis.platform.persistence.keyset.KeysetQuery;
@@ -54,7 +54,6 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   private final RoleRepository roles;
   private final RolePermissionRepository mappings;
   private final RoleGrantRepository grants;
-  private final UserJpaRepository users;
   private final CursorCodec cursors;
   private final PermissionRegistry permissionRegistry;
 
@@ -83,6 +82,7 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   @Transactional
   public RoleGrant grant(
       final Long userId,
+      final GrantSubjectType subjectType,
       final String role,
       final ResourceScope scope,
       final Instant grantedAt,
@@ -91,16 +91,7 @@ public class JpaRoleGrantStore implements RoleGrantStore {
     final Long roleId = roleIdByName(role);
     final long id =
         grants.upsert(userId, roleId, scope.type(), scope.id(), grantedAt, grantedBy, expiresAt);
-    return new RoleGrant(
-        id, subjectTypeOf(userId), userId, role, scope, grantedAt, grantedBy, expiresAt);
-  }
-
-  private GrantSubjectType subjectTypeOf(final Long userId) {
-    final UserEntity holder =
-        users
-            .findById(userId)
-            .orElseThrow(() -> new NotFoundException(IdentityMessages.USER_NOT_FOUND));
-    return GrantSubjectType.valueOf(holder.getType().name());
+    return new RoleGrant(id, subjectType, userId, role, scope, grantedAt, grantedBy, expiresAt);
   }
 
   /**
@@ -136,7 +127,9 @@ public class JpaRoleGrantStore implements RoleGrantStore {
             .map(
                 row ->
                     ((RoleGrantEntity) row[0])
-                        .toDomain((String) row[1], GrantSubjectType.valueOf((String) row[2])))
+                        .toDomain(
+                            (String) row[1],
+                            GrantSubjectTypes.of(UserType.valueOf((String) row[2]))))
             .toList();
 
     return KEYSET.page(rows, limit, grant -> List.of(grant.id()), cursors);

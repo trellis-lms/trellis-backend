@@ -3,6 +3,7 @@ package io.trellis.app.support;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.identity.application.port.RoleGrantStore;
+import io.trellis.platform.security.authz.GrantSubjectType;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -38,6 +39,7 @@ public class RoleFixtures {
             status ->
                 grants.grant(
                     subject,
+                    GrantSubjectType.USER,
                     role,
                     ResourceScope.global(),
                     clock.instant(),

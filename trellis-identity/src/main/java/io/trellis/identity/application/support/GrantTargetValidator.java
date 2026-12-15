@@ -35,8 +35,9 @@ public class GrantTargetValidator {
   /**
    * @param subjectType the type the caller states, or null when the caller does not state one (a
    *     lifecycle grant to the creator of a resource)
+   * @return the holder's subject type, derived from the loaded user
    */
-  public void requireValid(
+  public GrantSubjectType requireValid(
       final GrantSubjectType subjectType, final Long userId, final ResourceScope scope) {
     if (userId == null) {
       throw invalidSubject();
@@ -50,11 +51,13 @@ public class GrantTargetValidator {
                     new TrellisException(
                         IdentityErrorCode.GRANT_SUBJECT_NOT_FOUND,
                         IdentityMessages.GRANT_SUBJECT_MISSING));
-    if (subjectType != null && !user.type().name().equals(subjectType.name())) {
+    final GrantSubjectType holderType = GrantSubjectTypes.of(user.type());
+    if (subjectType != null && subjectType != holderType) {
       throw invalidSubject();
     }
 
     requireScope(scope);
+    return holderType;
   }
 
   private void requireScope(final ResourceScope scope) {

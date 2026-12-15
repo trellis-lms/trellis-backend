@@ -162,7 +162,9 @@ public final class EventDispatcher {
   /**
    * The envelope names who caused the change, but carries no authority. A consumer therefore runs
    * with an actor that holds no role and no permission: anything it needs, it must be granted in
-   * its own right.
+   * its own right. The rebuilt user actor also has an origin that is not verified (the
+   * three-argument {@code Actor.user} defaults to NATIVE), so a handler must not use it for a
+   * native profile lookup or to apply default roles.
    */
   private Actor actorOf(final EventOriginator originator) {
     if (originator == null || originator.id() == null || originator.id().isBlank()) {
