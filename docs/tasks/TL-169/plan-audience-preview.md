@@ -468,22 +468,46 @@ starts after P1b because the preview permission and owner grant come from it.
 
 - **Goal:** a request carrying a preview id is authorized through the lens, and side effects are
   impossible.
-- **Work:**
-  - `trellis-common`: `PreviewLens` record; `RequestContext` field + `preview()` accessor + builder
-    + `withPreview`; `HttpHeaderNames.PREVIEW_SESSION`.
-  - `trellis-platform`: SPI `PreviewLensResolver` (identity implements it with `GetPreviewUseCase`
-    semantics, re-checking `course:preview`); `DefaultAuthorizationService.decide` intersects with
-    the audience permissions and denies scopes outside the lens.
-  - `trellis-platform-web`: resolve the header where `RequestContext` is built (REST resolver and
-    GraphQL context); `Cache-Control: private, no-store` on lens responses; `INSTRUCTOR` lens rejects
-    unsafe HTTP methods and GraphQL mutations with `PREVIEW_READ_ONLY`; `ProblemMapper` entries.
-  - `trellis-platform-events`: `OutboxWriter.append` throws `PREVIEW_SIDE_EFFECT_FORBIDDEN` under a
-    lens; same guard in `AuditRecorder` for non-preview actions.
-  - Metrics: lens requests tagged by audience.
+- **Work (as built; owner-approved decisions of 2026-12-15 override the first draft of this card):**
+  - `trellis-common`: `PreviewLens` record (`id`, `audience`, `scope`, `contentVersion`);
+    `PreviewAudience` and `PreviewContentVersion` moved here from identity `api/dto` so identity, the
+    platform and the web edge share one vocabulary (wire names unchanged); `RequestContext` carries
+    the lens (`preview()` returns an `Optional`, builder support, `withPreview`);
+    `HttpHeaderNames.PREVIEW_SESSION = "Trellis-Preview"`. A context without a lens behaves as before.
+  - Session binding (fixes the P2a gap): bearer authentication finds the live `user_session` first
+    and then its user, and the native `Actor.UserActor` carries `loginSessionId` (null for OIDC).
+    `StartPreviewUseCase` records it, and the resolver rejects a preview whose `user_session_id` is
+    set and differs from the caller's current login.
+  - `trellis-platform`: SPI `PreviewLensResolver` (takes the raw header value and returns the lens or
+    throws, no `Optional`), SPI `AudiencePermissionResolver`. `DefaultAuthorizationService.decide`
+    under a lens denies every scope other than the lens scope (the global scope included) and, at the
+    lens scope, returns the caller's real permissions intersected with the audience's. A lens never
+    adds a permission.
+  - `trellis-identity`: `ResolvePreviewLensUseCase` fails closed with `PREVIEW_NOT_ACTIVE` (410) when
+    the preview is malformed, unknown, another user's, ended, expired, bound to another login, owned
+    by an account that is no longer `ACTIVE`, or its owner no longer holds the scope's preview
+    permission (re-checked through `PreviewScopes`). The sliding expiry is written only when less than
+    `ttl` minus one minute remains. `RoleAudiencePermissions` gives `LEARNER` the permissions
+    `role_permission` holds for the `learner` role (read per decision, not memoised per request);
+    `INSTRUCTOR` holds nothing until P5b.
+  - `trellis-platform-web`: the header is resolved where `RequestContext` is built (REST factory and
+    the GraphQL interceptor, which reuses it); a request without the header never calls the resolver.
+    Under any lens every unsafe HTTP method is `PREVIEW_READ_ONLY` (403) except `/api/previews` (so a
+    preview can be ended) and `/api/graphql`, where a `PreviewReadOnlyInstrumentation` refuses every
+    mutation field. P4 will relax this for its sandbox endpoints. Responses carry
+    `Cache-Control: private, no-store`; counter `trellis.preview.lens.requests{audience}`.
+  - `trellis-platform-events` and `trellis-platform`: `OutboxWriter.append` and `AuditRecorder` throw
+    `PREVIEW_SIDE_EFFECT_FORBIDDEN` (500) under a lens; audit actions starting `preview.` are exempt.
+    Both new codes are in `PlatformErrorCode`; GraphQL maps them through their category.
+  - `trellis-learning-content`: the course list ignores the caller's grants under a lens, so a list
+    shows nothing (the list is SQL and never asks the authorization service per row).
+  - No contract change: the OpenAPI document and generated clients are unchanged.
 - **Exit:** with a valid lens, a scope outside it is 404; a lens never adds a permission the
   caller lacks; an outbox append under a lens fails; requests without the header behave exactly as
-  before (all existing suites green, `NotificationFlowTest` included).
-- **Commit:** `feat(platform): authorize requests through an audience preview lens`.
+  before (all existing suites green, `NotificationFlowTest` included). Covered by `PreviewLensTest`.
+- **Commits:** `aa355a6` `feat(common): carry an audience preview lens in the request context`;
+  `09a2d22` `feat(platform): authorize requests through an audience preview lens`; `test(app)` for
+  `PreviewLensTest` and these docs (this commit).
 
 #### P3a — Learner course projection (learning-content, 4–5 h)
 
