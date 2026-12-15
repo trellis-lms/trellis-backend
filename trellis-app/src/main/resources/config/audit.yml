@@ -1,0 +1,8 @@
+trellis:
+  audit:
+    # Empty keeps audit/security history forever. Metadata only; no automatic purge in this release.
+    retention: ${TRELLIS_AUDIT_RETENTION:}
+    export:
+      # Largest CSV export in rows; a bigger result is refused with 422 instead of being truncated.
+      # The query reads one extra row to detect overflow, so the cap bounds memory per request.
+      max-rows: ${TRELLIS_AUDIT_EXPORT_MAX_ROWS:10000}

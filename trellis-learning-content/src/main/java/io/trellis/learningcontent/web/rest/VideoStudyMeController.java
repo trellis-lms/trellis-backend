@@ -6,6 +6,7 @@ import io.trellis.learningcontent.application.video.usecase.identifying.UpdateVi
 import io.trellis.learningcontent.application.video.view.VideoLearnerView;
 import io.trellis.learningcontent.web.rest.dto.identifying.UpdateVideoLearnerSettingsRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,16 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 /** Signed-in video learner profile and study preferences. */
 @RestController
 @RequestMapping("/api/video-study/me")
+@RequiredArgsConstructor
 class VideoStudyMeController {
   private final GetVideoLearnerUseCase getLearner;
   private final UpdateVideoLearnerSettingsUseCase updateSettings;
-
-  VideoStudyMeController(
-      final GetVideoLearnerUseCase getLearner,
-      final UpdateVideoLearnerSettingsUseCase updateSettings) {
-    this.getLearner = getLearner;
-    this.updateSettings = updateSettings;
-  }
 
   @GetMapping
   VideoLearnerView getMe(final RequestContext ctx) {

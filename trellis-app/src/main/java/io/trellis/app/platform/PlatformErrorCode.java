@@ -5,6 +5,7 @@ import io.trellis.common.error.ErrorCode;
 
 /** Stable wire codes for the operator APIs of this deployable. */
 public enum PlatformErrorCode implements ErrorCode {
+  AUDIT_EXPORT_TOO_LARGE(ErrorCategory.UNPROCESSABLE_ENTITY, "Audit export exceeds the row limit"),
   INVALID_TIME_RANGE(ErrorCategory.VALIDATION, "Invalid time range");
 
   private final ErrorCategory category;

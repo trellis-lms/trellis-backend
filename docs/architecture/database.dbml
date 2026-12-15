@@ -27,12 +27,21 @@ Table audit_event {
   indexes {
     (aggregate_type, aggregate_id, id) [name: 'ix_audit_event_aggregate']
     (occurred_at) [name: 'ix_audit_event_occurred']
+    (action, id) [name: 'ix_audit_event_action']
+    (actor_id, id) [name: 'ix_audit_event_actor']
+    (correlation_id) [name: 'ix_audit_event_correlation']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/platform/aop/001-audit-event.sql
 @Audited appends one row inside the business transaction, so a state change and its trail commit or roll back together. The identity column is the event's id: a database sequence, not a client-generated key (no UUIDs, TL-11). The aggregate index serves the audit search (filter by aggregate, newest id first); the occurred_at index serves its time-range filter.
 INDEX ix_audit_event_aggregate: (aggregate_type, aggregate_id, id)
 INDEX ix_audit_event_occurred: (occurred_at)
+
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/aop/003-audit-event-search-indexes.sql
+The audit explorer filters by action, actor and correlation id and pages newest id first (TL-130); each index puts the equality column first and id last so a filter yields rows already in page order.
+INDEX ix_audit_event_action: (action, id)
+INDEX ix_audit_event_actor: (actor_id, id)
+INDEX ix_audit_event_correlation: (correlation_id)
 '''
 }
 
@@ -69,12 +78,25 @@ Table security_event {
   indexes {
     (occurred_at) [name: 'ix_security_event_occurred']
     (actor_type, actor_id, occurred_at) [name: 'ix_security_event_actor']
+    (actor_id, id) [name: 'ix_security_event_actor_id']
+    (action, id) [name: 'ix_security_event_action']
+    (outcome, id) [name: 'ix_security_event_outcome']
+    (error_code, id) [name: 'ix_security_event_error_code', note: 'partial: WHERE error_code IS NOT NULL']
+    (correlation_id) [name: 'ix_security_event_correlation']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/platform/security/003-security-event.sql
 @SecurityAudited records every outcome of a sign-in or authorization-sensitive call, rejections included, which audit_event cannot do because it commits with the business transaction. The row key is the identity column (a sequence owned by the column, no UUIDs). Indexes serve retention by time and per-account investigations (actor, newest first).
 INDEX ix_security_event_occurred: (occurred_at)
 INDEX ix_security_event_actor: (actor_type, actor_id, occurred_at)
+
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/security/004-security-event-search-indexes.sql
+GET /api/platform/security-events filters by actor, action, outcome, error code and correlation id and pages newest id first (TL-130); each index puts the equality column first and id last. error_code is NULL on most rows, so its index is partial.
+INDEX ix_security_event_actor_id: (actor_id, id)
+INDEX ix_security_event_action: (action, id)
+INDEX ix_security_event_outcome: (outcome, id)
+INDEX ix_security_event_error_code: (error_code, id) WHERE error_code IS NOT NULL
+INDEX ix_security_event_correlation: (correlation_id)
 '''
 }
 

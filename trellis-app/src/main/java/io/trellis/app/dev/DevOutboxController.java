@@ -20,10 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("dev")
 @PublicEndpoint
-@RequestMapping(DevOutboxController.BASE)
+@RequestMapping("/api/dev/outbox")
 public class DevOutboxController {
-  static final String BASE = "/api/dev/outbox";
-
   private final DevPingService service;
   private final DevPingHandler handler;
 

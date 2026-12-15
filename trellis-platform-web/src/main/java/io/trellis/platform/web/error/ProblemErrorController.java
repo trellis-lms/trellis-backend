@@ -17,15 +17,13 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 public class ProblemErrorController implements ErrorController {
-  static final String PATH = "/error";
-
   private final ProblemFactory problems;
 
   public ProblemErrorController(ProblemFactory problems) {
     this.problems = problems;
   }
 
-  @RequestMapping(PATH)
+  @RequestMapping("/error")
   public ResponseEntity<ProblemDetail> error(HttpServletRequest request) {
     Throwable error = (Throwable) request.getAttribute(RequestDispatcher.ERROR_EXCEPTION);
     MappedProblem mapped =

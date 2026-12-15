@@ -13,6 +13,8 @@ trellis:
       identity-preview-start: 20/PT1M
       # Administrator account actions (suspend, restore, end sessions) are per signed-in actor.
       identity-user-admin: 30/PT1M
+      # Per-actor bound for large audit downloads.
+      platform-audit-export: ${TRELLIS_RATE_LIMIT_PLATFORM_AUDIT_EXPORT:3/PT1M}
       notification-create: 30/PT1M
       learningcontent-create: 30/PT1M
       # Video study limits are per signed-in actor (TL-7).

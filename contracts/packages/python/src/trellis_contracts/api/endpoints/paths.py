@@ -22,6 +22,13 @@ class AuditEventPaths:
     """Paths of the ``audit-event`` operations."""
 
     SEARCH: Final = "/api/platform/audit-events"
+    EXPORT: Final = "/api/platform/audit-events/export"
+
+
+class AuditSettingsPaths:
+    """Paths of the ``audit-settings`` operations."""
+
+    GET_AUDIT_SETTINGS: Final = "/api/platform/audit-settings"
 
 
 class AuthPaths:
@@ -46,12 +53,6 @@ class CoursePaths:
     UPDATE_COURSE: Final = "/api/courses/{code}"
     ACTIVATE_COURSE: Final = "/api/courses/{code}/activate"
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
-
-
-class LearnerCoursePaths:
-    """Paths of the ``learner-course`` operations."""
-
-    GET_COURSE_1: Final = "/api/learn/courses/{code}"
 
 
 class MyCapabilitiesPaths:
@@ -95,16 +96,10 @@ class RoleGrantPaths:
     REVOKE: Final = "/api/platform/role-grants/{id}"
 
 
-class UserAdminPaths:
-    """Paths of the ``user-admin`` operations."""
+class SecurityEventPaths:
+    """Paths of the ``security-event`` operations."""
 
-    LIST_1: Final = "/api/admin/users"
-    GET_1: Final = "/api/admin/users/{id}"
-    RESTORE: Final = "/api/admin/users/{id}/restore"
-    SESSIONS: Final = "/api/admin/users/{id}/sessions"
-    REVOKE_SESSIONS: Final = "/api/admin/users/{id}/sessions/revoke"
-    REVOKE_SESSION: Final = "/api/admin/users/{id}/sessions/{sessionId}/revoke"
-    SUSPEND: Final = "/api/admin/users/{id}/suspend"
+    SEARCH_SECURITY_EVENTS: Final = "/api/platform/security-events"
 
 
 class VideoPracticePaths:

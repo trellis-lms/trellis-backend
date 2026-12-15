@@ -495,6 +495,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/audit-events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/audit-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAuditSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/role-grants": {
         parameters: {
             query?: never;
@@ -522,6 +554,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/security-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchSecurityEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -816,6 +864,10 @@ export interface components {
             occurredAt: string;
             traceId?: string;
         };
+        AuditSettingsView: {
+            purgeEnabled: boolean;
+            retention?: string;
+        };
         AuthenticatedUser: {
             displayName: string;
             email: string;
@@ -1096,6 +1148,22 @@ export interface components {
             /** @enum {string} */
             engine: "BROWSER_ON_DEVICE" | "SERVER_MACHINE";
             segments: components["schemas"]["SegmentRequest"][];
+        };
+        SecurityEventPage: {
+            hasNext: boolean;
+            items: components["schemas"]["SecurityEventView"][];
+            nextCursor?: string;
+        };
+        SecurityEventView: {
+            action: string;
+            actorId: string;
+            actorType: string;
+            correlationId: string;
+            errorCode?: string;
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            outcome: string;
         };
         Segment: {
             /** Format: int64 */
@@ -2354,10 +2422,12 @@ export interface operations {
     search: {
         parameters: {
             query?: {
+                action?: string;
                 actorId?: string;
                 after?: string;
                 aggregateId?: string;
                 aggregateType?: string;
+                correlationId?: string;
                 first?: number;
                 occurredFrom?: string;
                 occurredTo?: string;
@@ -2375,6 +2445,72 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuditEventPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: {
+                action?: string;
+                actorId?: string;
+                aggregateId?: string;
+                aggregateType?: string;
+                correlationId?: string;
+                occurredFrom?: string;
+                occurredTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAuditSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditSettingsView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -2477,6 +2613,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchSecurityEvents: {
+        parameters: {
+            query?: {
+                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START";
+                actorId?: string;
+                after?: string;
+                correlationId?: string;
+                errorCode?: string;
+                first?: number;
+                occurredFrom?: string;
+                occurredTo?: string;
+                outcome?: "SUCCESS" | "REJECTED" | "ERROR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SecurityEventPage"];
+                };
             };
             /** @description Error (RFC 7807 problem details) */
             default: {

@@ -12,6 +12,9 @@ public final class PlatformPermissions {
   /** Search the append-only audit trail. */
   public static final String AUDIT_READ = "platform.audit:read";
 
+  /** Download the audit trail. */
+  public static final String AUDIT_EXPORT = "platform.audit:export";
+
   /** Create, list and revoke stored role grants. */
   public static final String ROLE_GRANTS_MANAGE = "platform.role-grants:manage";
 

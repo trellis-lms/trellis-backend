@@ -7,6 +7,7 @@ import io.trellis.learningcontent.application.video.usecase.practicing.RecordPra
 import io.trellis.learningcontent.application.video.view.PracticeAnswerView;
 import io.trellis.learningcontent.web.rest.dto.practicing.RecordPracticeAnswerRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,12 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 /** Answers to the video practice exercises, recorded for the signed-in learner. */
 @RestController
 @RequestMapping("/api/video-practice/answers")
+@RequiredArgsConstructor
 class VideoPracticeController {
   private final RecordPracticeAnswerUseCase recordAnswer;
-
-  VideoPracticeController(final RecordPracticeAnswerUseCase recordAnswer) {
-    this.recordAnswer = recordAnswer;
-  }
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
