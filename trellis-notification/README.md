@@ -105,8 +105,8 @@ Permissions and roles (seeded by `trellis-app/.../db/changelog/schema/notificati
    topic in `trellis.setup.topics`, and regenerate the published contract packages
    (`build-logic/scripts/contracts/generate.sh`; see `docs/architecture/contracts.md`).
 7. GraphQL: rewrite `graphql/<name>/<name>.graphqls` (use `extend type Query`).
-8. Export contracts and regenerate clients: `./gradlew :trellis-app:exportApiContracts`, then `cd web && pnpm
-   codegen` and `cd workers && uv run python ../contracts/codegen/python/generate_sdk.py`. Commit the output.
+8. Export contracts and regenerate the packages: `./gradlew :trellis-app:exportApiContracts`, then
+   `build-logic/scripts/contracts/generate.sh` and `pnpm build` in `contracts/packages/npm`. Commit the output.
 9. Delete what the new module does not need (the read model, the rebuilder) rather than leaving dead copies.
 10. Run `./gradlew build` (ArchUnit, context load, config classification, contract drift).
 

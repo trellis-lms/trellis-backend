@@ -70,8 +70,6 @@ JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
   trong IDE.
 - Mã tham chiếu (`NT-...`) là hằng `PREFIX` trong value object, không tự đổi theo tên.
 - Tên dài hơn làm lệch cột trong SQL và bảng Markdown; kiểm tra thêm độ dài các cột `VARCHAR`.
-- Lệnh `cd web && pnpm codegen` và `cd workers && ...` nhắc ở vài tài liệu là của bố cục cũ; hai thư
-  mục đó không còn trong repo này.
 
 ### Tên package và owner GitHub (khi đổi tên cả sản phẩm)
 

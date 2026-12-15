@@ -350,8 +350,9 @@ still go through the domain.
   Limits: `trellis.graphql.max-depth` (15), `max-complexity` (200); introspection and GraphiQL only in `dev`.
 - **Contracts** are generated, committed and drift-checked: `./gradlew :trellis-app:exportApiContracts` writes
   `contracts/openapi/openapi.json` and `contracts/graphql/schema.graphqls`; `checkApiContracts` runs in `check`.
-  After changing an endpoint or schema: export, then `cd web && pnpm codegen` and
-  `cd workers && uv run python ../contracts/codegen/python/generate_sdk.py`, and commit all of it.
+  After changing an endpoint or schema: export, run `build-logic/scripts/contracts/generate.sh`, then
+  `pnpm build` in `contracts/packages/npm`, and commit sources and generated output together. web and AI
+  then update their snapshot or pin ([updating contracts](docs/architecture/contracts.md#updating-contracts)).
 
 ## Code standards (Java)
 
@@ -490,7 +491,7 @@ decision; `AspectOrderingTest` pins it.
   use-case class. Unauthenticated only with `@PublicEndpoint` (rare). Errors are exceptions with an `ErrorCode`.
   Then export the contracts and regenerate the clients (see above).
 - **A GraphQL field**: add it to the module's `.graphqls`, map it in `web/graphql` (`@BatchMapping` for anything
-  loaded per parent), export the contracts, `cd web && pnpm codegen`.
+  loaded per parent), export the contracts, `npm run contracts:generate` in trellis-web.
 - **An event**: write `contracts/events/<type>/v1.schema.json` first; add a payload record and the event-type
   constant; call `outbox.append(ctx, OutboxMessage.of(TYPE, "Aggregate", id, payload))` inside the
   transaction; add the type to `trellis.setup.topics`. Consumers implement `EventHandler<T>` with a unique,

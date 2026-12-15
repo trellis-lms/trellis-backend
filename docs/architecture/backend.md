@@ -171,14 +171,13 @@ flowchart LR
 ```text
 backend code ──./gradlew :trellis-app:exportApiContracts──▶ contracts/openapi/openapi.json
    (boots the app, test profile + Testcontainers)          contracts/graphql/schema.graphqls
-contracts/openapi/openapi.json ──cd web && pnpm codegen──▶ web/src/shared/api/generated/   (orval, calls http.ts)
-contracts/graphql/schema.graphqls ──pnpm codegen──▶ web/src/shared/graphql/generated/      (client-preset, string docs)
-contracts/openapi/openapi.json ──CI──▶ PyPI package  (consumed by the trellis-ai repo)
-contracts/events/*.schema.json ──CI──▶ PyPI package  (pydantic models)
+contracts/{openapi,graphql,events} ──build-logic/scripts/contracts/generate.sh──▶ contracts/packages/{python,npm}/
+contracts/packages/ ──release-contracts.yml (ADR 0008)──▶ published for trellis-ai and trellis-web
+contracts/graphql/schema.graphqls ──npm run contracts:generate (trellis-web)──▶ UI operation types
 ```
 
-Every arrow has a drift check that fails CI: `:trellis-app:checkApiContracts` (in `check`), `pnpm
-codegen:check` (`web:lint`), `generate_sdk.py --check` and `generate.py --check` (`py:lint`). Generated files carry
+Drift checks: `:trellis-app:checkApiContracts` (in `check`), `generate.sh --check` (CI) and
+`npm run contracts:check` in trellis-web. Generated files carry
 a "GENERATED ... DO NOT EDIT" header (`info.x-generated` in the OpenAPI JSON) and are committed.
 
 ## 7. Pattern catalogue
