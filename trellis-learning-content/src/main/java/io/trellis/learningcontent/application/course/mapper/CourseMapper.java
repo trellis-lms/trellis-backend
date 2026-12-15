@@ -2,6 +2,7 @@ package io.trellis.learningcontent.application.course.mapper;
 
 import io.trellis.learningcontent.application.course.view.CourseListItemView;
 import io.trellis.learningcontent.application.course.view.CourseView;
+import io.trellis.learningcontent.application.course.view.LearnerCourseView;
 import io.trellis.learningcontent.domain.course.model.Course;
 
 /** Maps the course aggregate to its summary and detail representations. */
@@ -29,6 +30,15 @@ public final class CourseMapper {
         c.details().name(),
         c.status(),
         c.createdAt(),
+        c.activatedAt());
+  }
+
+  public static LearnerCourseView toLearnerCourseView(final Course c) {
+    return new LearnerCourseView(
+        c.id().toString(),
+        c.code().value(),
+        c.details().name(),
+        c.details().description(),
         c.activatedAt());
   }
 }

@@ -48,6 +48,12 @@ class CoursePaths:
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
 
 
+class LearnerCoursePaths:
+    """Paths of the ``learner-course`` operations."""
+
+    GET_COURSE_1: Final = "/api/learn/courses/{code}"
+
+
 class MyCapabilitiesPaths:
     """Paths of the ``my-capabilities`` operations."""
 

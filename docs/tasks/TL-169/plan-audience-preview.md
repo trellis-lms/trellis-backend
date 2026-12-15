@@ -512,36 +512,64 @@ starts after P1b because the preview permission and owner grant come from it.
 #### P3a — Learner course projection (learning-content, 4–5 h)
 
 - **Goal:** one read model for real learners and learner preview.
-- **Work:** `LearnerCourseView` (no manage-only fields), `CourseMapper.toLearnerCourseView`,
-  `GetLearnerCourseUseCase` (`@Transactional(readOnly = true)`): real learners get `ACTIVE`
-  courses; a `LEARNER` lens on the course gets it in its current state when the lens asks for
-  `DRAFT`. `GET /api/learn/courses/{code}`. Export contracts and regenerate clients. Lesson and
-  assessment projections follow the same pattern when those aggregates exist.
-- **Exit:** owner with a `LEARNER` lens reads draft A as a learner; without the lens a learner gets
-  404 on draft A; the view type has no key/rubric/instructor fields.
+- **Lens facts from P2b:** `Trellis-Preview: <id>` makes every unsafe method 403 `PREVIEW_READ_ONLY`
+  (except `/api/previews`); every scope other than the lens scope is denied, global included, so
+  `GET /api/courses` is empty and a global `@RequiresPermission` (for example `video-study:use`)
+  is denied. At the lens scope the permissions are the caller's own intersected with the
+  `learner` role's rows in `role_permission`. A preview is bound to the native login session
+  that started it; logout ends it.
+- **Check first:** which permission reads a course at course scope and whether `learner` holds it
+  in `role_permission`. If not, add a learner read permission, seeded to `learner` by a new
+  changeset; never widen the lens. A seed is data: the DBML changes only with the schema.
+- **Findings (built):** `course:read` already reads a course at course scope and `learner` holds it
+  in `role_permission` (`learning-content-005`), so no permission or seed was added and the lens
+  stays as it is. A course has no separate published snapshot (`version` is only the optimistic
+  concurrency counter), so `PUBLISHED` means status `ACTIVE`, else 404; `DRAFT` returns the current
+  row in any status. Without a lens the projection is `ACTIVE` only, even for the owner.
+- **Work:** `LearnerCourseView` (learner-visible fields only: no owner, grants or manage-only
+  fields), `CourseMapper.toLearnerCourseView`, `GetLearnerCourseUseCase`
+  (`@Transactional(readOnly = true)`) authorizing at course scope with an explicit decision (404,
+  never 403). Without a lens a real learner sees `ACTIVE` only (a draft is 404). A `LEARNER` lens
+  on the course: `PUBLISHED` returns the published state, 404 if never published; `DRAFT`
+  returns the current draft. A lens on another course is 404 (P2b). `GET /api/learn/courses/{code}`.
+  Export contracts, regenerate the npm and Python packages; the web snapshot and the ai SDK
+  follow in their own commits.
+- **Exit:** owner with a DRAFT lens reads the draft; owner with a PUBLISHED lens on a never-published
+  course gets 404; a real learner gets 404 on a draft and 200 on an active course; a lens on
+  another course gets 404; the response field set has no manage-only field (JSON assertion).
 - **Commit:** `feat(learning-content): add the learner course projection used by preview`.
 
 #### P3b — Preview UI on the mock backend (web, 5–6 h)
 
 - **Goal:** the whole preview journey works with `NEXT_PUBLIC_MOCK_DOMAINS`.
+- **Start after TL-114 is merged:** it rewrites `http.ts`, the BFF proxy and the auth session, so
+  P3b builds on that.
 - **Work:** `entities/preview/` (types from generated contracts, `preview.constants.ts`,
-  `preview.api.ts`, `preview.queries.ts` with a key factory); `http.ts` option for the preview
-  header; `PreviewViewerProvider`; route group `app/[locale]/(protected)/preview/[previewId]/`
-  rendering the existing learner course pages; `PreviewBanner` (audience, course, version, reset,
-  exit, 410 state); mock handlers `mocks/preview.handlers.ts` + seed + domain; i18n namespace in
-  vi/en/zh.
-- **Exit:** enter → refresh → back → exit works; the user's own `/learn` cache is untouched
-  (separate query keys); 375 px width holds; lint rules (`no-raw-fetch`, i18n, colours) pass.
+  `preview.api.ts`, `preview.queries.ts`); the `Trellis-Preview` header is set per request
+  through an `http.ts` option, never global state, so the user's own requests never carry it;
+  query keys under a separate `previewKeys(previewId)` root, so nothing lands in `/learn`
+  caches; `PreviewViewerProvider`; route group
+  `app/[locale]/(protected)/preview/[previewId]/` rendering learner course pages that call only
+  lens-compatible endpoints (P3a's `GET /api/learn/courses/{code}`); sections that need a
+  global-scope endpoint (video study) show "not available in preview", not an error;
+  `PreviewBanner` (audience, course, version, exit; the 410 state means ended or expired and
+  links back to Studio; exit is `DELETE /api/previews/{id}` then the Studio course page); mock
+  domain `preview` per the mock-ui skill (fixtures, constants, 404 not 403 for another user's
+  preview); i18n namespace in vi/en/zh.
+- **Exit:** enter → refresh → back → exit works; the user's own `/learn` cache is untouched; 375 px
+  width holds; lint rules (`no-raw-fetch`, i18n, colours) pass.
 - **Commit:** `feat(preview): add the learner preview journey on the mock backend`.
 
 #### P3c — Preview UI on the real backend (web, 2–3 h)
 
-- **Goal:** the same journey against P2/P3a.
+- **Goal:** the same journey against P2/P3a. After P3a and P3b.
 - **Work:** switch to generated REST functions; entry points "Preview as learner" in the Studio
-  course header and the `StudioCoursesPage` row menu, shown from `/api/me/capabilities`; contract
-  version check; bundle budget.
-- **Exit:** with the dev stack, owner previews own draft; another user's course shows no entry
-  point and the direct URL ends on the 404 screen.
+  course header and the `StudioCoursesPage` row menu, shown when `/api/me/capabilities` for
+  `course:<id>` includes the preview capability (if the capabilities contract lacks it, add it in
+  the backend first as a contract change); contract version check; bundle budget.
+- **Exit (e2e on an isolated stack, in the browser):** the owner previews their own draft; another
+  user has no entry point and the direct URL ends on 404/410; refresh and back keep or end the
+  preview correctly; logout ends it; no request outside preview carries the header.
 - **Commit:** `feat(preview): connect learner preview to the backend`.
 
 #### P4 — Preview sandbox for attempts and progress (backend + web, 6–10 h, after TL-151)
@@ -639,7 +667,7 @@ acceptance and may get their own ticket. No Jira change is made by this plan.
 ### 6.4 Suggested order
 
 1. P0, then P1a + P1b (backend) while W1 and O1 run on the web mock.
-2. P1c, P2a, P2b (backend) while P3b runs on the mock.
+2. P1c, P2a, P2b (backend), with P3a in parallel; P3b waits for TL-114, then P3c.
 3. P3a, then P3c: learner preview of courses is usable end to end.
 4. O2 and P5a/P5b as capacity allows.
 5. P4 and O3 once TL-151 lands; V before opening the feature.
