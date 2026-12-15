@@ -74,6 +74,28 @@ public final class IdentityErrors {
         "Google sign-in requires an OIDC issuer or JWK set URI to be configured");
   }
 
+  public static TrellisException previewNotActive() {
+    return new TrellisException(
+        IdentityErrorCode.PREVIEW_NOT_ACTIVE, "This preview has ended or expired");
+  }
+
+  public static TrellisException previewScopeInvalid() {
+    return new TrellisException(
+        IdentityErrorCode.PREVIEW_SCOPE_INVALID,
+        "Preview scope must be a registered previewable resource type and a canonical entity ID");
+  }
+
+  public static TrellisException previewAudienceNotAllowed() {
+    return new TrellisException(
+        IdentityErrorCode.PREVIEW_NOT_ALLOWED, "This preview audience is not available yet");
+  }
+
+  public static TrellisException previewLimitReached() {
+    return new TrellisException(
+        IdentityErrorCode.PREVIEW_NOT_ALLOWED,
+        "Too many active previews; end one before starting another");
+  }
+
   public static TrellisException authSettingsConflict() {
     return new TrellisException(
         IdentityErrorCode.AUTH_SETTINGS_CONFLICT,

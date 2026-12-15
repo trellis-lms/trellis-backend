@@ -2,8 +2,10 @@ package io.trellis.app.platform.infrastructure.authorization;
 
 import io.trellis.common.id.EntityIds;
 import io.trellis.identity.application.port.GrantResourceLookup;
+import io.trellis.learningcontent.api.security.CoursePermissions;
 import io.trellis.learningcontent.api.security.CourseScopes;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +18,11 @@ public class CourseGrantResourceLookup implements GrantResourceLookup {
   @Override
   public String scopeType() {
     return CourseScopes.COURSE;
+  }
+
+  @Override
+  public Optional<String> previewPermission() {
+    return Optional.of(CoursePermissions.PREVIEW);
   }
 
   @Override

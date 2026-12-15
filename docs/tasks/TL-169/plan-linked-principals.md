@@ -110,6 +110,7 @@ keep an index-backed lookup.
 | `video_transcript_translation.transcript_id`, `video_translation_request.transcript_id` | `video_transcript` | |
 | `video_transcript_translation.contributed_by_learner_id`, `video_practice_answer.learner_id` | `video_learner` | |
 | `video_practice_answer.transcript_id` | `video_transcript` | Already nullable |
+| `preview_session.user_id` | `users` | `preview_session.user_session_id` has no relation: live sessions are purged |
 
 None of these is a database constraint. A wrong id is not stopped by the database: the application
 validates it (a grant to a missing user is rejected by the API), accounts are disabled rather than

@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -19,6 +20,7 @@ import io.trellis.common.error.TrellisException;
 import io.trellis.common.security.AttributedRejection;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserRepository;
@@ -294,7 +296,8 @@ class RefreshSessionUseCaseTest {
   }
 
   private SessionConcurrencyPolicy singleSessionPolicy() {
-    return new SingleSessionPolicy(userRepository, userSessionRepository, REFRESH_GRACE);
+    return new SingleSessionPolicy(
+        userRepository, userSessionRepository, mock(PreviewSessionRepository.class), REFRESH_GRACE);
   }
 
   private RefreshSessionUseCase newRefreshUseCase(final SessionConcurrencyPolicy policy) {

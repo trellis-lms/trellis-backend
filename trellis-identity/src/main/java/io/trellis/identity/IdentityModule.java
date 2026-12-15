@@ -6,6 +6,7 @@ import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.PasswordHasher;
+import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
@@ -14,6 +15,7 @@ import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.application.support.CapabilityScopeParser;
 import io.trellis.identity.application.support.GrantTargetValidator;
 import io.trellis.identity.application.support.MultiSessionPolicy;
+import io.trellis.identity.application.support.PreviewScopes;
 import io.trellis.identity.application.support.ResourceRoleRegistry;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SingleSessionPolicy;
@@ -48,7 +50,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
   IdentityProperties.class,
   IdentityMailProperties.class,
   SingleSessionProperties.class,
-  SessionPurgeProperties.class
+  SessionPurgeProperties.class,
+  PreviewProperties.class,
+  PreviewPurgeProperties.class
 })
 @ComponentScan(
     basePackages = {
@@ -93,12 +97,26 @@ public class IdentityModule {
   SessionConcurrencyPolicy sessionConcurrencyPolicy(
       final SingleSessionProperties singleSession,
       final UserRepository userRepository,
-      final UserSessionRepository userSessionRepository) {
+      final UserSessionRepository userSessionRepository,
+      final PreviewSessionRepository previewSessionRepository) {
     if (!singleSession.enabled()) {
       return new MultiSessionPolicy();
     }
     return new SingleSessionPolicy(
-        userRepository, userSessionRepository, singleSession.refreshGrace());
+        userRepository,
+        userSessionRepository,
+        previewSessionRepository,
+        singleSession.refreshGrace());
+  }
+
+  /** Only scopes whose owning module registers a preview permission can be previewed. */
+  @Bean
+  PreviewScopes previewScopes(final List<GrantResourceLookup> resourceLookups) {
+    return new PreviewScopes(
+        resourceLookups.stream()
+            .filter(lookup -> lookup.previewPermission().isPresent())
+            .collect(
+                Collectors.toUnmodifiableMap(GrantResourceLookup::scopeType, Function.identity())));
   }
 
   @Bean

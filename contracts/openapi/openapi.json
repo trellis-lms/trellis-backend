@@ -633,6 +633,51 @@
         ],
         "type": "object"
       },
+      "PreviewResponse": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "LEARNER",
+              "INSTRUCTOR"
+            ],
+            "type": "string"
+          },
+          "contentVersion": {
+            "enum": [
+              "PUBLISHED",
+              "DRAFT"
+            ],
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "audience",
+          "contentVersion",
+          "expiresAt",
+          "id",
+          "resourceId",
+          "resourceType",
+          "startedAt"
+        ],
+        "type": "object"
+      },
       "Problem": {
         "description": "RFC 7807 problem details plus Trellis extensions",
         "properties": {
@@ -1103,6 +1148,38 @@
           "endMs",
           "startMs",
           "text"
+        ],
+        "type": "object"
+      },
+      "StartPreviewRequest": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "LEARNER",
+              "INSTRUCTOR"
+            ],
+            "type": "string"
+          },
+          "contentVersion": {
+            "enum": [
+              "PUBLISHED",
+              "DRAFT"
+            ],
+            "type": "string"
+          },
+          "resourceId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "resourceType": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "audience",
+          "resourceId",
+          "resourceType"
         ],
         "type": "object"
       },
@@ -2797,6 +2874,119 @@
         },
         "tags": [
           "role-grant"
+        ]
+      }
+    },
+    "/api/previews": {
+      "post": {
+        "operationId": "start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "preview"
+        ]
+      }
+    },
+    "/api/previews/{id}": {
+      "delete": {
+        "operationId": "end",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "preview"
+        ]
+      },
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "preview"
         ]
       }
     },

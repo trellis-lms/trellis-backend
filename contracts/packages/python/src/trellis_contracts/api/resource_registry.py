@@ -12,6 +12,7 @@ from trellis_contracts.api.resources.course import CourseResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
+from trellis_contracts.api.resources.preview import PreviewResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
 from trellis_contracts.api.resources.video_practice import VideoPracticeResource
 from trellis_contracts.api.resources.video_study_me import VideoStudyMeResource
@@ -55,6 +56,10 @@ class GeneratedResources:
     @cached_property
     def ops(self) -> OpsResource:
         return OpsResource(self.http)
+
+    @cached_property
+    def preview(self) -> PreviewResource:
+        return PreviewResource(self.http)
 
     @cached_property
     def role_grant(self) -> RoleGrantResource:

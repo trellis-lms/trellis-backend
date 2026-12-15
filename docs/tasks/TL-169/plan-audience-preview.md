@@ -144,7 +144,7 @@ Table `preview_session` (identity module changeset; entity in
 | Column | Meaning |
 | --- | --- |
 | `id` | Long, wire as decimal string |
-| `user_id`, `user_session_id` | the real caller and their login session (FK); logout or single-session replacement (ADR 0009) ends the preview |
+| `user_id`, `user_session_id` | the real caller and their login session (plain ids, no FK; the session id is set from P2b); logout or single-session replacement (ADR 0009) ends the preview |
 | `audience` | `LEARNER` or `INSTRUCTOR` (enum, `EnumType.STRING`) |
 | `resource_type`, `resource_id` | the previewed scope, e.g. `course`, `42`; validated through the registered grant-resource lookup |
 | `content_version` | `PUBLISHED` or `DRAFT` (see 4.5) |
@@ -437,9 +437,10 @@ starts after P1b because the preview permission and owner grant come from it.
   references one `users` row for every kind of account.
 - **Goal:** a preview can be started, read, ended and expires, with audit.
 - **Work:**
-  - Changeset `identity/011-preview-session.sql`: table, own sequence, FK to `users` and
-    `user_session` with `ON DELETE CASCADE`, index on `(user_id) WHERE ended_at IS NULL`, working
-    rollback.
+  - Changeset `identity/011-preview-session.sql`: table, own sequence, **no foreign keys** (owner
+    rule, ADR 0004/0013; `user_id` and `user_session_id` are plain ids, the latter NULL for an OIDC
+    caller and not set yet), index on `(user_id) WHERE ended_at IS NULL`, working rollback. Nothing
+    cascades: logout and single-session replacement end previews, the purge job deletes finished rows.
   - Domain `identity/domain/preview/PreviewSession` (immutable, `end(now)`, `isActive(now)`,
     `slide(now, ttl)`), enums `PreviewAudience`, `PreviewContentVersion` in `api/dto`.
   - Entity, repository and adapter in `infrastructure/persistence/preview/`.
@@ -449,15 +450,19 @@ starts after P1b because the preview permission and owner grant come from it.
     `EndPreviewUseCase` (`preview.ended`), `PurgeExpiredPreviewsUseCase` (scheduled, like session
     purge).
   - Errors in `IdentityErrorCode`: `PREVIEW_NOT_ACTIVE` (410), `PREVIEW_SCOPE_INVALID` (400),
-    `PREVIEW_READ_ONLY` (403), `PREVIEW_SIDE_EFFECT_FORBIDDEN` (500, a bug signal),
-    `PREVIEW_NOT_ALLOWED` (409).
+    `PREVIEW_NOT_ALLOWED` (409). `PREVIEW_READ_ONLY` and `PREVIEW_SIDE_EFFECT_FORBIDDEN` belong to
+    P2b, where the platform modules raise them.
+  - Only `LEARNER` can be started; `INSTRUCTOR` answers `PREVIEW_NOT_ALLOWED` until P5b. Starting
+    the same audience, resource and content version again returns the active preview; with
+    `max-active-per-user` other previews open, a new start is `PREVIEW_NOT_ALLOWED`. A caller without
+    the scope's preview permission, or a missing resource, gets 404.
   - Config `trellis.preview.ttl` (PT2H) and `trellis.preview.max-active-per-user` (3), classified.
   - `PreviewController`: `POST /api/previews`, `GET /api/previews/{id}`, `DELETE /api/previews/{id}`.
-  - `LogoutUseCase` and the single-session replacement end the caller's previews explicitly (the
-    FK cascade covers deleted sessions).
+  - `LogoutUseCase` and the single-session replacement end the caller's previews explicitly (there
+    is no cascade).
 - **Exit:** start/get/end round trip; another user's id answers 404; expired answers 410; logout
   ends previews; audit rows for start and end.
-- **Commit:** `feat(identity): add audience preview sessions`.
+- **Commit:** `feat(identity): add audience preview sessions` (this commit).
 
 #### P2b — The lens on every request (common, platform, platform-web, events; 5–7 h)
 

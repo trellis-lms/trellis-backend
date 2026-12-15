@@ -6,6 +6,7 @@ import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.security.IdentityAuditActions;
+import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.domain.token.TokenType;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LogoutUseCase {
 
   private final UserSessionRepository userSessionRepository;
+  private final PreviewSessionRepository previewSessionRepository;
   private final TokenCodec tokenCodec;
 
   @SecurityAudited(SecurityAction.LOGOUT)
@@ -35,6 +37,8 @@ public class LogoutUseCase {
     }
 
     final String refreshTokenHash = tokenCodec.hash(rawRefreshToken);
+    // First: the owner is found through the session row that the next statement ends.
+    previewSessionRepository.endActiveForRefreshTokenOwner(refreshTokenHash, ctx.requestTime());
     userSessionRepository.endSessionByRefreshToken(refreshTokenHash, ctx.requestTime());
   }
 }

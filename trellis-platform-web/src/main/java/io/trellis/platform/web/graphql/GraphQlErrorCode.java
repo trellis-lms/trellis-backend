@@ -29,7 +29,8 @@ public enum GraphQlErrorCode implements ErrorClassification {
           BAD_REQUEST;
       case UNAUTHENTICATED -> UNAUTHENTICATED;
       case FORBIDDEN -> FORBIDDEN;
-      case NOT_FOUND -> NOT_FOUND;
+      // GraphQL has no "gone": a resource that ended reads as absent to a client.
+      case NOT_FOUND, GONE -> NOT_FOUND;
       case CONFLICT, PRECONDITION_FAILED -> CONFLICT;
       case RATE_LIMITED -> RATE_LIMITED;
       case UNAVAILABLE -> UNAVAILABLE;

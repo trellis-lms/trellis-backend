@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
@@ -61,7 +62,12 @@ class NativeTokenAuthenticationProviderTest {
   @Test
   void shouldSurfaceSessionReplacedForTheAccountWithoutFallingBackToOidc() {
     // Given
-    val policy = new SingleSessionPolicy(mock(UserRepository.class), sessions, REFRESH_GRACE);
+    val policy =
+        new SingleSessionPolicy(
+            mock(UserRepository.class),
+            sessions,
+            mock(PreviewSessionRepository.class),
+            REFRESH_GRACE);
     val manager = new ProviderManager(List.of(provider(policy), oidc));
     val token = givenToken("replaced-access");
     val account = user(UserStatus.ACTIVE);

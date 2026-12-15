@@ -10,7 +10,7 @@ Không phải introspection DB đang chạy. Dev/test/prod dùng chung schema; d
 Hiện không có FOREIGN KEY trong các changeset. Mọi đường nối là quan hệ logic.
 Mọi user và service (native hoặc OIDC) đều có một dòng users; các cột id chủ sở hữu/người thực hiện lưu users.id (BIGINT), NULL nghĩa là system actor (không có dòng users).
 Không gồm bảng nội bộ DATABASECHANGELOG / DATABASECHANGELOGLOCK do Liquibase tự tạo.
-Các bảng preview_session, enrolment, lesson, assessment mới nằm trong kế hoạch, chưa có DDL.
+Các bảng enrolment, lesson, assessment mới nằm trong kế hoạch, chưa có DDL.
 '''
 }
 
@@ -234,6 +234,31 @@ CONSTRAINT ck_user_session_history_end_reason CHECK (end_reason IN ('LOGOUT', 'R
 CONSTRAINT ck_user_session_history_ended CHECK ((end_reason IS NULL) = (ended_at IS NULL))
 CONSTRAINT ck_user_session_history_replacement CHECK ((replaced_by_session_id IS NOT NULL) = (end_reason IS NOT DISTINCT FROM 'REPLACED'))
 INDEX ix_user_session_history_user_created: (user_id, created_at)
+'''
+}
+
+Table preview_session {
+  id bigint [pk, not null, default: `nextval('preview_session_id_seq')`]
+  user_id bigint [not null]
+  user_session_id bigint [null]
+  audience varchar(16) [not null]
+  resource_type varchar(60) [not null]
+  resource_id varchar(200) [not null]
+  content_version varchar(16) [not null]
+  started_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  ended_at timestamptz [null]
+  indexes {
+    (user_id) [name: 'ix_preview_session_active_user']
+    (expires_at) [name: 'ix_preview_session_expires']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/011-preview-session.sql
+A preview session lets one signed-in user look at a resource as an audience would see it (a course as a learner). user_id is the id of a users row (no foreign key, ADR 0004; the application validates it, ADR 0013). user_session_id is the native login session that started it, NULL for an identity-provider caller, which has no user_session row; it names no foreign key because live sessions are purged while previews outlive them briefly. Logout and single-session replacement end previews explicitly and the purge job deletes ended or expired rows, so nothing cascades. resource_type and resource_id name the previewed scope of any registered resource type. The partial index serves "this user's active previews", read on every start and every sign-out.
+CONSTRAINT ck_preview_session_audience CHECK (audience IN ('LEARNER', 'INSTRUCTOR'))
+CONSTRAINT ck_preview_session_content_version CHECK (content_version IN ('PUBLISHED', 'DRAFT'))
+INDEX ix_preview_session_active_user: (user_id) WHERE ended_at IS NULL
+INDEX ix_preview_session_expires: (expires_at)
 '''
 }
 
@@ -600,6 +625,7 @@ TableGroup identity {
   user_credential
   user_session
   user_session_history
+  preview_session
   user_action_token
   identity_mail_job
   auth_method_setting
@@ -645,10 +671,11 @@ Ref logical_15: video_translation_request.transcript_id > video_transcript.id
 Ref logical_16: video_transcript_translation.contributed_by_learner_id > video_learner.id
 Ref logical_17: video_practice_answer.learner_id > video_learner.id
 Ref logical_18: video_practice_answer.transcript_id > video_transcript.id
+Ref logical_19: preview_session.user_id > users.id
 
 // Columns that are NOT an id of one table, so no Ref:
 // audit_event, security_event, outbox_event, processed_event, idempotency_record: records that outlive or precede the row.
-// user_session_history.session_id / replaced_by_session_id: live sessions are purged.
+// user_session_history.session_id / replaced_by_session_id, preview_session.user_session_id: live sessions are purged.
 // role_grant.scope_id: may name any resource type ((*,*) means global).
 // granted_by, updated_by, changed_by: also hold values such as 'system' or 'liquibase:dev-seed'.
 // notification_stats: an event projection that can be rebuilt; its counter belongs to Python.

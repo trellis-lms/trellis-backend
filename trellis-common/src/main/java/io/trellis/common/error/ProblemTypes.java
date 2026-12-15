@@ -17,6 +17,10 @@ public final class ProblemTypes {
   public static final String FORBIDDEN = PREFIX + "forbidden";
   public static final String NOT_FOUND = PREFIX + "not-found";
   public static final String CONFLICT = PREFIX + "conflict";
+
+  /** The resource existed and ended for good, such as an expired preview session. */
+  public static final String GONE = PREFIX + "gone";
+
   public static final String RATE_LIMITED = PREFIX + "rate-limited";
   public static final String UNAVAILABLE = PREFIX + "unavailable";
   public static final String INTERNAL = PREFIX + "internal";

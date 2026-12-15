@@ -37,6 +37,21 @@ trellis:
     # disabled (recovery path against lockout). Leave empty unless that situation needs it.
     break-glass-emails: ${TRELLIS_IDENTITY_BREAK_GLASS_EMAILS:}
 
+  preview:
+    # Idle lifetime of an audience preview; reading it slides the expiry by this much.
+    ttl: ${TRELLIS_PREVIEW_TTL:PT2H}
+    # Active previews one user may hold at once; starting another is refused until one ends.
+    max-active-per-user: ${TRELLIS_PREVIEW_MAX_ACTIVE_PER_USER:3}
+    purge:
+      # Deletes preview rows that ended or expired longer ago than the retention.
+      worker-enabled: ${TRELLIS_PREVIEW_PURGE_WORKER_ENABLED:true}
+      # Delay between purge runs; each run drains every finished row in batches.
+      interval: ${TRELLIS_PREVIEW_PURGE_INTERVAL:PT15M}
+      # Rows deleted per transaction, bounding lock time and WAL per batch.
+      batch-size: ${TRELLIS_PREVIEW_PURGE_BATCH_SIZE:500}
+      # How long a finished preview stays, so a client that returns answers 410 rather than 404.
+      retention: ${TRELLIS_PREVIEW_PURGE_RETENTION:PT24H}
+
 spring:
   mail:
     properties:

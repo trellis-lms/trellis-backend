@@ -44,6 +44,8 @@ public final class IdentityMessages {
   public static final String MAIL_KEY_WRONG_SIZE = "Identity mail requires a 256-bit key";
   public static final String MAIL_NONCE_INVALID = "Invalid identity mail nonce";
 
+  public static final String PREVIEW_NOT_FOUND = "Preview does not exist";
+
   public static final String REVISION_BELOW_ONE = "revision must be at least 1";
 
   public static final String ROLE_GRANT_NOT_FOUND = "Role grant %s was not found";
