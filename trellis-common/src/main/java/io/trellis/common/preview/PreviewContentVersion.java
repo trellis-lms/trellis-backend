@@ -1,4 +1,4 @@
-package io.trellis.identity.api.dto;
+package io.trellis.common.preview;
 
 /** Which version of the previewed content the audience sees. */
 public enum PreviewContentVersion {

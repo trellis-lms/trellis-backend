@@ -1,6 +1,7 @@
 package io.trellis.identity.infrastructure.persistence.session;
 
 import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.domain.session.ActiveAccessSession;
 import io.trellis.identity.domain.session.EndedAccessSession;
 import io.trellis.identity.domain.session.NewUserSession;
 import io.trellis.identity.domain.session.SessionEndReason;
@@ -43,8 +44,12 @@ public class JpaUserSessionRepository implements UserSessionRepository {
   }
 
   @Override
-  public Optional<User> userByActiveAccessToken(final String accessTokenHash, final Instant now) {
-    return users.findByActiveAccessToken(accessTokenHash, now).map(UserEntities::toDomain);
+  public Optional<ActiveAccessSession> findActiveAccessSession(
+      final String accessTokenHash, final Instant now) {
+    return sessions
+        .findActiveByAccessToken(accessTokenHash, now)
+        .flatMap(
+            session -> userOf(session).map(user -> new ActiveAccessSession(user, session.getId())));
   }
 
   @Override

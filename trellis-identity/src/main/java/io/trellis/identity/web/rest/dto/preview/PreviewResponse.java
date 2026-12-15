@@ -1,7 +1,7 @@
 package io.trellis.identity.web.rest.dto.preview;
 
-import io.trellis.identity.api.dto.PreviewAudience;
-import io.trellis.identity.api.dto.PreviewContentVersion;
+import io.trellis.common.preview.PreviewAudience;
+import io.trellis.common.preview.PreviewContentVersion;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 

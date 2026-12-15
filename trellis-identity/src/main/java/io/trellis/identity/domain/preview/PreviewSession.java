@@ -1,7 +1,7 @@
 package io.trellis.identity.domain.preview;
 
-import io.trellis.identity.api.dto.PreviewAudience;
-import io.trellis.identity.api.dto.PreviewContentVersion;
+import io.trellis.common.preview.PreviewAudience;
+import io.trellis.common.preview.PreviewContentVersion;
 import java.time.Duration;
 import java.time.Instant;
 

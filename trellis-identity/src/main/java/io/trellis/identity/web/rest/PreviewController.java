@@ -2,7 +2,7 @@ package io.trellis.identity.web.rest;
 
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
-import io.trellis.identity.api.dto.PreviewContentVersion;
+import io.trellis.common.preview.PreviewContentVersion;
 import io.trellis.identity.api.security.IdentityRateLimitPolicies;
 import io.trellis.identity.application.usecase.preview.EndPreviewUseCase;
 import io.trellis.identity.application.usecase.preview.GetPreviewUseCase;

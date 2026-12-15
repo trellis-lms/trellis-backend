@@ -36,6 +36,10 @@ public final class CommonMessages {
   public static final String PERMISSION_FORMAT_INVALID =
       "Permission must look like 'resource:action': %s";
 
+  public static final String PREVIEW_READ_ONLY = "A preview is read-only";
+  public static final String PREVIEW_SIDE_EFFECT_FORBIDDEN =
+      "A request under a preview must not write side effects";
+
   public static final String REFERENCE_CODE_NOT_CANONICAL = "Not a canonical reference code: %s";
   public static final String REFERENCE_PREFIX_INVALID =
       "Reference code prefix must be 2-4 upper-case letters: %s";
@@ -50,8 +54,10 @@ public final class CommonMessages {
   public static final class Fields {
     public static final String ACTOR = "actor";
     public static final String ACTOR_ID = "actor id";
+    public static final String AUDIENCE = "audience";
     public static final String BASE_DELAY = "baseDelay";
     public static final String CODE = "code";
+    public static final String CONTENT_VERSION = "contentVersion";
     public static final String CORRELATION_ID = "correlationId";
     public static final String ERROR_CODE = "errorCode";
     public static final String FETCHED = "fetched";
@@ -65,6 +71,7 @@ public final class CommonMessages {
     public static final String ORIGIN = "origin";
     public static final String RANDOM = "random";
     public static final String REQUEST_TIME = "requestTime";
+    public static final String SCOPE = "scope";
     public static final String VALUE = "value";
 
     private Fields() {}

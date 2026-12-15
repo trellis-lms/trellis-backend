@@ -1,6 +1,7 @@
 package io.trellis.identity.application.support;
 
 import io.trellis.common.context.Actor;
+import io.trellis.common.context.IdentityOrigin;
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.domain.user.User;
@@ -24,10 +25,19 @@ public class NativeActors {
   }
 
   public Actor.UserActor of(final User user) {
+    return of(user, null);
+  }
+
+  /**
+   * @param loginSessionId the login the request authenticated with; null where there is none, such
+   *     as an ended session named only in an error
+   */
+  public Actor.UserActor of(final User user, final Long loginSessionId) {
     // A machine neither studies nor teaches: a service account keeps only its stored grants (D1).
     final Set<String> roles = user.type() == UserType.SERVICE ? Set.of() : defaultRoles;
 
-    return new Actor.UserActor(user.id().toString(), roles, Set.of());
+    return new Actor.UserActor(
+        user.id().toString(), roles, Set.of(), IdentityOrigin.NATIVE, loginSessionId);
   }
 
   private static Set<String> requireValid(final List<String> roles) {

@@ -1,7 +1,7 @@
 package io.trellis.identity.infrastructure.persistence.preview;
 
-import io.trellis.identity.api.dto.PreviewAudience;
-import io.trellis.identity.api.dto.PreviewContentVersion;
+import io.trellis.common.preview.PreviewAudience;
+import io.trellis.common.preview.PreviewContentVersion;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

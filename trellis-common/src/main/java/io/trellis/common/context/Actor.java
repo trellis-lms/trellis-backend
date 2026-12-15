@@ -3,6 +3,7 @@ package io.trellis.common.context;
 import io.trellis.common.error.CommonMessages;
 import io.trellis.common.security.Permission;
 import io.trellis.common.validation.Checks;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -52,10 +53,27 @@ public sealed interface Actor
     return AnonymousActor.INSTANCE;
   }
 
-  record UserActor(String id, Set<String> roles, Set<Permission> permissions, IdentityOrigin origin)
+  /**
+   * @param loginSessionId the native login session this request authenticated with, or null for an
+   *     identity-provider caller, which has no session row; used to bind a preview to its login
+   */
+  record UserActor(
+      String id,
+      Set<String> roles,
+      Set<Permission> permissions,
+      IdentityOrigin origin,
+      Long loginSessionId)
       implements Actor {
     public UserActor(final String id, final Set<String> roles, final Set<Permission> permissions) {
       this(id, roles, permissions, IdentityOrigin.NATIVE);
+    }
+
+    public UserActor(
+        final String id,
+        final Set<String> roles,
+        final Set<Permission> permissions,
+        final IdentityOrigin origin) {
+      this(id, roles, permissions, origin, null);
     }
 
     public UserActor {
@@ -63,6 +81,10 @@ public sealed interface Actor
       requireId(id);
       roles = Set.copyOf(roles);
       permissions = Set.copyOf(permissions);
+    }
+
+    public Optional<Long> findLoginSessionId() {
+      return Optional.ofNullable(loginSessionId);
     }
 
     @Override

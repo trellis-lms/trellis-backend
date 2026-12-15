@@ -1,9 +1,9 @@
 package io.trellis.identity.application.port;
 
+import io.trellis.identity.domain.session.ActiveAccessSession;
 import io.trellis.identity.domain.session.EndedAccessSession;
 import io.trellis.identity.domain.session.NewUserSession;
 import io.trellis.identity.domain.session.UserSession;
-import io.trellis.identity.domain.user.User;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -29,14 +29,14 @@ public interface UserSessionRepository {
   List<Long> replaceOtherActiveSessions(Long userId, Long newSessionId, Instant endedAt);
 
   /**
-   * The user behind an unexpired access token of an active session. One join: it runs on every
-   * request that carries a native token.
+   * The session behind an unexpired access token of an active session, with its user. It runs on
+   * every request that carries a native token.
    */
-  Optional<User> userByActiveAccessToken(String accessTokenHash, Instant now);
+  Optional<ActiveAccessSession> findActiveAccessSession(String accessTokenHash, Instant now);
 
   /**
    * The session behind an unexpired access token that no longer authenticates because the session
-   * ended. Only consulted after {@link #userByActiveAccessToken} found nothing.
+   * ended. Only consulted after {@link #findActiveAccessSession} found nothing.
    */
   Optional<EndedAccessSession> findEndedAccessSession(String accessTokenHash, Instant now);
 

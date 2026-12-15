@@ -18,6 +18,24 @@ import org.springframework.data.repository.query.Param;
  */
 public interface UserSessionJpaRepository extends JpaRepository<UserSessionEntity, Long> {
 
+  /**
+   * Hot path of bearer authentication: the live session behind an unexpired access token. It runs
+   * on every request that carries a native token, so it is one indexed lookup; the owner is then a
+   * primary-key read.
+   */
+  @Query(
+      value =
+          """
+        SELECT s.*
+          FROM user_session s
+         WHERE s.access_token_hash = :tokenHash
+           AND s.revoked_at IS NULL
+           AND s.access_expires_at > :now
+        """,
+      nativeQuery = true)
+  Optional<UserSessionEntity> findActiveByAccessToken(
+      @Param("tokenHash") String tokenHash, @Param("now") Instant now);
+
   /** Cold path of bearer authentication: an unexpired access token of an ended session. */
   @Query(
       value =

@@ -124,7 +124,7 @@ class NativeAuthenticationTest {
     val session = fixtures.session(UserStatus.ACTIVE);
 
     // When
-    val user = sessions.userByActiveAccessToken(session.access().hash(), session.accessExpiry());
+    val user = sessions.findActiveAccessSession(session.access().hash(), session.accessExpiry());
 
     // Then
     assertTrue(user.isEmpty());

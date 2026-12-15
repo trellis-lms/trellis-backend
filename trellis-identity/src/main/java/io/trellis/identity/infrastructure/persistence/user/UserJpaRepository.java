@@ -45,25 +45,6 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
   Optional<UserEntity> findByEmail(@Param("email") String email);
 
   /**
-   * Resolves the user behind a live access token in one statement. Kept as a join rather than two
-   * lookups because it runs on every request that carries a native token; only a rejected token
-   * costs a second lookup ({@code UserSessionJpaRepository.findEndedByAccessToken}).
-   */
-  @Query(
-      value =
-          """
-                    SELECT a.*
-                      FROM user_session s
-                      JOIN users a ON a.id = s.user_id
-                     WHERE s.access_token_hash = :tokenHash
-                       AND s.revoked_at IS NULL
-                       AND s.access_expires_at > :now
-                    """,
-      nativeQuery = true)
-  Optional<UserEntity> findByActiveAccessToken(
-      @Param("tokenHash") String tokenHash, @Param("now") Instant now);
-
-  /**
    * Guarded by the current status, so a replayed verification link changes nothing.
    *
    * <p>{@code flushAutomatically} and {@code clearAutomatically} are not decoration: a native

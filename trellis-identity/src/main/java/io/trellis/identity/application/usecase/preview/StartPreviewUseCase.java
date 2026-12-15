@@ -3,13 +3,14 @@ package io.trellis.identity.application.usecase.preview;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.SecurityAudited;
+import io.trellis.common.context.Actor;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.NotFoundException;
+import io.trellis.common.preview.PreviewAudience;
+import io.trellis.common.preview.PreviewContentVersion;
 import io.trellis.common.security.AuthorizationService;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.PreviewProperties;
-import io.trellis.identity.api.dto.PreviewAudience;
-import io.trellis.identity.api.dto.PreviewContentVersion;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.api.security.IdentityAuditActions;
@@ -84,7 +85,7 @@ public class StartPreviewUseCase {
         previewSessionRepository.create(
             PreviewSession.start(
                 userId,
-                null,
+                loginSessionIdOf(ctx),
                 audience,
                 resourceType,
                 resourceId,
@@ -92,5 +93,12 @@ public class StartPreviewUseCase {
                 now,
                 previewProperties.ttl()));
     return PreviewMapper.toPreviewView(started);
+  }
+
+  /** Null for an identity-provider caller: it has no session row to bind to. */
+  private static Long loginSessionIdOf(final RequestContext ctx) {
+    return ctx.actor() instanceof Actor.UserActor user
+        ? user.findLoginSessionId().orElse(null)
+        : null;
   }
 }
