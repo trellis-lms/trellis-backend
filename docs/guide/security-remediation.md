@@ -111,7 +111,7 @@ scenario mapping and verification commands. `JwtDecodersTest` uses signed JWTs a
 endpoint. `ExternalPrincipalTest`, `IdentityMailCipherTest` and `SecurityEventRecorderTest`
 exercise isolated invariants.
 
-Production rollout still needs the external identity mapping, issuer/JWKS topology, mail secret,
+Production rollout still needs the issuer/JWKS topology (an external principal gets its `users` row on its first verified token, so there is no mapping step), mail secret,
 SMTP delivery checks and authorization-query load measurements. See
 [the grant/compatibility follow-up](../tasks/TL-116/plan-grant-targets-and-identity-compatibility.md)
 for the approved target contract and local verification evidence.

@@ -1,11 +1,10 @@
 # 0013. Link every principal to a users row
 
-- Status: accepted 2026-12-15, amended 2026-12-15 (owner: no foreign key constraints); implemented phase by
-  phase (L2-L4 of [the plan](../tasks/TL-169/plan-linked-principals.md)). **In code so far: L2**
-  (`users.type`, nullable `users.email`, `user_identity`, `ExternalPrincipalResolver` called after JWT
-  validation, a decimal id with an identity row rejected as `X-User-Id` and as a grant subject, `SERVICE`
-  users without default roles). Still decided but not in code: "who" columns holding the id of a `users`
-  row, and decimal principal ids in `Actor.id()` (L3).
+- Status: accepted 2026-12-15, amended 2026-12-15 (owner: no foreign key constraints); **implemented**
+  (phases L2-L4 of [the plan](../tasks/TL-169/plan-linked-principals.md)): `users.type` `USER`/`SERVICE`,
+  nullable `users.email`, `user_identity`, `ExternalPrincipalResolver` called after JWT validation,
+  decimal ids in `Actor.id()`, and ids of `users` rows in grants, course owners, notification authors and
+  the video learner
 - Date: 2026-12-15
 - Amends: [0003](0003-native-identity-and-oidc.md) (external principals get a row),
   [0006](0006-security-remediation.md) (encoded external ids, "no native row").
@@ -42,10 +41,10 @@ not a cosmetic one. Nothing is deployed, so baseline changesets may still be edi
    transaction rolls back, which also removes its `users` row (no orphan can remain, with or without
    foreign keys), and it re-reads afterwards. Resolution happens during authentication, before any preview
    lens. No cache: disabling applies to the next request.
-6. **Actor ids.** `Actor.id()` becomes the decimal `users.id` for every user and service (L3). Having a row
+6. **Actor ids.** `Actor.id()` is the decimal `users.id` for every user and service. Having a row
    never implies default roles: `learner` + `instructor` stay native-human defaults (ADR 0012). The internal
    key `X-User-Id` accepts the decimal id; an id with a `user_identity` row resolves as OIDC with no
-   defaults. The encoded `oidc-user:` form and `OidcPrincipalIdEncoder` are removed in L3.
+   defaults. The encoded `oidc-user:` form and `OidcPrincipalIdEncoder` are removed.
 7. **Locking.** `UserJpaRepository.lockById` stays `FOR UPDATE`.
 8. **Decisions D1-D4** (owner-delegated, 2026-12-15): `SERVICE` accounts get no default roles; an external
    principal must sign in once before it can receive a grant; the legacy principal mapping scripts and
@@ -64,8 +63,10 @@ could be added later as an ordinary changeset if this decision is revisited.
 
 - Local databases must be recreated after the baseline edits (changed Liquibase checksums).
 - REST and event values for OIDC principals become decimal ids instead of `oidc-user:...`; this is a
-  breaking change documented when L3 lands.
-- The ADR 0006 rule that external ids "need no native row" is superseded by this decision once L3 is in
-  place; until then the code still behaves as that ADR describes for ids and grants.
+  breaking change documented in `docs/how/breaking-changes.md`.
+- The ADR 0006 rule that external ids "need no native row" and its encoded `oidc-user:` ids are superseded
+  by this decision.
+- Services own what they create: a course or notification created by a `SERVICE` user counts as owned by
+  it, consistent with the `course-owner` grant it receives. Only the system and anonymous actors own nothing.
 - After the first deployment this method (editing baselines) no longer applies; the change would need
   additive changesets and a reviewed data migration.

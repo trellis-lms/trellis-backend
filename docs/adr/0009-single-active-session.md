@@ -10,7 +10,9 @@ Trellis supports two user authentication paths (ADR 0003, ADR 0006):
 
 1. First-party native accounts backed by opaque token hashes in `user_session`.
 2. External OIDC JWTs (Keycloak in the local stack) verified statelessly by signature and issuer,
-   mapped to issuer-scoped `oidc-user:<sha256>` principal identifiers.
+   mapped to issuer-scoped `oidc-user:<sha256>` principal identifiers. *Amended by ADR 0013: an
+   external principal is a `users` row and its decimal id is the identifier; the single-session
+   rule is unchanged.*
 
 Previously, native sign-in always appended an unrestricted number of concurrent `user_session` rows,
 and OIDC resource-server verification held no server-side session state. For high-stakes assessment

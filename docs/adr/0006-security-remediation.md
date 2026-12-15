@@ -4,8 +4,7 @@ Accepted 2026-11-24 for the remediation implementation described in
 `docs/tasks/TL-117/plan-security-remediation.md`.
 
 Amended by [ADR 0013](0013-linked-principals.md): encoded external ids and the "no native row"
-rule for external principals are replaced by a `users` row per principal (accepted; the row exists
-since phase L2, and ids switch to it in phase L3).
+rule for external principals are replaced by a `users` row per principal (implemented: every principal has a row, and the decimal row id is the actor id).
 
 ## Decisions
 
@@ -16,13 +15,16 @@ derived from a type prefix and SHA-256 over length-delimited validated issuer an
 User actors carry typed native/OIDC provenance. Native profile lookup requires native provenance.
 OIDC ID encoding belongs to OidcPrincipalIdEncoder in platform/security/jwt. JwtActorMapper creates
 the principal through generic Actor factories after encoding. Actor owns principal data and invariants.
+*Superseded by ADR 0013: there is no encoded id. Every principal, native or external, has a
+`users` row and its decimal id is the actor id; provenance still gates native profile lookup.*
 An explicit JWKS location supplies signing keys and still requires a configured trusted issuer.
 Role-name and stored-grant permission resolution accepts system roles only while tenant identity
 and membership enforcement remain unimplemented.
 
 The owner-approved grant follow-up checks native USER existence and registered resource existence
-when creating a grant. External USER/SERVICE IDs must match their encoded namespace and need no
-native row or IdP call. Global is exactly `(*, *)`; course scopes use canonical decimal Long IDs.
+when creating a grant. ~~External USER/SERVICE IDs must match their encoded namespace and need no
+native row or IdP call.~~ *Superseded by ADR 0013: a grant subject must be an existing `users` row
+of the stated type (`USER` or `SERVICE`).* Global is exactly `(*, *)`; course scopes use canonical decimal Long IDs.
 Application validation owns the rule; resource existence is resolved through registered adapters.
 This does not add polymorphic foreign keys or retroactively invalidate stored opaque grants.
 

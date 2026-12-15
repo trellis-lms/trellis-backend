@@ -2,8 +2,8 @@
 
 - Task: [TL-169](README.md). Branch and PR: `feat/TL-169-audience-preview`, PR 16 (owner decision,
   2026-12-15: no separate task or PR).
-- Status: **accepted; implementation authorized by the owner 2026-12-15, phases in progress** (done: L0, N1, N2, L2;
-  L1 withdrawn; next: L3, L4 after review). Decisions D1–D5 are settled and recorded in
+- Status: **accepted; implementation authorized by the owner 2026-12-15, implemented** (done: L0, N1, N2, L2, L3, L4; L1
+  withdrawn by the owner). Decisions D1–D5 are settled and recorded in
   [ADR 0013](../../adr/0013-linked-principals.md). Owner decision 2026-12-15: **no foreign key
   constraints in the database**; a typed id column is the link and relations are declared in DBML only.
 - Inspected baseline: backend `4fd61e1`. Nothing has been deployed, so baseline changesets may be
@@ -232,6 +232,8 @@ test and the lock change. Nothing of L1 remains in the code.
 - `security-remediation.md`, backend architecture, module READMEs. The untracked
   `docs/architecture/database.dbml` and `database.sql` belong to the owner: regenerate only if asked.
 - Full `./gradlew build`; PR 16 description updated when the owner approves it.
+- Done: review fixes `ffc0bce` (grant subject type derived once; reader docs), documentation in the
+  `docs(identity): describe linked principals` commit.
 
 ## 6. Verification
 

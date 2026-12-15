@@ -41,7 +41,7 @@ Thay thế đủ 3 dạng chữ (`old`, `Old`, `OLD`) trong nội dung, sau đó
 | Cấu hình app | `application.yml` (topic, feature flag), `config/rate-limit.yml`, `FeatureFlags.java` |
 | Database | `db.changelog-schema.yaml`, `trellis-app/.../db/changelog/schema/<old>/` (folder and ids), `trellis-identity/.../identity/008-platform-roles.sql`, each module's `NNN-<module>-roles.sql`, `trellis-app/.../db/operations/identity/*.sql` |
 | Bảo mật | `SecurityAction.java`, `build-logic/docker/keycloak/trellis-realm.json` |
-| Test | `trellis-app/src/test/java/io/trellis/app/<old>/`, `ArchitectureTest`, `ContentValidationTest`, `OidcPrincipalMigrationTest`, `PrincipalMigrationFixtures`, `EnvelopeContractTest`, `GetCurrentUserUseCaseTest` |
+| Test | `trellis-app/src/test/java/io/trellis/app/<old>/`, `ArchitectureTest`, `ContentValidationTest`, `EnvelopeContractTest`, `GetCurrentUserUseCaseTest` |
 | CI, tooling | `.github/workflows/ci.yml`, `build-logic/scripts/dev/new_module.py` |
 | Contract viết tay | `contracts/events/`, `contracts/examples/`, `contracts/testdata/`, `contracts/codegen/python/generate_sdk.py` |
 | Tài liệu | `AGENTS.md`, `README.md`, `docs/`, `.agent-skills/` |

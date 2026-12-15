@@ -369,20 +369,16 @@ still go through the domain.
   `AmbientRequestContext` in business code.
 - **Time** comes from the injected `java.time.Clock` (or `ctx.requestTime()`); `Instant.now()` and friends are
   banned by ArchUnit.
-- **Grant targets.** New grants validate native USER existence, typed encoded external IDs and
-  registered resource existence in the application layer. Global is exactly `(*, *)`; the course
-  scope uses its canonical decimal Long ID parsed by common `EntityIds`. External principals need no native row or synchronous IdP call.
-  **Decided, partly in code** ([ADR 0013](docs/adr/0013-linked-principals.md), phases L2-L4 of the TL-169
-  linked-principals plan): every user and service gets a `users` row, `user_identity` records external
-  sign-in, "who" columns hold the `BIGINT` id of a `users` row, and a grant target must be a user that
-  exists. There are no foreign key constraints (ADR 0004): the application validates the id and relations
-  are drawn in DBML only. In code today: a `users` row plus `user_identity` for every external principal,
-  created on its first verified token (L2; `Actor.id()` still carries the encoded id, and `users.email` may
-  be null). Not yet: the "who" columns and decimal actor ids (L3); until that lands, grants and owners are
-  still the text ids this paragraph describes. Java never imports another module's persistence code
-  because a table stores its id.
-  Keep existing grants/migrations separate from creation validation. Legacy identity backfills
-  require reviewed issuer provenance and explicit row selection; see
+- **Grant targets.** Every user and service, native or external, has a `users` row (`type` `USER` for a
+  person, `SERVICE` for an automated program); an external principal's row is created on its first verified
+  token (`user_identity`, [ADR 0013](docs/adr/0013-linked-principals.md)). `Actor.id()` is the decimal id of
+  that row, parsed in one place (`ActorIds`). A grant, course owner, notification author or learner stores
+  that id as a `BIGINT` with no foreign key constraint (ADR 0004): the application validates it. New grants
+  require an existing user whose `type` matches the stated `subjectType` plus a registered, existing
+  resource scope (global is exactly `(*, *)`, the course scope its canonical decimal Long ID parsed by
+  common `EntityIds`); the type is derived from the user on read, never stored on the grant. A null owner
+  or author means the system actor and belongs to nobody. Java never imports another module's persistence
+  code because a table stores its id. See
   [the operations contract](docs/guide/security-remediation.md#new-grant-target-contract).
 - **No inline exception or precondition messages.** The text of an exception, of a `Checks` or
   `Objects.requireNonNull` precondition, and the field label inside it, is not written at the throw

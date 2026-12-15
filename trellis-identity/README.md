@@ -5,6 +5,12 @@ rotation, password reset. It sits **beside** the OIDC provider rather than repla
 with a Keycloak JWT or with a native bearer token, and both resolve to the same `Actor`
 (decision in [`docs/adr/0003-native-identity-and-oidc.md`](../docs/adr/0003-native-identity-and-oidc.md)).
 
+Every principal has a `users` row (`type` `USER` for a person, `SERVICE` for an automated program). A
+token from the identity provider is linked to its row through `user_identity` on first sight
+(`ExternalPrincipalResolver`, [ADR 0013](../docs/adr/0013-linked-principals.md)), and `Actor.id()` is that
+row's decimal id for native and external principals alike. Other modules store the id with no foreign key;
+a disabled row rejects the principal's next request.
+
 This module owns authentication only. **Authorization is not here**: what an actor may do comes from
 `role_permission` and `role_grant`, owned by `trellis-platform`
 ([`docs/adr/0002-authorization-model.md`](../docs/adr/0002-authorization-model.md)).
