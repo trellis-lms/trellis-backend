@@ -5,6 +5,7 @@ import io.trellis.common.context.ActorType;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.context.TraceContextAccessor;
 import io.trellis.common.id.UuidV7;
+import io.trellis.common.preview.PreviewGuards;
 import io.trellis.platform.events.EventsProperties;
 import io.trellis.platform.events.error.EventsMessages;
 import io.trellis.platform.events.persistence.*;
@@ -49,6 +50,7 @@ public class JpaOutboxWriter implements OutboxWriter {
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public UUID append(RequestContext ctx, OutboxMessage message) {
+    PreviewGuards.forbidSideEffects(ctx);
     UUID eventId = UuidV7.next(clock);
     events.save(
         new OutboxEventEntity(

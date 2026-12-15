@@ -69,9 +69,21 @@ public class CourseAccess {
         reader.manager(),
         standardVisibility ? CourseVisibility.READER_STATUSES : Set.of(),
         standardVisibility ? reader.userId() : null,
-        GrantSubject.of(ctx.actor(), clock.instant()).orElse(null),
+        grantSubjectOf(ctx),
         query.status(),
         query.nameContains());
+  }
+
+  /**
+   * A list is SQL, so it never asks the authorization service about each row. Under a preview lens
+   * the caller's grants must not widen it: the lens covers one course and a list is not that scope,
+   * so no grant counts and the list shows nothing.
+   */
+  private GrantSubject grantSubjectOf(final RequestContext ctx) {
+    if (ctx.preview().isPresent()) {
+      return null;
+    }
+    return GrantSubject.of(ctx.actor(), clock.instant()).orElse(null);
   }
 
   private static ResourceScope scope(final Course course) {

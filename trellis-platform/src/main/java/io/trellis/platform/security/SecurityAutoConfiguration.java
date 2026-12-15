@@ -6,6 +6,7 @@ import io.trellis.common.security.AuthorizationService;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.platform.security.audit.SecurityEventRecorder;
 import io.trellis.platform.security.audit.persistence.SecurityEventRepository;
+import io.trellis.platform.security.authz.AudiencePermissionResolver;
 import io.trellis.platform.security.authz.DefaultAuthorizationService;
 import io.trellis.platform.security.authz.PermissionCatalogScanner;
 import io.trellis.platform.security.authz.PermissionResolver;
@@ -13,6 +14,7 @@ import io.trellis.platform.security.jwt.JwtActorMapper;
 import io.trellis.platform.security.jwt.SecurityContextActorResolver;
 import java.time.Clock;
 import java.util.List;
+import java.util.Set;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.actuate.endpoint.SanitizingFunction;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -71,8 +73,13 @@ public class SecurityAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  AuthorizationService authorizationService(PermissionResolver resolver, MeterRegistry meters) {
-    return new DefaultAuthorizationService(resolver, meters);
+  AuthorizationService authorizationService(
+      PermissionResolver resolver,
+      ObjectProvider<AudiencePermissionResolver> audiences,
+      MeterRegistry meters) {
+    // No audience source means no audience holds anything: a lens then denies instead of allowing.
+    return new DefaultAuthorizationService(
+        resolver, audiences.getIfAvailable(() -> audience -> Set.of()), meters);
   }
 
   /** Redacts sensitive and unclassified product keys in actuator env/configprops output. */

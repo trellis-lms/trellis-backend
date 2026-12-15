@@ -1,5 +1,7 @@
 package io.trellis.identity.api.security;
 
+import io.trellis.common.preview.PreviewLens;
+
 public final class IdentityAuditActions {
   private IdentityAuditActions() {}
 
@@ -16,8 +18,8 @@ public final class IdentityAuditActions {
   public static final String FORGOT_PASSWORD = "identity.forgot-password";
   public static final String RESET_PASSWORD = "identity.reset-password";
   public static final String PREVIEW_AGGREGATE_TYPE = "PreviewSession";
-  public static final String PREVIEW_STARTED = "preview.started";
-  public static final String PREVIEW_ENDED = "preview.ended";
+  public static final String PREVIEW_STARTED = PreviewLens.LIFECYCLE_AUDIT_PREFIX + "started";
+  public static final String PREVIEW_ENDED = PreviewLens.LIFECYCLE_AUDIT_PREFIX + "ended";
   public static final String AUTH_SETTINGS_AGGREGATE_TYPE = "AuthMethodSettings";
   public static final String AUTH_METHODS_UPDATED = "auth.methods.updated";
 }

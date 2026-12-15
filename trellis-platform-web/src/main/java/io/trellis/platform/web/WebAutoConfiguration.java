@@ -1,8 +1,10 @@
 package io.trellis.platform.web;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.context.Actor;
 import io.trellis.common.context.TraceContextAccessor;
 import io.trellis.platform.security.ActorResolver;
+import io.trellis.platform.security.authz.PreviewLensResolver;
 import io.trellis.platform.web.context.ClientUserAgentArgumentResolver;
 import io.trellis.platform.web.context.RequestContextArgumentResolver;
 import io.trellis.platform.web.context.RequestContextFactory;
@@ -97,9 +99,15 @@ public class WebAutoConfiguration {
 
   @Bean
   RequestContextFactory requestContextFactory(
-      ActorResolver actors, ObjectProvider<TraceContextAccessor> trace, Clock clock) {
+      ActorResolver actors,
+      ObjectProvider<TraceContextAccessor> trace,
+      Clock clock,
+      ObjectProvider<PreviewLensResolver> lenses) {
     return new RequestContextFactory(
-        actors, trace.getIfAvailable(() -> TraceContextAccessor.NOOP), clock);
+        actors,
+        trace.getIfAvailable(() -> TraceContextAccessor.NOOP),
+        clock,
+        lenses::getIfAvailable);
   }
 
   @Bean
@@ -146,8 +154,9 @@ public class WebAutoConfiguration {
 
   @Bean
   FilterRegistrationBean<AmbientRequestContextFilter> ambientRequestContextFilter(
-      RequestContextFactory factory) {
-    var registration = new FilterRegistrationBean<>(new AmbientRequestContextFilter(factory));
+      RequestContextFactory factory, ProblemResponseWriter problems, MeterRegistry meters) {
+    var registration =
+        new FilterRegistrationBean<>(new AmbientRequestContextFilter(factory, problems, meters));
     registration.setOrder(WebFilterOrder.REQUEST_CONTEXT);
     return registration;
   }
