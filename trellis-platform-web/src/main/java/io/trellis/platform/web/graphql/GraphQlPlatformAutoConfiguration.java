@@ -2,6 +2,7 @@ package io.trellis.platform.web.graphql;
 
 import graphql.analysis.MaxQueryComplexityInstrumentation;
 import graphql.analysis.MaxQueryDepthInstrumentation;
+import io.trellis.platform.aspect.ratelimit.RateLimitEngine;
 import io.trellis.platform.web.error.ProblemFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -55,6 +56,11 @@ public class GraphQlPlatformAutoConfiguration {
     @Bean
     RequestContextGraphQlInterceptor requestContextGraphQlInterceptor() {
       return new RequestContextGraphQlInterceptor();
+    }
+
+    @Bean
+    GraphQlCostInstrumentation graphQlCostInstrumentation(final RateLimitEngine engine) {
+      return new GraphQlCostInstrumentation(engine);
     }
 
     @Bean

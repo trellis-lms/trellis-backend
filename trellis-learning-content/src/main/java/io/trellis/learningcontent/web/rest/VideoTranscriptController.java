@@ -21,6 +21,7 @@ import io.trellis.learningcontent.web.rest.dto.requesting.RequestTranscriptReque
 import io.trellis.learningcontent.web.rest.dto.translating.RequestTranslationRequest;
 import io.trellis.learningcontent.web.rest.dto.translating.SaveTranslationRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,16 +38,9 @@ import org.springframework.web.bind.annotation.RestController;
  * video-transcript:record}, held by the worker's delegated service account.
  */
 @RestController
-@RequestMapping(VideoTranscriptController.BASE)
-class VideoTranscriptController {
-  static final String BASE = "/api/video-transcripts";
-  static final String BY_ID = "/{id}";
-  static final String RESULT = BY_ID + "/result";
-  static final String TRANSLATION = BY_ID + "/translations/{language}";
-  static final String TRANSLATION_REQUESTS = BY_ID + "/translation-requests";
-  static final String TRANSLATION_REQUEST = TRANSLATION_REQUESTS + "/{language}";
-  static final String TRANSLATION_RESULT = TRANSLATION_REQUEST + "/result";
-
+@RequestMapping("/api/video-transcripts")
+@RequiredArgsConstructor
+public class VideoTranscriptController {
   private final RequestVideoTranscriptUseCase requestTranscript;
   private final GetVideoTranscriptUseCase getTranscript;
   private final RecordVideoTranscriptResultUseCase recordResult;
@@ -55,25 +49,6 @@ class VideoTranscriptController {
   private final RequestServerTranslationUseCase requestTranslation;
   private final GetTranslationRequestUseCase getTranslationRequest;
   private final RecordTranslationResultUseCase recordTranslationResult;
-
-  VideoTranscriptController(
-      final RequestVideoTranscriptUseCase requestTranscript,
-      final GetVideoTranscriptUseCase getTranscript,
-      final RecordVideoTranscriptResultUseCase recordResult,
-      final SaveTranscriptTranslationUseCase saveTranslation,
-      final GetTranscriptTranslationUseCase getTranslation,
-      final RequestServerTranslationUseCase requestTranslation,
-      final GetTranslationRequestUseCase getTranslationRequest,
-      final RecordTranslationResultUseCase recordTranslationResult) {
-    this.requestTranscript = requestTranscript;
-    this.getTranscript = getTranscript;
-    this.recordResult = recordResult;
-    this.saveTranslation = saveTranslation;
-    this.getTranslation = getTranslation;
-    this.requestTranslation = requestTranslation;
-    this.getTranslationRequest = getTranslationRequest;
-    this.recordTranslationResult = recordTranslationResult;
-  }
 
   /** 200 with the transcript when it is settled, 202 while the worker has not answered yet. */
   @PostMapping
@@ -86,12 +61,12 @@ class VideoTranscriptController {
     return ResponseEntity.status(status).body(view);
   }
 
-  @GetMapping(BY_ID)
+  @GetMapping("/{id}")
   TranscriptView getTranscript(final RequestContext ctx, @PathVariable final String id) {
     return getTranscript.execute(ctx, id);
   }
 
-  @PutMapping(RESULT)
+  @PutMapping("/{id}/result")
   TranscriptView recordResult(
       final RequestContext ctx,
       @PathVariable final String id,
@@ -103,7 +78,7 @@ class VideoTranscriptController {
    * Stores a browser's translation; the first one for a language is kept and returned to later
    * uploads.
    */
-  @PutMapping(TRANSLATION)
+  @PutMapping("/{id}/translations/{language}")
   @RateLimited(policy = VideoRateLimitPolicies.TRANSLATE)
   public TranslationView saveTranslation(
       final RequestContext ctx,
@@ -113,7 +88,7 @@ class VideoTranscriptController {
     return saveTranslation.execute(ctx, id, request.toCommand(language));
   }
 
-  @GetMapping(TRANSLATION)
+  @GetMapping("/{id}/translations/{language}")
   TranslationView getTranslation(
       final RequestContext ctx,
       @PathVariable final String id,
@@ -125,7 +100,7 @@ class VideoTranscriptController {
    * Asks the server to translate a ready transcript, for browsers without an on-device translator.
    * 200 when the translation is stored, 202 while the worker translates.
    */
-  @PostMapping(TRANSLATION_REQUESTS)
+  @PostMapping("/{id}/translation-requests")
   @RateLimited(policy = VideoRateLimitPolicies.TRANSLATION_REQUEST)
   public ResponseEntity<TranslationRequestView> requestTranslation(
       final RequestContext ctx,
@@ -137,7 +112,7 @@ class VideoTranscriptController {
     return ResponseEntity.status(status).body(view);
   }
 
-  @GetMapping(TRANSLATION_REQUEST)
+  @GetMapping("/{id}/translation-requests/{language}")
   TranslationRequestView getTranslationRequest(
       final RequestContext ctx,
       @PathVariable final String id,
@@ -146,7 +121,7 @@ class VideoTranscriptController {
   }
 
   /** The worker's answer; needs {@code video-transcript:record}, never public. */
-  @PutMapping(TRANSLATION_RESULT)
+  @PutMapping("/{id}/translation-requests/{language}/result")
   TranslationRequestView recordTranslationResult(
       final RequestContext ctx,
       @PathVariable final String id,

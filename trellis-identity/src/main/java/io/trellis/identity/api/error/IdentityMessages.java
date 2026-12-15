@@ -51,6 +51,8 @@ public final class IdentityMessages {
   public static final String ROLE_GRANT_NOT_FOUND = "Role grant %s was not found";
   public static final String ROLE_NOT_DEFINED = "Role %s is not defined";
 
+  public static final String SESSION_NOT_FOUND = "Session does not exist";
+
   public static final String USER_NOT_FOUND = "User does not exist";
 
   public static final class Fields {

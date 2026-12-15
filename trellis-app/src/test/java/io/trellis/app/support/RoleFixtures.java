@@ -32,6 +32,21 @@ public class RoleFixtures {
     return grant(subject, ADMINISTRATOR_ROLE, null);
   }
 
+  public RoleGrant globalAuditReader(final Long subject) {
+    val role = "audit-reader-" + UUID.randomUUID();
+    // There is no role-definition use case; create a read-only operator role for the permission
+    // boundary.
+    val roleId =
+        jdbc.sql("INSERT INTO role(name,created_at) VALUES(:name,CURRENT_TIMESTAMP) RETURNING id")
+            .param("name", role)
+            .query(Long.class)
+            .single();
+    jdbc.sql("INSERT INTO role_permission(role_id,permission) VALUES(:id,'platform.audit:read')")
+        .param("id", roleId)
+        .update();
+    return grant(subject, role, null);
+  }
+
   private RoleGrant grant(final Long subject, final String role, final Instant expiry) {
     return transactions
         .tx()

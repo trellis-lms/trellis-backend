@@ -21,6 +21,28 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Production now refuses to start without trusted proxy ranges, and requests have new limits
+
+- **What changed:** Every `/api` route now has a baseline quota of 600 requests a minute per client
+  address. Because that quota needs the real address of each caller, a production backend refuses to
+  start when `TRELLIS_RATE_LIMIT_TRUSTED_PROXIES` is empty and the quota is enabled, which is the
+  default. Without the proxy ranges every user behind the web proxy would share one address and one
+  quota, so a single client could throttle everyone. In the same change, production requests also get
+  these limits: a 15 s database statement timeout (`TRELLIS_DB_STATEMENT_TIMEOUT`, set to `0` to
+  disable; the one-shot setup job never applies it, so migrations are not cut short), a 2 s wait for a
+  pooled database connection (`TRELLIS_DB_CONNECTION_TIMEOUT_MS`, `2000`), a 1 MB request body cap
+  (`TRELLIS_WEB_REQUEST_BODY_MAX_SIZE`; 8 MB, `TRELLIS_WEB_REQUEST_BODY_LARGE_MAX_SIZE`, on the video
+  transcript result paths listed in `TRELLIS_WEB_REQUEST_BODY_LARGE_PATHS`), and a cap of 200 requests
+  in flight at once (`TRELLIS_WEB_MAX_IN_FLIGHT`), beyond which the server answers 503 with a
+  `Retry-After` header (`TRELLIS_WEB_SHED_RETRY_AFTER`).
+- **Who is affected:** Operators of a production deployment. Anyone who sends bodies over 1 MB, runs
+  queries longer than 15 s, or expects more than 200 simultaneous requests should check the new limits.
+- **What to do:** Either set `TRELLIS_RATE_LIMIT_TRUSTED_PROXIES` to the CIDR ranges of the web proxy or
+  ingress, and set `TRELLIS_CLIENT_IP_HEADER` on the web app to the header that carries the real client
+  address (for example `cf-connecting-ip` on Cloudflare); or turn the quota off with
+  `TRELLIS_RATE_LIMIT_CLIENT_QUOTA_ENABLED=false`. Raise a limit through its variable only after
+  measuring. Details: [rate limiting](../guide/rate-limiting.md).
+
 ### Grants, course owners and authors now point at account rows, and external ids are numbers
 
 - **What changed:** A person or service that signs in through the identity provider is now identified

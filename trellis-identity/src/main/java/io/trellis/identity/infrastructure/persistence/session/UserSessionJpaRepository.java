@@ -161,6 +161,66 @@ public interface UserSessionJpaRepository extends JpaRepository<UserSessionEntit
       @Param("endedAt") Instant endedAt,
       @Param("endReason") String endReason);
 
+  /**
+   * An administrator ends one session; the owner predicate makes another user's id a no-op. The
+   * result counts the live rows ended, not the history rows closed. Not {@code @Modifying}: the
+   * statement returns a row, like {@link #replaceActiveForUser}.
+   */
+  @Query(
+      value =
+          """
+        WITH ended AS (
+            UPDATE user_session
+               SET revoked_at = :endedAt,
+                   end_reason = :endReason
+             WHERE id = :id
+               AND user_id = :userId
+               AND revoked_at IS NULL
+         RETURNING id
+        ), closed AS (
+            UPDATE user_session_history h
+               SET ended_at = :endedAt,
+                   end_reason = :endReason
+              FROM ended e
+             WHERE h.session_id = e.id
+               AND h.ended_at IS NULL
+        )
+        SELECT count(*) FROM ended
+        """,
+      nativeQuery = true)
+  int endByIdForUser(
+      @Param("id") Long id,
+      @Param("userId") Long userId,
+      @Param("endedAt") Instant endedAt,
+      @Param("endReason") String endReason);
+
+  /** Ends every live session of the user and counts them; same shape as {@link #endByIdForUser}. */
+  @Query(
+      value =
+          """
+        WITH ended AS (
+            UPDATE user_session
+               SET revoked_at = :endedAt,
+                   end_reason = :endReason
+             WHERE user_id = :userId
+               AND revoked_at IS NULL
+         RETURNING id
+        ), closed AS (
+            UPDATE user_session_history h
+               SET ended_at = :endedAt,
+                   end_reason = :endReason
+              FROM ended e
+             WHERE h.session_id = e.id
+               AND h.ended_at IS NULL
+        )
+        SELECT count(*) FROM ended
+        """,
+      nativeQuery = true)
+  int endLiveForUser(
+      @Param("userId") Long userId,
+      @Param("endedAt") Instant endedAt,
+      @Param("endReason") String endReason);
+
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =

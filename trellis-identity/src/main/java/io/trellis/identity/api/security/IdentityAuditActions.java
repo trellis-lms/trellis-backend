@@ -22,4 +22,8 @@ public final class IdentityAuditActions {
   public static final String PREVIEW_ENDED = PreviewLens.LIFECYCLE_AUDIT_PREFIX + "ended";
   public static final String AUTH_SETTINGS_AGGREGATE_TYPE = "AuthMethodSettings";
   public static final String AUTH_METHODS_UPDATED = "auth.methods.updated";
+  public static final String USER_SUSPENDED = "identity.user.suspended";
+  public static final String USER_RESTORED = "identity.user.restored";
+  public static final String SESSION_REVOKED = "identity.session.revoked";
+  public static final String SESSIONS_REVOKED = "identity.sessions.revoked";
 }

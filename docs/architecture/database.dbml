@@ -27,12 +27,21 @@ Table audit_event {
   indexes {
     (aggregate_type, aggregate_id, id) [name: 'ix_audit_event_aggregate']
     (occurred_at) [name: 'ix_audit_event_occurred']
+    (action, id) [name: 'ix_audit_event_action']
+    (actor_id, id) [name: 'ix_audit_event_actor']
+    (correlation_id) [name: 'ix_audit_event_correlation']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/platform/aop/001-audit-event.sql
 @Audited appends one row inside the business transaction, so a state change and its trail commit or roll back together. The identity column is the event's id: a database sequence, not a client-generated key (no UUIDs, TL-11). The aggregate index serves the audit search (filter by aggregate, newest id first); the occurred_at index serves its time-range filter.
 INDEX ix_audit_event_aggregate: (aggregate_type, aggregate_id, id)
 INDEX ix_audit_event_occurred: (occurred_at)
+
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/aop/003-audit-event-search-indexes.sql
+The audit explorer filters by action, actor and correlation id and pages newest id first (TL-130); each index puts the equality column first and id last so a filter yields rows already in page order.
+INDEX ix_audit_event_action: (action, id)
+INDEX ix_audit_event_actor: (actor_id, id)
+INDEX ix_audit_event_correlation: (correlation_id)
 '''
 }
 
@@ -69,12 +78,25 @@ Table security_event {
   indexes {
     (occurred_at) [name: 'ix_security_event_occurred']
     (actor_type, actor_id, occurred_at) [name: 'ix_security_event_actor']
+    (actor_id, id) [name: 'ix_security_event_actor_id']
+    (action, id) [name: 'ix_security_event_action']
+    (outcome, id) [name: 'ix_security_event_outcome']
+    (error_code, id) [name: 'ix_security_event_error_code', note: 'partial: WHERE error_code IS NOT NULL']
+    (correlation_id) [name: 'ix_security_event_correlation']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/platform/security/003-security-event.sql
 @SecurityAudited records every outcome of a sign-in or authorization-sensitive call, rejections included, which audit_event cannot do because it commits with the business transaction. The row key is the identity column (a sequence owned by the column, no UUIDs). Indexes serve retention by time and per-account investigations (actor, newest first).
 INDEX ix_security_event_occurred: (occurred_at)
 INDEX ix_security_event_actor: (actor_type, actor_id, occurred_at)
+
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/security/004-security-event-search-indexes.sql
+GET /api/platform/security-events filters by actor, action, outcome, error code and correlation id and pages newest id first (TL-130); each index puts the equality column first and id last. error_code is NULL on most rows, so its index is partial.
+INDEX ix_security_event_actor_id: (actor_id, id)
+INDEX ix_security_event_action: (action, id)
+INDEX ix_security_event_outcome: (outcome, id)
+INDEX ix_security_event_error_code: (error_code, id) WHERE error_code IS NOT NULL
+INDEX ix_security_event_correlation: (correlation_id)
 '''
 }
 
@@ -141,13 +163,17 @@ Table users {
   updated_at timestamptz [not null]
   indexes {
     (email) [unique, name: 'uq_users_email']
+    (`lower(email)`) [name: 'ix_users_email_prefix']
+    (`lower(display_name)`) [name: 'ix_users_display_name_prefix']
   }
   Note: '''
-Source: trellis-app/src/main/resources/db/changelog/schema/identity/001-user.sql
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/001-user.sql, 015-user-directory-indexes.sql
 One row per principal that can own data or hold a grant (ADR 0013): a native account, an external (OIDC) user, or a service. type: USER is a person, SERVICE is an automated program (the same two values as user_identity.kind). email is the native login id and the target of every sign-in lookup, hence unique; it is NULL for a principal that has no native login (an external account keeps its provider email on user_identity only, so an equal email never collides with or links to a native account). status gates sign-in. The table is plural because "user" is reserved in PostgreSQL. The local sign-in credential (the password hash today; lockout and MFA data later) shares the user's primary key in its own table, user_credential, so reading a user never carries it (ADR 0004: shared PK with explicit new-state tracking). The credential's primary key is the user's id; no foreign keys, as everywhere (ADR 0004): relations are named by id. Sequence increment stays 1 because native defaults and Hibernate share it (ADR 0004).
 CONSTRAINT uq_users_email UNIQUE (email)
 CONSTRAINT ck_users_type CHECK (type IN ('USER', 'SERVICE'))
 CONSTRAINT ck_users_status CHECK (status IN ('PENDING_VERIFICATION', 'ACTIVE', 'DISABLED'))
+INDEX ix_users_email_prefix: (lower(email) text_pattern_ops)
+INDEX ix_users_display_name_prefix: (lower(display_name) text_pattern_ops)
 '''
 }
 
@@ -202,11 +228,11 @@ Table user_session {
     (refresh_expires_at) [name: 'ix_user_session_refresh_expires']
   }
   Note: '''
-Source: trellis-app/src/main/resources/db/changelog/schema/identity/002-user-session.sql
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/002-user-session.sql, 013-session-end-reasons.sql
 Native sessions in two tables (ADR 0009). user_session is the live state, read on every native request and purged once no token can reach a row, so it stays narrow. Only token hashes are stored; VARCHAR, not CHAR, because bpchar blank-pads and ignores trailing spaces, the wrong semantics for a digest. end_reason says why a session ended (error mapping) and previous_refresh_token_hash is the token it rotated away from (refresh grace). user_session_history is the permanent, never-deleted record: written in the transaction that opens the session, closed once when it ends (EXPIRED when the purge removes a row that never ended explicitly). The replacement chain and the client IP and user agent live only there. No foreign keys (ADR 0004): user_id is the id of a users row, and the live session row is purged while its history stays, so session_id and replaced_by_session_id name rows that may be gone. Accounts are disabled, never deleted, so history keeps its user.
 CONSTRAINT uq_user_session_access_token UNIQUE (access_token_hash)
 CONSTRAINT uq_user_session_refresh_token UNIQUE (refresh_token_hash)
-CONSTRAINT ck_user_session_end_reason CHECK (end_reason IN ('LOGOUT', 'REPLACED', 'PASSWORD_RESET', 'REPLAY'))
+CONSTRAINT ck_user_session_end_reason CHECK (end_reason IN ('LOGOUT', 'REPLACED', 'PASSWORD_RESET', 'REPLAY', 'ADMIN_REVOKED', 'ACCOUNT_DISABLED'))
 CONSTRAINT ck_user_session_end_reason_revoked CHECK ((end_reason IS NULL) = (revoked_at IS NULL))
 CONSTRAINT ck_user_session_previous_refresh_rotated CHECK (previous_refresh_token_hash IS NULL OR rotated_at IS NOT NULL)
 INDEX ix_user_session_active_user: (user_id) WHERE revoked_at IS NULL
@@ -228,9 +254,9 @@ Table user_session_history {
     (user_id, created_at) [name: 'ix_user_session_history_user_created']
   }
   Note: '''
-Source: trellis-app/src/main/resources/db/changelog/schema/identity/002-user-session.sql
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/002-user-session.sql, 013-session-end-reasons.sql
 Native sessions in two tables (ADR 0009). user_session is the live state, read on every native request and purged once no token can reach a row, so it stays narrow. Only token hashes are stored; VARCHAR, not CHAR, because bpchar blank-pads and ignores trailing spaces, the wrong semantics for a digest. end_reason says why a session ended (error mapping) and previous_refresh_token_hash is the token it rotated away from (refresh grace). user_session_history is the permanent, never-deleted record: written in the transaction that opens the session, closed once when it ends (EXPIRED when the purge removes a row that never ended explicitly). The replacement chain and the client IP and user agent live only there. No foreign keys: the live row is purged while its history stays (ADR 0004).
-CONSTRAINT ck_user_session_history_end_reason CHECK (end_reason IN ('LOGOUT', 'REPLACED', 'PASSWORD_RESET', 'REPLAY', 'EXPIRED'))
+CONSTRAINT ck_user_session_history_end_reason CHECK (end_reason IN ('LOGOUT', 'REPLACED', 'PASSWORD_RESET', 'REPLAY', 'EXPIRED', 'ADMIN_REVOKED', 'ACCOUNT_DISABLED'))
 CONSTRAINT ck_user_session_history_ended CHECK ((end_reason IS NULL) = (ended_at IS NULL))
 CONSTRAINT ck_user_session_history_replacement CHECK ((replaced_by_session_id IS NOT NULL) = (end_reason IS NOT DISTINCT FROM 'REPLACED'))
 INDEX ix_user_session_history_user_created: (user_id, created_at)
@@ -259,6 +285,28 @@ CONSTRAINT ck_preview_session_audience CHECK (audience IN ('LEARNER', 'INSTRUCTO
 CONSTRAINT ck_preview_session_content_version CHECK (content_version IN ('PUBLISHED', 'DRAFT'))
 INDEX ix_preview_session_active_user: (user_id) WHERE ended_at IS NULL
 INDEX ix_preview_session_expires: (expires_at)
+'''
+}
+
+Table user_admin_action {
+  id bigint [pk, not null, default: `nextval('user_admin_action_id_seq')`]
+  user_id bigint [not null]
+  action varchar(24) [not null]
+  session_id bigint [null]
+  reason varchar(500) [not null]
+  actor_type varchar(16) [not null]
+  actor_id varchar(200) [not null]
+  occurred_at timestamptz [not null]
+  indexes {
+    (user_id, id) [name: 'ix_user_admin_action_user']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/012-user-admin-action.sql
+Permanent record of what an administrator did to an account (suspend, restore, end one session or all of them) and why. audit_event has no payload column, so the reason the action requires cannot live there; every action also writes the usual audit_event row, which says who and when. user_id is the id of a users row and session_id the id of a session that the purge may already have deleted (no foreign keys, ADR 0004; accounts are disabled, never deleted). actor_type and actor_id echo the audit row, because a person can lose an account while history stays. The index serves the per-account history in id order.
+CONSTRAINT ck_user_admin_action_action CHECK (action IN ('SUSPENDED', 'RESTORED', 'SESSION_REVOKED', 'SESSIONS_REVOKED'))
+CONSTRAINT ck_user_admin_action_session CHECK ((session_id IS NOT NULL) = (action = 'SESSION_REVOKED'))
+CONSTRAINT ck_user_admin_action_reason CHECK (length(btrim(reason)) > 0)
+INDEX ix_user_admin_action_user: (user_id, id)
 '''
 }
 
@@ -626,6 +674,7 @@ TableGroup identity {
   user_session
   user_session_history
   preview_session
+  user_admin_action
   user_action_token
   identity_mail_job
   auth_method_setting
@@ -672,10 +721,11 @@ Ref logical_16: video_transcript_translation.contributed_by_learner_id > video_l
 Ref logical_17: video_practice_answer.learner_id > video_learner.id
 Ref logical_18: video_practice_answer.transcript_id > video_transcript.id
 Ref logical_19: preview_session.user_id > users.id
+Ref logical_20: user_admin_action.user_id > users.id
 
 // Columns that are NOT an id of one table, so no Ref:
 // audit_event, security_event, outbox_event, processed_event, idempotency_record: records that outlive or precede the row.
-// user_session_history.session_id / replaced_by_session_id, preview_session.user_session_id: live sessions are purged.
+// user_session_history.session_id / replaced_by_session_id, preview_session.user_session_id, user_admin_action.session_id: live sessions are purged.
 // role_grant.scope_id: may name any resource type ((*,*) means global).
 // granted_by, updated_by, changed_by: also hold values such as 'system' or 'liquibase:dev-seed'.
 // notification_stats: an event projection that can be rebuilt; its counter belongs to Python.

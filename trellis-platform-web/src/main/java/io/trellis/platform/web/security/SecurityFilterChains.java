@@ -8,6 +8,7 @@ import io.trellis.platform.security.jwt.ActorJwtAuthenticationToken;
 import io.trellis.platform.security.jwt.JwtActorMapper;
 import io.trellis.platform.security.jwt.JwtDecoders;
 import io.trellis.platform.web.error.ProblemResponseWriter;
+import jakarta.servlet.Filter;
 import java.util.List;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
@@ -97,6 +98,9 @@ public class SecurityFilterChains {
           final RequestMappingHandlerMapping requestMappingHandlerMapping)
       throws Exception {
 
+    final ClientAddressResolver clientAddresses =
+        new ClientAddressResolver(rateLimitConfiguration.trustedProxies());
+
     final AuthenticationEntryPoint authenticationEntryPoint =
         (request, response, exception) -> problemResponseWriter.write(request, response, exception);
 
@@ -122,20 +126,32 @@ public class SecurityFilterChains {
     final AuthenticationManager bearerAuthenticationManager =
         new ProviderManager(bearerAuthenticationProviders);
 
-    return http.securityMatcher(ALL_PATHS)
+    final HttpSecurity secured =
+        http.securityMatcher(ALL_PATHS)
 
-        // Stateless bearer-token API. The web BFF owns browser CSRF protection.
-        .csrf(csrf -> csrf.disable())
-        .sessionManagement(
-            session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .cors(Customizer.withDefaults())
-        .addFilterAfter(internalKeyFilter, CorsFilter.class)
+            // Stateless bearer-token API. The web BFF owns browser CSRF protection.
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(
+                session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .cors(Customizer.withDefaults())
+            .addFilterAfter(internalKeyFilter, CorsFilter.class);
+
+    // The per-IP baseline can be switched off (TL-170 D3); the route policies then follow the
+    // internal-key filter directly.
+    final boolean clientQuotaEnabled = rateLimitConfiguration.clientQuotaEnabled();
+    if (clientQuotaEnabled) {
+      secured.addFilterAfter(
+          new ClientQuotaFilter(rateLimitEngine, clientAddresses, problemResponseWriter),
+          InternalKeyFilter.class);
+    }
+
+    final Class<? extends Filter> routePoliciesAnchor =
+        clientQuotaEnabled ? ClientQuotaFilter.class : InternalKeyFilter.class;
+
+    return secured
         .addFilterAfter(
-            new HttpRateLimitFilter(
-                rateLimitEngine,
-                new ClientAddressResolver(rateLimitConfiguration.trustedProxies()),
-                problemResponseWriter),
-            InternalKeyFilter.class)
+            new HttpRateLimitFilter(rateLimitEngine, clientAddresses, problemResponseWriter),
+            routePoliciesAnchor)
         .authorizeHttpRequests(
             authorization ->
                 authorization

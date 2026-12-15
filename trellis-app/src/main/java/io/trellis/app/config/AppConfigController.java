@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 public class AppConfigController {
-  static final String PATH = "/api/app-config";
   private static final Duration MAX_AGE = Duration.ofSeconds(60);
 
   private final FeatureFlags flags;
@@ -32,7 +31,7 @@ public class AppConfigController {
   }
 
   @PublicEndpoint
-  @GetMapping(PATH)
+  @GetMapping("/api/app-config")
   ResponseEntity<AppConfig> appConfig() {
     return ResponseEntity.ok()
         .cacheControl(CacheControl.maxAge(MAX_AGE).cachePublic())

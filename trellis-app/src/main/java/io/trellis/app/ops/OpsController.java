@@ -17,9 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
  * flag.
  */
 @RestController
-@RequestMapping(OpsController.BASE)
+@RequestMapping("/api/ops")
 public class OpsController {
-  static final String BASE = "/api/ops";
   private static final String DEFAULT_REPLAY_MAX = "100";
 
   private final OpsGate gate;

@@ -2,8 +2,11 @@ package io.trellis.platform.web.graphql;
 
 import io.trellis.common.context.AmbientRequestContext;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.platform.web.context.RequestContextFactory;
 import io.trellis.platform.web.error.WebMessages;
+import io.trellis.platform.web.security.ClientAddressResolver;
+import java.util.HashMap;
 import java.util.Map;
 import org.springframework.graphql.server.WebGraphQlInterceptor;
 import org.springframework.graphql.server.WebGraphQlRequest;
@@ -23,9 +26,26 @@ public final class RequestContextGraphQlInterceptor implements WebGraphQlInterce
             .or(AmbientRequestContext::current)
             .orElseThrow(
                 () -> new IllegalStateException(WebMessages.GRAPHQL_REQUEST_CONTEXT_MISSING));
+    final Map<String, Object> graphQlContext = new HashMap<>();
+    graphQlContext.put(GraphQlContextKeys.REQUEST_CONTEXT, ctx);
+    // Set by the client quota filter; the cost quota charges an anonymous caller by address.
+    if (request.getAttributes().get(ClientAddressResolver.ATTRIBUTE) instanceof String address) {
+      graphQlContext.put(GraphQlContextKeys.CLIENT_ADDRESS, address);
+    }
     request.configureExecutionInput(
-        (input, builder) ->
-            builder.graphQLContext(Map.of(GraphQlContextKeys.REQUEST_CONTEXT, ctx)).build());
-    return chain.next(request);
+        (input, builder) -> builder.graphQLContext(graphQlContext).build());
+    return chain.next(request).doOnNext(RequestContextGraphQlInterceptor::copyRetryAfter);
+  }
+
+  /** The cost quota aborts inside the engine, where only the GraphQL context can carry the wait. */
+  private static void copyRetryAfter(final WebGraphQlResponse response) {
+    final Long seconds =
+        response
+            .getExecutionInput()
+            .getGraphQLContext()
+            .get(GraphQlContextKeys.RETRY_AFTER_SECONDS);
+    if (seconds != null) {
+      response.getResponseHeaders().set(HttpHeaderNames.RETRY_AFTER, String.valueOf(seconds));
+    }
   }
 }

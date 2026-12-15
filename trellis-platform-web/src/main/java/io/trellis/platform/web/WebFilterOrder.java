@@ -11,7 +11,15 @@ import org.springframework.core.Ordered;
 public final class WebFilterOrder {
   public static final int CORRELATION_ID = Ordered.HIGHEST_PRECEDENCE + 10;
   public static final int REQUEST_LOG = Ordered.HIGHEST_PRECEDENCE + 20;
+
+  /** After the request log so a shed request is logged with its 503, before any real work. */
+  public static final int CONCURRENCY_LIMIT = Ordered.HIGHEST_PRECEDENCE + 25;
+
+  public static final int REQUEST_BODY_LIMIT = Ordered.HIGHEST_PRECEDENCE + 30;
   public static final int REQUEST_CONTEXT = -90;
+
+  /** Right after the request context, so the per-actor quota sees the authenticated actor. */
+  public static final int ACTOR_QUOTA = REQUEST_CONTEXT + 1;
 
   private WebFilterOrder() {}
 }

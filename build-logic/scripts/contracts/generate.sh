@@ -44,6 +44,7 @@ if [ -n "$WANT_PYTHON" ]; then
   uv venv --quiet --allow-existing --python 3.12 "$VENV"
   VIRTUAL_ENV="$VENV" uv pip install --quiet \
     "datamodel-code-generator==$DATAMODEL_CODE_GENERATOR" "ruff==$RUFF"
+  "$VENV/bin/python" -m unittest discover -s "$ROOT/contracts/codegen/python" -p 'test_*.py'
   "$VENV/bin/python" "$ROOT/contracts/codegen/python/generate.py" $MODE
   "$VENV/bin/python" "$ROOT/contracts/codegen/python/generate_sdk.py" $MODE
   "$VENV/bin/python" "$ROOT/contracts/codegen/python/generate_resources.py" $MODE

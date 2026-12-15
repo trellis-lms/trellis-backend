@@ -4,6 +4,13 @@ spring:
   datasource:
     hikari:
       maximum-pool-size: ${TRELLIS_DB_POOL_SIZE:20}
+      # Milliseconds to wait for a pooled connection. A saturated pool fails the request fast instead
+      # of parking thousands of virtual threads for Hikari's default 30 s.
+      connection-timeout: ${TRELLIS_DB_CONNECTION_TIMEOUT_MS:2000}
+      # A runaway query releases its connection after the statement timeout (TL-170 D2). The inner
+      # placeholder picks the value by trellis.setup.enabled, so the one-shot setup job, which runs
+      # Liquibase on this pool, applies no timeout.
+      connection-init-sql: SET statement_timeout = '${trellis.persistence.applied-statement-timeout.${trellis.setup.enabled:false}}'
   jpa:
     hibernate:
       ddl-auto: validate
@@ -16,6 +23,13 @@ spring:
         order_updates: true
 trellis:
   persistence:
+    # PostgreSQL duration (15s, 2min); 0 disables. Applied to every pooled application connection.
+    statement-timeout: ${TRELLIS_DB_STATEMENT_TIMEOUT:15s}
+    # Chosen by trellis.setup.enabled (see connection-init-sql). A long migration must not be killed
+    # halfway, so setup mode applies 0 (no limit) whatever statement-timeout says.
+    applied-statement-timeout:
+      "true": 0
+      "false": ${trellis.persistence.statement-timeout}
     tx-retry:
       max-attempts: 3
   idempotency:

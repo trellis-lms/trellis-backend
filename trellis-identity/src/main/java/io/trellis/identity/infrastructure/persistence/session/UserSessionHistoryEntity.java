@@ -2,12 +2,15 @@ package io.trellis.identity.infrastructure.persistence.session;
 
 import io.trellis.identity.domain.session.SessionEndReason;
 import jakarta.persistence.Column;
+import jakarta.persistence.ColumnResult;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityResult;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
+import jakarta.persistence.SqlResultSetMapping;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.net.InetAddress;
@@ -30,7 +33,14 @@ import org.springframework.data.domain.Persistable;
 @Getter
 @Setter
 @NoArgsConstructor
+@SqlResultSetMapping(
+    name = UserSessionHistoryEntity.WITH_ACTIVITY,
+    entities = @EntityResult(entityClass = UserSessionHistoryEntity.class),
+    columns = @ColumnResult(name = "active", type = Boolean.class))
 public class UserSessionHistoryEntity implements Persistable<Long> {
+  /** A history row plus whether its live row still exists and can refresh. */
+  public static final String WITH_ACTIVITY = "UserSessionHistoryWithActivity";
+
   @Transient private boolean newEntity = true;
 
   @Id

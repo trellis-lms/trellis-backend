@@ -75,6 +75,17 @@ public class JpaUserRepository implements UserRepository {
   }
 
   @Override
+  public Optional<User> findAndLockUserById(final Long id) {
+    users.flush();
+    return users.lockById(id).map(UserEntities::toDomain);
+  }
+
+  @Override
+  public void changeStatus(final Long userId, final UserStatus status, final Instant changedAt) {
+    users.changeStatus(userId, status.name(), changedAt);
+  }
+
+  @Override
   public void createActionToken(
       final Long userId,
       final UserActionType type,

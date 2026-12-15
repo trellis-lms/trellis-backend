@@ -52,6 +52,15 @@ public class IdentityRateLimitConfiguration {
         IdentityRateLimitPolicies.PREVIEW_START, "actor", value -> value, previewStart);
   }
 
+  @Value("${trellis.rate-limit.policies.identity-user-admin:30/PT1M}")
+  private String userAdmin;
+
+  @Bean
+  RateLimitPolicy identityUserAdminPolicy() {
+    return io.trellis.platform.aspect.ratelimit.RateLimitPolicies.parse(
+        IdentityRateLimitPolicies.USER_ADMIN, "actor", value -> value, userAdmin);
+  }
+
   @Value("${trellis.rate-limit.policies.identity-reset:5/PT15M}")
   private String reset;
 

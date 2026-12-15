@@ -8,6 +8,7 @@ public enum PlatformErrorCode implements ErrorCode {
   MISSING_PARAMETER(ErrorCategory.VALIDATION, "A required parameter is missing"),
   INVALID_PAGE_SIZE(ErrorCategory.VALIDATION, "Invalid page size"),
   INVALID_CURSOR(ErrorCategory.VALIDATION, "The page cursor is invalid"),
+  INVALID_CLIENT_ADDRESS(ErrorCategory.VALIDATION, "The client address is invalid"),
   UNAUTHENTICATED(ErrorCategory.UNAUTHENTICATED, "Authentication required"),
   ACCESS_DENIED(ErrorCategory.FORBIDDEN, "Access denied"),
   ROUTE_NOT_FOUND(ErrorCategory.NOT_FOUND, "No such endpoint"),
@@ -25,6 +26,7 @@ public enum PlatformErrorCode implements ErrorCode {
   UNSUPPORTED_MEDIA_TYPE(ErrorCategory.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type"),
   RATE_LIMITED(ErrorCategory.RATE_LIMITED, "Too many requests"),
   SERVICE_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "Service temporarily unavailable"),
+  SERVER_OVERLOADED(ErrorCategory.UNAVAILABLE, "Server is overloaded"),
   INTERNAL_ERROR(ErrorCategory.INTERNAL, "Unexpected error"),
   PREVIEW_SIDE_EFFECT_FORBIDDEN(
       ErrorCategory.INTERNAL, "A request under a preview attempted a side effect");

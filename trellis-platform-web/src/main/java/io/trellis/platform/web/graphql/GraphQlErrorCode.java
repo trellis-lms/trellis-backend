@@ -22,6 +22,7 @@ public enum GraphQlErrorCode implements ErrorClassification {
   public static GraphQlErrorCode of(ErrorCategory category) {
     return switch (category) {
       case VALIDATION,
+              UNPROCESSABLE_ENTITY,
               METHOD_NOT_ALLOWED,
               NOT_ACCEPTABLE,
               PAYLOAD_TOO_LARGE,

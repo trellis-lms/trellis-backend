@@ -4,6 +4,13 @@ package io.trellis.app.error;
 public final class AppMessages {
   private AppMessages() {}
 
+  public static final String AUDIT_EXPORT_TOO_LARGE =
+      "Narrow the filters to export at most %s audit events";
+  public static final String AUDIT_EXPORT_MAX_ROWS_INVALID =
+      "Audit export max rows must be a positive integer";
+  public static final String AUDIT_RETENTION_INVALID =
+      "Audit retention must be a positive ISO-8601 duration or empty";
+
   public static final String OCCURRED_RANGE_INVERTED = "occurredFrom must be before occurredTo";
 
   public static final String S3_BUCKET_CREATION_FAILED = "S3 bucket creation failed with HTTP %s";

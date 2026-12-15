@@ -30,6 +30,8 @@ public final class SensitiveProperties {
   public static final List<String> NON_SENSITIVE =
       List.of(
           "trellis.app.**",
+          "trellis.audit.retention",
+          "trellis.audit.export.max-rows",
           "trellis.web.**",
           "trellis.observability.**",
           "trellis.persistence.**",

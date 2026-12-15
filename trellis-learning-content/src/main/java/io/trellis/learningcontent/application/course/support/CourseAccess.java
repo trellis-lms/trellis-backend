@@ -56,6 +56,16 @@ public class CourseAccess {
     return course;
   }
 
+  /**
+   * Whether the caller may read this course at its own scope, with no regard to its status; the
+   * learner projection applies the status rule. It is the same rule as {@link #requireVisible} (the
+   * existing read requirement), so no separate learner permission exists: under a preview lens the
+   * audience's role intersection narrows it to what a learner holds.
+   */
+  public boolean canRead(final RequestContext ctx, final Course course) {
+    return authorizationService.decide(ctx, VIEW, scope(course)).allowed();
+  }
+
   public Course requireManageable(final RequestContext ctx, final Course course) {
     authorizationService.require(ctx, MANAGE, scope(course));
     return course;

@@ -18,8 +18,14 @@ public final class LocalRateLimiterStore implements RateLimiterStore {
   }
 
   @Override
-  public Duration tryConsume(String bucketKey, List<RateLimitPolicy.Limit> limits) {
-    Bucket bucket =
+  public Duration tryConsume(final String bucketKey, final List<RateLimitPolicy.Limit> limits) {
+    return tryConsume(bucketKey, limits, 1);
+  }
+
+  @Override
+  public Duration tryConsume(
+      final String bucketKey, final List<RateLimitPolicy.Limit> limits, final long permits) {
+    final Bucket bucket =
         buckets.get(
             bucketKey,
             k -> {
@@ -33,7 +39,7 @@ public final class LocalRateLimiterStore implements RateLimiterStore {
                               .build()));
               return builder.build();
             });
-    ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+    final ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(permits);
     return probe.isConsumed() ? Duration.ZERO : Duration.ofNanos(probe.getNanosToWaitForRefill());
   }
 }

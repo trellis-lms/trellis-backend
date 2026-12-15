@@ -15,6 +15,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}/sessions/{sessionId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app-config": {
         parameters: {
             query?: never;
@@ -223,6 +335,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learn/courses/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCourse_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/capabilities": {
         parameters: {
             query?: never;
@@ -367,6 +495,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/audit-events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/audit-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAuditSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/role-grants": {
         parameters: {
             query?: never;
@@ -394,6 +554,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/security-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchSecurityEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -608,6 +784,61 @@ export interface components {
             updatedAt: string;
             updatedBy: string;
         };
+        AdminUserDetailView: {
+            /** Format: int64 */
+            activeSessionCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            displayName: string;
+            email?: string;
+            /** Format: date-time */
+            emailVerifiedAt?: string;
+            globalRoles: string[];
+            id: string;
+            /** Format: date-time */
+            lastSignInAt?: string;
+            /** @enum {string} */
+            status: "PENDING_VERIFICATION" | "ACTIVE" | "DISABLED";
+            /** @enum {string} */
+            type: "USER" | "SERVICE";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminUserPage: {
+            hasNext: boolean;
+            items: components["schemas"]["AdminUserView"][];
+            nextCursor?: string;
+        };
+        AdminUserSessionPage: {
+            hasNext: boolean;
+            items: components["schemas"]["AdminUserSessionView"][];
+            nextCursor?: string;
+        };
+        AdminUserSessionView: {
+            active: boolean;
+            clientIp?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            endedAt?: string;
+            /** @enum {string} */
+            endReason?: "LOGOUT" | "REPLACED" | "PASSWORD_RESET" | "REPLAY" | "ADMIN_REVOKED" | "ACCOUNT_DISABLED" | "EXPIRED";
+            id: string;
+            userAgent?: string;
+        };
+        AdminUserView: {
+            /** Format: date-time */
+            createdAt: string;
+            displayName: string;
+            email?: string;
+            /** Format: date-time */
+            emailVerifiedAt?: string;
+            id: string;
+            /** @enum {string} */
+            status: "PENDING_VERIFICATION" | "ACTIVE" | "DISABLED";
+            /** @enum {string} */
+            type: "USER" | "SERVICE";
+        };
         AppConfig: {
             authMethods: components["schemas"]["AuthMethods"];
             featureFlags: {
@@ -632,6 +863,10 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             traceId?: string;
+        };
+        AuditSettingsView: {
+            purgeEnabled: boolean;
+            retention?: string;
         };
         AuthenticatedUser: {
             displayName: string;
@@ -703,6 +938,14 @@ export interface components {
         ForgotPasswordRequest: {
             /** Format: email */
             email: string;
+        };
+        LearnerCourseResponse: {
+            /** Format: date-time */
+            activatedAt?: string;
+            code: string;
+            description: string;
+            id: string;
+            name: string;
         };
         LoginRequest: {
             /** Format: email */
@@ -867,6 +1110,10 @@ export interface components {
             email: string;
             newPassword: string;
         };
+        RevokedSessionsView: {
+            /** Format: int32 */
+            revokedCount: number;
+        };
         RoleGrantPage: {
             hasNext: boolean;
             items: components["schemas"]["RoleGrantView"][];
@@ -901,6 +1148,22 @@ export interface components {
             /** @enum {string} */
             engine: "BROWSER_ON_DEVICE" | "SERVER_MACHINE";
             segments: components["schemas"]["SegmentRequest"][];
+        };
+        SecurityEventPage: {
+            hasNext: boolean;
+            items: components["schemas"]["SecurityEventView"][];
+            nextCursor?: string;
+        };
+        SecurityEventView: {
+            action: string;
+            actorId: string;
+            actorType: string;
+            correlationId: string;
+            errorCode?: string;
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            outcome: string;
         };
         Segment: {
             /** Format: int64 */
@@ -984,6 +1247,9 @@ export interface components {
             dailyReviewLimit: number;
             timeZone: string;
         };
+        UserAdminReasonRequest: {
+            reason: string;
+        };
         VideoInfo: {
             channelName?: string;
             title?: string;
@@ -1063,6 +1329,253 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminAuthMethodSettingsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                q?: string;
+                status?: "PENDING_VERIFICATION" | "ACTIVE" | "DISABLED";
+                type?: "USER" | "SERVICE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminUserPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminUserDetailView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAdminReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminUserDetailView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sessions: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminUserSessionPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokeSession: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: number;
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAdminReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokeSessions: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAdminReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevokedSessionsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    suspend: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAdminReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminUserDetailView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -1552,6 +2065,37 @@ export interface operations {
             };
         };
     };
+    getCourse_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LearnerCourseResponse"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getMyCapabilities: {
         parameters: {
             query: {
@@ -1878,10 +2422,12 @@ export interface operations {
     search: {
         parameters: {
             query?: {
+                action?: string;
                 actorId?: string;
                 after?: string;
                 aggregateId?: string;
                 aggregateType?: string;
+                correlationId?: string;
                 first?: number;
                 occurredFrom?: string;
                 occurredTo?: string;
@@ -1899,6 +2445,72 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuditEventPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: {
+                action?: string;
+                actorId?: string;
+                aggregateId?: string;
+                aggregateType?: string;
+                correlationId?: string;
+                occurredFrom?: string;
+                occurredTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAuditSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditSettingsView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -2001,6 +2613,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchSecurityEvents: {
+        parameters: {
+            query?: {
+                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START";
+                actorId?: string;
+                after?: string;
+                correlationId?: string;
+                errorCode?: string;
+                first?: number;
+                occurredFrom?: string;
+                occurredTo?: string;
+                outcome?: "SUCCESS" | "REJECTED" | "ERROR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SecurityEventPage"];
+                };
             };
             /** @description Error (RFC 7807 problem details) */
             default: {

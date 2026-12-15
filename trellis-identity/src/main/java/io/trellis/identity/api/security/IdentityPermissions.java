@@ -4,7 +4,7 @@ import io.trellis.common.security.PermissionCatalog;
 
 /**
  * Permissions of the identity module. Granted to {@code platform-admin} by {@code
- * db/changelog/schema/identity/009-identity-roles.sql}.
+ * db/changelog/schema/identity/009-identity-roles.sql} and {@code 014-user-admin-roles.sql}.
  */
 @PermissionCatalog
 public final class IdentityPermissions {
@@ -13,6 +13,12 @@ public final class IdentityPermissions {
 
   /** Change enabled sign-in methods. */
   public static final String SETTINGS_WRITE = "settings:write";
+
+  /** List and inspect accounts and their sessions. */
+  public static final String USER_READ = "user:read";
+
+  /** Suspend and restore accounts and end their sessions. */
+  public static final String USER_MANAGE = "user:manage";
 
   private IdentityPermissions() {}
 }

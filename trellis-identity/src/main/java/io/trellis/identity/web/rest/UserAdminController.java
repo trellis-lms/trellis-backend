@@ -1,0 +1,121 @@
+package io.trellis.identity.web.rest;
+
+import io.trellis.common.aop.RateLimited;
+import io.trellis.common.context.RequestContext;
+import io.trellis.common.http.HttpHeaderNames;
+import io.trellis.common.page.PageSize;
+import io.trellis.identity.api.security.IdentityRateLimitPolicies;
+import io.trellis.identity.application.port.UserDirectoryFilter;
+import io.trellis.identity.application.usecase.useradmin.GetUserUseCase;
+import io.trellis.identity.application.usecase.useradmin.ListUserSessionsUseCase;
+import io.trellis.identity.application.usecase.useradmin.ListUsersUseCase;
+import io.trellis.identity.application.usecase.useradmin.RestoreUserUseCase;
+import io.trellis.identity.application.usecase.useradmin.RevokeUserSessionUseCase;
+import io.trellis.identity.application.usecase.useradmin.RevokeUserSessionsUseCase;
+import io.trellis.identity.application.usecase.useradmin.SuspendUserUseCase;
+import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.identity.domain.user.UserType;
+import io.trellis.identity.web.rest.dto.useradmin.AdminUserDetailView;
+import io.trellis.identity.web.rest.dto.useradmin.AdminUserPage;
+import io.trellis.identity.web.rest.dto.useradmin.AdminUserSessionPage;
+import io.trellis.identity.web.rest.dto.useradmin.RevokedSessionsView;
+import io.trellis.identity.web.rest.dto.useradmin.UserAdminReasonRequest;
+import io.trellis.identity.web.rest.mapper.UserAdminResponseMapper;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Administrator surface over the user directory and its sessions. */
+@RestController
+@RequestMapping("/api/admin/users")
+@RequiredArgsConstructor
+class UserAdminController {
+  private final ListUsersUseCase listUsers;
+  private final GetUserUseCase getUser;
+  private final ListUserSessionsUseCase listUserSessions;
+  private final SuspendUserUseCase suspendUser;
+  private final RestoreUserUseCase restoreUser;
+  private final RevokeUserSessionUseCase revokeUserSession;
+  private final RevokeUserSessionsUseCase revokeUserSessions;
+
+  @GetMapping
+  AdminUserPage list(
+      final RequestContext ctx,
+      @RequestParam(defaultValue = PageSize.DEFAULT_TEXT) final int first,
+      @RequestParam(required = false) final String after,
+      @RequestParam(required = false) final String q,
+      @RequestParam(required = false) final UserStatus status,
+      @RequestParam(required = false) final UserType type) {
+    return UserAdminResponseMapper.toAdminUserPage(
+        listUsers.execute(ctx, new UserDirectoryFilter(q, status, type), after, first));
+  }
+
+  @GetMapping("/{id}")
+  AdminUserDetailView get(final RequestContext ctx, @PathVariable final long id) {
+    return UserAdminResponseMapper.toAdminUserDetailView(getUser.execute(ctx, id));
+  }
+
+  @GetMapping("/{id}/sessions")
+  AdminUserSessionPage sessions(
+      final RequestContext ctx,
+      @PathVariable final long id,
+      @RequestParam(defaultValue = PageSize.DEFAULT_TEXT) final int first,
+      @RequestParam(required = false) final String after) {
+    return UserAdminResponseMapper.toAdminUserSessionPage(
+        listUserSessions.execute(ctx, id, after, first));
+  }
+
+  @PostMapping("/{id}/suspend")
+  @RateLimited(policy = IdentityRateLimitPolicies.USER_ADMIN)
+  public AdminUserDetailView suspend(
+      final RequestContext ctx,
+      @RequestHeader(HttpHeaderNames.IDEMPOTENCY_KEY) final String idempotencyKey,
+      @PathVariable final long id,
+      @Valid @RequestBody final UserAdminReasonRequest request) {
+    return UserAdminResponseMapper.toAdminUserDetailView(
+        suspendUser.execute(ctx, id, request.reason(), idempotencyKey));
+  }
+
+  @PostMapping("/{id}/restore")
+  @RateLimited(policy = IdentityRateLimitPolicies.USER_ADMIN)
+  public AdminUserDetailView restore(
+      final RequestContext ctx,
+      @RequestHeader(HttpHeaderNames.IDEMPOTENCY_KEY) final String idempotencyKey,
+      @PathVariable final long id,
+      @Valid @RequestBody final UserAdminReasonRequest request) {
+    return UserAdminResponseMapper.toAdminUserDetailView(
+        restoreUser.execute(ctx, id, request.reason(), idempotencyKey));
+  }
+
+  @PostMapping("/{id}/sessions/{sessionId}/revoke")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @RateLimited(policy = IdentityRateLimitPolicies.USER_ADMIN)
+  public void revokeSession(
+      final RequestContext ctx,
+      @RequestHeader(HttpHeaderNames.IDEMPOTENCY_KEY) final String idempotencyKey,
+      @PathVariable final long id,
+      @PathVariable final long sessionId,
+      @Valid @RequestBody final UserAdminReasonRequest request) {
+    revokeUserSession.execute(ctx, id, sessionId, request.reason(), idempotencyKey);
+  }
+
+  @PostMapping("/{id}/sessions/revoke")
+  @RateLimited(policy = IdentityRateLimitPolicies.USER_ADMIN)
+  public RevokedSessionsView revokeSessions(
+      final RequestContext ctx,
+      @RequestHeader(HttpHeaderNames.IDEMPOTENCY_KEY) final String idempotencyKey,
+      @PathVariable final long id,
+      @Valid @RequestBody final UserAdminReasonRequest request) {
+    return UserAdminResponseMapper.toRevokedSessionsView(
+        revokeUserSessions.execute(ctx, id, request.reason(), idempotencyKey));
+  }
+}

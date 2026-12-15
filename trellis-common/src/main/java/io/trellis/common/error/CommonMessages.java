@@ -15,6 +15,10 @@ public final class CommonMessages {
   public static final String CURSOR_SECRET_TOO_SHORT = "Cursor secret must be at least 16 bytes";
   public static final String CURSOR_WITHOUT_KEYS = "A cursor needs at least one key";
 
+  public static final String REQUEST_BODY_TOO_LARGE = "The request body exceeds %s bytes";
+
+  public static final String SERVER_OVERLOADED = "Too many requests are in flight";
+
   public static final String ENTITY_ID_INVALID = "Invalid entity ID";
 
   public static final String JSON_FLOATING_POINT = "Floating point is not canonical: %s";

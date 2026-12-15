@@ -19,6 +19,7 @@ import io.trellis.learningcontent.web.rest.mapper.CourseResponseMapper;
 import io.trellis.platform.web.rest.VersionETags;
 import jakarta.validation.Valid;
 import java.net.URI;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
  * REST for commands and integrations (decision T12). Every response that carries a course carries
@@ -39,11 +41,9 @@ import org.springframework.web.bind.annotation.RestController;
  * 7807 problems from the platform: this class throws nothing and builds no error body.
  */
 @RestController
-@RequestMapping(CourseController.BASE)
+@RequestMapping("/api/courses")
+@RequiredArgsConstructor
 class CourseController {
-  static final String BASE = "/api/courses";
-  static final String BY_CODE = "/{code}";
-
   private final CreateCourseUseCase createCourse;
   private final UpdateCourseUseCase updateCourse;
   private final ActivateCourseUseCase activateCourse;
@@ -51,30 +51,20 @@ class CourseController {
   private final GetCourseUseCase getCourse;
   private final ListCoursesUseCase listCourses;
 
-  CourseController(
-      CreateCourseUseCase createCourse,
-      UpdateCourseUseCase updateCourse,
-      ActivateCourseUseCase activateCourse,
-      ArchiveCourseUseCase archiveCourse,
-      GetCourseUseCase getCourse,
-      ListCoursesUseCase listCourses) {
-    this.createCourse = createCourse;
-    this.updateCourse = updateCourse;
-    this.activateCourse = activateCourse;
-    this.archiveCourse = archiveCourse;
-    this.getCourse = getCourse;
-    this.listCourses = listCourses;
-  }
-
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   @RateLimited(policy = CourseRateLimitPolicies.CREATE)
   public ResponseEntity<CourseView> createCourse(
       RequestContext ctx, @Valid @RequestBody CourseDetailsRequest request) {
     CourseView created = createCourse.execute(ctx, request.toDetails());
-    return ResponseEntity.created(URI.create(BASE + "/" + created.code()))
-        .eTag(VersionETags.of(created.version()))
-        .body(created);
+    final String createdPath =
+        ServletUriComponentsBuilder.fromCurrentRequestUri()
+            .pathSegment(created.code())
+            .build()
+            .getPath();
+    final URI location = URI.create(createdPath);
+
+    return ResponseEntity.created(location).eTag(VersionETags.of(created.version())).body(created);
   }
 
   @GetMapping
@@ -88,12 +78,12 @@ class CourseController {
         listCourses.execute(ctx, new ListCoursesQuery(first, after, status, query)));
   }
 
-  @GetMapping(BY_CODE)
+  @GetMapping("/{code}")
   ResponseEntity<CourseView> getCourse(RequestContext ctx, @PathVariable String code) {
     return withETag(getCourse.execute(ctx, code));
   }
 
-  @PutMapping(BY_CODE)
+  @PutMapping("/{code}")
   ResponseEntity<CourseView> updateCourse(
       RequestContext ctx,
       @PathVariable String code,
@@ -107,12 +97,12 @@ class CourseController {
             request.toDetails()));
   }
 
-  @PostMapping(BY_CODE + "/activate")
+  @PostMapping("/{code}/activate")
   ResponseEntity<CourseView> activateCourse(RequestContext ctx, @PathVariable String code) {
     return withETag(activateCourse.execute(ctx, code));
   }
 
-  @PostMapping(BY_CODE + "/archive")
+  @PostMapping("/{code}/archive")
   ResponseEntity<CourseView> archiveCourse(RequestContext ctx, @PathVariable String code) {
     return withETag(archiveCourse.execute(ctx, code));
   }

@@ -5,6 +5,7 @@ import io.trellis.common.config.ConfigKeys;
 import io.trellis.common.security.AuthorizationService;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.platform.security.audit.SecurityEventRecorder;
+import io.trellis.platform.security.audit.persistence.JpaSecurityEventStore;
 import io.trellis.platform.security.audit.persistence.SecurityEventRepository;
 import io.trellis.platform.security.authz.AudiencePermissionResolver;
 import io.trellis.platform.security.authz.DefaultAuthorizationService;
@@ -32,7 +33,7 @@ import org.springframework.transaction.PlatformTransactionManager;
  * which runs after this one.
  */
 @AutoConfiguration
-@Import({SecurityProperties.class, SecurityEventRepository.class})
+@Import({SecurityProperties.class, SecurityEventRepository.class, JpaSecurityEventStore.class})
 public class SecurityAutoConfiguration {
   /** Profiles allowed to start without an issuer; every token is then rejected. */
   public static final Profiles LENIENT_PROFILES = Profiles.of("dev | test");

@@ -1,10 +1,8 @@
 package io.trellis.app.platform.application.usecase.audit;
 
-import io.trellis.app.error.AppMessages;
-import io.trellis.app.platform.PlatformErrorCode;
+import io.trellis.app.platform.application.support.OccurredRange;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
-import io.trellis.common.error.TrellisException;
 import io.trellis.common.page.CursorPage;
 import io.trellis.common.page.PageSize;
 import io.trellis.common.security.PlatformPermissions;
@@ -30,12 +28,7 @@ public class SearchAuditEventsUseCase {
       final String after,
       final int first) {
     PageSize.require(first);
-    if (filter.occurredFrom() != null
-        && filter.occurredTo() != null
-        && !filter.occurredFrom().isBefore(filter.occurredTo())) {
-      throw new TrellisException(
-          PlatformErrorCode.INVALID_TIME_RANGE, AppMessages.OCCURRED_RANGE_INVERTED);
-    }
+    OccurredRange.require(filter.occurredFrom(), filter.occurredTo());
 
     return auditEventStore.page(filter, after, first);
   }

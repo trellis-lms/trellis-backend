@@ -76,8 +76,11 @@ public final class ProblemFactory {
         : request.getRequestURI();
   }
 
-  private static void logError(ErrorCode code, Throwable error, boolean serverError) {
-    if (serverError) {
+  private static void logError(
+      final ErrorCode code, final Throwable error, final boolean serverError) {
+    // A shed request is expected under load; an ERROR with a stack per request would amplify a
+    // flood.
+    if (serverError && code != PlatformErrorCode.SERVER_OVERLOADED) {
       log.atError().addKeyValue("error_code", code.code()).setCause(error).log("Request failed");
     } else {
       log.atDebug()

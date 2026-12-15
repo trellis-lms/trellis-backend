@@ -1,14 +1,17 @@
 package io.trellis.app;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.trellis.app.setup.SetupProperties;
 import io.trellis.identity.infrastructure.messaging.IdentityMailWorker;
 import io.trellis.platform.events.ConditionalOnEventConsumers;
 import io.trellis.platform.events.ConditionalOnOutboxRelay;
+import io.trellis.platform.web.security.ClientQuotaTopologyGuard;
 import java.util.Map;
 import java.util.Objects;
 import lombok.val;
@@ -23,6 +26,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
+import org.springframework.mock.env.MockEnvironment;
 
 class ConfigurationProfilesTest {
   @ParameterizedTest
@@ -76,6 +80,43 @@ class ConfigurationProfilesTest {
 
     // When & Then
     assertEquals(setup, environment.getProperty("spring.liquibase.enabled"));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"true,0", "false,15s"})
+  void setupJobRunsWithoutAStatementTimeout(final String setup, final String timeout) {
+    // Given
+    val environment = environment("prod", Map.of("trellis.setup.enabled", setup));
+
+    // When & Then
+    assertEquals(
+        "SET statement_timeout = '" + timeout + "'",
+        environment.getProperty("spring.datasource.hikari.connection-init-sql"));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "prod,'',true,true",
+    "prod,10.0.0.0/8,true,false",
+    "prod,'',false,false",
+    "dev,'',true,false"
+  })
+  void productionNeedsTrustedProxiesForTheClientQuota(
+      final String profile,
+      final String trustedProxies,
+      final boolean quotaEnabled,
+      final boolean refused) {
+    // Given
+    val environment = new MockEnvironment();
+    environment.setActiveProfiles(profile);
+    val guard = new ClientQuotaTopologyGuard(environment, quotaEnabled, trustedProxies);
+
+    // When & Then
+    if (refused) {
+      assertThrows(IllegalStateException.class, guard::afterPropertiesSet);
+    } else {
+      assertDoesNotThrow(guard::afterPropertiesSet);
+    }
   }
 
   @Test
@@ -133,11 +174,20 @@ class ConfigurationProfilesTest {
   }
 
   private StandardEnvironment environment(final String profiles) {
+    return environment(profiles, Map.of());
+  }
+
+  private StandardEnvironment environment(
+      final String profiles, final Map<String, Object> deployment) {
     val environment = new StandardEnvironment();
     environment
         .getPropertySources()
         .addFirst(
             new MapPropertySource("test-profiles", Map.of("spring.profiles.active", profiles)));
+    // Config data activation reads these while it loads, so they must be present before it runs.
+    environment
+        .getPropertySources()
+        .addFirst(new MapPropertySource("deployment-values", deployment));
     ConfigDataEnvironmentPostProcessor.applyTo(environment);
     return environment;
   }

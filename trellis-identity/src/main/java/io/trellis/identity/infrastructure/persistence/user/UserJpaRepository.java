@@ -44,6 +44,22 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
   @Query(value = "SELECT u.* FROM users u WHERE u.email = :email", nativeQuery = true)
   Optional<UserEntity> findByEmail(@Param("email") String email);
 
+  /** The row is locked by the caller, which has already checked that the transition is legal. */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE users
+             SET status = :status,
+                 updated_at = :changedAt
+           WHERE id = :userId
+          """,
+      nativeQuery = true)
+  int changeStatus(
+      @Param("userId") Long userId,
+      @Param("status") String status,
+      @Param("changedAt") Instant changedAt);
+
   /**
    * Guarded by the current status, so a replayed verification link changes nothing.
    *

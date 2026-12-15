@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.application.course.usecase.reading;
 
+import io.trellis.common.page.PageSize;
 import io.trellis.learningcontent.api.dto.CourseStatus;
 
 /**
@@ -12,7 +13,7 @@ import io.trellis.learningcontent.api.dto.CourseStatus;
  */
 public record ListCoursesQuery(int first, String after, CourseStatus status, String nameContains) {
   public static final int DEFAULT_FIRST = 20;
-  public static final int MAX_FIRST = 100;
+  public static final int MAX_FIRST = PageSize.MAX;
 
   public ListCoursesQuery {
     first = first <= 0 ? DEFAULT_FIRST : Math.min(first, MAX_FIRST);

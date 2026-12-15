@@ -3,6 +3,7 @@ package io.trellis.identity.application.port;
 import io.trellis.identity.domain.session.ActiveAccessSession;
 import io.trellis.identity.domain.session.EndedAccessSession;
 import io.trellis.identity.domain.session.NewUserSession;
+import io.trellis.identity.domain.session.SessionEndReason;
 import io.trellis.identity.domain.session.UserSession;
 import java.time.Instant;
 import java.util.List;
@@ -60,6 +61,15 @@ public interface UserSessionRepository {
   void endSessionByRefreshToken(String refreshTokenHash, Instant endedAt);
 
   void endSessionsForPasswordReset(Long userId, Instant endedAt);
+
+  /** Ends every live session of the user for one reason; returns how many were live. */
+  int endSessionsOfUser(Long userId, SessionEndReason reason, Instant endedAt);
+
+  /**
+   * Ends one live session of this user; false when it is not live (already ended or purged) or
+   * belongs to someone else.
+   */
+  boolean endSessionOfUser(Long userId, Long sessionId, SessionEndReason reason, Instant endedAt);
 
   /**
    * Deletes up to {@code limit} live rows whose access and refresh tokens both lapsed before {@code

@@ -206,6 +206,9 @@ Job setup chạy một lần rồi thoát (Liquibase, topic, bucket):
 TRELLIS_SETUP_ENABLED=true SPRING_MAIN_WEB_APPLICATION_TYPE=none ./gradlew :trellis-app:bootRun
 ```
 
+Job setup tự tắt `statement_timeout` (mặc định 15s cho ứng dụng) nên migration dài không bị cắt; không cần
+đặt `TRELLIS_DB_STATEMENT_TIMEOUT` (xem `docs/guide/rate-limiting.md`).
+
 ---
 
 ## 4. Chạy web

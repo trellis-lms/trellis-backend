@@ -93,6 +93,7 @@ class Operation:
     params: list[Param]
     body_model: str | None
     response: str  # Python type of the 2xx body, "None" when empty
+    text_response: bool = False
 
 
 @dataclass
@@ -135,17 +136,18 @@ def _type_of(schema: dict[str, object]) -> str:
     return "JsonValue"
 
 
-def _response_type(responses: dict[str, dict[str, object]]) -> str:
+def _response_type(responses: dict[str, dict[str, object]]) -> tuple[str, str | None]:
     for status in sorted(responses):
         if not status.startswith("2"):
             continue
         content = responses[status].get("content")
         if not isinstance(content, dict) or not content:
-            return "None"
-        media = next(iter(content.values()))
+            return "None", None
+        media_type, media = next(iter(content.items()))
         schema = media.get("schema") if isinstance(media, dict) else None
-        return _type_of(schema) if isinstance(schema, dict) else "JsonValue"
-    return "None"
+        response_type = _type_of(schema) if isinstance(schema, dict) else "JsonValue"
+        return response_type, media_type
+    return "None", None
 
 
 def _resources(document: dict[str, object]) -> list[Resource]:
@@ -172,6 +174,7 @@ def _resources(document: dict[str, object]) -> list[Resource]:
                 body_model = _type_of(schema)
             tag = (op.get("tags") or ["default"])[0]
             resource = by_tag.setdefault(tag, Resource(tag))
+            response_type, media_type = _response_type(op["responses"])
             resource.operations.append(
                 Operation(
                     method.upper(),
@@ -180,7 +183,8 @@ def _resources(document: dict[str, object]) -> list[Resource]:
                     op.get("summary"),
                     params,
                     body_model,
-                    _response_type(op["responses"]),
+                    response_type,
+                    media_type is not None and media_type.startswith("text/"),
                 )
             )
     return [by_tag[tag] for tag in sorted(by_tag)]
@@ -251,6 +255,9 @@ def _method(resource: Resource, op: Operation, adapters: dict[str, str]) -> str:
     request = f"self._http.request({', '.join(call)})"
     if op.response == "None":
         lines.append(f"        {request}")
+    elif op.text_response:
+        lines.append(f"        response = {request}")
+        lines.append("        return response.text")
     elif op.response in adapters:
         lines.append(f"        response = {request}")
         lines.append(f"        return {adapters[op.response]}.validate_json(response.content)")
@@ -313,7 +320,8 @@ def _resource_module(resource: Resource, model_module: dict[str, str]) -> str:
     """One tag: its response adapters and its resource class, importing models from their modules."""
     adapters: dict[str, str] = {}
     for op in resource.operations:
-        if op.response != "None" and not re.fullmatch(r"[A-Z][A-Za-z0-9]*", op.response):
+        if (not op.text_response and op.response != "None"
+                and not re.fullmatch(r"[A-Z][A-Za-z0-9]*", op.response)):
             adapters.setdefault(op.response, f"_{_snake(op.operation_id).upper()}_RESPONSE")
     methods = [_method(resource, op, adapters) for op in resource.operations]
     used = "\n".join(methods + list(adapters))

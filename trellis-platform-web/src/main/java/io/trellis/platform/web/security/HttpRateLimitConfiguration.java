@@ -1,11 +1,16 @@
 package io.trellis.platform.web.security;
 
 import io.trellis.platform.aspect.ratelimit.*;
+import io.trellis.platform.web.WebFilterOrder;
+import io.trellis.platform.web.context.RequestContextFactory;
+import io.trellis.platform.web.error.ProblemResponseWriter;
 import java.util.List;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.*;
+import org.springframework.core.env.Environment;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -18,8 +23,17 @@ public class HttpRateLimitConfiguration {
   public static final String ACTION = "http.action";
   public static final String SESSION = "http.session";
 
+  /** Baseline quotas (TL-170 D3): every {@code /api} request, whatever the route. */
+  public static final String CLIENT = "http.client";
+
+  public static final String ACTOR = "http.actor";
+  public static final String GRAPHQL_COST = "http.graphql-cost";
+
   @Value("${trellis.rate-limit.http.trusted-proxies:}")
   private String trustedProxies;
+
+  @Value("${trellis.rate-limit.http.client-quota.enabled:true}")
+  private boolean clientQuotaEnabled;
 
   @Value("${trellis.rate-limit.http.auth:60/PT1M}")
   private String auth;
@@ -32,6 +46,51 @@ public class HttpRateLimitConfiguration {
 
   @Value("${trellis.rate-limit.http.session:120/PT1M}")
   private String session;
+
+  @Value("${trellis.rate-limit.http.client:600/PT1M}")
+  private String client;
+
+  @Value("${trellis.rate-limit.http.actor:1200/PT1M}")
+  private String actor;
+
+  @Value("${trellis.rate-limit.http.graphql-cost:6000/PT1M}")
+  private String graphqlCost;
+
+  /** Fails startup in production when the per-client quota cannot tell callers apart. */
+  @Bean
+  ClientQuotaTopologyGuard clientQuotaTopologyGuard(final Environment environment) {
+    return new ClientQuotaTopologyGuard(environment, clientQuotaEnabled, trustedProxies);
+  }
+
+  @Bean
+  RateLimitPolicy httpClientPolicy() {
+    return policy(CLIENT, client);
+  }
+
+  @Bean
+  RateLimitPolicy httpActorPolicy() {
+    return RateLimitPolicies.parse(ACTOR, "actor", value -> value, actor);
+  }
+
+  @Bean
+  RateLimitPolicy httpGraphqlCostPolicy() {
+    return RateLimitPolicies.parse(GRAPHQL_COST, "actor", value -> value, graphqlCost);
+  }
+
+  /**
+   * Runs after authentication, inside the request-context filter, so the actor is the verified one
+   * and anonymous callers (already bounded per address) are skipped.
+   */
+  @Bean
+  FilterRegistrationBean<ActorQuotaFilter> actorQuotaFilter(
+      final RateLimitEngine engine,
+      final RequestContextFactory contexts,
+      final ProblemResponseWriter problems) {
+    final FilterRegistrationBean<ActorQuotaFilter> registration =
+        new FilterRegistrationBean<>(new ActorQuotaFilter(engine, contexts, problems));
+    registration.setOrder(WebFilterOrder.ACTOR_QUOTA);
+    return registration;
+  }
 
   @Bean
   RateLimitPolicy httpAuthPolicy() {
