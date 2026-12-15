@@ -19,6 +19,12 @@ public final class IdentityMessages {
 
   public static final String EXPIRES_AT_NOT_IN_FUTURE = "expiresAt must be in the future";
 
+  public static final String EXTERNAL_CLAIM_TOO_LONG = "External identity claim %s is too long";
+  public static final String EXTERNAL_IDENTITY_ALREADY_LINKED =
+      "External identity is already linked";
+  public static final String EXTERNAL_PRINCIPAL_INACTIVE = "External principal is not active";
+  public static final String EXTERNAL_PRINCIPAL_REJECTED = "External principal was rejected";
+
   public static final String GRANT_RESOURCE_MISSING = "Grant resource does not exist";
   public static final String GRANT_SCOPE_INVALID =
       "Grant scope must be global or use a registered resource type";
@@ -47,6 +53,8 @@ public final class IdentityMessages {
 
   public static final class Fields {
     public static final String EMAIL = "email";
+    public static final String EXTERNAL_ID = "externalId";
+    public static final String ISSUER = "issuer";
     public static final String PERMISSION = "permission";
     public static final String SCOPE_TYPE = "scopeType";
     public static final String SUBJECT = "subject";

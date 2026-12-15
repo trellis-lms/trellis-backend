@@ -5,6 +5,7 @@ import io.trellis.common.id.EntityIds;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.api.error.IdentityMessages;
+import io.trellis.identity.application.port.ExternalIdentityRepository;
 import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.platform.security.authz.GrantSubjectType;
@@ -17,6 +18,8 @@ import lombok.RequiredArgsConstructor;
 public class GrantTargetValidator {
 
   private final UserRepository userRepository;
+
+  private final ExternalIdentityRepository externalIdentities;
 
   private final Map<String, GrantResourceLookup> resourceLookups;
 
@@ -53,6 +56,12 @@ public class GrantTargetValidator {
     if (userRepository.userById(userId).isEmpty()) {
       throw new TrellisException(
           IdentityErrorCode.GRANT_SUBJECT_NOT_FOUND, IdentityMessages.GRANT_SUBJECT_MISSING);
+    }
+
+    // The decimal id of an external principal is not a native USER until grants switch to user ids
+    // (phase L3 of ADR 0013); accepting it now would store a grant no actor could ever match.
+    if (externalIdentities.hasExternalIdentity(userId)) {
+      throw invalidSubject();
     }
   }
 

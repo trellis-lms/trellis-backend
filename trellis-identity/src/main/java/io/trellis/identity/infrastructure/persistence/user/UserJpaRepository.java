@@ -25,6 +25,27 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
   @Query(value = "SELECT u.* FROM users u WHERE u.id = :id FOR NO KEY UPDATE", nativeQuery = true)
   Optional<UserEntity> lockById(@Param("id") Long id);
 
+  /**
+   * The user behind an external identity, in one indexed read: the unique key {@code (issuer, kind,
+   * external_id)} finds the identity, the primary key finds the user. This is the only statement a
+   * repeat sign-in of a known principal runs.
+   */
+  @Query(
+      value =
+          """
+          SELECT u.*
+            FROM user_identity i
+            JOIN users u ON u.id = i.user_id
+           WHERE i.issuer = :issuer
+             AND i.kind = :kind
+             AND i.external_id = :externalId
+          """,
+      nativeQuery = true)
+  Optional<UserEntity> findByExternalIdentity(
+      @Param("issuer") String issuer,
+      @Param("kind") String kind,
+      @Param("externalId") String externalId);
+
   @Query(value = "SELECT u.* FROM users u WHERE u.email = :email", nativeQuery = true)
   Optional<UserEntity> findByEmail(@Param("email") String email);
 

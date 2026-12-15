@@ -19,6 +19,7 @@ public final class UserEntities {
   public static User toDomain(final UserEntity entity) {
     return new User(
         entity.getId(),
+        entity.getType(),
         entity.getEmail(),
         entity.getDisplayName(),
         entity.getStatus(),
@@ -29,6 +30,7 @@ public final class UserEntities {
 
   static UserEntity toEntity(final NewUser user) {
     final UserEntity entity = new UserEntity();
+    entity.setType(user.type());
     entity.setEmail(user.email());
     entity.setDisplayName(user.displayName());
     entity.setStatus(user.status());

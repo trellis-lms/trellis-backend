@@ -2,8 +2,11 @@
 
 - Status: accepted 2026-12-15; implemented phase by phase (L1-L4 of
   [the plan](../tasks/TL-169/plan-linked-principals.md), one commit each). **In code so far: L1** (foreign
-  keys inside each module, `FOR NO KEY UPDATE`, `ForeignKeyGuardrailTest`). Everything else in this ADR
-  (`users.type`, `user_identity`, "who" columns as keys, decimal principal ids) is decided but not yet in code
+  keys inside each module, `FOR NO KEY UPDATE`, `ForeignKeyGuardrailTest`) and **L2** (`users.type`,
+  nullable `users.email`, `user_identity`, `ExternalPrincipalResolver` called after JWT validation, a
+  decimal id with an identity row rejected as `X-User-Id` and as a grant subject, `SERVICE` users without
+  default roles). Still decided but not in code: "who" columns as keys, decimal principal ids in
+  `Actor.id()` (L3)
 - Date: 2026-12-15
 - Amends: [0003](0003-native-identity-and-oidc.md) (external principals get a row),
   [0004](0004-persistence-jpa.md) (the schema carries foreign keys),

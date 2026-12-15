@@ -19,6 +19,7 @@ import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.identity.domain.user.UserType;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -55,6 +56,7 @@ public class RegisterUseCase {
     final Instant requestTime = ctx.requestTime();
     final NewUser newUser =
         new NewUser(
+            UserType.HUMAN,
             EmailAddress.of(email).value(),
             displayName.trim(),
             UserStatus.PENDING_VERIFICATION,

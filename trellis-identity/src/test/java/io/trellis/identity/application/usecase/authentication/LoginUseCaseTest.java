@@ -348,6 +348,7 @@ class LoginUseCaseTest {
     final User template = user(UserStatus.ACTIVE);
     return new User(
         template.id(),
+        template.type(),
         email,
         template.displayName(),
         template.status(),

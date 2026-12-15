@@ -3,6 +3,7 @@ package io.trellis.identity.infrastructure.security;
 import io.trellis.common.context.Actor;
 import io.trellis.common.context.IdentityOrigin;
 import io.trellis.common.id.EntityIds;
+import io.trellis.identity.application.port.ExternalIdentityRepository;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.domain.user.User;
@@ -21,6 +22,7 @@ final class InternalUserResolver implements DelegatedUserResolver {
   private static final String INVALID_USER = "Invalid delegated user";
 
   private final UserRepository userRepository;
+  private final ExternalIdentityRepository externalIdentities;
   private final NativeActors nativeActors;
 
   @Override
@@ -44,6 +46,12 @@ final class InternalUserResolver implements DelegatedUserResolver {
             .orElseThrow(() -> new BadCredentialsException(INVALID_USER));
 
     if (user.status() != UserStatus.ACTIVE) {
+      throw new BadCredentialsException(INVALID_USER);
+    }
+
+    // An external principal also has a decimal id, but must never inherit the native default roles
+    // through this header; until phase L3 it is addressed by its encoded id.
+    if (externalIdentities.hasExternalIdentity(nativeUserId)) {
       throw new BadCredentialsException(INVALID_USER);
     }
 

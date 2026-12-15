@@ -4,6 +4,7 @@ import io.trellis.common.context.Actor;
 import io.trellis.common.context.RequestContext;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.identity.domain.user.UserType;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
@@ -43,6 +44,7 @@ public final class IdentityTestFixtures {
   public static User user(final UserStatus status) {
     return new User(
         1L,
+        UserType.HUMAN,
         "learner@example.test",
         "Learner",
         status,

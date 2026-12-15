@@ -375,9 +375,10 @@ still go through the domain.
   **Decided, partly in code** ([ADR 0013](docs/adr/0013-linked-principals-and-foreign-keys.md), phases
   L1-L4 of the TL-169 linked-principals plan): every user and service gets a `users` row, `user_identity`
   records external sign-in, "who" columns are `BIGINT` foreign keys to `users.id`, and a grant target must
-  be a user that exists. In code today: the foreign keys inside each module (L1). Not yet: the `users` row
-  for external principals and the "who" columns (L2, L3); until those land, the behaviour in this paragraph
-  is what the code does. New tables declare foreign keys for relations that always point at one table;
+  be a user that exists. In code today: the foreign keys inside each module (L1) and a `users` row plus
+  `user_identity` for every external principal, created on its first verified token (L2; `Actor.id()` still
+  carries the encoded id, and `users.email` may be null). Not yet: the "who" columns and decimal actor ids
+  (L3); until that lands, grants and owners are still the text ids this paragraph describes. New tables declare foreign keys for relations that always point at one table;
   `ForeignKeyGuardrailTest` fails on an `*_id` column that has neither a key nor a named exception (audit
   and event records, polymorphic `scope_id`, `granted_by`-style columns that may hold `system`). Java never imports another module's persistence code just because the database may
   reference its key.

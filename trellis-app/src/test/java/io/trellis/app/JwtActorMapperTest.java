@@ -10,6 +10,7 @@ import io.trellis.common.context.ActorType;
 import io.trellis.common.context.IdentityOrigin;
 import io.trellis.common.security.Permission;
 import io.trellis.learningcontent.api.security.CoursePermissions;
+import io.trellis.platform.security.ExternalPrincipalResolver;
 import io.trellis.platform.security.SecurityProperties;
 import io.trellis.platform.security.jwt.JwtActorMapper;
 import java.util.List;
@@ -26,6 +27,8 @@ class JwtActorMapperTest {
   private static final String ISSUER = "https://issuer.example.test";
   private static final String SUBJECT = "same-id";
   private static final String READER_ROLE = "learner";
+  private static final Long LINKED_USER_ID = 1L;
+  private SecurityProperties securityProperties;
   private JwtActorMapper mapper;
 
   @BeforeEach
@@ -34,7 +37,8 @@ class JwtActorMapperTest {
     ReflectionTestUtils.setField(properties, "rolesClaim", "realm_access.roles");
     ReflectionTestUtils.setField(properties, "permissionsClaim", "permissions");
     ReflectionTestUtils.setField(properties, "serviceClaim", "client_id");
-    mapper = new JwtActorMapper(properties, () -> Set.of(Permission.of(CoursePermissions.READ)));
+    securityProperties = properties;
+    mapper = mapperWith(principal -> LINKED_USER_ID);
   }
 
   @Test
@@ -95,6 +99,23 @@ class JwtActorMapperTest {
 
     // When & Then
     assertThrows(BadCredentialsException.class, () -> mapper.toActor(token));
+  }
+
+  @Test
+  void shouldRejectEveryExternalTokenWhenNoPrincipalResolverIsAvailable() {
+    // Given
+    val failClosed =
+        new JwtActorMapper(
+            securityProperties, () -> Set.of(Permission.of(CoursePermissions.READ)), () -> null);
+
+    // When & Then
+    assertThrows(BadCredentialsException.class, () -> failClosed.toActor(userToken()));
+    assertThrows(BadCredentialsException.class, () -> failClosed.toActor(serviceToken()));
+  }
+
+  private JwtActorMapper mapperWith(final ExternalPrincipalResolver resolver) {
+    return new JwtActorMapper(
+        securityProperties, () -> Set.of(Permission.of(CoursePermissions.READ)), () -> resolver);
   }
 
   private Jwt userToken() {

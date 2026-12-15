@@ -4,6 +4,7 @@ import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.identity.application.port.ExternalIdentityRepository;
 import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.RoleGrantStore;
@@ -131,12 +132,14 @@ public class IdentityModule {
   /** Validates new grants; each resource scope is registered by the module that owns it. */
   @Bean
   GrantTargetValidator grantTargetValidator(
-      final UserRepository userRepository, final List<GrantResourceLookup> resourceLookups) {
+      final UserRepository userRepository,
+      final ExternalIdentityRepository externalIdentities,
+      final List<GrantResourceLookup> resourceLookups) {
     final Map<String, GrantResourceLookup> lookupsByScope =
         resourceLookups.stream()
             .collect(
                 Collectors.toUnmodifiableMap(GrantResourceLookup::scopeType, Function.identity()));
 
-    return new GrantTargetValidator(userRepository, lookupsByScope);
+    return new GrantTargetValidator(userRepository, externalIdentities, lookupsByScope);
   }
 }

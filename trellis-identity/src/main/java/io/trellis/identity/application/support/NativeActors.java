@@ -4,13 +4,15 @@ import io.trellis.common.context.Actor;
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.domain.user.User;
+import io.trellis.identity.domain.user.UserType;
 import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
- * Builds the actor of a native account. Native users hold only the configured default roles; their
- * other permissions come from role grants resolved at authorization time.
+ * Builds the actor of a native account. Native people hold only the configured default roles and
+ * service accounts none; their other permissions come from role grants resolved at authorization
+ * time.
  */
 @Component
 public class NativeActors {
@@ -22,7 +24,10 @@ public class NativeActors {
   }
 
   public Actor.UserActor of(final User user) {
-    return new Actor.UserActor(user.id().toString(), defaultRoles, Set.of());
+    // A machine neither studies nor teaches: a service account keeps only its stored grants (D1).
+    final Set<String> roles = user.type() == UserType.SERVICE ? Set.of() : defaultRoles;
+
+    return new Actor.UserActor(user.id().toString(), roles, Set.of());
   }
 
   private static Set<String> requireValid(final List<String> roles) {

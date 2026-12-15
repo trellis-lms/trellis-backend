@@ -1,0 +1,82 @@
+package io.trellis.identity.infrastructure.persistence.user;
+
+import io.trellis.identity.api.error.IdentityMessages;
+import io.trellis.identity.application.port.ExternalIdentityRepository;
+import io.trellis.identity.domain.user.ExternalIdentityKind;
+import io.trellis.identity.domain.user.NewExternalAccount;
+import io.trellis.identity.domain.user.User;
+import io.trellis.identity.domain.user.UserStatus;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Repository;
+
+/** Implements {@link ExternalIdentityRepository} over the user and identity repositories. */
+@Repository
+@RequiredArgsConstructor
+public class JpaExternalIdentityRepository implements ExternalIdentityRepository {
+  private static final String IDENTITY_UNIQUE_CONSTRAINT = "uq_user_identity_external";
+
+  private final UserJpaRepository users;
+  private final UserIdentityJpaRepository identities;
+
+  @Override
+  public Optional<User> findUser(
+      final String issuer, final ExternalIdentityKind kind, final String externalId) {
+    return users
+        .findByExternalIdentity(issuer, kind.name(), externalId)
+        .map(UserEntities::toDomain);
+  }
+
+  @Override
+  public boolean hasExternalIdentity(final Long userId) {
+    return identities.existsByUserId(userId);
+  }
+
+  @Override
+  public Long createAccount(final NewExternalAccount account) {
+    try {
+      final UserEntity user = users.saveAndFlush(toUserEntity(account));
+      identities.saveAndFlush(toIdentityEntity(user.getId(), account));
+      return user.getId();
+    } catch (final RuntimeException failure) {
+      if (isDuplicateIdentity(failure)) {
+        throw new DuplicateKeyException(IdentityMessages.EXTERNAL_IDENTITY_ALREADY_LINKED, failure);
+      }
+      throw failure;
+    }
+  }
+
+  private static UserEntity toUserEntity(final NewExternalAccount account) {
+    final UserEntity entity = new UserEntity();
+    entity.setType(account.type());
+    entity.setDisplayName(account.displayName());
+    entity.setStatus(UserStatus.ACTIVE);
+    entity.setCreatedAt(account.createdAt());
+    entity.setUpdatedAt(account.createdAt());
+    return entity;
+  }
+
+  private static UserIdentityEntity toIdentityEntity(
+      final Long userId, final NewExternalAccount account) {
+    final UserIdentityEntity entity = new UserIdentityEntity();
+    entity.setUserId(userId);
+    entity.setKind(account.kind());
+    entity.setIssuer(account.issuer());
+    entity.setExternalId(account.externalId());
+    entity.setEmail(account.email());
+    entity.setCreatedAt(account.createdAt());
+    return entity;
+  }
+
+  private static boolean isDuplicateIdentity(final Throwable failure) {
+    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof ConstraintViolationException constraint
+          && IDENTITY_UNIQUE_CONSTRAINT.equals(constraint.getConstraintName())) {
+        return true;
+      }
+    }
+    return false;
+  }
+}

@@ -5,14 +5,19 @@ import io.trellis.common.context.IdentityOrigin;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.platform.error.PlatformMessages;
+import io.trellis.platform.security.ExternalPrincipal;
+import io.trellis.platform.security.ExternalPrincipalKind;
+import io.trellis.platform.security.ExternalPrincipalResolver;
 import io.trellis.platform.security.SecurityProperties;
 import io.trellis.platform.security.authz.DeclaredPermissions;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.oauth2.core.oidc.StandardClaimNames;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
 
@@ -26,6 +31,10 @@ import org.springframework.security.oauth2.jwt.JwtClaimNames;
  * {@code role_permission} maps it. A permission arriving in the token is honoured, but only when a
  * {@code @PermissionCatalog} declares it - otherwise an identity provider could invent authority
  * simply by naming a claim value well.
+ *
+ * <p>Every principal is linked to a {@code users} row through the {@link ExternalPrincipalResolver}
+ * before the actor is built, so a disabled account is rejected and no token is accepted without a
+ * row. The actor id stays the encoded id until phase L3 of ADR 0013.
  */
 @RequiredArgsConstructor
 public final class JwtActorMapper {
@@ -34,6 +43,9 @@ public final class JwtActorMapper {
 
   private final SecurityProperties properties;
   private final PermissionRegistry permissionRegistry;
+
+  /** Looked up per token because the implementing module registers its bean independently. */
+  private final Supplier<ExternalPrincipalResolver> principalResolver;
 
   public Actor toActor(final Jwt token) {
     final String issuer = token.getClaimAsString(JwtClaimNames.ISS);
@@ -50,6 +62,8 @@ public final class JwtActorMapper {
 
     final String clientId = token.getClaimAsString(properties.serviceClaim());
     if (clientId != null && !clientId.isBlank()) {
+      linkToUser(
+          new ExternalPrincipal(ExternalPrincipalKind.SERVICE, issuer, clientId, clientId, null));
       return Actor.service(OidcPrincipalIdEncoder.serviceId(issuer, clientId), roles, permissions);
     }
 
@@ -57,11 +71,35 @@ public final class JwtActorMapper {
       throw new BadCredentialsException(PlatformMessages.IDENTITY_CLAIMS_INVALID);
     }
 
+    linkToUser(
+        new ExternalPrincipal(
+            ExternalPrincipalKind.USER,
+            issuer,
+            token.getSubject(),
+            displayNameOf(token),
+            token.getClaimAsString(StandardClaimNames.EMAIL)));
+
     return Actor.user(
         OidcPrincipalIdEncoder.userId(issuer, token.getSubject()),
         roles,
         permissions,
         IdentityOrigin.OIDC);
+  }
+
+  private void linkToUser(final ExternalPrincipal principal) {
+    final ExternalPrincipalResolver resolver = principalResolver.get();
+    if (resolver == null) {
+      throw new BadCredentialsException(PlatformMessages.IDENTITY_PRINCIPAL_RESOLVER_MISSING);
+    }
+    resolver.resolve(principal);
+  }
+
+  private static String displayNameOf(final Jwt token) {
+    final String name = token.getClaimAsString(StandardClaimNames.NAME);
+    if (name != null && !name.isBlank()) {
+      return name;
+    }
+    return token.getClaimAsString(StandardClaimNames.PREFERRED_USERNAME);
   }
 
   /**

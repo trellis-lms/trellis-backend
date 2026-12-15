@@ -11,6 +11,7 @@ import io.trellis.identity.domain.session.SessionClientMetadata;
 import io.trellis.identity.domain.token.TokenType;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.identity.domain.user.UserType;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -38,10 +39,30 @@ public class IdentityFixtures {
                 users
                     .createUser(
                         new NewUser(
+                            UserType.HUMAN,
                             email,
                             "Native user",
                             status,
                             status == UserStatus.ACTIVE ? now : null,
+                            now,
+                            now),
+                        passwords.hash(PASSWORD))
+                    .id());
+  }
+
+  /** A machine account: it has a row and an email but, like the dev worker, no way to sign in. */
+  public Long serviceUser() {
+    val now = clock.instant();
+    return tx().execute(
+            tx ->
+                users
+                    .createUser(
+                        new NewUser(
+                            UserType.SERVICE,
+                            UUID.randomUUID() + "@example.test",
+                            "Service user",
+                            UserStatus.ACTIVE,
+                            now,
                             now,
                             now),
                         passwords.hash(PASSWORD))

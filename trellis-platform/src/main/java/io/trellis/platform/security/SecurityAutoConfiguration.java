@@ -13,6 +13,7 @@ import io.trellis.platform.security.jwt.JwtActorMapper;
 import io.trellis.platform.security.jwt.SecurityContextActorResolver;
 import java.time.Clock;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.actuate.endpoint.SanitizingFunction;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -57,8 +58,10 @@ public class SecurityAutoConfiguration {
 
   @Bean
   JwtActorMapper jwtActorMapper(
-      SecurityProperties properties, PermissionRegistry permissionRegistry) {
-    return new JwtActorMapper(properties, permissionRegistry);
+      SecurityProperties properties,
+      PermissionRegistry permissionRegistry,
+      ObjectProvider<ExternalPrincipalResolver> principalResolver) {
+    return new JwtActorMapper(properties, permissionRegistry, principalResolver::getIfAvailable);
   }
 
   @Bean

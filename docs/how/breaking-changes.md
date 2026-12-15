@@ -21,6 +21,20 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Every external user and service now has an account row, and an email can be empty
+
+- **What changed:** The first time a person or service signs in through the identity provider, Trellis
+  creates an account row for them. Accounts now have a type (person or service) and an email that may be
+  empty: external accounts keep the provider's email for reference only and never use it to sign in, so an
+  equal email never links to a native account. Service accounts no longer receive the starting learner and
+  instructor roles, only the grants they hold. A token from a disabled external account is now refused.
+  The numeric id of an external account is refused as `X-User-Id` and as a native grant target; the
+  encoded id still works until the next release step.
+- **Who is affected:** Anyone with a local database (recreate it, as for the foreign-key change below),
+  operators who relied on the dev transcript worker receiving the learner role (it now holds only its
+  `transcript-worker` grant), and tools that assume every account has an email.
+- **What to do:** Recreate the local database. Grant service accounts any role they need explicitly.
+
 ### Related tables are now linked by foreign keys, so local databases must be recreated
 
 - **What changed:** The database now refuses a session, action token, credential, role permission, role

@@ -32,6 +32,8 @@ public final class PlatformMessages {
       "A request with this idempotency key is still running";
 
   public static final String IDENTITY_CLAIMS_INVALID = "Invalid identity claims";
+  public static final String IDENTITY_PRINCIPAL_RESOLVER_MISSING =
+      "No external principal resolver is available";
   public static final String IDENTITY_PROVIDER_UNAVAILABLE = "Identity provider unavailable";
 
   public static final String JWT_ISSUER_NOT_CONFIGURED = "No JWT issuer is configured";

@@ -14,7 +14,6 @@ import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrantFilter;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.domain.user.UserStatus;
-import io.trellis.identity.infrastructure.persistence.user.UserJpaRepository;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
 import io.trellis.learningcontent.api.security.CourseScopes;
 import io.trellis.learningcontent.application.course.port.CourseRepository;
@@ -38,6 +37,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
 @SecurityTestContext
@@ -48,7 +48,7 @@ class RoleGrantTargetValidationTest {
 
   private final RoleGrantApi api;
   private final IdentityFixtures identities;
-  private final UserJpaRepository nativeUsers;
+  private final JdbcClient jdbc;
   private final RoleGrantStore roleGrantStore;
   private final CourseRepository courseRepository;
   private final JsonMapper jsonMapper;
@@ -116,7 +116,7 @@ class RoleGrantTargetValidationTest {
     // Given
     val subject = externalId(type);
     val request = globalRequest(type, subject);
-    val nativeCount = nativeUsers.count();
+    val nativeCount = nativeAccounts();
 
     // When
     val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);
@@ -124,7 +124,7 @@ class RoleGrantTargetValidationTest {
     // Then
     assertEquals(HttpStatus.CREATED.value(), response.statusCode());
     assertEquals(subject, api.body(response).subjectId());
-    assertEquals(nativeCount, nativeUsers.count());
+    assertEquals(nativeCount, nativeAccounts());
     assertEquals(1, roleGrantStore.page(filter(request), null, 50).items().size());
   }
 
@@ -273,5 +273,15 @@ class RoleGrantTargetValidationTest {
         Arguments.of(ResourceScope.GLOBAL, UUID.randomUUID().toString()),
         Arguments.of(CourseScopes.COURSE, ResourceScope.GLOBAL),
         Arguments.of("unregistered", UUID.randomUUID().toString()));
+  }
+
+  /**
+   * Native accounts are the ones with a login email. The administrator's own token provisions an
+   * external row on its first request, so counting every user would also count that.
+   */
+  private long nativeAccounts() {
+    return jdbc.sql("SELECT count(*) FROM users WHERE email IS NOT NULL")
+        .query(Long.class)
+        .single();
   }
 }

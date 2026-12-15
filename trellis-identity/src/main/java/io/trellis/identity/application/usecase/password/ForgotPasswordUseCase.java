@@ -15,6 +15,7 @@ import io.trellis.identity.application.support.PasswordResetCodes;
 import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.identity.domain.user.UserType;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -54,7 +55,8 @@ public class ForgotPasswordUseCase {
   }
 
   private void sendResetCode(final User user, final Instant now) {
-    if (user.status() == UserStatus.DISABLED) {
+    // A service account is not a person and has no password to reset, even when it keeps an email.
+    if (user.status() == UserStatus.DISABLED || user.type() != UserType.HUMAN) {
       return;
     }
 

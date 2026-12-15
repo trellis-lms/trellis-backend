@@ -2,8 +2,8 @@
 
 - Task: [TL-169](README.md). Branch and PR: `feat/TL-169-audience-preview`, PR 16 (owner decision,
   2026-12-15: no separate task or PR).
-- Status: **accepted; implementation authorized by the owner 2026-12-15, phases in progress** (L0, N1, N2 first, then
-  L1–L4 after review). Decisions D1–D5 are settled and recorded in
+- Status: **accepted; implementation authorized by the owner 2026-12-15, phases in progress** (done: L0, N1, N2, L1, L2;
+  next: L3, L4 after review). Decisions D1–D5 are settled and recorded in
   [ADR 0013](../../adr/0013-linked-principals-and-foreign-keys.md).
 - Inspected baseline: backend `4fd61e1`. Nothing has been deployed, so baseline changesets may be
   edited (ADR 0010).

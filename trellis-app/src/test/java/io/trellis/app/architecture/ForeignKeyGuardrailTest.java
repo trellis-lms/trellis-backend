@@ -68,6 +68,7 @@ class ForeignKeyGuardrailTest {
           Map.entry(
               "role.tenant_id", "tenants are not modelled yet, so there is no table to point at"),
           Map.entry("role_grant.scope_id", "names a resource of any registered type"),
+          Map.entry("user_identity.external_id", "the provider's subject or client id, not a row"),
           Map.entry("video_source.youtube_video_id", "an external video id, not a row"),
           Map.entry("video_practice_answer.youtube_video_id", "an external video id, not a row"));
 
