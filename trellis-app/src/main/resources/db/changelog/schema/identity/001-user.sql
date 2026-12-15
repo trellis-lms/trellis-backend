@@ -9,7 +9,7 @@
 --comment: PostgreSQL. The local sign-in credential (the password hash today; lockout and MFA data later)
 --comment: shares the user's primary key in its own table, user_credential, so reading a user never
 --comment: carries it (ADR 0004: shared PK with explicit new-state tracking). The credential's primary key
---comment: is also a foreign key to users (ADR 0013); parent rows are never deleted, accounts are disabled.
+--comment: is the user's id; no foreign keys, as everywhere (ADR 0004): relations are named by id.
 --comment: Sequence increment stays 1 because native defaults and Hibernate share it (ADR 0004).
 CREATE SEQUENCE users_id_seq INCREMENT BY 1;
 CREATE TABLE users (
@@ -28,7 +28,7 @@ CREATE TABLE users (
 ALTER SEQUENCE users_id_seq OWNED BY users.id;
 
 -- How an external principal signs in. (issuer, kind, external_id) is the lookup of every token request, so
--- the unique constraint is its index; user_id is covered by the second index for the reverse read.
+-- the unique constraint is its index; user_id (the id of a users row, no foreign key) has the second index.
 -- Sizes bound what a token can make us store: an oversized claim is rejected, never truncated, because
 -- truncation could merge two principals. external_id is the token subject, or the client id of a service.
 CREATE SEQUENCE user_identity_id_seq INCREMENT BY 1;
@@ -40,19 +40,17 @@ CREATE TABLE user_identity (
     external_id VARCHAR(255) NOT NULL,
     email       VARCHAR(320),
     created_at  TIMESTAMPTZ  NOT NULL,
-    CONSTRAINT fk_user_identity_user_id FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT uq_user_identity_external UNIQUE (issuer, kind, external_id),
     CONSTRAINT ck_user_identity_kind CHECK (kind IN ('USER', 'SERVICE'))
 );
 ALTER SEQUENCE user_identity_id_seq OWNED BY user_identity.id;
--- Looks an account's identity up (used by the delegated-user and grant checks), and backs the foreign key.
+-- Looks an account's identity up by user id (used by the delegated-user and grant checks).
 CREATE INDEX ix_user_identity_user ON user_identity (user_id);
 
 CREATE TABLE user_credential (
     user_id             BIGINT       PRIMARY KEY,
     password_hash       VARCHAR(100) NOT NULL,
-    password_changed_at TIMESTAMPTZ  NOT NULL,
-    CONSTRAINT fk_user_credential_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    password_changed_at TIMESTAMPTZ  NOT NULL
 );
 --rollback DROP TABLE user_identity;
 --rollback DROP TABLE user_credential;

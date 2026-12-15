@@ -1,25 +1,26 @@
-# Linked principals: one `users` row per principal, real foreign keys
+# Linked principals: one `users` row per principal, linked by id
 
 - Task: [TL-169](README.md). Branch and PR: `feat/TL-169-audience-preview`, PR 16 (owner decision,
   2026-12-15: no separate task or PR).
-- Status: **accepted; implementation authorized by the owner 2026-12-15, phases in progress** (done: L0, N1, N2, L1, L2;
-  next: L3, L4 after review). Decisions D1–D5 are settled and recorded in
-  [ADR 0013](../../adr/0013-linked-principals-and-foreign-keys.md).
+- Status: **accepted; implementation authorized by the owner 2026-12-15, phases in progress** (done: L0, N1, N2, L2;
+  L1 withdrawn; next: L3, L4 after review). Decisions D1–D5 are settled and recorded in
+  [ADR 0013](../../adr/0013-linked-principals.md). Owner decision 2026-12-15: **no foreign key
+  constraints in the database**; a typed id column is the link and relations are declared in DBML only.
 - Inspected baseline: backend `4fd61e1`. Nothing has been deployed, so baseline changesets may be
   edited (ADR 0010).
 
 ## 1. Problem and decision
 
-The schema has no foreign keys (ADR 0004). The deeper cause is that external principals (OIDC users
-and services) have no row at all, only a string such as `oidc-user:<64 hex>`. Every "who" column is
-therefore `VARCHAR(200)`, and no constraint can point at a person.
+The schema has no foreign keys (ADR 0004, unchanged). The deeper cause is that external principals (OIDC
+users and services) have no row at all, only a string such as `oidc-user:<64 hex>`. Every "who" column is
+therefore `VARCHAR(200)`, and no id can name a person.
 
 **Decision:** every user or service that can own data or hold a grant has one `users` row.
-`user_identity` records how an external principal signs in. "Who" columns become `BIGINT` with a
-foreign key to `users.id`. Relations that always point at one table get a foreign key too.
+`user_identity` records how an external principal signs in. "Who" columns become a `BIGINT` id of a
+`users` row, with no constraint: the application validates the id and DBML draws the relation.
 
 Alternatives considered: nullable `user_id` + `external_subject_id` on `role_grant` (fixes one table);
-foreign keys for native users only; a `principal` supertype (one more table and join, no extra
+database foreign keys (first built as L1, then withdrawn by the owner for a simpler schema); a `principal` supertype (one more table and join, no extra
 guarantee we need); one grant table per resource type; a generated `user_id` column. Only the
 `principal` supertype also links external principals, at a higher cost.
 
@@ -46,7 +47,7 @@ Two specific traps:
 2. **Owners losing access.** `course.owner_id`, `role_grant.user_id` and `Actor.id()` must change in
    the same commit; a mixed state hides courses from their owners.
 
-Order: finish this plan before P2a, so `preview_session.user_id` is created with its foreign key.
+Order: finish this plan before P2a, so `preview_session.user_id` is created as the id of a `users` row.
 P2a keeps its planned changeset number, `identity/011-preview-session.sql`.
 
 ## 3. Target schema
@@ -88,14 +89,14 @@ truncation could merge two principals.
 
 ### 3.2 `role_grant` (edit `identity/007-role-grant.sql`)
 
-`subject_type` and `subject_id` are replaced by `user_id BIGINT NOT NULL REFERENCES users (id)`;
-`role_id` references `role (id)`. Unique key and upsert target:
+`subject_type` and `subject_id` are replaced by `user_id BIGINT NOT NULL` (the id of a `users` row);
+`role_id` is the id of a `role` row. Unique key and upsert target:
 `(user_id, role_id, scope_type, scope_id)`. It still leads with the subject, so permission checks
 keep an index-backed lookup.
 
-### 3.3 Foreign key catalogue
+### 3.3 Relation catalogue (DBML only, no constraint)
 
-| Column | References | Note |
+| Column | Points at | Note |
 | --- | --- | --- |
 | `user_credential.user_id`, `user_action_token.user_id` | `users` | |
 | `user_session.user_id`, `user_session_history.user_id` | `users` | Accounts are disabled, not deleted, so history keeps its user |
@@ -109,10 +110,12 @@ keep an index-backed lookup.
 | `video_transcript_translation.contributed_by_learner_id`, `video_practice_answer.learner_id` | `video_learner` | |
 | `video_practice_answer.transcript_id` | `video_transcript` | Already nullable |
 
-All constraints are named `fk_<table>_<column>` and use the default `NO ACTION`: a wrong delete fails
-instead of cascading. No production code deletes a referenced row today.
+None of these is a database constraint. A wrong id is not stopped by the database: the application
+validates it (a grant to a missing user is rejected by the API), accounts are disabled rather than
+deleted, and no production code deletes a referenced row. The relations are declared in DBML to draw the
+diagram.
 
-**Deliberately without a foreign key**, each with a `--comment` saying why:
+**Columns that are not an id of one table**, each with a `--comment` saying why:
 
 - `audit_event`, `security_event`, outbox/inbox, idempotency: records that outlive or precede the row.
 - `user_session_history.session_id` / `replaced_by_session_id`: live sessions are purged.
@@ -122,7 +125,7 @@ instead of cascading. No production code deletes a referenced row today.
 
 ### 3.4 Module boundary
 
-The database may reference `users.id` from another module. Java may not: no import of identity
+Another module may store the id of a `users` row. Java may not reach into identity: no import of identity
 entities or repositories, no JPA `@ManyToOne`, no joins to identity tables outside the published
 `GrantScopeSql`. `users.id` becomes a published key of the identity module.
 
@@ -162,9 +165,9 @@ in once before it can receive a grant (decision D2).
 
 ### 4.5 Locking
 
-Inserting a child row takes `FOR KEY SHARE` on `users`, which conflicts with the `FOR UPDATE` in
-`UserJpaRepository`. Change that lock to `FOR NO KEY UPDATE`: it still serializes sign-in, password
-reset and token issuance, and no longer blocks, for example, creating a course during a sign-in.
+`UserJpaRepository.lockById` stays `FOR UPDATE`. Without foreign keys a child insert takes no lock on
+`users`, so sign-in, refresh, password reset and token issuance keep serializing on the user row as before.
+(The `FOR NO KEY UPDATE` change made for L1 was reverted with the keys.)
 
 ## 5. Phases
 
@@ -173,8 +176,8 @@ id switch cannot be split safely.
 
 ### L0 — Record the decision
 
-- New `docs/adr/0013-linked-principals-and-foreign-keys.md`, amending 0003 (external rows), 0004
-  (foreign keys) and 0006 (encoded ids, "no native row").
+- New `docs/adr/0013-linked-principals.md` (first named `...-and-foreign-keys`), amending 0003 (external
+  rows) and 0006 (encoded ids, "no native row"). It does not amend 0004.
 - Update AGENTS.md "Grant targets", the database-design skill and the preview plan's P2a note.
 - Commit: `docs(adr): link every principal to a users row`.
 
@@ -193,14 +196,12 @@ id switch cannot be split safely.
 - Exit: the full web gate, including `i18n:check` and `budget:check` (two route keys in
   `scripts/budget.json` change name, not size); ai `ruff`, `mypy` and `pytest`.
 
-### L1 — Foreign keys that need no type change
+### L1 — Foreign keys that need no type change (withdrawn)
 
-- Same-module keys from 3.3: credential, action token, sessions, `role_permission`,
-  `role_grant.role_id`, and the video tables. Lock change from 4.5.
-- `ForeignKeyGuardrailTest`: every `*_id` column has a foreign key or is in a named exception list
-  with a reason, so new tables cannot silently skip one.
-- Exit: full build green; sign-in, refresh, replacement and reset suites unchanged.
-- Commit: `feat(app): enforce relations inside each module with foreign keys`.
+Built as `9c876c1` (foreign keys inside each module, `FOR NO KEY UPDATE`, `ForeignKeyGuardrailTest`) and
+withdrawn by the owner decision of 2026-12-15 in the commit `refactor(app): link tables by id without
+foreign key constraints` (this commit, the one after `dca625f`), which removes the constraints, the guardrail
+test and the lock change. Nothing of L1 remains in the code.
 
 ### L2 — External identities get a row
 
@@ -213,7 +214,7 @@ id switch cannot be split safely.
 ### L3 — Switch ids and link grants and owners (atomic)
 
 - Schema: `role_grant`, `course.owner_id`, `notification.author_id`/`published_by`,
-  `video_learner.user_id`; simplify the owner backfill in `learning-content/006`; dev seeds 001/002.
+  `video_learner.user_id` become the typed id of a `users` row, with no constraint; simplify the owner backfill in `learning-content/006`; dev seeds 001/002.
 - Code: `JwtActorMapper`, `InternalUserResolver`, `GrantSubject`, `GrantTargetValidator`,
   `GrantScopeSql`, `RoleGrantRepository`, `RolePermissionRepository`, `JpaRoleGrantStore` and entity;
   course, notification and video-learner domain, entities and list queries.
@@ -246,7 +247,7 @@ New feature tests, approved through D4:
 4. Concurrent first sign-ins create one user and one identity.
 5. Equal emails on native and OIDC accounts stay separate.
 6. A disabled OIDC user is rejected.
-7. A grant to a missing user fails in the API and, through direct SQL, in the database.
+7. A grant to a missing user is rejected by the API. The database does not check it, so there is no direct-SQL test.
 
 Also run `EXPLAIN (ANALYZE, BUFFERS)` on the `GrantScopeSql` list query before and after L3 with the
 same seeded volume. The global check must stay an InitPlan and the scoped ids a hashed subplan.
@@ -263,7 +264,7 @@ same seeded volume. The global check must stay an InitPlan and the scoped ids a 
 | trellis-web | Rename in N2, including `/studio/students`; no change from the L phases |
 | PR 16 | Grows considerably; review it commit by commit |
 
-Rollback before deployment: revert L3, L2, L1, then N1 (with N2), and recreate local databases. After the
+Rollback before deployment: revert L3, L2, then N1 (with N2), and recreate local databases. After the
 first deployment this plan's method no longer applies: it would need additive changesets and a
 reviewed data migration.
 

@@ -1,6 +1,6 @@
 # 0004. JPA entities for every table, native SQL through them
 
-- Status: accepted; the "no foreign keys" rule is amended by [0013](0013-linked-principals-and-foreign-keys.md)
+- Status: accepted
 - Date: 2026-11-23, amended 2026-12-13
 - Supersedes: the "no JPA" half of decision T10
 
@@ -123,9 +123,8 @@ Entity conventions, all mandatory:
 - Always an explicit `@Column(name = ...)`; never rely on an implicit naming strategy, so a column name
   in Java and in the changeset can be compared by eye.
 - `@Enumerated(EnumType.STRING)`, never ORDINAL.
-- No `@OneToMany`/`@ManyToOne` between aggregates: they reference each other by id. The schema carried no
-  foreign keys by design; [ADR 0013](0013-linked-principals-and-foreign-keys.md) accepts them (not yet
-  implemented in code at that commit).
+- No `@OneToMany`/`@ManyToOne` between aggregates: they reference each other by id. The schema carries no
+  foreign keys, and the two decisions agree on purpose.
 
 Configuration, also mandatory:
 

@@ -9,10 +9,7 @@
 --comment: translation job, one per (transcript, target language) so concurrent asks become one job.
 --comment: Every lookup arrives by those natural keys, so the unique constraints are the only indexes;
 --comment: repositories name them in ON CONFLICT ON CONSTRAINT. version guards a worker's answer against
---comment: a retry. Foreign keys (ADR 0013): transcript to source, translation and request to transcript;
---comment: each key is the leading column of the unique constraint above it, so none needs an index.
---comment: contributed_by_learner_id references video_learner, which is created later, so that key is
---comment: added by learning-content/003 once the table exists.
+--comment: a retry. No foreign keys: rows name each other by id only (ADR 0004).
 CREATE SEQUENCE video_source_id_seq INCREMENT BY 1;
 CREATE TABLE video_source (
     id               BIGINT       DEFAULT nextval('video_source_id_seq') PRIMARY KEY,
@@ -42,8 +39,6 @@ CREATE TABLE video_transcript (
     version            BIGINT      NOT NULL,
     -- NULLS NOT DISTINCT: "no translation" is NULL, and two NULLs must still collide, otherwise
     -- concurrent first requests for the same video and language would each insert a row.
-    CONSTRAINT fk_video_transcript_video_source_id
-        FOREIGN KEY (video_source_id) REFERENCES video_source (id),
     CONSTRAINT uq_video_transcript_request
         UNIQUE NULLS NOT DISTINCT (video_source_id, requested_language, translate_to),
     CONSTRAINT ck_video_transcript_status CHECK (status IN ('PENDING', 'READY', 'FAILED')),
@@ -70,8 +65,6 @@ CREATE TABLE video_transcript_translation (
     segments                  JSONB       NOT NULL,
     created_at                TIMESTAMPTZ NOT NULL,
     contributed_by_learner_id BIGINT,
-    CONSTRAINT fk_video_transcript_translation_transcript_id
-        FOREIGN KEY (transcript_id) REFERENCES video_transcript (id),
     CONSTRAINT uq_video_transcript_translation UNIQUE (transcript_id, target_language),
     CONSTRAINT ck_video_transcript_translation_engine CHECK (engine IN ('BROWSER_ON_DEVICE', 'SERVER_MACHINE')),
     CONSTRAINT ck_video_transcript_translation_segments CHECK (jsonb_typeof(segments) = 'array')
@@ -88,8 +81,6 @@ CREATE TABLE video_translation_request (
     requested_at    TIMESTAMPTZ NOT NULL,
     completed_at    TIMESTAMPTZ,
     version         BIGINT      NOT NULL,
-    CONSTRAINT fk_video_translation_request_transcript_id
-        FOREIGN KEY (transcript_id) REFERENCES video_transcript (id),
     CONSTRAINT uq_video_translation_request UNIQUE (transcript_id, target_language),
     CONSTRAINT ck_video_translation_request_status CHECK (status IN ('PENDING', 'READY', 'FAILED')),
     CONSTRAINT ck_video_translation_request_failure CHECK (

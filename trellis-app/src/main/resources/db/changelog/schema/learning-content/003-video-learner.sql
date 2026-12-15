@@ -6,7 +6,7 @@
 --comment: review limits without coupling learning-content to identity
 --comment: (docs/tasks/TL-7/plan-video-learner-account-and-progress.md). subject is unique because the row
 --comment: is created on first use with ON CONFLICT DO NOTHING; version is the optimistic lock.
---comment: subject stays a string until phase L3 replaces it with a foreign key to users (ADR 0013).
+--comment: subject stays a string until phase L3 replaces it with the id of a users row (ADR 0013).
 CREATE SEQUENCE video_learner_id_seq INCREMENT BY 1;
 CREATE TABLE video_learner (
     id                 BIGINT       DEFAULT nextval('video_learner_id_seq') PRIMARY KEY,
@@ -28,10 +28,4 @@ CREATE TABLE video_learner (
 );
 ALTER SEQUENCE video_learner_id_seq OWNED BY video_learner.id;
 
--- video_transcript_translation is created before this table, so its key to the learner is added here.
--- No index: the column is only read back with the translation row, never searched by learner.
-ALTER TABLE video_transcript_translation
-    ADD CONSTRAINT fk_video_transcript_translation_contributed_by_learner_id
-    FOREIGN KEY (contributed_by_learner_id) REFERENCES video_learner (id);
---rollback ALTER TABLE video_transcript_translation DROP CONSTRAINT fk_video_transcript_translation_contributed_by_learner_id;
 --rollback DROP TABLE video_learner;

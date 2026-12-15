@@ -30,19 +30,10 @@ environment variable, changes a URL, or requires a manual migration step.
   instructor roles, only the grants they hold. A token from a disabled external account is now refused.
   The numeric id of an external account is refused as `X-User-Id` and as a native grant target; the
   encoded id still works until the next release step.
-- **Who is affected:** Anyone with a local database (recreate it, as for the foreign-key change below),
+- **Who is affected:** Anyone with a local database (the original table definitions were edited, so it must be recreated),
   operators who relied on the dev transcript worker receiving the learner role (it now holds only its
   `transcript-worker` grant), and tools that assume every account has an email.
 - **What to do:** Recreate the local database. Grant service accounts any role they need explicitly.
-
-### Related tables are now linked by foreign keys, so local databases must be recreated
-
-- **What changed:** The database now refuses a session, action token, credential, role permission, role
-  grant role, or video record that points at a row that does not exist. Because the original table
-  definitions were edited (nothing was deployed yet), their stored checksums changed.
-- **Who is affected:** Anyone with a local development database created before this change.
-- **What to do:** Recreate the local database (for example remove the local stack's database volume and
-  start it again). Deployed environments are not affected.
 
 ### The learning relationship is named LEARNER instead of STUDENT
 

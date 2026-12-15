@@ -9,11 +9,9 @@
 --comment: user_session_history is the permanent, never-deleted record: written in the transaction that
 --comment: opens the session, closed once when it ends (EXPIRED when the purge removes a row that never
 --comment: ended explicitly). The replacement chain and the client IP and user agent live only there.
---comment: Foreign keys (ADR 0013): both tables reference users, which is never deleted (accounts are
---comment: disabled), so history keeps its user. The history deliberately has no foreign key on session_id
---comment: or replaced_by_session_id: the live row it names is purged while the history stays. Neither
---comment: user_id key needs an index of its own: nothing deletes a user, and the partial and composite
---comment: indexes below already start with user_id for the reads that exist.
+--comment: No foreign keys (ADR 0004): user_id is the id of a users row, and the live session row is purged
+--comment: while its history stays, so session_id and replaced_by_session_id name rows that may be gone.
+--comment: Accounts are disabled, never deleted, so history keeps its user.
 CREATE SEQUENCE user_session_id_seq INCREMENT BY 1;
 CREATE TABLE user_session (
     id                          BIGINT      DEFAULT nextval('user_session_id_seq') PRIMARY KEY,
@@ -27,7 +25,6 @@ CREATE TABLE user_session (
     rotated_at                  TIMESTAMPTZ,
     revoked_at                  TIMESTAMPTZ,
     end_reason                  VARCHAR(24),
-    CONSTRAINT fk_user_session_user_id FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT uq_user_session_access_token UNIQUE (access_token_hash),
     CONSTRAINT uq_user_session_refresh_token UNIQUE (refresh_token_hash),
     CONSTRAINT ck_user_session_end_reason
@@ -55,7 +52,6 @@ CREATE TABLE user_session_history (
     replaced_by_session_id BIGINT,
     client_ip              INET,
     user_agent             VARCHAR(512),
-    CONSTRAINT fk_user_session_history_user_id FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT ck_user_session_history_end_reason
         CHECK (end_reason IN ('LOGOUT', 'REPLACED', 'PASSWORD_RESET', 'REPLAY', 'EXPIRED')),
     CONSTRAINT ck_user_session_history_ended

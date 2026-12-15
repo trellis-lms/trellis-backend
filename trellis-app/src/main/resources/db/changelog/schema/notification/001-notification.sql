@@ -5,7 +5,7 @@
 --comment: every endpoint); version is the optimistic lock and the ETag. The created index matches the
 --comment: list API's keyset order (created_at DESC, id DESC). Sequence increment stays 1 because native
 --comment: defaults and Hibernate share it (ADR 0004). author_id and published_by stay text until phase L3
---comment: turns them into foreign keys to users (ADR 0013).
+--comment: makes author_id the id of a users row (ADR 0013).
 CREATE SEQUENCE notification_id_seq INCREMENT BY 1;
 CREATE TABLE notification (
     id                 BIGINT       DEFAULT nextval('notification_id_seq') PRIMARY KEY,
