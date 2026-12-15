@@ -16,7 +16,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
   IdentityRegistrationFixtures.class,
   MailWorkerFixture.class,
   AuditProbe.class,
-  RoleFixtures.class
+  RoleFixtures.class,
+  UserAdminApi.class
 })
 public class SecurityTestConfiguration {
   @Bean

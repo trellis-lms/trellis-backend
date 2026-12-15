@@ -41,6 +41,14 @@ databaseChangeLog:
       file: db/changelog/schema/identity/010-instructor-role.sql
   - include:
       file: db/changelog/schema/identity/011-preview-session.sql
+  - include:
+      file: db/changelog/schema/identity/012-user-admin-action.sql
+  - include:
+      file: db/changelog/schema/identity/013-session-end-reasons.sql
+  - include:
+      file: db/changelog/schema/identity/014-user-admin-roles.sql
+  - include:
+      file: db/changelog/schema/identity/015-user-directory-indexes.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql

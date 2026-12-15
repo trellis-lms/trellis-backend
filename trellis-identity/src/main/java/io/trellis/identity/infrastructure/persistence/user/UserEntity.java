@@ -3,13 +3,16 @@ package io.trellis.identity.infrastructure.persistence.user;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
 import jakarta.persistence.Column;
+import jakarta.persistence.ColumnResult;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityResult;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.SqlResultSetMapping;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import lombok.Getter;
@@ -22,7 +25,17 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@SqlResultSetMapping(
+    name = UserEntity.WITH_SECURITY_SUMMARY,
+    entities = @EntityResult(entityClass = UserEntity.class),
+    columns = {
+      @ColumnResult(name = "last_sign_in_at", type = Instant.class),
+      @ColumnResult(name = "active_sessions", type = Long.class),
+      @ColumnResult(name = "role_names", type = String.class)
+    })
 public class UserEntity {
+  /** The user plus the three aggregates of the administrator's detail, from one statement. */
+  public static final String WITH_SECURITY_SUMMARY = "UserWithSecuritySummary";
 
   @Id
   @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "users_ids")

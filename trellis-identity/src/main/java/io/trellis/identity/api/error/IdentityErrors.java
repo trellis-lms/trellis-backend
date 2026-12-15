@@ -101,4 +101,25 @@ public final class IdentityErrors {
         IdentityErrorCode.AUTH_SETTINGS_CONFLICT,
         "Sign-in method settings were updated by another administrator");
   }
+
+  public static TrellisException lastAdminAccount() {
+    return new TrellisException(
+        IdentityErrorCode.LAST_ADMIN_ACCOUNT,
+        "This is the last active account that can manage users, so it cannot be suspended");
+  }
+
+  public static TrellisException selfSuspend() {
+    return new TrellisException(
+        IdentityErrorCode.SELF_SUSPEND, "You cannot suspend your own account");
+  }
+
+  public static TrellisException userAlreadyDisabled() {
+    return new TrellisException(
+        IdentityErrorCode.USER_ALREADY_DISABLED, "This account is already suspended");
+  }
+
+  public static TrellisException userNotDisabled() {
+    return new TrellisException(
+        IdentityErrorCode.USER_NOT_DISABLED, "This account is not suspended");
+  }
 }

@@ -27,7 +27,11 @@ public enum IdentityErrorCode implements ErrorCode {
   ROLE_GRANT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Role grant not found"),
   PREVIEW_NOT_ACTIVE(ErrorCategory.GONE, "Preview is not active"),
   PREVIEW_SCOPE_INVALID(ErrorCategory.VALIDATION, "Preview scope invalid"),
-  PREVIEW_NOT_ALLOWED(ErrorCategory.CONFLICT, "Preview not allowed");
+  PREVIEW_NOT_ALLOWED(ErrorCategory.CONFLICT, "Preview not allowed"),
+  LAST_ADMIN_ACCOUNT(ErrorCategory.CONFLICT, "Last administrator account"),
+  SELF_SUSPEND(ErrorCategory.CONFLICT, "Own account cannot be suspended"),
+  USER_ALREADY_DISABLED(ErrorCategory.CONFLICT, "User already suspended"),
+  USER_NOT_DISABLED(ErrorCategory.CONFLICT, "User is not suspended");
 
   private final ErrorCategory category;
   private final String title;

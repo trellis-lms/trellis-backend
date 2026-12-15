@@ -36,7 +36,10 @@ public class IdentityFixtures {
   private final ExternalPrincipalResolver principals;
 
   public Long nativeUser(final UserStatus status) {
-    val email = UUID.randomUUID() + "@example.test";
+    return nativeUser(status, UUID.randomUUID() + "@example.test", "Native user");
+  }
+
+  public Long nativeUser(final UserStatus status, final String email, final String displayName) {
     val now = clock.instant();
     return tx().execute(
             tx ->
@@ -45,7 +48,7 @@ public class IdentityFixtures {
                         new NewUser(
                             UserType.USER,
                             email,
-                            "Native user",
+                            displayName,
                             status,
                             status == UserStatus.ACTIVE ? now : null,
                             now,

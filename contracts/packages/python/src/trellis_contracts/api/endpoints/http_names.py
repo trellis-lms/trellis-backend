@@ -33,6 +33,7 @@ class QueryParam(StrEnum):
     MAX = "max"
     OCCURRED_FROM = "occurredFrom"
     OCCURRED_TO = "occurredTo"
+    Q = "q"
     QUERY = "query"
     ROLE = "role"
     SCOPE = "scope"
@@ -41,3 +42,4 @@ class QueryParam(StrEnum):
     STATUS = "status"
     SUBJECT_ID = "subjectId"
     SUBJECT_TYPE = "subjectType"
+    TYPE = "type"

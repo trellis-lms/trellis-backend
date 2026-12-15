@@ -6,6 +6,7 @@ import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserCredentials;
+import io.trellis.identity.domain.user.UserStatus;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -24,6 +25,15 @@ public interface UserRepository {
    * this lock before touching {@code user_session}, never the other way round.
    */
   User lockUserById(Long id);
+
+  /**
+   * Like {@link #lockUserById}, but empty when no such user exists. It must be the first read of
+   * this user in the transaction: a row already loaded would keep its stale state.
+   */
+  Optional<User> findAndLockUserById(Long id);
+
+  /** Sets the lifecycle status. The caller holds the row lock and has checked the transition. */
+  void changeStatus(Long userId, UserStatus status, Instant changedAt);
 
   void createActionToken(
       Long userId, UserActionType type, String tokenHash, Instant expiresAt, Instant createdAt);

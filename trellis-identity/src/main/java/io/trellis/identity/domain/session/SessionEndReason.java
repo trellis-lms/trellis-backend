@@ -6,6 +6,10 @@ public enum SessionEndReason {
   REPLACED,
   PASSWORD_RESET,
   REPLAY,
+  /** An administrator ended this one session. */
+  ADMIN_REVOKED,
+  /** The account was suspended, which ends every one of its sessions. */
+  ACCOUNT_DISABLED,
   /** Both tokens lapsed; written to the history when the live row is purged. */
   EXPIRED
 }

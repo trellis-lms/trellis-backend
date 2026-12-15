@@ -11,6 +11,8 @@ trellis:
       identity-reset: 5/PT15M
       # Preview starts are per signed-in actor; reuse of an active preview still counts.
       identity-preview-start: 20/PT1M
+      # Administrator account actions (suspend, restore, end sessions) are per signed-in actor.
+      identity-user-admin: 30/PT1M
       notification-create: 30/PT1M
       learningcontent-create: 30/PT1M
       # Video study limits are per signed-in actor (TL-7).

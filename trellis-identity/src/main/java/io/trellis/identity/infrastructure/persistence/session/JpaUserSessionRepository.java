@@ -108,6 +108,21 @@ public class JpaUserSessionRepository implements UserSessionRepository {
   }
 
   @Override
+  public int endSessionsOfUser(
+      final Long userId, final SessionEndReason reason, final Instant endedAt) {
+    return sessions.endLiveForUser(userId, endedAt, reason.name());
+  }
+
+  @Override
+  public boolean endSessionOfUser(
+      final Long userId,
+      final Long sessionId,
+      final SessionEndReason reason,
+      final Instant endedAt) {
+    return sessions.endByIdForUser(sessionId, userId, endedAt, reason.name()) > 0;
+  }
+
+  @Override
   public int purgeExpiredSessions(final Instant cutoff, final int limit) {
     return sessions.purgeExpired(cutoff, limit, SessionEndReason.EXPIRED.name());
   }

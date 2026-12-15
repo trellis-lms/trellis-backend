@@ -15,6 +15,7 @@ from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
 from trellis_contracts.api.resources.preview import PreviewResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
+from trellis_contracts.api.resources.user_admin import UserAdminResource
 from trellis_contracts.api.resources.video_practice import VideoPracticeResource
 from trellis_contracts.api.resources.video_study_me import VideoStudyMeResource
 from trellis_contracts.api.resources.video_transcript import VideoTranscriptResource
@@ -69,6 +70,10 @@ class GeneratedResources:
     @cached_property
     def role_grant(self) -> RoleGrantResource:
         return RoleGrantResource(self.http)
+
+    @cached_property
+    def user_admin(self) -> UserAdminResource:
+        return UserAdminResource(self.http)
 
     @cached_property
     def video_practice(self) -> VideoPracticeResource:

@@ -95,6 +95,18 @@ class RoleGrantPaths:
     REVOKE: Final = "/api/platform/role-grants/{id}"
 
 
+class UserAdminPaths:
+    """Paths of the ``user-admin`` operations."""
+
+    LIST_1: Final = "/api/admin/users"
+    GET_1: Final = "/api/admin/users/{id}"
+    RESTORE: Final = "/api/admin/users/{id}/restore"
+    SESSIONS: Final = "/api/admin/users/{id}/sessions"
+    REVOKE_SESSIONS: Final = "/api/admin/users/{id}/sessions/revoke"
+    REVOKE_SESSION: Final = "/api/admin/users/{id}/sessions/{sessionId}/revoke"
+    SUSPEND: Final = "/api/admin/users/{id}/suspend"
+
+
 class VideoPracticePaths:
     """Paths of the ``video-practice`` operations."""
 
