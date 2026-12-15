@@ -37,8 +37,8 @@ liên quan [TL-128](https://tama-nguyen.atlassian.net/browse/TL-128) quản lý 
 | `security_event` | `trellis-platform` | `SecurityEventRecorder` | trellis-platform (D1) |
 | `audit_event` | `trellis-platform` | `JdbcAuditRecorder`, `JdbcAuditEventStore` | trellis-platform |
 | `idempotency_record` | `trellis-platform` | `JdbcIdempotencyStore` | trellis-platform |
-| `outbox_event` | `trellis-platform-events` | `JdbcOutboxWriter`, `OutboxRelay`, `OutboxMaintenance` | trellis-platform-events |
-| `processed_event` | `trellis-platform-events` | `JdbcInboxGuard`, `OutboxMaintenance` | trellis-platform-events |
+| `outbox_event` | `trellis-platform` | `JdbcOutboxWriter`, `OutboxRelay`, `OutboxMaintenance` | trellis-platform |
+| `processed_event` | `trellis-platform` | `JdbcInboxGuard`, `OutboxMaintenance` | trellis-platform |
 | `notification_stats` | `trellis-notification` | `JdbcNotificationStatsRepository` | trellis-notification |
 
 Bảng đã có entity nhưng vẫn có query map tay qua `JdbcClient`:
@@ -73,9 +73,9 @@ Audit search cũng ở đó: `AuditEventController`, `SearchAuditEventsUseCase`.
 | --- | --- |
 | Business module (identity, notification, learning-content) | `..infrastructure.persistence..` như hiện tại |
 | trellis-platform | `io.trellis.platform.<area>.persistence` (ví dụ `platform.audit.persistence`, `platform.aspect.idempotency.persistence`, `platform.security.audit.persistence`) |
-| trellis-platform-events | `io.trellis.platform.events.persistence` |
+| trellis-platform | `io.trellis.platform.events.persistence` |
 
-- `trellis-platform` và `trellis-platform-events` thêm dependency `spring-boot-starter-data-jpa`.
+- `trellis-platform` (gồm events package) dùng dependency `spring-boot-starter-data-jpa`.
 - `PersistenceConfiguration` đã scan `io.trellis`, nên không cần `@EntityScan` thêm.
 - ArchUnit `jpaStaysInPersistenceAdapters` mở rộng cho các package platform ở bảng trên.
 
@@ -151,7 +151,7 @@ Không dùng cách "lấy danh sách id từ identity rồi `IN (...)`": phá ke
   - Giữ nguyên định nghĩa cột, ràng buộc, comment.
   - Id changeset theo quy ước `identity-00N-...`.
 - `security_event`, `audit_event`, `idempotency_record` ở lại platform; `outbox_event`, `processed_event`
-  ở lại platform-events; `notification_stats` ở lại notification.
+  ở lại platform (events package); `notification_stats` ở lại notification.
 - Thứ tự include trong `db.changelog-schema.yaml`: platform → **identity (gồm authorization)** →
   notification → learning-content. Các file seed role của từng module include sau identity.
 - Seed role của platform (`platform-roles`) chuyển sang identity.
@@ -207,7 +207,7 @@ Mỗi commit một chủ đề và **ít nhất 5 file**. Mỗi commit phải co
 | # | Commit | Ghi chú lệch so với §6 |
 | --- | --- | --- |
 | 1 | `7e2e938` platform: audit, security, idempotency qua entity | đúng kế hoạch |
-| 2 | `49ea315` platform-events: outbox, inbox qua entity | đúng kế hoạch |
+| 2 | `49ea315` platform (events package): outbox, inbox qua entity | đúng kế hoạch |
 | 3 | `165c895` identity sở hữu role, permission, grant | gộp luôn đổi `role.id` sang Long (quyết định bỏ UUID); seed role tìm theo tên |
 | 4 | `24a3e70` role grant administration chuyển sang identity | `GrantPredicate` thành `identity/api/authorization/GrantScopeSql`; `PageSize` sang `trellis-common`; mã lỗi grant sang `IdentityErrorCode` giữ nguyên tên; `checkApiContracts` qua không cần export lại |
 | 5 | `1aa2980` notification_stats qua entity | keyset (`CourseListQuery`, `NotificationListQuery`, role grant, audit) đã chạy qua `EntityManager` + entity từ trước, nên commit này chỉ còn `notification_stats` và dọn `JdbcSupport` |

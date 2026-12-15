@@ -11,3 +11,7 @@ Observed 2026-11-28: Jira **In Review**; repository rate-limit implementation is
 
 This folder covers the session-lifecycle task's abuse controls; broader authentication product
 decisions remain indexed under TL-112.
+
+Module references in the indexed documents were updated for [TL-196](../TL-196/README.md):
+event and HTTP infrastructure now live in `trellis-platform` ([ADR 0014](../../adr/0014-single-platform-module.md)).
+Historical test totals and implementation commit references remain evidence of their original runs.

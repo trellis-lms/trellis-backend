@@ -1,4 +1,4 @@
-package io.trellis.platform.persistence.tx;
+package io.trellis.platform.persistence.transaction;
 
 import java.time.Duration;
 import lombok.AllArgsConstructor;

@@ -46,6 +46,10 @@ Thay thế đủ 3 dạng chữ (`old`, `Old`, `OLD`) trong nội dung, sau đó
 | Contract viết tay | `contracts/events/`, `contracts/examples/`, `contracts/testdata/`, `contracts/codegen/python/generate_sdk.py` |
 | Tài liệu | `AGENTS.md`, `README.md`, `docs/`, `.agent-skills/` |
 
+Từ ADR 0014, `trellis-platform/` chứa cả package `io.trellis.platform.events` và
+`io.trellis.platform.web`; gộp module Gradle không đổi Java package, bean hay config key.
+Module mới chỉ phụ thuộc `:trellis-common` và `:trellis-platform` (template đã gộp dependency).
+
 Module mẫu còn được nhắc làm ví dụ trong Javadoc của `trellis-common` và `trellis-platform*`.
 
 ### File sinh tự động (không sửa tay, chạy theo thứ tự)

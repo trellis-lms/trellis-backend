@@ -22,13 +22,11 @@ dependencyResolutionManagement {
 rootProject.name = "trellis"
 
 // One flat directory per module at the repo root, named exactly after the Gradle project
-// (decision T25): :trellis-platform-web lives in trellis-platform-web/.
+// (decision T25): :trellis-platform lives in trellis-platform/.
 val modules =
   listOf(
     "trellis-common",
     "trellis-platform",
-    "trellis-platform-events",
-    "trellis-platform-web",
     "trellis-notification",
     "trellis-identity",
     "trellis-learning-content",

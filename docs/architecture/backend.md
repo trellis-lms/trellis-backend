@@ -7,24 +7,21 @@ are in [ADRs](../adr/).
 
 ## 1. Shape
 
-A modular monolith. Platform modules are libraries that register themselves through Spring Boot
-auto-configuration; `trellis-app` assembles them and will host business modules.
+A modular monolith. The platform is one library registered through Spring Boot auto-configuration;
+`trellis-app` assembles it with the business modules (ADR 0014).
 
 ```mermaid
 flowchart LR
-  common[trellis-common<br/>no framework<br/>+ AOP annotations]
-  platform[trellis-platform<br/>persistence, security,<br/>observability, aspects<br/>no servlet]
-  events[trellis-platform-events]
-  web[trellis-platform-web<br/>REST, GraphQL, filter chain]
-  identity[trellis-identity<br/>native accounts, sessions,<br/>account email]
-  notification[trellis-notification<br/>sample module]
-  app[trellis-app]
+  common[trellis-common<br/>framework-free domain contracts]
+  platform[trellis-platform<br/>persistence, security, observability,<br/>aspects, events, HTTP and GraphQL]
+  identity[trellis-identity]
+  learning[trellis-learning-content]
+  notification[trellis-notification]
+  app[trellis-app<br/>only deployable]
   platform --> common
-  events --> platform
-  web --> platform
-  identity --> web & platform
-  notification --> events & web
-  app --> web & events & identity & notification
+  identity & learning & notification --> common & platform
+  learning --> identity
+  app --> common & platform & identity & learning & notification
 ```
 
 Runtime ports: API 8080, actuator 8081 (never routed publicly). Profiles: `dev`, `test`, `prod`. The one-shot
@@ -154,7 +151,7 @@ flowchart LR
   `/v3/api-docs` in `dev`/`test`; `OpenApiConfiguration` fixes the server URL, adds bearer auth, a `Problem`
   schema as every operation's `default` response, and resource tags (`notification`, `ops`, `app-config`). View records
   mark always-present fields `@NotNull`, which becomes `required` in the document.
-- **GraphQL** (`trellis-platform-web`, package `io.trellis.platform.web.graphql`): Spring for GraphQL 2.0, schema = every `graphql/**/*.graphqls` on the
+- **GraphQL** (`trellis-platform`, package `io.trellis.platform.web.graphql`): Spring for GraphQL 2.0, schema = every `graphql/**/*.graphqls` on the
   classpath (`classpath*:`), path `/api/graphql` (behind the web BFF like REST). `RequestContextGraphQlInterceptor`
   puts the request's `RequestContext` into the GraphQL context (`@ContextValue`). `TrellisGraphQlExceptionResolver`
   maps exceptions through the same `ProblemMapper` chain as REST into `extensions.code` (`BAD_REQUEST`,
@@ -174,7 +171,7 @@ flowchart LR
   a `Problem` schema as every operation's `default` response and tags named after the controller's resource.
 - **GraphQL** (`web/graphql`, `POST /api/graphql`) is for composed UI read models. Schema files per module under
   `src/main/resources/graphql/<module>/*.graphqls` (`extend type Query`; `DateTime` and `Query.ping` come from
-  `trellis-platform-web`, package `web.graphql`). Take `@ContextValue(GraphQlContextKeys.REQUEST_CONTEXT) RequestContext ctx` and call
+  `trellis-platform`, package `web.graphql`). Take `@ContextValue(GraphQlContextKeys.REQUEST_CONTEXT) RequestContext ctx` and call
   the same application services as REST: authorization stays there, never only in a resolver. Fields that would
   query per parent use `@BatchMapping` (one call per request). Errors carry `extensions.code`
   (`GraphQlErrorCode`), `errorCode` (the module code), `correlationId`, `traceId`; 5xx messages are generic.
@@ -316,15 +313,13 @@ transactions and business behavior. Direct application calls have no HTTP rate-l
 | Module                           | Package                          | Depends on                 | Owns                                                                                     |
 | -------------------------------- | -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
 | `trellis-common`                 | `io.trellis.common`              | nothing (no Spring/Jackson) | error model, `RequestContext`/`Actor`, `UuidV7`/`StableId`, `Backoff`, `Cursor`, `Violations`, `Permission`, `HttpHeaderNames`/`LogKeys`, the eight AOP annotations (`aop/`); test fixtures: `MutableClock` |
-| `trellis-platform`               | `io.trellis.platform.{persistence,security,observability,aspect}` | common | base Spring infrastructure every deployable needs: `JdbcSupport` (SQL helpers, no `JdbcClient`), `RetryingTransactions`, `KeysetQuery`, `FilteredSelect`, trace accessor and context-propagating `TaskDecorator`, `ActorResolver`, `AuthorizationService`, `SensitiveProperties`, the aspects + stores behind the annotations, `AspectOrder`, audit/security-event/idempotency entities. No servlet, no GraphQL |
-| `trellis-platform-events`        | `io.trellis.platform.events`     | common, platform           | outbox and inbox entities, relay, transports, consumer framework, DLQ replay, read-model rebuild SPI |
-| `trellis-platform-web`           | `io.trellis.platform.web`        | common, platform           | the HTTP edge: RFC 7807 errors (`ProblemMapper`s), correlation id, request log, `RequestContext` argument resolver, the security filter chain + `JwtDecoder` + `@PublicEndpoint` (`web.security`), Spring for GraphQL wiring (`web.graphql`: context, error mapping, depth/complexity limits, `DateTime` scalar, `Query.ping`) |
-| `trellis-identity`               | `io.trellis.identity`            | common, platform, web      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
-| `trellis-notification`                 | `io.trellis.notification`              | common, platform, events, web | the sample business module; copy it (`trellis-notification/README.md`)   |
-| `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform, events, web | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
+| `trellis-platform` | `io.trellis.platform` (including `events` and `web`) | common | Spring infrastructure: persistence/native SQL helpers, security/authorization, observability, AOP, audit/idempotency, outbox/inbox, Kafka and in-memory transports, consumer/retry/DLQ framework, REST errors/context/filter chain, JWT decoding, GraphQL wiring |
+| `trellis-identity`               | `io.trellis.identity`            | common, platform      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
+| `trellis-notification`                 | `io.trellis.notification`              | common, platform | the sample business module; copy it (`trellis-notification/README.md`)   |
+| `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
 | `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, every Liquibase changeset and master (`db/changelog`, ADR 0011), `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
 
-Every platform module registers itself through `META-INF/spring/...AutoConfiguration.imports` (one entry per
+The platform registers each concern through `META-INF/spring/...AutoConfiguration.imports` (one entry per
 concern: persistence, observability, security, aspects; web, web security, GraphQL); adding the
 Gradle dependency is all an app needs. Web-only beans stay `@ConditionalOnWebApplication(SERVLET)` so a
 setup job or consumer run never instantiates them. Component scanning covers `io.trellis.app` only; a business module

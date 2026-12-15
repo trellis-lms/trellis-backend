@@ -1,6 +1,6 @@
 package io.trellis.platform.events.error;
 
-/** Exception and precondition messages of trellis-platform-events. */
+/** Exception and precondition messages for event infrastructure in trellis-platform. */
 public final class EventsMessages {
   private EventsMessages() {}
 

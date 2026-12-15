@@ -5,6 +5,7 @@ import io.trellis.platform.security.audit.SecurityEventRecorder;
 import io.trellis.platform.web.WebAutoConfiguration;
 import java.time.Clock;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.servlet.OAuth2ResourceServerAutoConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -24,6 +25,7 @@ import org.springframework.core.annotation.Order;
       OAuth2ResourceServerAutoConfiguration.class,
       ManagementWebSecurityAutoConfiguration.class
     })
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Import(SecurityFilterChains.class)
 public class WebSecurityAutoConfiguration {
   @Bean

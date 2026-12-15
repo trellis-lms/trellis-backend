@@ -46,7 +46,7 @@ trường production.
 | --- | --- |
 | `trellis-common` | Annotation và kiểu quyết định/error dùng chung, không Spring hay servlet. |
 | `trellis-platform` | Policy registry, key encoding, rate-limit engine, Bucket4j adapters, operation aspect. |
-| `trellis-platform-web` | HTTP route matching, trusted client address, ingress filter, response writer. |
+| `trellis-platform` | HTTP route matching, trusted client address, ingress filter, response writer. |
 | `trellis-identity` | Khai báo policy ID cho auth và resolver canonical email theo `EmailAddress.of`. |
 | `trellis-app` | Giá trị cấu hình theo environment, secret, wiring, classification và rollout. |
 | Ingress/BFF | Chặn traffic sớm và truyền client address qua trust boundary đã cấu hình. |

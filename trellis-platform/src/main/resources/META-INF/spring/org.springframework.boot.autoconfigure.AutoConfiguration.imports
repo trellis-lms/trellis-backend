@@ -2,3 +2,7 @@ io.trellis.platform.persistence.PersistenceAutoConfiguration
 io.trellis.platform.observability.ObservabilityAutoConfiguration
 io.trellis.platform.security.SecurityAutoConfiguration
 io.trellis.platform.aspect.AspectAutoConfiguration
+io.trellis.platform.events.EventsAutoConfiguration
+io.trellis.platform.web.WebAutoConfiguration
+io.trellis.platform.web.security.WebSecurityAutoConfiguration
+io.trellis.platform.web.graphql.GraphQlPlatformAutoConfiguration

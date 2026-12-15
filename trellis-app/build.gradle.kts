@@ -1,4 +1,4 @@
-// The runnable backend: assembles every platform module. Business modules are added as dependencies here.
+// The runnable backend: assembles the platform and business modules. Business modules are added as dependencies here.
 plugins {
   id("trellis.spring-app")
 }
@@ -6,8 +6,6 @@ plugins {
 dependencies {
   implementation(project(":trellis-common"))
   implementation(project(":trellis-platform"))
-  implementation(project(":trellis-platform-web"))
-  implementation(project(":trellis-platform-events"))
   // Business modules
   implementation(project(":trellis-identity"))
   implementation(project(":trellis-learning-content"))

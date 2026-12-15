@@ -21,7 +21,7 @@ string literal (57 `IllegalArgumentException`, 34 `IllegalStateException`, the r
 exceptions such as `BadCredentialsException`, GraphQL coercing exceptions, `DuplicateKeyException`),
 **80** `Objects.requireNonNull(x, "...")`, and **3** `TrellisException`-family constructors with a
 literal detail. By module: learning-content 57, common 39, platform 35, identity 23, app 11,
-notification 10, platform-events 7, platform-web 5. About 40 sites repeat the same few sentences
+notification 10, platform (events package) 7, platform (web package) 5. About 40 sites repeat the same few sentences
 ("must not be blank", "must be positive", "is required", "is unavailable"), worded differently each time.
 
 ## Rule (added to AGENTS.md "No magic strings")
@@ -84,7 +84,7 @@ public record ResourceRoleRelationship(String role, ResourceRelationship relatio
 | Phase | Content | Done when |
 | --- | --- | --- |
 | M1 | `CommonMessages`, `Checks`, AGENTS.md rule text, this plan + README row; migrate `trellis-common` | common has no literal messages; its tests pass |
-| M2 | platform, platform-events, platform-web catalogues and migration (includes TL-169's `ResourceRoleRelationship`, `ResourceGrantWriter` messages) | same for the three modules; `ArchitectureTest` green |
+| M2 | platform (including events and web packages) catalogues and migration (includes TL-169's `ResourceRoleRelationship`, `ResourceGrantWriter` messages) | same for the three package areas now in one platform module; `ArchitectureTest` green |
 | M3 | identity, notification, learning-content, app catalogues and migration | same for the four modules |
 | M4 | guardrail test; final sweep with the grep below returns only allowed sites | guardrail passes; build green |
 

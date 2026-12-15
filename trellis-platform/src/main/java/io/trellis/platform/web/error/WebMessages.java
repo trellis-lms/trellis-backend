@@ -1,6 +1,6 @@
 package io.trellis.platform.web.error;
 
-/** Exception and precondition messages of trellis-platform-web. */
+/** Exception and precondition messages for HTTP infrastructure in trellis-platform. */
 public final class WebMessages {
   private WebMessages() {}
 

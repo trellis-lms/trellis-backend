@@ -14,7 +14,7 @@ Phân biệt ba loại module:
 
 | Loại | Ví dụ | Trách nhiệm |
 | --- | --- | --- |
-| **Platform libraries** | `trellis-platform`, `trellis-platform-events`, `trellis-platform-web` | Database, security, AOP, observability, Kafka/outbox, HTTP/GraphQL infrastructure |
+| **Platform libraries** | `trellis-platform` | Database, security, AOP, observability, Kafka/outbox, HTTP/GraphQL infrastructure |
 | **Business modules** | `trellis-notification`, `trellis-course` | Entity, chính sách nghiệp vụ, application use cases, domain-specific REST/GraphQL |
 | **Application assembly** | **`trellis-app`** | Khởi động Spring, chọn dependencies/configuration, cung cấp startup/setup và operational entry points |
 
@@ -28,22 +28,15 @@ Phân biệt ba loại module:
 flowchart BT
     COMMON["trellis-common"]
     CORE["trellis-platform"]
-    EVENTS["trellis-platform-events"]
-    WEB["trellis-platform-web"]
     NOTIFICATION["trellis-notification"]
     COURSE["trellis-course"]
     APP["trellis-app"]
     JAR["Spring Boot executable JAR"]
 
     CORE --> COMMON
-    EVENTS --> CORE
-    WEB --> CORE
-    NOTIFICATION --> EVENTS
-    NOTIFICATION --> WEB
-    COURSE -.->|"Theo Gradle dependency thực tế"| EVENTS
-    COURSE -.->|"Theo Gradle dependency thực tế"| WEB
-    APP --> WEB
-    APP --> EVENTS
+    NOTIFICATION --> CORE
+    COURSE -.->|"Theo Gradle dependency thực tế"| CORE
+    APP --> CORE
     APP --> NOTIFICATION
     APP -.-> COURSE
     APP --> JAR
@@ -233,10 +226,10 @@ Ví dụ **đề xuất cho LMS**: instructor publish một Course. Luồng này
 sequenceDiagram
     actor Instructor
     participant Web as trellis-web / BFF
-    participant HTTP as trellis-platform-web
+    participant HTTP as trellis-platform
     participant Course as trellis-course
     participant DB as PostgreSQL
-    participant Outbox as trellis-platform-events
+    participant Outbox as trellis-platform
     participant Kafka
     participant Worker as trellis-ai
 
@@ -256,10 +249,10 @@ sequenceDiagram
 
 **Phân vai chính xác:**
 
-- `trellis-platform-web` cung cấp HTTP/GraphQL infrastructure, không chứa rule "khi nào được publish".
+- `trellis-platform` cung cấp HTTP/GraphQL infrastructure, không chứa rule "khi nào được publish".
 - `trellis-course` sở hữu business invariants và use cases.
 - `trellis-platform` cung cấp persistence/transaction/security/AOP infrastructure.
-- `trellis-platform-events` vận chuyển sự kiện qua outbox/Kafka; việc phát event là quyết định của business use case.
+- `trellis-platform` vận chuyển sự kiện qua outbox/Kafka; việc phát event là quyết định của business use case.
 - `trellis-app` làm cho các thành phần trên **cùng tồn tại trong một Spring Boot runtime**.
 - `trellis-ai` là process/repository Python khác; liên kết runtime qua Kafka và typed API, không phải import Java module.
 
@@ -270,7 +263,7 @@ sequenceDiagram
 | Thêm business rule publish khóa học | `trellis-course/domain` hoặc `trellis-course/application` | `trellis-app/setup`, `trellis-platform` |
 | Thêm Course REST controller/GraphQL resolver | `trellis-course/web` | `trellis-app/api/OpenApiConfiguration` |
 | Thêm validation của một quiz | Module assessment sở hữu quiz | `trellis-app/config` |
-| Thêm outbox/retry/DLQ infrastructure dùng chung | `trellis-platform-events` | Business module |
+| Thêm outbox/retry/DLQ infrastructure dùng chung | `trellis-platform` | Business module |
 | Thêm permission checking infrastructure dùng chung | `trellis-platform` | `trellis-app/ops` |
 | Thêm feature flag cấp ứng dụng | `trellis-app/config` theo convention hiện tại | `trellis-course/domain` nếu là global configuration |
 | Thêm logic tạo bucket/topic khi môi trường setup | `trellis-app/setup` | `trellis-course/application` |

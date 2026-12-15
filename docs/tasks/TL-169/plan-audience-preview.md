@@ -167,7 +167,7 @@ actor. REST: `POST /api/previews`, `GET /api/previews/{id}`, `DELETE /api/previe
 ### 4.4 The lens on every request
 
 - The browser sends `Trellis-Preview` (`HttpHeaderNames.PREVIEW_SESSION`) with the preview id. A
-  platform-web filter resolves it through a new platform SPI `PreviewLensResolver` (implemented by
+  platform (web package) filter resolves it through a new platform SPI `PreviewLensResolver` (implemented by
   identity, the same seam style as `PermissionResolver`) and puts an immutable `PreviewLens`
   (`id`, `audience`, `scope`, `contentVersion`) into `RequestContext` (`ctx.preview()`; new field,
   `Optional`-returning accessor, builder support). GraphQL gets it through the existing context
@@ -464,7 +464,7 @@ starts after P1b because the preview permission and owner grant come from it.
   ends previews; audit rows for start and end.
 - **Commit:** `feat(identity): add audience preview sessions` (this commit).
 
-#### P2b — The lens on every request (common, platform, platform-web, events; 5–7 h)
+#### P2b — The lens on every request (common and platform (authorization, web and events packages); 5–7 h)
 
 - **Goal:** a request carrying a preview id is authorized through the lens, and side effects are
   impossible.
@@ -490,13 +490,13 @@ starts after P1b because the preview permission and owner grant come from it.
     `ttl` minus one minute remains. `RoleAudiencePermissions` gives `LEARNER` the permissions
     `role_permission` holds for the `learner` role (read per decision, not memoised per request);
     `INSTRUCTOR` holds nothing until P5b.
-  - `trellis-platform-web`: the header is resolved where `RequestContext` is built (REST factory and
+  - `trellis-platform`: the header is resolved where `RequestContext` is built (REST factory and
     the GraphQL interceptor, which reuses it); a request without the header never calls the resolver.
     Under any lens every unsafe HTTP method is `PREVIEW_READ_ONLY` (403) except `/api/previews` (so a
     preview can be ended) and `/api/graphql`, where a `PreviewReadOnlyInstrumentation` refuses every
     mutation field. P4 will relax this for its sandbox endpoints. Responses carry
     `Cache-Control: private, no-store`; counter `trellis.preview.lens.requests{audience}`.
-  - `trellis-platform-events` and `trellis-platform`: `OutboxWriter.append` and `AuditRecorder` throw
+  - `trellis-platform`: `OutboxWriter.append` and `AuditRecorder` throw
     `PREVIEW_SIDE_EFFECT_FORBIDDEN` (500) under a lens; audit actions starting `preview.` are exempt.
     Both new codes are in `PlatformErrorCode`; GraphQL maps them through their category.
   - `trellis-learning-content`: the course list ignores the caller's grants under a lens, so a list

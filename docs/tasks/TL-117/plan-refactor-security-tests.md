@@ -142,7 +142,7 @@ Module totals:
 - `trellis-app:checkApiContracts`: 1 tests.
 - `trellis-common:test`: 2 tests.
 - `trellis-identity:test`: 43 tests.
-- `trellis-platform-events:test`: 2 tests.
+- `trellis-platform:test`: 2 tests.
 
 Bản copy XML, formatter/build log, source hashes và summary JSON ở ngoài git:
 
@@ -159,7 +159,7 @@ bảo toàn; cleanup này chỉ chuẩn hóa code style quanh implementation đ�
 
 Tests/utilities: `trellis-app/src/test/java` (course, identity, security, notification, platform tests,
 contract export, architecture và support); `trellis-identity/src/test/java` (use cases, support,
-cipher và fixtures); common test/vector fixtures; platform-events envelope contract test.
+cipher và fixtures); common test/vector fixtures; platform (events package) envelope contract test.
 
 Không phát hiện lỗi business mới cần sửa trong scope này. Ngoại lệ SQL và pure context/guard
 contracts đã giải thích ở trên; không thay bằng giả lập hoặc assertion yếu chỉ để làm ngắn test.
@@ -295,7 +295,7 @@ Executed with JDK 21:
 The earlier uncommitted grant/migration follow-up is retained. No commit or push requested here.
 
 - Full verification after pipeline wiring: `./gradlew build`, BUILD SUCCESSFUL in 1m 12s;
-  217 tests (app 170, identity 43, common 2, platform-events 2), zero failures/errors/skipped,
+  217 tests (app 170, identity 43, common 2, platform (events package) 2), zero failures/errors/skipped,
   plus 1 passing API contract check. Logs: `/tmp/trellis-pipeline-before.log`,
   `/tmp/trellis-pipeline-after.log`, `/tmp/trellis-pipeline-format.log`,
   `/tmp/trellis-pipeline-build.log` and `/tmp/trellis-pipeline-generator-{single,features}.log`.
