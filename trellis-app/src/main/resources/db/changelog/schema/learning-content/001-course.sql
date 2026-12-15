@@ -3,9 +3,8 @@
 --changeset tam.nguyenthanh:learning-content-001-course
 --comment: Course aggregate. code is the public id (unique, the lookup key of every endpoint); version is
 --comment: the optimistic lock and the ETag. The created index matches the list API's keyset order
---comment: (created_at DESC, id DESC). No foreign keys between aggregates or modules: a module owns its
---comment: tables (decision T10, ADR 0004). Sequence increment stays 1 because native defaults and
---comment: Hibernate share it.
+--comment: (created_at DESC, id DESC). owner_id stays text until phase L3 turns it into a foreign key to
+--comment: users (ADR 0013). Sequence increment stays 1 because native defaults and Hibernate share it.
 CREATE SEQUENCE course_id_seq INCREMENT BY 1;
 CREATE TABLE course (
     id           BIGINT       DEFAULT nextval('course_id_seq') PRIMARY KEY,

@@ -17,7 +17,12 @@ import org.springframework.data.repository.query.Param;
  */
 public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
 
-  @Query(value = "SELECT u.* FROM users u WHERE u.id = :id FOR UPDATE", nativeQuery = true)
+  /**
+   * {@code FOR NO KEY UPDATE}, not {@code FOR UPDATE}: child rows (sessions, action tokens) take
+   * {@code FOR KEY SHARE} on the user through their foreign key, and that mode conflicts with
+   * {@code FOR UPDATE} only. Two lockers still exclude each other.
+   */
+  @Query(value = "SELECT u.* FROM users u WHERE u.id = :id FOR NO KEY UPDATE", nativeQuery = true)
   Optional<UserEntity> lockById(@Param("id") Long id);
 
   @Query(value = "SELECT u.* FROM users u WHERE u.email = :email", nativeQuery = true)

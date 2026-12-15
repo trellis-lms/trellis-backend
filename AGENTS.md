@@ -372,13 +372,14 @@ still go through the domain.
 - **Grant targets.** New grants validate native USER existence, typed encoded external IDs and
   registered resource existence in the application layer. Global is exactly `(*, *)`; the course
   scope uses its canonical decimal Long ID parsed by common `EntityIds`. External principals need no native row or synchronous IdP call.
-  **Decided, not yet in code** ([ADR 0013](docs/adr/0013-linked-principals-and-foreign-keys.md), phases
+  **Decided, partly in code** ([ADR 0013](docs/adr/0013-linked-principals-and-foreign-keys.md), phases
   L1-L4 of the TL-169 linked-principals plan): every user and service gets a `users` row, `user_identity`
   records external sign-in, "who" columns are `BIGINT` foreign keys to `users.id`, and a grant target must
-  be a user that exists; until those phases land, the behaviour in this paragraph is what the code does.
-  New tables should declare foreign keys for relations that always point at one table; the exceptions
-  (audit and event records, polymorphic `scope_id`, `granted_by`-style columns that may hold `system`) are
-  listed in the ADR. Java never imports another module's persistence code just because the database may
+  be a user that exists. In code today: the foreign keys inside each module (L1). Not yet: the `users` row
+  for external principals and the "who" columns (L2, L3); until those land, the behaviour in this paragraph
+  is what the code does. New tables declare foreign keys for relations that always point at one table;
+  `ForeignKeyGuardrailTest` fails on an `*_id` column that has neither a key nor a named exception (audit
+  and event records, polymorphic `scope_id`, `granted_by`-style columns that may hold `system`). Java never imports another module's persistence code just because the database may
   reference its key.
   Keep existing grants/migrations separate from creation validation. Legacy identity backfills
   require reviewed issuer provenance and explicit row selection; see

@@ -21,6 +21,15 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Related tables are now linked by foreign keys, so local databases must be recreated
+
+- **What changed:** The database now refuses a session, action token, credential, role permission, role
+  grant role, or video record that points at a row that does not exist. Because the original table
+  definitions were edited (nothing was deployed yet), their stored checksums changed.
+- **Who is affected:** Anyone with a local development database created before this change.
+- **What to do:** Recreate the local database (for example remove the local stack's database volume and
+  start it again). Deployed environments are not affected.
+
 ### The learning relationship is named LEARNER instead of STUDENT
 
 - **What changed:** In the API description of `GET /api/me/capabilities`, the `relationship` value that

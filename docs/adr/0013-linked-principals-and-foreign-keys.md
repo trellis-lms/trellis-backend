@@ -1,7 +1,9 @@
 # 0013. Link every principal to a users row, and use foreign keys
 
-- Status: accepted 2026-12-15; **not yet implemented in code at the commit that adds this ADR** (phases L1-L4 of
-  [the plan](../tasks/TL-169/plan-linked-principals.md) deliver it, one commit each)
+- Status: accepted 2026-12-15; implemented phase by phase (L1-L4 of
+  [the plan](../tasks/TL-169/plan-linked-principals.md), one commit each). **In code so far: L1** (foreign
+  keys inside each module, `FOR NO KEY UPDATE`, `ForeignKeyGuardrailTest`). Everything else in this ADR
+  (`users.type`, `user_identity`, "who" columns as keys, decimal principal ids) is decided but not yet in code
 - Date: 2026-12-15
 - Amends: [0003](0003-native-identity-and-oidc.md) (external principals get a row),
   [0004](0004-persistence-jpa.md) (the schema carries foreign keys),

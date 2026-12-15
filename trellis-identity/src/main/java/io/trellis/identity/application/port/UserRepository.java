@@ -20,8 +20,13 @@ public interface UserRepository {
   Optional<User> userById(Long id);
 
   /**
-   * Locks the {@code users} row ({@code FOR UPDATE}) and returns its current state. Sign-in takes
-   * this lock before touching {@code user_session}, never the other way round.
+   * Locks the {@code users} row ({@code FOR NO KEY UPDATE}) and returns its current state. Sign-in
+   * takes this lock before touching {@code user_session}, never the other way round.
+   *
+   * <p>The weaker lock mode matters since rows of other tables reference {@code users}: inserting a
+   * session, token or grant takes {@code FOR KEY SHARE} on the user, which a plain {@code FOR
+   * UPDATE} would block. This mode still excludes every other lock holder of the same mode, so
+   * sign-in, refresh, reset and token issuance of one account stay serialized.
    */
   User lockUserById(Long id);
 
