@@ -1,4 +1,4 @@
-# Audience preview: view as student, view as instructor, and dual-role accounts
+# Audience preview: view as learner, view as instructor, and dual-role accounts
 
 Jira: [TL-169 — [IAM] Instructor Preview as Student — safe learner view switching](https://tama-nguyen.atlassian.net/browse/TL-169)
 
@@ -7,13 +7,13 @@ Owner requested backend P0/P1 together with W1/O1 on web mocks, with no commits 
 Decisions are recorded in [ADR 0012](../../adr/0012-audience-preview-and-resource-roles.md).
 No Jira change is authorized. Inspected baselines: backend `8dce327` (branch `refactor/central-liquibase-changelog`),
 web `5326b7f`. Owner scope added in the planning request: every successfully registered user holds
-both the Student and the Instructor role; an instructor of one course can be a student of another;
+both the Learner and the Instructor role; an instructor of one course can be a learner of another;
 an administrator can preview both other audiences.
 
 ## 1. Decision in one paragraph
 
 Roles say **what a person may do in general**; the resource says **who they are here**. A user is an
-instructor *of course A* and a student *of course B*; there is no account-wide "mode". Preview is a
+instructor *of course A* and a learner *of course B*; there is no account-wide "mode". Preview is a
 **server-side, audited, downscoping lens** over the caller's own identity: it never adds a
 permission, never borrows another user's identity, and never writes to real learner data. A preview
 is a short-lived `preview_session` row that the browser references on each request; the backend
@@ -42,7 +42,7 @@ that emits no events, grades, progress or notifications.
 | Layer | Example | Stored as | Answers |
 | --- | --- | --- | --- |
 | Baseline capability (every active account) | `learner`, `instructor` | configured default roles of the native actor | "may I enrol in public courses?", "may I create a course of my own?" |
-| Resource relationship | owner/co-instructor of course 42; student enrolled in course 7 | scoped `role_grant` for teaching; enrolment row for learning (TL-151 roster) | "what am I in *this* course?" |
+| Resource relationship | owner/co-instructor of course 42; learner enrolled in course 7 | scoped `role_grant` for teaching; enrolment row for learning (TL-151 roster) | "what am I in *this* course?" |
 | Platform authority | `platform-admin` | stored global grant | "may I operate everything?" |
 
 The UI's Learning / Teaching areas are navigation over these layers (TL-147), never a credential.
@@ -75,7 +75,7 @@ The UI's Learning / Teaching areas are navigation over these layers (TL-147), ne
    same assessment).
 7. **Current user contract.** `GET /api/auth/me` stays the global view. Add
    `GET /api/me/capabilities?scope=course:<id>` (additive) returning the caller's effective
-   permissions at that scope plus `relationship` (`OWNER`, `INSTRUCTOR`, `STUDENT`, `NONE`). The UI
+   permissions at that scope plus `relationship` (`OWNER`, `INSTRUCTOR`, `LEARNER`, `NONE`). The UI
    decides which buttons to show from this; the backend still checks every call.
 
 ### 3.3 Walkthrough: one account teaches and learns
@@ -86,12 +86,12 @@ The owner's target scenario, end to end, with who decides each step:
 | --- | --- | --- | --- |
 | 1 | Lan registers and verifies email | account `ACTIVE` | baseline roles `learner` + `instructor`; no admin approval |
 | 2 | Lan creates course A | `course:create` (global, from `instructor`) | A is a draft owned by Lan; `course-owner` grant at `course:A` |
-| 3 | Lan edits and previews A as a student | `course:manage`, `course:preview` at `course:A` | only A; no power over any other course |
-| 4 | Lan publishes A and shares it (public catalogue, link or invite code, per section 8) | `course:manage` at `course:A` | A becomes visible to students under its enrolment policy |
-| 5 | Minh and Hoa enrol in A | `learner` + A's enrolment policy | enrolment rows; relationship `STUDENT` in A; Lan sees them on A's roster |
-| 6 | Lan enrols in course B, taught by Minh | `learner` + B's enrolment policy | Lan is `STUDENT` in B, `OWNER` in A, at the same time and with the same login |
+| 3 | Lan edits and previews A as a learner | `course:manage`, `course:preview` at `course:A` | only A; no power over any other course |
+| 4 | Lan publishes A and shares it (public catalogue, link or invite code, per section 8) | `course:manage` at `course:A` | A becomes visible to learners under its enrolment policy |
+| 5 | Minh and Hoa enrol in A | `learner` + A's enrolment policy | enrolment rows; relationship `LEARNER` in A; Lan sees them on A's roster |
+| 6 | Lan enrols in course B, taught by Minh | `learner` + B's enrolment policy | Lan is `LEARNER` in B, `OWNER` in A, at the same time and with the same login |
 | 7 | Lan opens B's lessons and A's Studio in two tabs | per-request scope check | in B she sees only the learner projection (no keys, no roster); in A she keeps full owner rights |
-| 8 | Minh tries to open A's Studio or B's answer keys as a student | scope check | 404: being an instructor elsewhere gives nothing here |
+| 8 | Minh tries to open A's Studio or B's answer keys as a learner | scope check | 404: being an instructor elsewhere gives nothing here |
 | 9 | Lan tries to enrol in A | enrolment rule | refused (`COURSE_ENROL_OWN_COURSE`); she uses preview |
 
 The role list answers "may this person create courses / enrol at all"; the relationship in each
@@ -120,9 +120,9 @@ navigation, not its look: Trellis keeps its own design system.
 Preview scope therefore covers the resources a teacher actually checks: `course` first, then
 `assessment` and `class assignment` once TL-151 owns them (the same `resource_type` column).
 
-Why not a "student mode / instructor mode" switch on the account or the token: it would either
+Why not a "learner mode / instructor mode" switch on the account or the token: it would either
 grant teaching powers inside courses you study (unsafe), or force a logout/new token to switch
-(the ticket and TL-147 reject both). Per-resource relationships make "instructor of A, student of B"
+(the ticket and TL-147 reject both). Per-resource relationships make "instructor of A, learner of B"
 fall out naturally.
 
 ## 4. Audience preview mechanism
@@ -145,7 +145,7 @@ Table `preview_session` (identity module changeset; entity in
 | --- | --- |
 | `id` | Long, wire as decimal string |
 | `user_id`, `user_session_id` | the real caller and their login session (FK); logout or single-session replacement (ADR 0009) ends the preview |
-| `audience` | `STUDENT` or `INSTRUCTOR` (enum, `EnumType.STRING`) |
+| `audience` | `LEARNER` or `INSTRUCTOR` (enum, `EnumType.STRING`) |
 | `resource_type`, `resource_id` | the previewed scope, e.g. `course`, `42`; validated through the registered grant-resource lookup |
 | `content_version` | `PUBLISHED` or `DRAFT` (see 4.5) |
 | `started_at`, `expires_at`, `ended_at` | sliding TTL, default 2 h (`trellis.preview.ttl`), ended explicitly or by expiry |
@@ -157,10 +157,10 @@ actor. REST: `POST /api/previews`, `GET /api/previews/{id}`, `DELETE /api/previe
 
 ### 4.3 Who may start which preview
 
-| Caller | `STUDENT` audience | `INSTRUCTOR` audience |
+| Caller | `LEARNER` audience | `INSTRUCTOR` audience |
 | --- | --- | --- |
 | Course owner / co-instructor | own course: yes (`course:preview` at scope) | not needed (they are the instructor) |
-| Student enrolled in the course | no | no |
+| Learner enrolled in the course | no | no |
 | Any other user | no; answers 404, never 403 | no |
 | `platform-admin` | any course (`course:preview` via global grant) | any course, **read-only** |
 
@@ -180,17 +180,17 @@ actor. REST: `POST /api/previews`, `GET /api/previews/{id}`, `DELETE /api/previe
   resource. Intersection only: a lens can never grant what the caller lacks.
 - Defence in depth: `OutboxWriter.append` and learner-side audit/notification writers throw
   `PREVIEW_SIDE_EFFECT_FORBIDDEN` when `ctx.preview()` is present, so a forgotten branch fails loudly
-  instead of emailing real students or moving a leaderboard.
+  instead of emailing real learners or moving a leaderboard.
 - Responses under a lens carry `Cache-Control: private, no-store`.
 
-### 4.5 What the student sees
+### 4.5 What the learner sees
 
 - **One learner projection.** Learner reads (`GetLearnerCourseUseCase`, later lesson/assessment
   delivery from TL-151) build `Learner*View` records through the `application/mapper` of the
   aggregate. These records have **no answer-key, rubric or instructor-note fields at all**, so a
   preview cannot leak them by construction. Real learners and preview call the same use case; only
   the authorization path differs (enrolment for real learners, lens for preview).
-- **Version selector.** `PUBLISHED` shows exactly what enrolled students see; `DRAFT` lets the
+- **Version selector.** `PUBLISHED` shows exactly what enrolled learners see; `DRAFT` lets the
   owner check unpublished changes before publishing. Real learners only ever get `PUBLISHED`.
 - **Results.** Preview attempts follow the assessment's release policy; the banner offers
   "simulate results released" so the instructor can check feedback without changing the policy.
@@ -226,8 +226,8 @@ it is a separate break-glass feature with consent, reason and time box.
   Learner entity hooks read the viewer from context, include `previewId` in their query keys (no
   cache mixing with the user's own learning) and pass it to `http.ts`, which sets the
   `Trellis-Preview` header. No new fetch client.
-- **Entry points.** Studio course header: "Preview as student" (version selector). Admin course
-  detail: "Preview as student", "Preview as instructor". Shown from `/api/me/capabilities`; hiding
+- **Entry points.** Studio course header: "Preview as learner" (version selector). Admin course
+  detail: "Preview as learner", "Preview as instructor". Shown from `/api/me/capabilities`; hiding
   is UX only.
 - **Banner.** Sticky, `z-sticky`, not dismissible: audience, course, version, "Reset", "Exit
   preview". Exit calls `DELETE /api/previews/{id}` and returns to the stored origin. On 410 the
@@ -251,12 +251,12 @@ records (`STUDIO_COURSE`, `ASSESSMENT_DRAFT`). Regroup both areas by the job the
 | Learning | – | Home: due work ("Cần làm") across classes and courses, continue learning, class feed · My courses · My classes (+ "Join a class" by link/QR/code) · Assignments & tests · Catalog · Messages |
 | Learning | Self-study | Practice (practice modes, study packs: the "Tự học" equivalent) · Progress · Notes & bookmarks · Study plan |
 | Teaching | – | Home: grading waiting, sessions today, quick create (course, class, test) · Messages |
-| Teaching | Teaching management | Classes (roster, invite link/QR, self-join toggle) · Assignments · Tests & sessions · Grading · Students |
+| Teaching | Teaching management | Classes (roster, invite link/QR, self-join toggle) · Assignments · Tests & sessions · Grading · Learners |
 | Teaching | Content & tools | Courses (Studio) · Question bank · Resources · Workbooks |
 | Teaching | Reports | Analytics · Certificates |
 | Teaching | Organization (only in an organization context) | Teachers · Organization classes |
 
-- Every Teaching list row (course, assignment, test) gets a "Preview as student" action; the
+- Every Teaching list row (course, assignment, test) gets a "Preview as learner" action; the
   Studio course header keeps the primary one.
 - The account menu keeps Learn / Teach with the current-area subtitle and gains no role-renunciation
   item. On phones the same switch sits in the account menu (TL-147 finding F3).
@@ -288,18 +288,18 @@ Sections, top to bottom (one column on phones, 375 px first):
 1. **Greeting and status line.** Name, date in `APP_TIME_ZONE`, one sentence built from counts:
    "N việc cần làm hôm nay: X bài cần nộp, Y bài chờ chấm".
 2. **Today ("Cần làm").** One agenda merging both sides, sorted by deadline, each row tagged
-   **Học** or **Dạy**: assignments/tests due as a student; submissions waiting for grading, sessions
+   **Học** or **Dạy**: assignments/tests due as a learner; submissions waiting for grading, sessions
    starting today and drafts with failed publish preflight as an instructor. A row opens its own area
    screen. Capped at a few rows with "See all" per side.
 3. **Two side-by-side cards, "Học tập" and "Giảng dạy".**
    - Học tập: course to continue (progress), due count, classes joined, weekly progress; actions
      "Join a class" (link/QR/code) and "Open Learning".
-   - Giảng dạy: my courses by status (draft / published / archived), classes and active students,
-     waiting grading; quick create course, class or test; "Preview as student" on the most recent
+   - Giảng dạy: my courses by status (draft / published / archived), classes and active learners,
+     waiting grading; quick create course, class or test; "Preview as learner" on the most recent
      course; "Open Teaching".
 4. **"My roles" list.** Every course or class the user is attached to, with the relationship:
-   Owner, Instructor, Student, or Organization member, plus status and last activity. This is the
-   direct answer to "which parts am I a student in and which am I a teacher in". Filter by
+   Owner, Instructor, Learner, or Organization member, plus status and last activity. This is the
+   direct answer to "which parts am I a learner in and which am I a teacher in". Filter by
    relationship; keyset paged.
 5. **Empty states that onboard.** Nothing taught yet: "Create your first course or class" (no admin
    approval, TL-147). Nothing studied yet: "Join a class with a code" and "Browse the catalogue".
@@ -319,7 +319,7 @@ Data and contracts:
   looked up per row.
 - Teaching ownership comes from the `course-owner` grants of 3.2 (joined through
   `GrantScopeSql`), learning from enrolment once TL-151 exists. Until then the learning card, the
-  agenda's student rows and the Student relationships come from the web mock only.
+  agenda's learner rows and the Learner relationships come from the web mock only.
 - The overview is never rendered under a preview lens; `ctx.preview()` present → the fields answer
   `PREVIEW_NOT_ALLOWED`.
 
@@ -425,7 +425,7 @@ starts after P1b because the preview permission and owner grant come from it.
 - **Goal:** the web can ask "what am I in this course" instead of guessing.
 - **Work:** `GetMyCapabilitiesUseCase` (identity, read-only): effective permissions at a scope
   through `PermissionResolver`, plus `relationship` derived from the role granted at that scope
-  (`course-owner` → `OWNER`; `STUDENT` arrives with enrolment). `GET /api/me/capabilities?scope=`;
+  (`course-owner` → `OWNER`; `LEARNER` arrives with enrolment). `GET /api/me/capabilities?scope=`;
   scope parsed with `EntityIds`. Export contracts; `pnpm codegen`; Python SDK regeneration.
 - **Exit:** owner of A gets `OWNER` + `course:manage` at A and `NONE` at B; unknown scope type → 400.
 - **Commit:** `feat(identity): expose the caller's capabilities at a resource scope` (contracts,
@@ -433,6 +433,8 @@ starts after P1b because the preview permission and owner grant come from it.
 
 #### P2a — Preview session store and API (backend, 5–7 h)
 
+- **Prerequisite:** the [linked principals plan](plan-linked-principals.md) (L0–L3), so `user_id`
+  references one `users` row for every kind of account.
 - **Goal:** a preview can be started, read, ended and expires, with audit.
 - **Work:**
   - Changeset `identity/011-preview-session.sql`: table, own sequence, FK to `users` and
@@ -480,13 +482,13 @@ starts after P1b because the preview permission and owner grant come from it.
 
 #### P3a — Learner course projection (learning-content, 4–5 h)
 
-- **Goal:** one read model for real learners and student preview.
+- **Goal:** one read model for real learners and learner preview.
 - **Work:** `LearnerCourseView` (no manage-only fields), `CourseMapper.toLearnerCourseView`,
   `GetLearnerCourseUseCase` (`@Transactional(readOnly = true)`): real learners get `ACTIVE`
-  courses; a `STUDENT` lens on the course gets it in its current state when the lens asks for
+  courses; a `LEARNER` lens on the course gets it in its current state when the lens asks for
   `DRAFT`. `GET /api/learn/courses/{code}`. Export contracts and regenerate clients. Lesson and
   assessment projections follow the same pattern when those aggregates exist.
-- **Exit:** owner with a `STUDENT` lens reads draft A as a learner; without the lens a learner gets
+- **Exit:** owner with a `LEARNER` lens reads draft A as a learner; without the lens a learner gets
   404 on draft A; the view type has no key/rubric/instructor fields.
 - **Commit:** `feat(learning-content): add the learner course projection used by preview`.
 
@@ -501,17 +503,17 @@ starts after P1b because the preview permission and owner grant come from it.
   vi/en/zh.
 - **Exit:** enter → refresh → back → exit works; the user's own `/learn` cache is untouched
   (separate query keys); 375 px width holds; lint rules (`no-raw-fetch`, i18n, colours) pass.
-- **Commit:** `feat(preview): add the student preview journey on the mock backend`.
+- **Commit:** `feat(preview): add the learner preview journey on the mock backend`.
 
 #### P3c — Preview UI on the real backend (web, 2–3 h)
 
 - **Goal:** the same journey against P2/P3a.
-- **Work:** switch to generated REST functions; entry points "Preview as student" in the Studio
+- **Work:** switch to generated REST functions; entry points "Preview as learner" in the Studio
   course header and the `StudioCoursesPage` row menu, shown from `/api/me/capabilities`; contract
   version check; bundle budget.
 - **Exit:** with the dev stack, owner previews own draft; another user's course shows no entry
   point and the direct URL ends on the 404 screen.
-- **Commit:** `feat(preview): connect student preview to the backend`.
+- **Commit:** `feat(preview): connect learner preview to the backend`.
 
 #### P4 — Preview sandbox for attempts and progress (backend + web, 6–10 h, after TL-151)
 
@@ -526,11 +528,11 @@ starts after P1b because the preview permission and owner grant come from it.
   notification tables unchanged; reset empties the sandbox; double submit in preview gives one
   result.
 - **Commits:** backend `feat(learning-content): isolate preview attempts in a sandbox`; web
-  `feat(preview): try assessments in student preview`.
+  `feat(preview): try assessments in learner preview`.
 
 #### P5a — Admin entry points on the mock (web, 2 h)
 
-- **Goal:** admin course detail offers "Preview as student" and "Preview as instructor".
+- **Goal:** admin course detail offers "Preview as learner" and "Preview as instructor".
 - **Work:** admin mock course detail actions; `INSTRUCTOR` audience renders Studio pages with
   every action disabled and a read-only banner.
 - **Commit:** grouped with P5b's web part if under five files.
@@ -558,7 +560,7 @@ starts after P1b because the preview permission and owner grant come from it.
 - **Goal:** the `/home` screen of 5.2 with fixtures.
 - **Work:** `features/overview/pages/OverviewPage` and `sections/` (status line, today agenda,
   learning card, teaching card, my roles, onboarding empty states, admin card); fixtures for a
-  teacher-and-student, a brand-new user and an admin; post-login redirect to `/home`; logo link.
+  teacher-and-learner, a brand-new user and an admin; post-login redirect to `/home`; logo link.
 - **Exit:** the three fixture users each read correctly; five screen states per section; 375 px.
 - **Commit:** `feat(overview): add the my-overview dashboard on the mock backend`.
 
@@ -576,7 +578,7 @@ starts after P1b because the preview permission and owner grant come from it.
 
 #### O3 — Overview, learning side (backend + web, 4–6 h, after TL-151)
 
-- **Goal:** learning overview, due rows and Student relationships from enrolment and attempts.
+- **Goal:** learning overview, due rows and Learner relationships from enrolment and attempts.
 - **Commit:** `feat(learning-content): expose the caller's learning overview` and the matching web
   switch.
 
@@ -594,7 +596,7 @@ starts after P1b because the preview permission and owner grant come from it.
 | --- | --- | --- |
 | Decisions | P0 | 2 h |
 | Roles (A) | P1a–P1c | 9–13 h |
-| Preview core and student preview (B, C) | P2a–P3c | 21–28 h |
+| Preview core and learner preview (B, C) | P2a–P3c | 21–28 h |
 | Sandbox (after TL-151) | P4 | 6–10 h |
 | Admin lens | P5a–P5b | 4–6 h |
 | Navigation | W1 | 4–6 h |
@@ -609,7 +611,7 @@ acceptance and may get their own ticket. No Jira change is made by this plan.
 
 1. P0, then P1a + P1b (backend) while W1 and O1 run on the web mock.
 2. P1c, P2a, P2b (backend) while P3b runs on the mock.
-3. P3a, then P3c: student preview of courses is usable end to end.
+3. P3a, then P3c: learner preview of courses is usable end to end.
 4. O2 and P5a/P5b as capacity allows.
 5. P4 and O3 once TL-151 lands; V before opening the feature.
 
@@ -621,7 +623,7 @@ these are written. Proposed backend cases (one behaviour each, real Postgres):
 
 - A new active user can create a course and manage only that course; a pending user cannot.
 - User X owns course A and is enrolled in course B: manages A, cannot manage B, cannot enrol in A.
-- Owner starts a student preview of A: gets the learner projection with no key fields; preview of B
+- Owner starts a learner preview of A: gets the learner projection with no key fields; preview of B
   answers 404; a request with the lens to another course answers 404.
 - A preview attempt changes no real progress, grade, enrolment, outbox row or notification.
 - Expired, ended, foreign-user or foreign-session preview ids answer 410; logout ends previews.

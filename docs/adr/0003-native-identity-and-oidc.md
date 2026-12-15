@@ -1,6 +1,6 @@
 # 0003. Native identity with OIDC as a second provider
 
-- Status: accepted
+- Status: accepted; external principals get a `users` row, amended by [0013](0013-linked-principals-and-foreign-keys.md)
 - Date: 2026-11-23
 - Supersedes: ADR 0002 only where it assigned all authentication to an external identity provider
 

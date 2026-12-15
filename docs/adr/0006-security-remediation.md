@@ -3,6 +3,9 @@
 Accepted 2026-11-24 for the remediation implementation described in
 `docs/tasks/TL-117/plan-security-remediation.md`.
 
+Amended by [ADR 0013](0013-linked-principals-and-foreign-keys.md): encoded external ids and the "no native row"
+rule for external principals are replaced by a `users` row per principal (accepted, not yet implemented).
+
 ## Decisions
 
 The native UUID-ID clause is superseded by ADR 0004's generated Long identifiers (2026-11-27).

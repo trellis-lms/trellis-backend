@@ -6,8 +6,10 @@ description: Design or review Trellis PostgreSQL schemas, entity relationships, 
 # Database design
 
 Use [ADR 0004](../../../docs/adr/0004-persistence-jpa.md) to place aggregate mappings and SQL
-adapters. For polymorphic grants or external principals, verify the ownership contract before
-proposing a foreign key.
+adapters. [ADR 0013](../../../docs/adr/0013-linked-principals-and-foreign-keys.md) accepts foreign keys
+(every principal gets a `users` row; it is decided but implemented phase by phase, so check the code before
+relying on a key). A relation that always points at one table gets a named foreign key; audit/event records,
+polymorphic `scope_id` and `granted_by`-style columns that may hold `system` stay without one, with a comment.
 
 For entity IDs, follow ADR 0004's Long/shared-PK/sequence rules and EntityIds parsing. Distinguish
 entity keys from technical UUIDs. The owner-approved pre-production reset exception permits
