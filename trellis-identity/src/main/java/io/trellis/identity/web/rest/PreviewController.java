@@ -35,7 +35,7 @@ class PreviewController {
   @ResponseStatus(HttpStatus.CREATED)
   @RateLimited(policy = IdentityRateLimitPolicies.PREVIEW_START)
   public PreviewResponse start(
-      RequestContext ctx, @Valid @RequestBody StartPreviewRequest request) {
+      final RequestContext ctx, @Valid @RequestBody final StartPreviewRequest request) {
     final PreviewContentVersion contentVersion =
         request.contentVersion() == null
             ? PreviewContentVersion.PUBLISHED
@@ -46,13 +46,13 @@ class PreviewController {
   }
 
   @GetMapping("/{id}")
-  PreviewResponse get(RequestContext ctx, @PathVariable long id) {
+  PreviewResponse get(final RequestContext ctx, @PathVariable final long id) {
     return PreviewResponseMapper.toPreviewResponse(getPreview.execute(ctx, id));
   }
 
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  void end(RequestContext ctx, @PathVariable long id) {
+  void end(final RequestContext ctx, @PathVariable final long id) {
     endPreview.execute(ctx, id);
   }
 }

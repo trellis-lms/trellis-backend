@@ -16,16 +16,17 @@ import io.trellis.common.preview.PreviewGuards;
 public final class PreviewReadOnlyInstrumentation extends SimplePerformantInstrumentation {
   @Override
   public DataFetcher<?> instrumentDataFetcher(
-      DataFetcher<?> dataFetcher,
-      InstrumentationFieldFetchParameters parameters,
-      InstrumentationState state) {
-    GraphQLObjectType mutation =
+      final DataFetcher<?> dataFetcher,
+      final InstrumentationFieldFetchParameters parameters,
+      final InstrumentationState state) {
+    final GraphQLObjectType mutation =
         parameters.getExecutionContext().getGraphQLSchema().getMutationType();
     if (mutation == null || !mutation.equals(parameters.getEnvironment().getParentType())) {
       return dataFetcher;
     }
     return environment -> {
-      RequestContext ctx = environment.getGraphQlContext().get(GraphQlContextKeys.REQUEST_CONTEXT);
+      final RequestContext ctx =
+          environment.getGraphQlContext().get(GraphQlContextKeys.REQUEST_CONTEXT);
       if (ctx != null && ctx.preview().isPresent()) {
         throw PreviewGuards.readOnly();
       }

@@ -20,15 +20,15 @@ final class PreviewReadOnlyPolicy {
 
   private PreviewReadOnlyPolicy() {}
 
-  static boolean permits(HttpServletRequest request) {
+  static boolean permits(final HttpServletRequest request) {
     if (SAFE_METHODS.contains(request.getMethod())) {
       return true;
     }
-    String path = request.getRequestURI().substring(request.getContextPath().length());
+    final String path = request.getRequestURI().substring(request.getContextPath().length());
     return isUnder(path, PREVIEW_ENDPOINTS) || path.equals(GRAPHQL_ENDPOINT);
   }
 
-  private static boolean isUnder(String path, String root) {
+  private static boolean isUnder(final String path, final String root) {
     return path.equals(root) || path.startsWith(root + PATH_SEPARATOR);
   }
 }
