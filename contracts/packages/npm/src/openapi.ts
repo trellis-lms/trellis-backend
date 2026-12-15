@@ -529,6 +529,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMaintenance"];
+        put: operations["updateMaintenance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/role-grants": {
         parameters: {
             query?: never;
@@ -957,6 +973,15 @@ export interface components {
         LogoutRequest: {
             refreshToken: string;
         };
+        MaintenanceView: {
+            enabled: boolean;
+            message: string;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
         MyCapabilitiesView: {
             permissions: string[];
             /** @enum {string} */
@@ -1241,6 +1266,13 @@ export interface components {
             google: boolean;
             password: boolean;
             reason: string;
+        };
+        UpdateMaintenanceRequest: {
+            enabled: boolean;
+            /** Format: int64 */
+            expectedVersion: number;
+            message: string;
+            title: string;
         };
         UpdateVideoLearnerSettingsRequest: {
             /** Format: int32 */
@@ -2513,6 +2545,68 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuditSettingsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MaintenanceView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMaintenanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MaintenanceView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

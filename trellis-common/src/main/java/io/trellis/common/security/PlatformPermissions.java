@@ -15,6 +15,9 @@ public final class PlatformPermissions {
   /** Download the audit trail. */
   public static final String AUDIT_EXPORT = "platform.audit:export";
 
+  /** Turn platform maintenance mode on or off; holders keep full access while it is on. */
+  public static final String MAINTENANCE_MANAGE = "platform.maintenance:manage";
+
   /** Create, list and revoke stored role grants. */
   public static final String ROLE_GRANTS_MANAGE = "platform.role-grants:manage";
 

@@ -61,6 +61,13 @@ class LearnerCoursePaths:
     GET_COURSE_1: Final = "/api/learn/courses/{code}"
 
 
+class MaintenancePaths:
+    """Paths of the ``maintenance`` operations."""
+
+    GET_MAINTENANCE: Final = "/api/platform/maintenance"
+    UPDATE_MAINTENANCE: Final = "/api/platform/maintenance"
+
+
 class MyCapabilitiesPaths:
     """Paths of the ``my-capabilities`` operations."""
 

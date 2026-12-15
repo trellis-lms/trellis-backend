@@ -152,6 +152,22 @@ INDEX ix_processed_event_at: (processed_at)
 '''
 }
 
+Table platform_maintenance {
+  id smallint [pk, not null]
+  enabled boolean [not null]
+  title varchar(120) [not null]
+  message varchar(1000) [not null]
+  version bigint [not null]
+  updated_at timestamptz [not null]
+  updated_by bigint [null]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/maintenance/001-maintenance-setting.sql
+Platform maintenance mode (TL-195). A singleton row (id = 1) read by the request gate on every API call while cached, and edited by an administrator. version guards concurrent edits; updated_by is the users.id of the editor, NULL for the seed and system actors (no foreign key, ADR 0004). A CHECK keeps the visitor message non-blank while the mode is on, so the maintenance page is never empty. The disabled seed row is required data: the gate and the public status endpoint read it.
+CONSTRAINT ck_platform_maintenance_singleton CHECK (id = 1)
+CONSTRAINT ck_platform_maintenance_message_required CHECK (NOT enabled OR length(btrim(message)) > 0)
+'''
+}
+
 Table users {
   id bigint [pk, not null, default: `nextval('users_id_seq')`]
   type varchar(16) [not null]
@@ -665,6 +681,7 @@ TableGroup platform {
   security_event
   outbox_event
   processed_event
+  platform_maintenance
 }
 
 TableGroup identity {

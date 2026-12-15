@@ -21,6 +21,7 @@ spring:
       - classpath:config/rate-limit.yml
       - classpath:config/video.yml
       - classpath:config/audit.yml
+      - classpath:config/maintenance.yml
 trellis:
   setup:
     # One-shot job: Liquibase, optional topics and bucket, then exit 0/1.

@@ -11,6 +11,7 @@ from trellis_contracts.api.resources.audit_settings import AuditSettingsResource
 from trellis_contracts.api.resources.auth import AuthResource
 from trellis_contracts.api.resources.course import CourseResource
 from trellis_contracts.api.resources.learner_course import LearnerCourseResource
+from trellis_contracts.api.resources.maintenance import MaintenanceResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
@@ -56,6 +57,10 @@ class GeneratedResources:
     @cached_property
     def learner_course(self) -> LearnerCourseResource:
         return LearnerCourseResource(self.http)
+
+    @cached_property
+    def maintenance(self) -> MaintenanceResource:
+        return MaintenanceResource(self.http)
 
     @cached_property
     def my_capabilities(self) -> MyCapabilitiesResource:

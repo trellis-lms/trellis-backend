@@ -12,6 +12,11 @@ public final class AppErrors {
         PlatformErrorCode.INVALID_TIME_RANGE, AppMessages.OCCURRED_RANGE_INVERTED);
   }
 
+  public static TrellisException maintenanceConflict() {
+    return new TrellisException(
+        PlatformErrorCode.MAINTENANCE_CONFLICT, AppMessages.MAINTENANCE_STALE_VERSION);
+  }
+
   public static TrellisException auditExportTooLarge(final int maxRows) {
     return new TrellisException(
         PlatformErrorCode.AUDIT_EXPORT_TOO_LARGE,
