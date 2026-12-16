@@ -243,6 +243,38 @@
         ],
         "type": "object"
       },
+      "AnswerKeyView": {
+        "properties": {
+          "acceptedAnswers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "blanks": {
+            "items": {
+              "$ref": "#/components/schemas/ClozeBlankView"
+            },
+            "type": "array"
+          },
+          "correctOptionIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/PairMatchView"
+            },
+            "type": "array"
+          },
+          "statementIsTrue": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AppConfig": {
         "properties": {
           "authMethods": {
@@ -450,6 +482,72 @@
         ],
         "type": "object"
       },
+      "ChoiceOptionRequest": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "ChoiceOptionView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "ClozeBlankRequest": {
+        "properties": {
+          "acceptedAnswers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "acceptedAnswers",
+          "id"
+        ],
+        "type": "object"
+      },
+      "ClozeBlankView": {
+        "properties": {
+          "acceptedAnswers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "acceptedAnswers",
+          "id"
+        ],
+        "type": "object"
+      },
       "CourseDetailsRequest": {
         "properties": {
           "description": {
@@ -592,6 +690,301 @@
         ],
         "type": "object"
       },
+      "ItemContentView": {
+        "properties": {
+          "clozeText": {
+            "type": "string"
+          },
+          "leftEntries": {
+            "items": {
+              "$ref": "#/components/schemas/PairEntryView"
+            },
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOptionView"
+            },
+            "type": "array"
+          },
+          "rightEntries": {
+            "items": {
+              "$ref": "#/components/schemas/PairEntryView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ItemRequest": {
+        "properties": {
+          "acceptedAnswers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "blanks": {
+            "items": {
+              "$ref": "#/components/schemas/ClozeBlankRequest"
+            },
+            "type": "array"
+          },
+          "clozeText": {
+            "type": "string"
+          },
+          "correctOptionIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "leftEntries": {
+            "items": {
+              "$ref": "#/components/schemas/PairEntryRequest"
+            },
+            "type": "array"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/PairMatchRequest"
+            },
+            "type": "array"
+          },
+          "mediaAnchor": {
+            "$ref": "#/components/schemas/MediaAnchorRequest"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOptionRequest"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "rightEntries": {
+            "items": {
+              "$ref": "#/components/schemas/PairEntryRequest"
+            },
+            "type": "array"
+          },
+          "statementIsTrue": {
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "SINGLE_CHOICE",
+              "MULTIPLE_CHOICE",
+              "TRUE_FALSE",
+              "SHORT_ANSWER",
+              "CLOZE",
+              "PAIR"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "type"
+        ],
+        "type": "object"
+      },
+      "ItemSetPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemSetSummaryView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasNext",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ItemSetRequest": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "ItemSetSummaryView": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "title",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ItemSetView": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "title",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ItemSetWithItemsView": {
+        "properties": {
+          "itemSet": {
+            "$ref": "#/components/schemas/ItemSetView"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemWithAnswerKeyView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "itemSet",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ItemView": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/ItemContentView"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "mediaAnchor": {
+            "$ref": "#/components/schemas/MediaAnchorView"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "SINGLE_CHOICE",
+              "MULTIPLE_CHOICE",
+              "TRUE_FALSE",
+              "SHORT_ANSWER",
+              "CLOZE",
+              "PAIR"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content",
+          "createdAt",
+          "id",
+          "prompt",
+          "type",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ItemWithAnswerKeyView": {
+        "properties": {
+          "answerKey": {
+            "$ref": "#/components/schemas/AnswerKeyView"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ItemView"
+          }
+        },
+        "required": [
+          "answerKey",
+          "item"
+        ],
+        "type": "object"
+      },
       "LearnerCourseResponse": {
         "properties": {
           "activatedAt": {
@@ -678,6 +1071,46 @@
           "title",
           "updatedAt",
           "version"
+        ],
+        "type": "object"
+      },
+      "MediaAnchorRequest": {
+        "properties": {
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "endMs",
+          "startMs",
+          "videoId"
+        ],
+        "type": "object"
+      },
+      "MediaAnchorView": {
+        "properties": {
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "videoId"
         ],
         "type": "object"
       },
@@ -877,6 +1310,66 @@
           "title",
           "updatedAt",
           "version"
+        ],
+        "type": "object"
+      },
+      "PairEntryRequest": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "PairEntryView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "PairMatchRequest": {
+        "properties": {
+          "leftEntryId": {
+            "type": "string"
+          },
+          "rightEntryId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "leftEntryId",
+          "rightEntryId"
+        ],
+        "type": "object"
+      },
+      "PairMatchView": {
+        "properties": {
+          "leftEntryId": {
+            "type": "string"
+          },
+          "rightEntryId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "leftEntryId",
+          "rightEntryId"
         ],
         "type": "object"
       },
@@ -1168,6 +1661,20 @@
           "displayName",
           "email",
           "password"
+        ],
+        "type": "object"
+      },
+      "ReorderItemsRequest": {
+        "properties": {
+          "itemIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "itemIds"
         ],
         "type": "object"
       },
@@ -2952,6 +3459,468 @@
         ]
       }
     },
+    "/api/item-sets": {
+      "get": {
+        "operationId": "listItemSets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemSetPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "item-set"
+        ]
+      },
+      "post": {
+        "operationId": "createItemSet",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemSetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemSetView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "item-set"
+        ]
+      }
+    },
+    "/api/item-sets/{id}": {
+      "delete": {
+        "operationId": "deleteItemSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "item-set"
+        ]
+      },
+      "get": {
+        "operationId": "getItemSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemSetWithItemsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "item-set"
+        ]
+      },
+      "put": {
+        "operationId": "updateItemSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemSetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemSetView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "item-set"
+        ]
+      }
+    },
+    "/api/item-sets/{id}/item-order": {
+      "put": {
+        "operationId": "reorderItems",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemSetWithItemsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "item-set"
+        ]
+      }
+    },
+    "/api/item-sets/{id}/items": {
+      "post": {
+        "operationId": "addItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemWithAnswerKeyView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "item-set"
+        ]
+      }
+    },
+    "/api/item-sets/{id}/items/{itemId}": {
+      "delete": {
+        "operationId": "deleteItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "item-set"
+        ]
+      },
+      "put": {
+        "operationId": "updateItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemWithAnswerKeyView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "item-set"
+        ]
+      }
+    },
     "/api/learn/courses/{code}": {
       "get": {
         "operationId": "getCourse_1",
@@ -3967,6 +4936,7 @@
                 "ROLE_GRANT_LIST",
                 "COURSE_ACCESS",
                 "NOTIFICATION_ACCESS",
+                "ITEM_SET_ACCESS",
                 "VIDEO_TRANSCRIPT_ACCESS",
                 "AUTHENTICATE",
                 "REFRESH_REPLAY",

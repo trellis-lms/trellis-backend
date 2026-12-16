@@ -1,6 +1,12 @@
 package io.trellis.assessment;
 
+import io.trellis.assessment.domain.model.ItemSetDescription;
+import io.trellis.assessment.domain.model.SubmittedItem;
+import io.trellis.common.validation.CommandValidator;
+import io.trellis.common.validation.ValidationPipeline;
+import java.util.List;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 
 /**
@@ -14,4 +20,17 @@ import org.springframework.context.annotation.ComponentScan;
       "io.trellis.assessment.infrastructure",
       "io.trellis.assessment.web"
     })
-public class AssessmentModule {}
+public class AssessmentModule {
+
+  @Bean
+  ValidationPipeline<ItemSetDescription> itemSetDetailsValidationPipeline(
+      final List<CommandValidator<ItemSetDescription>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SubmittedItem> itemInputValidationPipeline(
+      final List<CommandValidator<SubmittedItem>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+}

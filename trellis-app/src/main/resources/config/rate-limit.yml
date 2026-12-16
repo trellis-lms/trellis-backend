@@ -17,6 +17,8 @@ trellis:
       platform-audit-export: ${TRELLIS_RATE_LIMIT_PLATFORM_AUDIT_EXPORT:3/PT1M}
       notification-create: 30/PT1M
       learningcontent-create: 30/PT1M
+      # Every write of an item set or its items, per signed-in actor (TL-27).
+      assessment-write: 60/PT1M
       # Video study limits are per signed-in actor (TL-7).
       video-transcript-request: 10/PT1M
       video-transcript-translation: 20/PT1M

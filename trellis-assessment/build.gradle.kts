@@ -7,4 +7,9 @@ plugins {
 dependencies {
   implementation(project(":trellis-common"))
   implementation(project(":trellis-platform"))
+  implementation(libs.spring.boot.starter.data.jpa)
+  // Item content and answer keys are stored as JSONB documents (ADR 0004: JSON goes in through CAST).
+  implementation("tools.jackson.core:jackson-databind")
+  implementation("io.micrometer:micrometer-observation")
+  implementation("org.springframework:spring-tx")
 }

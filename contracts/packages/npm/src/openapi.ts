@@ -337,6 +337,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/item-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listItemSets"];
+        put?: never;
+        post: operations["createItemSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/item-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getItemSet"];
+        put: operations["updateItemSet"];
+        post?: never;
+        delete: operations["deleteItemSet"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/item-sets/{id}/item-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reorderItems"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/item-sets/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/item-sets/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateItem"];
+        post?: never;
+        delete: operations["deleteItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learn/courses/{code}": {
         parameters: {
             query?: never;
@@ -857,6 +937,13 @@ export interface components {
             /** @enum {string} */
             type: "USER" | "SERVICE";
         };
+        AnswerKeyView: {
+            acceptedAnswers?: string[];
+            blanks?: components["schemas"]["ClozeBlankView"][];
+            correctOptionIds?: string[];
+            matches?: components["schemas"]["PairMatchView"][];
+            statementIsTrue?: boolean;
+        };
         AppConfig: {
             authMethods: components["schemas"]["AuthMethods"];
             featureFlags: {
@@ -915,6 +1002,22 @@ export interface components {
             previousSessionReplaced?: boolean;
             refreshToken: string;
         };
+        ChoiceOptionRequest: {
+            id: string;
+            text: string;
+        };
+        ChoiceOptionView: {
+            id: string;
+            text: string;
+        };
+        ClozeBlankRequest: {
+            acceptedAnswers: string[];
+            id: string;
+        };
+        ClozeBlankView: {
+            acceptedAnswers: string[];
+            id: string;
+        };
         CourseDetailsRequest: {
             description: string;
             name: string;
@@ -957,6 +1060,85 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        ItemContentView: {
+            clozeText?: string;
+            leftEntries?: components["schemas"]["PairEntryView"][];
+            options?: components["schemas"]["ChoiceOptionView"][];
+            rightEntries?: components["schemas"]["PairEntryView"][];
+        };
+        ItemRequest: {
+            acceptedAnswers?: string[];
+            blanks?: components["schemas"]["ClozeBlankRequest"][];
+            clozeText?: string;
+            correctOptionIds?: string[];
+            explanation?: string;
+            leftEntries?: components["schemas"]["PairEntryRequest"][];
+            matches?: components["schemas"]["PairMatchRequest"][];
+            mediaAnchor?: components["schemas"]["MediaAnchorRequest"];
+            options?: components["schemas"]["ChoiceOptionRequest"][];
+            prompt: string;
+            rightEntries?: components["schemas"]["PairEntryRequest"][];
+            statementIsTrue?: boolean;
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER" | "CLOZE" | "PAIR";
+        };
+        ItemSetPage: {
+            hasNext: boolean;
+            items: components["schemas"]["ItemSetSummaryView"][];
+            nextCursor?: string;
+        };
+        ItemSetRequest: {
+            description?: string;
+            tag?: string;
+            title: string;
+        };
+        ItemSetSummaryView: {
+            /** Format: date-time */
+            createdAt: string;
+            description?: string;
+            id: string;
+            tag?: string;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ItemSetView: {
+            /** Format: date-time */
+            createdAt: string;
+            description?: string;
+            id: string;
+            tag?: string;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        ItemSetWithItemsView: {
+            items: components["schemas"]["ItemWithAnswerKeyView"][];
+            itemSet: components["schemas"]["ItemSetView"];
+        };
+        ItemView: {
+            content: components["schemas"]["ItemContentView"];
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            mediaAnchor?: components["schemas"]["MediaAnchorView"];
+            /** Format: int32 */
+            position?: number;
+            prompt: string;
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER" | "CLOZE" | "PAIR";
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        ItemWithAnswerKeyView: {
+            answerKey: components["schemas"]["AnswerKeyView"];
+            explanation?: string;
+            item: components["schemas"]["ItemView"];
+        };
         LearnerCourseResponse: {
             /** Format: date-time */
             activatedAt?: string;
@@ -981,6 +1163,20 @@ export interface components {
             updatedAt: string;
             /** Format: int64 */
             version: number;
+        };
+        MediaAnchorRequest: {
+            /** Format: int64 */
+            endMs: number;
+            /** Format: int64 */
+            startMs: number;
+            videoId: string;
+        };
+        MediaAnchorView: {
+            /** Format: int64 */
+            endMs?: number;
+            /** Format: int64 */
+            startMs?: number;
+            videoId: string;
         };
         MyCapabilitiesView: {
             permissions: string[];
@@ -1035,6 +1231,22 @@ export interface components {
             updatedAt: string;
             /** Format: int64 */
             version: number;
+        };
+        PairEntryRequest: {
+            id: string;
+            text: string;
+        };
+        PairEntryView: {
+            id: string;
+            text: string;
+        };
+        PairMatchRequest: {
+            leftEntryId: string;
+            rightEntryId: string;
+        };
+        PairMatchView: {
+            leftEntryId: string;
+            rightEntryId: string;
         };
         PracticeAnswerView: {
             /** Format: date-time */
@@ -1116,6 +1328,9 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        ReorderItemsRequest: {
+            itemIds: string[];
         };
         ReplayResponse: {
             eventType?: string;
@@ -2099,6 +2314,316 @@ export interface operations {
             };
         };
     };
+    listItemSets: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemSetPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createItemSet: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getItemSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemSetWithItemsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateItemSet: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteItemSet: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reorderItems: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderItemsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemSetWithItemsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemWithAnswerKeyView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateItem: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemWithAnswerKeyView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteItem: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getCourse_1: {
         parameters: {
             query?: never;
@@ -2724,7 +3249,7 @@ export interface operations {
     searchSecurityEvents: {
         parameters: {
             query?: {
-                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START";
+                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "ITEM_SET_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START";
                 actorId?: string;
                 after?: string;
                 correlationId?: string;

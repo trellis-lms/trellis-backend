@@ -10,7 +10,7 @@ Không phải introspection DB đang chạy. Dev/test/prod dùng chung schema; d
 Hiện không có FOREIGN KEY trong các changeset. Mọi đường nối là quan hệ logic.
 Mọi user và service (native hoặc OIDC) đều có một dòng users; các cột id chủ sở hữu/người thực hiện lưu users.id (BIGINT), NULL nghĩa là system actor (không có dòng users).
 Không gồm bảng nội bộ DATABASECHANGELOG / DATABASECHANGELOGLOCK do Liquibase tự tạo.
-Các bảng enrolment, lesson, assessment mới nằm trong kế hoạch, chưa có DDL.
+Các bảng enrolment, lesson, attempt và grading mới nằm trong kế hoạch, chưa có DDL.
 '''
 }
 
@@ -707,6 +707,60 @@ TableGroup notification {
   notification_stats_counter
 }
 
+Table item_set {
+  id bigint [pk, not null, default: `nextval('item_set_id_seq')`]
+  owner_id bigint [not null]
+  title varchar(200) [not null]
+  description text [null]
+  tag varchar(64) [null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, id) [name: 'ix_item_set_owner']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/001-item-set.sql
+Item sets owned by their creator (users.id, NOT NULL). version is the optimistic lock and the ETag; every change to the items also advances it. The owner list is keyset ordered by id DESC.
+CONSTRAINT ck_item_set_version CHECK (version >= 1)
+INDEX ix_item_set_owner: (owner_id, id DESC)
+'''
+}
+
+Table item_set_item {
+  id bigint [pk, not null, default: `nextval('item_set_item_id_seq')`]
+  item_set_id bigint [not null]
+  position integer [not null]
+  item_type varchar(24) [not null]
+  prompt text [not null]
+  content jsonb [not null]
+  answer_key jsonb [not null]
+  explanation text [null]
+  media_anchor_video_id varchar(11) [null]
+  media_anchor_start_ms bigint [null]
+  media_anchor_end_ms bigint [null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (item_set_id, position, id) [name: 'ix_item_set_item_position']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/001-item-set.sql
+Draft items of a set. position only orders (not unique; gaps after a delete). content is what a learner sees, answer_key is the secret, in separate JSONB columns; item_type decides the shape of both. The media anchor columns are all null or all set.
+CONSTRAINT ck_item_set_item_type CHECK (item_type IN ('SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'SHORT_ANSWER', 'CLOZE', 'PAIR'))
+CONSTRAINT ck_item_set_item_media_anchor CHECK (all media_anchor columns null, or video id set with start >= 0 and end > start)
+CONSTRAINT ck_item_set_item_position CHECK (position >= 1)
+CONSTRAINT ck_item_set_item_version CHECK (version >= 1)
+INDEX ix_item_set_item_position: (item_set_id, position, id)
+'''
+}
+
+TableGroup assessment {
+  item_set
+  item_set_item
+}
+
 TableGroup learning_content {
   course
   video_source
@@ -739,6 +793,8 @@ Ref logical_17: video_practice_answer.learner_id > video_learner.id
 Ref logical_18: video_practice_answer.transcript_id > video_transcript.id
 Ref logical_19: preview_session.user_id > users.id
 Ref logical_20: user_admin_action.user_id > users.id
+Ref logical_21: item_set.owner_id > users.id
+Ref logical_22: item_set_item.item_set_id > item_set.id
 
 // Columns that are NOT an id of one table, so no Ref:
 // audit_event, security_event, outbox_event, processed_event, idempotency_record: records that outlive or precede the row.

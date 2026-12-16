@@ -55,6 +55,20 @@ class CoursePaths:
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
 
 
+class ItemSetPaths:
+    """Paths of the ``item-set`` operations."""
+
+    LIST_ITEM_SETS: Final = "/api/item-sets"
+    CREATE_ITEM_SET: Final = "/api/item-sets"
+    GET_ITEM_SET: Final = "/api/item-sets/{id}"
+    UPDATE_ITEM_SET: Final = "/api/item-sets/{id}"
+    DELETE_ITEM_SET: Final = "/api/item-sets/{id}"
+    REORDER_ITEMS: Final = "/api/item-sets/{id}/item-order"
+    ADD_ITEM: Final = "/api/item-sets/{id}/items"
+    UPDATE_ITEM: Final = "/api/item-sets/{id}/items/{itemId}"
+    DELETE_ITEM: Final = "/api/item-sets/{id}/items/{itemId}"
+
+
 class LearnerCoursePaths:
     """Paths of the ``learner-course`` operations."""
 
