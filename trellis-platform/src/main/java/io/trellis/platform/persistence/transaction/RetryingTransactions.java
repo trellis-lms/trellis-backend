@@ -1,4 +1,4 @@
-package io.trellis.platform.persistence.tx;
+package io.trellis.platform.persistence.transaction;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;

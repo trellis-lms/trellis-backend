@@ -1,6 +1,4 @@
-// Base Spring infrastructure shared by every deployable: persistence (entities and native SQL over JPA),
-// observability, authorization/actor resolution and the AOP aspects (decisions T18, T19). Deliberately free of
-// servlet, GraphQL and Kafka so a consumer or upgrade job can run without the HTTP edge.
+// Spring infrastructure, persistence, security, observability, AOP, events and the HTTP/GraphQL edge.
 plugins {
   id("trellis.spring-module")
 }
@@ -12,7 +10,12 @@ dependencies {
   api(libs.spring.boot.starter.actuator)
   api(libs.spring.boot.starter.opentelemetry)
   api(libs.spring.boot.starter.aspectj)
-  // Authorization and actor resolution: the JWT decoding bits, without spring-security-web (no servlet here).
+  api(libs.spring.boot.starter.kafka)
+  api(libs.spring.boot.starter.webmvc)
+  api(libs.spring.boot.starter.validation)
+  api(libs.spring.boot.starter.graphql)
+  api(libs.spring.boot.starter.security.oauth2.resource.server)
+  // Authorization and actor resolution share these JWT decoding APIs with the HTTP edge.
   api("org.springframework.security:spring-security-core")
   api("org.springframework.security:spring-security-oauth2-jose")
   api("org.springframework.security:spring-security-oauth2-resource-server")
@@ -25,5 +28,9 @@ dependencies {
   // Redis-backed buckets are optional: only active when trellis.rate-limit.store=redis.
   implementation(libs.bucket4j.lettuce)
   implementation(libs.lettuce.core)
+  implementation("org.springframework:spring-tx")
   runtimeOnly(libs.postgresql)
+
+  // The serialized envelope must conform to the published event schema.
+  testImplementation(libs.json.schema.validator)
 }

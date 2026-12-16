@@ -5,8 +5,8 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.trellis.common.page.CursorCodec;
 import io.trellis.platform.error.PlatformMessages;
 import io.trellis.platform.persistence.keyset.PaginationProperties;
-import io.trellis.platform.persistence.tx.RetryingTransactions;
-import io.trellis.platform.persistence.tx.TransactionRetryProperties;
+import io.trellis.platform.persistence.transaction.RetryingTransactions;
+import io.trellis.platform.persistence.transaction.TransactionRetryProperties;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import org.slf4j.Logger;
@@ -25,9 +25,15 @@ import org.springframework.transaction.PlatformTransactionManager;
  * on.
  */
 @AutoConfiguration(after = DataSourceTransactionManagerAutoConfiguration.class)
-@Import({TransactionRetryProperties.class, PaginationProperties.class})
+@Import(PaginationProperties.class)
 public class PersistenceAutoConfiguration {
   private static final Logger log = LoggerFactory.getLogger(PersistenceAutoConfiguration.class);
+
+  // @Import used the old fully qualified class name; keep that bean name after the package move.
+  @Bean("io.trellis.platform.persistence.tx.TransactionRetryProperties")
+  TransactionRetryProperties transactionRetryProperties() {
+    return new TransactionRetryProperties();
+  }
 
   /** Shared cursor codec for every keyset list API; signed when a secret is configured. */
   @Bean

@@ -17,3 +17,7 @@ Use the affected-area column to select a document; do not read all five by defau
 still needs reconciliation with the repository evidence and deployment-only checks.
 
 **2026-12-13 — changelog consolidated (ADR 0010):** changeset files named in these documents (`platform/security/001-access*.sql`, `platform/aop/001-audit-event.sql`, `identity/003-action-token-serialization.sql`) were consolidated into one pre-deployment baseline per module; `ActionTokenMigrationTest` was replaced by a constraint test in `ActionTokenConcurrencyTest`. See `docs/adr/0010-pre-deployment-changelog-baseline.md`.
+
+Module references in the indexed documents were updated for [TL-196](../TL-196/README.md):
+event and HTTP infrastructure now live in `trellis-platform` ([ADR 0014](../../adr/0014-single-platform-module.md)).
+Historical test totals and implementation commit references remain evidence of their original runs.

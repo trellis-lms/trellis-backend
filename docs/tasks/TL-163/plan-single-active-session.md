@@ -259,7 +259,7 @@ Payload:
 
 Payload không chứa IP, email hay token.
 
-`trellis-identity` chưa phụ thuộc `trellis-platform-events`, nên cần thêm dependency đó.
+`trellis-identity` dùng events package qua dependency `trellis-platform`; sau ADR 0014 không cần thêm module riêng.
 
 Chưa có consumer nào. TL-166 sẽ viết `EventHandler` trong module assessment: tìm lượt thi đang mở
 của principal, gắn cờ cảnh báo vào lượt thi và thông báo cho giảng viên. Việc thông báo có thể dùng

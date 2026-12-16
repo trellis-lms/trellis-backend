@@ -79,7 +79,7 @@ mapping must be computed with the canonical encoder and reviewed against the dep
 No production database, external IdP or live SMTP endpoint was accessed.
 
 - Full verification: `./gradlew build`: BUILD SUCCESSFUL in 1m 4s; 213 tests,
-  zero failures/errors/skipped (app 166, identity 43, common 2, platform-events 2), plus 1 passing
+  zero failures/errors/skipped (app 166, identity 43, common 2, platform (events package) 2), plus 1 passing
   API contract check. Spotless/compile/ArchUnit/context/config checks passed as part of build.
 - `git diff --check`: exit 0. Java AST style audit passed for new validators, encoder and affected
   test/fixture classes (imports, final parameters, braces, var/val and short exception lambdas).

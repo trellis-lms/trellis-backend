@@ -1,4 +1,4 @@
-package io.trellis.platform.persistence.tx;
+package io.trellis.platform.persistence.transaction;
 
 /**
  * Outcome of a unit of work run by {@link RetryingTransactions}. Rollback is the default: work that

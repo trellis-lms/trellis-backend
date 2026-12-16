@@ -8,8 +8,6 @@ dependencies {
   implementation(project(":trellis-common"))
   implementation(project(":trellis-identity"))
   implementation(project(":trellis-platform"))
-  implementation(project(":trellis-platform-events"))
-  implementation(project(":trellis-platform-web"))
   implementation(libs.spring.boot.starter.data.jpa)
   implementation("tools.jackson.core:jackson-databind")
   implementation("io.micrometer:micrometer-observation")

@@ -269,7 +269,7 @@ của hai thứ ghép lại.
 `AccessGrantPage`, `AuditEventPage` (mới) + `NotificationPage`, `CoursePage` (cũ) — cùng một
 `{items, nextCursor, hasNext}` và cùng một `of(CursorPage<T>)`.
 
-**Fix:** một `CursorPageResponse<T>` trong `trellis-platform-web` (`web/rest`), đúng chỗ
+**Fix:** một `CursorPageResponse<T>` trong `trellis-platform` (`web/rest`), đúng chỗ
 `VersionETags` vừa được dọn về ở Bước 1 — cùng một lập luận, cùng một thư mục. Xoá được 2 file
 mới và 2 file cũ. Kiểm tra springdoc sinh ra schema generic chấp nhận được trước khi chốt.
 

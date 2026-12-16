@@ -1,6 +1,6 @@
 # 0004. JPA entities for every table, native SQL through them
 
-- Status: accepted
+- Status: accepted; module placement/classpath statements superseded by [0014](0014-single-platform-module.md)
 - Date: 2026-11-23, amended 2026-12-13
 - Supersedes: the "no JPA" half of decision T10
 

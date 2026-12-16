@@ -53,7 +53,7 @@ async function generateAll(root) {
           config: {
             enumsAsTypes: true,
             useTypeImports: true,
-            // The backend serialises DateTime as an ISO-8601 string (trellis-platform-web scalar).
+            // The backend serialises DateTime as an ISO-8601 string (trellis-platform GraphQL scalar).
             scalars: { DateTime: "string" },
             strictScalars: true,
             skipTypename: true,

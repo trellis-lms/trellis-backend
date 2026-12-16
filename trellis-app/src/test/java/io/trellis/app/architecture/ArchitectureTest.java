@@ -80,14 +80,16 @@ class ArchitectureTest {
   private static final List<String> DISSOLVED_MODULE_PACKAGES =
       List.of("io.trellis.aop..", "io.trellis.platform.graphql..");
 
-  /** Gradle project names of the modules dissolved by decisions T18 and T19. */
+  /** Removed Gradle projects; ADR 0014 retains the events/web Java packages, not their projects. */
   private static final List<String> DISSOLVED_MODULES =
       List.of(
           "trellis-aop",
           "trellis-platform-graphql",
           "trellis-platform-security",
           "trellis-platform-persistence",
-          "trellis-platform-observability");
+          "trellis-platform-observability",
+          "trellis-platform-events",
+          "trellis-platform-web");
 
   @Test
   void commonHasNoFrameworkDependencies() {
@@ -108,9 +110,8 @@ class ArchitectureTest {
   }
 
   /**
-   * Decision T18 (b): the base platform must stay shippable without the HTTP edge, so a consumer or
-   * upgrade job can run it. A single reference from the base to a web class also makes the module
-   * split circular.
+   * The infrastructure packages stay independent of HTTP types even inside the merged module, so
+   * non-servlet setup and consumer runs do not require the HTTP edge to be instantiated.
    */
   @Test
   void platformBaseDoesNotDependOnTheWebTier() {
@@ -131,22 +132,20 @@ class ArchitectureTest {
             "org.springframework.security.web..",
             "graphql..",
             "jakarta.servlet..")
-        .because("trellis-platform ships in jobs that have no servlet container (decision T18 (b))")
+        .because("platform infrastructure must remain usable in non-servlet runs (ADR 0014)")
         .check(classes);
   }
 
   /**
-   * The modules merged away by T18/T19 must not reappear, neither as packages nor as Gradle
-   * projects.
+   * Removed Gradle modules must not reappear. Only the packages dissolved by T18/T19 are forbidden;
+   * ADR 0014 preserves the events and web packages within platform.
    */
   @Test
   void dissolvedModulesDoNotComeBack() {
     noClasses()
         .should()
         .resideInAnyPackage(DISSOLVED_MODULE_PACKAGES.toArray(String[]::new))
-        .because(
-            "T18/T19 merged these modules away; their content lives in common, platform and"
-                + " platform-web")
+        .because("T18/T19 merged these modules away; their content lives in common and platform")
         .check(classes);
 
     val settings = readRepoFile("settings.gradle.kts");
@@ -156,15 +155,15 @@ class ArchitectureTest {
           "settings.gradle.kts still declares the dissolved module " + module);
       assertFalse(
           moduleDirectoryExists(module),
-          module + "/ came back in the source tree; T18/T19 merged it away");
+          module + "/ came back in the source tree; this Gradle module was merged away");
     }
   }
 
   /**
    * Any directory a dissolved module could come back as. Modules are one flat directory at the repo
-   * root named after the Gradle project without the {@code trellis-} prefix (decision T25), so both
-   * spellings are checked, two levels deep to also catch a stray grouping directory.
-   * Dot-directories and build output are skipped.
+   * root named after the Gradle project (decision T25); both current and legacy directory spellings
+   * are checked, two levels deep to also catch a stray grouping directory. Dot-directories and
+   * build output are skipped.
    */
   private static boolean moduleDirectoryExists(final String module) {
     val root = repoRoot();

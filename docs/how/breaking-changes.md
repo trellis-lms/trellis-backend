@@ -21,6 +21,20 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Spring infrastructure now uses one Gradle module
+
+- **What changed:** The Gradle modules `:trellis-platform-events` and `:trellis-platform-web`
+  no longer exist. Their event, Kafka, HTTP and GraphQL code now ships in `:trellis-platform`.
+- **Who is affected:** Products that copy these modules or name their Gradle paths in dependencies,
+  scripts or IDE configurations, and Java code importing the transaction helpers.
+- **What to do:** Depend on `project(":trellis-platform")` once instead of either removed module,
+  and refresh the Gradle project. Event and HTTP Java packages, bean names and
+  configuration keys are unchanged.
+  The platform artifact includes Kafka and servlet libraries; non-web runs still suppress HTTP beans.
+  Transaction helper imports also move from `io.trellis.platform.persistence.tx` to
+  `io.trellis.platform.persistence.transaction`. Update imports of `RetryingTransactions`,
+  `TransactionResult` and `TransactionRetryProperties`; retry configuration and metric names stay unchanged.
+
 ### Production now refuses to start without trusted proxy ranges, and requests have new limits
 
 - **What changed:** Every `/api` route now has a baseline quota of 600 requests a minute per client

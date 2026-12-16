@@ -26,7 +26,7 @@ exported OpenAPI document and GraphQL schema, published as client packages) and 
 | Path | What |
 | --- | --- |
 | `trellis-common/` | plain Java, no Spring: error model, context, ids, paging, AOP annotations |
-| `trellis-platform/`, `-events/`, `-web/` | Spring infrastructure; outbox/inbox and transports; the HTTP edge |
+| `trellis-platform/` | Spring infrastructure; outbox/inbox and transports; the HTTP edge |
 | `trellis-identity/` | native accounts and sessions, roles and grants; Keycloak is provider two |
 | `trellis-notification/` | the sample business module - copy it to start a real one |
 | `trellis-learning-content/` | `course`, `lesson`, `authoring`, `publishing` (decision T26) |
@@ -37,8 +37,8 @@ exported OpenAPI document and GraphQL schema, published as client packages) and 
 
 Module dependencies and what each owns: [module map](docs/architecture/backend.md#13-module-map).
 
-Directory names are the Gradle project name without the `trellis-` prefix (decision T25), so
-`trellis-platform-events/` is `:trellis-platform-events`. Tool versions are pinned in `mise.toml`.
+Directory names match the Gradle project name (decision T25), so
+`trellis-platform/` is `:trellis-platform`. Tool versions are pinned in `mise.toml`.
 
 CI installs tools from `mise.toml` and package manifests; do not duplicate runtime/tool versions in
 workflow YAML. Pin action dependencies by full SHA and let Dependabot maintain those pins.
@@ -174,7 +174,7 @@ The only Spring profiles are `dev`, `test` and `prod`. Command list, setup job a
 ## Module map
 
 Read [the module map](docs/architecture/backend.md#13-module-map) before adding a dependency between
-modules or deciding where platform code goes. Every platform module registers itself through
+modules or deciding where platform code goes. The platform registers each concern through
 `META-INF/spring/...AutoConfiguration.imports`. Web-only beans stay `@ConditionalOnWebApplication(SERVLET)`
 so a setup job or consumer run never instantiates them. Component scanning covers `io.trellis.app` only;
 a business module registers a `<Name>Module` auto-configuration that scans its own `application`,
