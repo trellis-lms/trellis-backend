@@ -8,6 +8,7 @@ import io.trellis.app.support.AuditProbe;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
 import io.trellis.app.support.SecurityTestContext;
+import io.trellis.assessment.api.security.AssessmentScopes;
 import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrantFilter;
@@ -32,6 +33,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
@@ -182,6 +184,35 @@ class RoleGrantTargetValidationTest {
   void shouldRejectMissingCourseWithoutPersistingGrant() throws Exception {
     // Given
     val request = courseRequest(Long.MAX_VALUE + "");
+
+    // When
+    val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);
+
+    // Then
+    assertEquals(HttpStatus.NOT_FOUND.value(), response.statusCode());
+    assertEquals(
+        "GRANT_RESOURCE_NOT_FOUND", jsonMapper.readTree(response.body()).path("code").asString());
+    assertTrue(roleGrantStore.page(filter(request), null, 50).items().isEmpty());
+  }
+
+  /**
+   * A registered scope type reaches the existence check (404); an unregistered one stops at the
+   * scope check (400, see {@code shouldRejectUnsupportedOrPartialGlobalScope}). Neither assessment
+   * scope has an aggregate yet, so no id resolves.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {AssessmentScopes.ITEM_SET, AssessmentScopes.CLASS})
+  void shouldRecogniseAssessmentScopeTypesButFindNoResource(final String scopeType)
+      throws Exception {
+    // Given
+    val request =
+        new RoleGrantRequest(
+            GrantSubjectType.USER,
+            externalSubject(GrantSubjectType.USER),
+            RoleFixtures.READER_ROLE,
+            scopeType,
+            "1",
+            null);
 
     // When
     val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);

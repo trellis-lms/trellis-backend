@@ -78,3 +78,4 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/005-learning-content-roles.sql
   - include:
       file: db/changelog/schema/learning-content/006-course-owner-role.sql
+  # Assessment (ADR 0015): no tables yet. Its first changeset is schema/assessment/001-<change>.sql, included here.
