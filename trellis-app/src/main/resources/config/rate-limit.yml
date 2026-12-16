@@ -22,6 +22,10 @@ trellis:
       video-transcript-translation: 20/PT1M
       video-transcript-translation-request: 10/PT1M
       video-practice-answer: 60/PT1M
+      # The library saves a resume position every few seconds while a video plays (TL-159).
+      video-library-write: 60/PT1M
+      video-library-position: 60/PT1M
+      video-library-import: 5/PT1M
     http:
       trusted-proxies: ${TRELLIS_RATE_LIMIT_TRUSTED_PROXIES:}
       auth: 60/PT1M

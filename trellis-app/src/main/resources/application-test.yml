@@ -20,6 +20,11 @@ management:
     sampling:
       probability: ${TRELLIS_TRACE_SAMPLING:0.1}
 trellis:
+  features:
+    # On for every test so the video endpoints share the default cached Spring context; a per-class
+    # property override would build one more context and exhausted the CI heap.
+    video-transcripts:
+      enabled: true
   security:
     cors:
       allowed-origins: ${TRELLIS_CORS_ORIGINS:}
