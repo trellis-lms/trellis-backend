@@ -36,16 +36,26 @@ public final class LearningContentMessages {
   public static final String VIDEO_LEARNER_VANISHED_AFTER_INSERT =
       "VideoLearner vanished after insertIfAbsent";
 
+  public static final String VIDEO_LIBRARY_ENTRY_VANISHED_AFTER_OPEN =
+      "Library entry vanished right after it was opened";
+  public static final String VIDEO_LIBRARY_ENTRY_NOT_FOUND = "Video %s is not in the library";
+  public static final String VIDEO_NOTE_NOT_FOUND = "Video note %s not found";
+  public static final String VIDEO_NOTE_VERSION_CONFLICT = "Video note %s is at version %s, not %s";
+
   public static final String YOUTUBE_VIDEO_ID_INVALID = "Not a YouTube video id";
 
   public static final class Fields {
     public static final String ANSWERED_AT = "answeredAt";
+    public static final String AT_MS = "atMs";
+    public static final String BODY = "body";
+    public static final String LEARNER_ID = "learnerId";
     public static final String CODE = "code";
     public static final String CREATED_AT = "createdAt";
     public static final String DETAILS = "details";
     public static final String ENGINE = "engine";
     public static final String ID = "id";
     public static final String KIND = "kind";
+    public static final String LAST_OPENED_AT = "lastOpenedAt";
     public static final String LANGUAGE = "language";
     public static final String OWNER_ID = "ownerId";
     public static final String REQUESTED_AT = "requestedAt";
@@ -53,6 +63,7 @@ public final class LearningContentMessages {
     public static final String STATUS = "status";
     public static final String STUDY_DATE = "studyDate";
     public static final String USER_ID = "userId";
+    public static final String TITLE = "title";
     public static final String TARGET_LANGUAGE = "targetLanguage";
     public static final String TIME_ZONE = "timeZone";
     public static final String UPDATED_AT = "updatedAt";

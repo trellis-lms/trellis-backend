@@ -78,3 +78,5 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/005-learning-content-roles.sql
   - include:
       file: db/changelog/schema/learning-content/006-course-owner-role.sql
+  - include:
+      file: db/changelog/schema/learning-content/007-video-library.sql
