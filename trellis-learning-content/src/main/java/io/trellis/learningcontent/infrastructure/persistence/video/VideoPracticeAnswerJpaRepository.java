@@ -2,6 +2,7 @@ package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -39,4 +40,25 @@ public interface VideoPracticeAnswerJpaRepository
       @Param("score") int score,
       @Param("answeredAt") Instant answeredAt,
       @Param("studyDate") LocalDate studyDate);
+
+  /**
+   * The newest answer of each (exercise kind, segment) of one video, for one learner. Served by
+   * {@code ix_video_practice_answer_learner_video}; the {@code LIMIT} bounds the size of a video
+   * practised in every segment and every kind.
+   */
+  @Query(
+      value =
+          """
+          SELECT DISTINCT ON (a.exercise_kind, a.segment_start_ms) a.*
+            FROM video_practice_answer a
+           WHERE a.learner_id = :learnerId
+             AND a.youtube_video_id = :videoId
+           ORDER BY a.exercise_kind, a.segment_start_ms, a.answered_at DESC, a.id DESC
+           LIMIT :limit
+          """,
+      nativeQuery = true)
+  List<VideoPracticeAnswerEntity> latestPerSegment(
+      @Param("learnerId") long learnerId,
+      @Param("videoId") String videoId,
+      @Param("limit") int limit);
 }

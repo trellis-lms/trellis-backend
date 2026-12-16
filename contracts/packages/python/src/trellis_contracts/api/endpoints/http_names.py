@@ -33,6 +33,7 @@ class QueryParam(StrEnum):
     CORRELATION_ID = "correlationId"
     ERROR_CODE = "errorCode"
     FIRST = "first"
+    KIND = "kind"
     MAX = "max"
     OCCURRED_FROM = "occurredFrom"
     OCCURRED_TO = "occurredTo"
@@ -47,3 +48,4 @@ class QueryParam(StrEnum):
     SUBJECT_ID = "subjectId"
     SUBJECT_TYPE = "subjectType"
     TYPE = "type"
+    VIDEO_ID = "videoId"

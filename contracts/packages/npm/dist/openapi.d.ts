@@ -687,6 +687,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-study/me/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-study/me/settings": {
         parameters: {
             query?: never;
@@ -760,6 +776,22 @@ export interface paths {
         };
         get?: never;
         put: operations["recordPosition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-study/me/videos/{videoId}/practice/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listLatest"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1073,6 +1105,9 @@ export interface components {
             notes?: components["schemas"]["ImportedNote"][];
             videos: components["schemas"]["ImportedVideo"][];
         };
+        LatestPracticeView: {
+            items: components["schemas"]["PracticeHistoryEntryView"][];
+        };
         LearnerCourseResponse: {
             /** Format: date-time */
             activatedAt?: string;
@@ -1190,6 +1225,33 @@ export interface components {
             /** Format: date-time */
             answeredAt: string;
             id: string;
+        };
+        PracticeHistoryEntryView: {
+            /** Format: date-time */
+            answeredAt: string;
+            answers: string[];
+            /** Format: int32 */
+            correctCount: number;
+            id: string;
+            /** @enum {string} */
+            kind: "FILL_BLANK" | "DICTATION" | "SHADOWING";
+            language: string;
+            /** Format: int32 */
+            score: number;
+            /** Format: int64 */
+            segmentEndMs: number;
+            /** Format: int64 */
+            segmentStartMs: number;
+            sentence: string;
+            /** Format: int32 */
+            totalCount: number;
+            transcriptId?: string;
+            videoId: string;
+        };
+        PracticeHistoryPage: {
+            hasNext: boolean;
+            items: components["schemas"]["PracticeHistoryEntryView"][];
+            nextCursor?: string;
         };
         PreviewResponse: {
             /** @enum {string} */
@@ -3033,7 +3095,9 @@ export interface operations {
     recordAnswer: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3179,6 +3243,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listHistory: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                kind?: "FILL_BLANK" | "DICTATION" | "SHADOWING";
+                videoId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeHistoryPage"];
+                };
             };
             /** @description Error (RFC 7807 problem details) */
             default: {
@@ -3443,6 +3541,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listLatest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                videoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LatestPracticeView"];
+                };
             };
             /** @description Error (RFC 7807 problem details) */
             default: {
