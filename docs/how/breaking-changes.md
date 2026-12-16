@@ -21,6 +21,28 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### One active sign-in session per account
+
+- **What changed:** Trellis can now allow only one signed-in session per account. The setting is off by
+  default (`TRELLIS_IDENTITY_SINGLE_SESSION_ENABLED`), so nothing changes until you turn it on. When it
+  is on, the newest sign-in always wins: the older session is signed out and its next request, or its
+  attempt to renew, is answered with the error code `SESSION_REPLACED`. The sign-in response of the
+  new session carries `previousSessionReplaced: true`, so a screen can warn that another session was
+  ended. If two browser tabs renew the same session at the same moment, the slower one may get
+  `REFRESH_TOKEN_SUPERSEDED`; the session is still valid and the tab should reload its stored
+  credentials. Repeating an old renewal after the 30-second grace window ends the session. Each
+  replacement is audited and published as the event `identity.session.replaced` (version 1). Expired
+  sessions are now cleaned up by a background job; the history of who replaced whom is kept.
+  Accounts that sign in through Keycloak or another OIDC provider are not covered yet.
+- **Who is affected:** Operators who enable the setting, and web or mobile clients, which would
+  otherwise show a generic error when a session is replaced. Consumers of the event stream see a new
+  event type. Generated API clients gain the new response field.
+- **What to do:** Before enabling, make sure every client treats `SESSION_REPLACED` as "signed out
+  elsewhere, ask the user to sign in again" and `REFRESH_TOKEN_SUPERSEDED` as "read the current
+  credentials again, do not sign out". Refresh the generated clients. Then set
+  `TRELLIS_IDENTITY_SINGLE_SESSION_ENABLED=true`. Details and limits:
+  [security remediation guide](../guide/security-remediation.md#one-active-sign-in-session-per-account).
+
 ### Spring infrastructure now uses one Gradle module
 
 - **What changed:** The Gradle modules `:trellis-platform-events` and `:trellis-platform-web`

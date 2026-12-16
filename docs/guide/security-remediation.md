@@ -100,6 +100,41 @@ security_event has no public query endpoint. Restrict database reads to authoriz
 roles and use the organization's approved retention period. Purge by occurred_at in bounded batches
 under that policy. Avoid exporting payloads, credentials or mail contents into log/analytics stores.
 
+## One active sign-in session per account
+
+Off by default. The rules and their rationale are in [ADR 0009](../adr/0009-single-active-session.md);
+this section only says how to run it.
+
+| Key | Environment variable | Default |
+| --- | --- | --- |
+| `trellis.identity.single-session.enabled` | `TRELLIS_IDENTITY_SINGLE_SESSION_ENABLED` | `false` |
+| `trellis.identity.single-session.refresh-grace` | `TRELLIS_IDENTITY_SINGLE_SESSION_REFRESH_GRACE` | `PT30S` |
+| `trellis.identity.session-purge.worker-enabled` | `TRELLIS_IDENTITY_SESSION_PURGE_WORKER_ENABLED` | `true` |
+| `trellis.identity.session-purge.interval` | `TRELLIS_IDENTITY_SESSION_PURGE_INTERVAL` | `PT15M` |
+| `trellis.identity.session-purge.batch-size` | `TRELLIS_IDENTITY_SESSION_PURGE_BATCH_SIZE` | `500` |
+
+To enable: roll out frontends that handle `SESSION_REPLACED` and `REFRESH_TOKEN_SUPERSEDED` first, then
+set the first variable to `true` and restart. Turning it off again stops enforcement; history rows stay.
+
+- A native sign-in replaces the account's other session. The new session's login response carries
+  `previousSessionReplaced`; the old one gets 401 `SESSION_REPLACED` on requests and on refresh.
+- A refresh with the just-rotated token inside the grace window gets 401 `REFRESH_TOKEN_SUPERSEDED`
+  and the session survives; the client re-reads its stored credentials. After the window the same
+  replay revokes the session.
+- Every replacement writes an audit row and an `identity.session.replaced` v1 event (outbox).
+  `user_session_history` keeps the replacement chain, client IP and user agent permanently; the purge
+  job only deletes expired live rows.
+
+Limits:
+
+- The server identifies a session, not a person or a device. Two people sharing one browser, or a
+  token copied to another machine, are not detected; replacement makes proxy sign-in visible, it does
+  not prevent it.
+- OIDC (Keycloak) sessions are not enforced yet, and the backend is not told about a logout done
+  directly in Keycloak (no back-channel logout).
+- When OIDC enforcement arrives, `trellis-cli` password-grant tokens will be rejected, because they
+  carry `sid` but no `auth_time`; use the authorization-code flow for those checks.
+
 ## Verification
 
 Run targeted JUnit classes, then `./gradlew build` on JDK 21. The security scenarios are grouped into
