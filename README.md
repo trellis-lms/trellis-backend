@@ -27,6 +27,8 @@ The business capabilities, the shared platform services and what each depends on
 
 ![Figure 4: Backend module boundaries](docs/figures/figure-04-backend-module-boundaries.png)
 
+Outdated: does not show trellis-assessment; see the module map in [`docs/architecture/backend.md`](docs/architecture/backend.md)
+
 ### Figure 5: Course management: internal architecture
 
 Authoring, lesson structure and version publishing, and how a published course reaches search.

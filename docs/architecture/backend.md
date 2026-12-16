@@ -16,12 +16,13 @@ flowchart LR
   platform[trellis-platform<br/>persistence, security, observability,<br/>aspects, events, HTTP and GraphQL]
   identity[trellis-identity]
   learning[trellis-learning-content]
+  assessment[trellis-assessment]
   notification[trellis-notification]
   app[trellis-app<br/>only deployable]
   platform --> common
-  identity & learning & notification --> common & platform
+  identity & learning & notification & assessment --> common & platform
   learning --> identity
-  app --> common & platform & identity & learning & notification
+  app --> common & platform & identity & learning & notification & assessment
 ```
 
 Runtime ports: API 8080, actuator 8081 (never routed publicly). Profiles: `dev`, `test`, `prod`. The one-shot
@@ -317,6 +318,7 @@ transactions and business behavior. Direct application calls have no HTTP rate-l
 | `trellis-identity`               | `io.trellis.identity`            | common, platform      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
 | `trellis-notification`                 | `io.trellis.notification`              | common, platform | the sample business module; copy it (`trellis-notification/README.md`)   |
 | `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
+| `trellis-assessment`             | `io.trellis.assessment`          | common, platform | item sets, items, versions, attempts, grading and answer keys; skeleton only so far ([ADR 0015](../adr/0015-assessment-module.md)). `trellis-learning-content` may depend on its `api/`, never the reverse |
 | `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, every Liquibase changeset and master (`db/changelog`, ADR 0011), `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
 
 The platform registers each concern through `META-INF/spring/...AutoConfiguration.imports` (one entry per
