@@ -4,7 +4,9 @@ Jira: [TL-163](https://tama-nguyen.atlassian.net/browse/TL-163)
 
 > **Outcome** (checked against `origin/main`, 2026-12-15)
 > Phases 0-2 done and merged with PR 12 (`510b9db`): native single session (`97021e9`, `a6a462f`, `d76b151`).
-> Open: Phase 3 (OIDC) and the exam hooks owned by TL-151/TL-166.
+> Phase 3 (OIDC) moved to TL-171 and is not done here. The exam hooks stay with TL-151/TL-166.
+> Phase 4 done (2026-12-16): OpenAPI export and client package (`a6a462f`), guide and
+> `docs/how/breaking-changes.md` (`2d83470`), trellis-ai contract snapshot (trellis-ai `c88bd71`).
 
 Trạng thái: **plan đã được owner duyệt ngày 2026-12-13 (gồm D6); Pha 0–2 đã triển khai** (native).
 Sau review 2026-12-13, D6 lưu theo cách tách bảng nóng/lạnh (§5.1, §6) và toàn bộ schema/cổng OIDC
