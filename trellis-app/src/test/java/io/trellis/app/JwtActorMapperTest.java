@@ -9,6 +9,7 @@ import io.trellis.common.context.Actor;
 import io.trellis.common.context.ActorType;
 import io.trellis.common.context.IdentityOrigin;
 import io.trellis.common.security.Permission;
+import io.trellis.learningcontent.LearningContentModule;
 import io.trellis.learningcontent.api.security.CoursePermissions;
 import io.trellis.platform.security.ExternalPrincipalKind;
 import io.trellis.platform.security.ExternalPrincipalResolver;
@@ -115,7 +116,9 @@ class JwtActorMapperTest {
     // Given
     val failClosed =
         new JwtActorMapper(
-            securityProperties, () -> Set.of(Permission.of(CoursePermissions.READ)), () -> null);
+            securityProperties,
+            () -> Map.of(Permission.of(CoursePermissions.READ), LearningContentModule.NAME),
+            () -> null);
 
     // When & Then
     assertThrows(BadCredentialsException.class, () -> failClosed.toActor(userToken()));
@@ -124,7 +127,9 @@ class JwtActorMapperTest {
 
   private JwtActorMapper mapperWith(final ExternalPrincipalResolver resolver) {
     return new JwtActorMapper(
-        securityProperties, () -> Set.of(Permission.of(CoursePermissions.READ)), () -> resolver);
+        securityProperties,
+        () -> Map.of(Permission.of(CoursePermissions.READ), LearningContentModule.NAME),
+        () -> resolver);
   }
 
   private Jwt userToken() {

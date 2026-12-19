@@ -1,13 +1,14 @@
 package io.trellis.learningcontent.api.security;
 
 import io.trellis.common.security.PermissionCatalog;
+import io.trellis.learningcontent.LearningContentModule;
 
 /**
  * Permissions of the video feature. {@link #RECORD} is held by the {@code transcript-worker} role;
  * {@link #STUDY} is held by {@code learner} and {@code platform-admin}. Both are seeded by {@code
  * db/changelog/schema/learning-content/005-learning-content-roles.sql}.
  */
-@PermissionCatalog
+@PermissionCatalog(module = LearningContentModule.NAME)
 public final class VideoPermissions {
   /** Record the result of a transcript or translation request (the worker's writes). */
   public static final String RECORD = "video-transcript:record";

@@ -20,6 +20,8 @@ import org.springframework.context.annotation.ComponentScan;
       "io.trellis.notification.web"
     })
 public class NotificationModule {
+  public static final String NAME = "notification";
+
   @Bean
   ValidationPipeline<NotificationContent> notificationValidationPipeline(
       final List<CommandValidator<NotificationContent>> validators) {
