@@ -7,6 +7,7 @@ import io.trellis.learningcontent.api.dto.TranscriptOutcome;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranscriptResultCommand;
 import io.trellis.learningcontent.domain.video.value.CaptionTrack;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
+import io.trellis.learningcontent.domain.video.value.VideoLimits;
 import io.trellis.learningcontent.domain.video.value.VideoMetadata;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -24,9 +25,6 @@ public class RecordTranscriptResultValidator
   public static final int MAX_SEGMENTS = 10_000;
   public static final int MAX_SEGMENT_TEXT = 1_000;
   public static final long MAX_TOTAL_TEXT = 1_000_000;
-  public static final long MAX_TIMELINE_MS = 24L * 60 * 60 * 1000;
-  public static final int MAX_TITLE = 500;
-  public static final int MAX_CHANNEL = 300;
   static final int MAX_REPORTED = 20;
   static final int MAX_LANGUAGE_TAG = 35;
   static final Pattern LANGUAGE_TAG = Pattern.compile("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$");
@@ -37,12 +35,6 @@ public class RecordTranscriptResultValidator
   static final String FIELD_VIDEO = "video";
   static final String FIELD_SEGMENTS = "segments";
   static final String FIELD_TRANSLATION = "translation";
-  static final String REQUIRED = "REQUIRED";
-  static final String NOT_ALLOWED = "NOT_ALLOWED";
-  static final String INVALID = "INVALID";
-  static final String TOO_LONG = "TOO_LONG";
-  static final String TOO_MANY = "TOO_MANY";
-  static final String OUT_OF_ORDER = "OUT_OF_ORDER";
 
   @Override
   public void validate(
@@ -50,7 +42,7 @@ public class RecordTranscriptResultValidator
       final RecordTranscriptResultCommand command,
       final Violations violations) {
     if (command.outcome() == null) {
-      violations.add(FIELD_OUTCOME, REQUIRED, "outcome is required");
+      violations.add(FIELD_OUTCOME, VideoValidationCodes.REQUIRED, "outcome is required");
       return;
     }
     validateVideo(command.video(), violations);
@@ -66,11 +58,14 @@ public class RecordTranscriptResultValidator
     violations.check(
         command.failureCode() == null,
         FIELD_FAILURE_CODE,
-        NOT_ALLOWED,
+        VideoValidationCodes.NOT_ALLOWED,
         "failureCode is only for a FAILED outcome");
     validateTrack(command.track(), violations);
     violations.check(
-        !command.segments().isEmpty(), FIELD_SEGMENTS, REQUIRED, "segments must not be empty");
+        !command.segments().isEmpty(),
+        FIELD_SEGMENTS,
+        VideoValidationCodes.REQUIRED,
+        "segments must not be empty");
     validateSegments(FIELD_SEGMENTS, command.segments(), violations);
     validateSegments(FIELD_TRANSLATION, command.translation(), violations);
   }
@@ -80,14 +75,17 @@ public class RecordTranscriptResultValidator
     violations.check(
         command.failureCode() != null,
         FIELD_FAILURE_CODE,
-        REQUIRED,
+        VideoValidationCodes.REQUIRED,
         "failureCode is required for a FAILED outcome");
     violations.check(
-        command.track() == null, FIELD_TRACK, NOT_ALLOWED, "track is only for a READY outcome");
+        command.track() == null,
+        FIELD_TRACK,
+        VideoValidationCodes.NOT_ALLOWED,
+        "track is only for a READY outcome");
     violations.check(
         command.segments().isEmpty() && command.translation().isEmpty(),
         FIELD_SEGMENTS,
-        NOT_ALLOWED,
+        VideoValidationCodes.NOT_ALLOWED,
         "segments and translation are only for a READY outcome");
   }
 
@@ -96,34 +94,40 @@ public class RecordTranscriptResultValidator
       return;
     }
     violations.check(
-        video.title() == null || video.title().length() <= MAX_TITLE,
+        video.title() == null || video.title().length() <= VideoLimits.MAX_TITLE,
         FIELD_VIDEO,
-        TOO_LONG,
-        "video.title must be at most " + MAX_TITLE + " characters");
+        VideoValidationCodes.TOO_LONG,
+        "video.title must be at most " + VideoLimits.MAX_TITLE + " characters");
     violations.check(
-        video.channelName() == null || video.channelName().length() <= MAX_CHANNEL,
+        video.channelName() == null || video.channelName().length() <= VideoLimits.MAX_CHANNEL,
         FIELD_VIDEO,
-        TOO_LONG,
-        "video.channelName must be at most " + MAX_CHANNEL + " characters");
+        VideoValidationCodes.TOO_LONG,
+        "video.channelName must be at most " + VideoLimits.MAX_CHANNEL + " characters");
   }
 
   private static void validateTrack(final CaptionTrack track, final Violations violations) {
     if (track == null || track.kind() == null || track.sourceLanguage() == null) {
-      violations.add(FIELD_TRACK, REQUIRED, "track with kind and sourceLanguage is required");
+      violations.add(
+          FIELD_TRACK,
+          VideoValidationCodes.REQUIRED,
+          "track with kind and sourceLanguage is required");
       return;
     }
     violations.check(
         track.sourceLanguage().length() <= MAX_LANGUAGE_TAG
             && LANGUAGE_TAG.matcher(track.sourceLanguage()).matches(),
         FIELD_TRACK,
-        INVALID,
+        VideoValidationCodes.INVALID,
         "track.sourceLanguage must be a language tag");
   }
 
   private static void validateSegments(
       final String field, final List<TranscriptSegment> segments, final Violations violations) {
     if (segments.size() > MAX_SEGMENTS) {
-      violations.add(field, TOO_MANY, field + " must have at most " + MAX_SEGMENTS + " items");
+      violations.add(
+          field,
+          VideoValidationCodes.TOO_MANY,
+          field + " must have at most " + MAX_SEGMENTS + " items");
       return;
     }
     long totalText = 0;
@@ -140,26 +144,26 @@ public class RecordTranscriptResultValidator
               && !segment.text().isBlank()
               && segment.text().length() <= MAX_SEGMENT_TEXT,
           at + ".text",
-          INVALID,
+          VideoValidationCodes.INVALID,
           "text must be 1 to " + MAX_SEGMENT_TEXT + " characters");
       violations.check(
           segment.startMs() >= 0
               && segment.endMs() > segment.startMs()
-              && segment.endMs() <= MAX_TIMELINE_MS,
+              && segment.endMs() <= VideoLimits.MAX_TIMELINE_MS,
           at,
-          INVALID,
-          "startMs and endMs must satisfy 0 <= startMs < endMs <= " + MAX_TIMELINE_MS);
+          VideoValidationCodes.INVALID,
+          "startMs and endMs must satisfy 0 <= startMs < endMs <= " + VideoLimits.MAX_TIMELINE_MS);
       violations.check(
           segment.startMs() >= previousStart,
           at,
-          OUT_OF_ORDER,
+          VideoValidationCodes.OUT_OF_ORDER,
           "segments must be ordered by startMs");
       previousStart = segment.startMs();
     }
     violations.check(
         totalText <= MAX_TOTAL_TEXT,
         field,
-        TOO_LONG,
+        VideoValidationCodes.TOO_LONG,
         field + " must hold at most " + MAX_TOTAL_TEXT + " characters of text in total");
   }
 }

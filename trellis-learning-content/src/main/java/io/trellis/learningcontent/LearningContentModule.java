@@ -4,6 +4,10 @@ import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.security.CourseRoles;
 import io.trellis.learningcontent.application.video.usecase.identifying.UpdateVideoLearnerSettingsCommand;
+import io.trellis.learningcontent.application.video.usecase.library.ImportVideoLibraryCommand;
+import io.trellis.learningcontent.application.video.usecase.library.OpenLibraryVideoCommand;
+import io.trellis.learningcontent.application.video.usecase.library.RecordVideoPositionCommand;
+import io.trellis.learningcontent.application.video.usecase.noting.VideoNoteCommand;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranscriptResultCommand;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranslationResultCommand;
@@ -83,6 +87,30 @@ public class LearningContentModule {
   ValidationPipeline<UpdateVideoLearnerSettingsCommand>
       updateVideoLearnerSettingsValidationPipeline(
           final List<CommandValidator<UpdateVideoLearnerSettingsCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<OpenLibraryVideoCommand> openLibraryVideoValidationPipeline(
+      final List<CommandValidator<OpenLibraryVideoCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<RecordVideoPositionCommand> recordVideoPositionValidationPipeline(
+      final List<CommandValidator<RecordVideoPositionCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<ImportVideoLibraryCommand> importVideoLibraryValidationPipeline(
+      final List<CommandValidator<ImportVideoLibraryCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<VideoNoteCommand> videoNoteValidationPipeline(
+      final List<CommandValidator<VideoNoteCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 }

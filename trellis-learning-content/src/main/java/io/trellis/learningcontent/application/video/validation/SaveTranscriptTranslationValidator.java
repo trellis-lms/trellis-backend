@@ -20,10 +20,6 @@ public class SaveTranscriptTranslationValidator
   static final String FIELD_TARGET = "targetLanguage";
   static final String FIELD_ENGINE = "engine";
   static final String FIELD_SEGMENTS = "segments";
-  static final String UNSUPPORTED = "UNSUPPORTED";
-  static final String REQUIRED = "REQUIRED";
-  static final String TOO_MANY = "TOO_MANY";
-  static final String TOO_LONG = "TOO_LONG";
 
   @Override
   public void validate(
@@ -33,15 +29,22 @@ public class SaveTranscriptTranslationValidator
     violations.check(
         LanguageCode.isSupported(command.targetLanguage()),
         FIELD_TARGET,
-        UNSUPPORTED,
+        VideoValidationCodes.UNSUPPORTED,
         "targetLanguage is not a supported language tag");
-    violations.check(command.engine() != null, FIELD_ENGINE, REQUIRED, "engine is required");
     violations.check(
-        !command.segments().isEmpty(), FIELD_SEGMENTS, REQUIRED, "segments must not be empty");
+        command.engine() != null,
+        FIELD_ENGINE,
+        VideoValidationCodes.REQUIRED,
+        "engine is required");
+    violations.check(
+        !command.segments().isEmpty(),
+        FIELD_SEGMENTS,
+        VideoValidationCodes.REQUIRED,
+        "segments must not be empty");
     violations.check(
         command.segments().size() <= RecordTranscriptResultValidator.MAX_SEGMENTS,
         FIELD_SEGMENTS,
-        TOO_MANY,
+        VideoValidationCodes.TOO_MANY,
         "too many segments");
     long total = 0;
     boolean segmentTooLong = false;
@@ -50,11 +53,15 @@ public class SaveTranscriptTranslationValidator
       segmentTooLong |= length > RecordTranscriptResultValidator.MAX_SEGMENT_TEXT;
       total += length;
     }
-    violations.check(!segmentTooLong, FIELD_SEGMENTS, TOO_LONG, "a segment's text is too long");
+    violations.check(
+        !segmentTooLong,
+        FIELD_SEGMENTS,
+        VideoValidationCodes.TOO_LONG,
+        "a segment's text is too long");
     violations.check(
         total <= RecordTranscriptResultValidator.MAX_TOTAL_TEXT,
         FIELD_SEGMENTS,
-        TOO_LONG,
+        VideoValidationCodes.TOO_LONG,
         "the translation is too long");
   }
 }

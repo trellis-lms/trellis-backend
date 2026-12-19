@@ -18,4 +18,13 @@ public final class VideoRateLimitPolicies {
 
   /** Practice answers, per signed-in actor. */
   public static final String PRACTICE_ANSWER = "video-practice-answer";
+
+  /** Library and note writes (open, remove, add, edit, delete), per signed-in actor. */
+  public static final String LIBRARY_WRITE = "video-library-write";
+
+  /** Resume-position saves, per signed-in actor: the player sends one every few seconds. */
+  public static final String POSITION = "video-library-position";
+
+  /** The one-time import of browser data, per signed-in actor. */
+  public static final String LIBRARY_IMPORT = "video-library-import";
 }

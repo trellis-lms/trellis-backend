@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 public class RequestServerTranslationValidator
     implements CommandValidator<RequestServerTranslationCommand> {
   static final String FIELD_TARGET = "targetLanguage";
-  static final String UNSUPPORTED = "UNSUPPORTED";
 
   @Override
   public void validate(
@@ -24,7 +23,7 @@ public class RequestServerTranslationValidator
     violations.check(
         LanguageCode.isSupported(command.targetLanguage()),
         FIELD_TARGET,
-        UNSUPPORTED,
+        VideoValidationCodes.UNSUPPORTED,
         "targetLanguage is not a supported language tag");
   }
 }

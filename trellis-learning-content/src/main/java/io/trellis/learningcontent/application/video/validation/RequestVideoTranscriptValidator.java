@@ -19,8 +19,6 @@ public class RequestVideoTranscriptValidator
   static final String FIELD_VIDEO_ID = "videoId";
   static final String FIELD_LANGUAGE = "language";
   static final String FIELD_TRANSLATE_TO = "translateTo";
-  static final String INVALID = "INVALID";
-  static final String UNSUPPORTED = "UNSUPPORTED";
   static final String SAME_AS_LANGUAGE = "SAME_AS_LANGUAGE";
 
   @Override
@@ -31,18 +29,18 @@ public class RequestVideoTranscriptValidator
     violations.check(
         YoutubeVideoId.isValid(command.videoId()),
         FIELD_VIDEO_ID,
-        INVALID,
+        VideoValidationCodes.INVALID,
         "videoId must be an 11-character YouTube video id");
     violations.check(
         LanguageCode.isSupported(command.language()),
         FIELD_LANGUAGE,
-        UNSUPPORTED,
+        VideoValidationCodes.UNSUPPORTED,
         "language is not a supported language tag");
     if (command.translateTo() != null) {
       violations.check(
           LanguageCode.isSupported(command.translateTo()),
           FIELD_TRANSLATE_TO,
-          UNSUPPORTED,
+          VideoValidationCodes.UNSUPPORTED,
           "translateTo is not a supported language tag");
       violations.check(
           !command.translateTo().equals(command.language()),

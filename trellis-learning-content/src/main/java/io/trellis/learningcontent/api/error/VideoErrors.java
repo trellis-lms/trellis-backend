@@ -36,4 +36,24 @@ public final class VideoErrors {
     return new ConflictException(
         VideoErrorCode.VIDEO_TRANSCRIPT_NOT_READY, "Video transcript " + id + " is not ready");
   }
+
+  public static NotFoundException libraryEntryNotFound(final String videoId) {
+    return new NotFoundException(
+        VideoErrorCode.VIDEO_LIBRARY_ENTRY_NOT_FOUND,
+        LearningContentMessages.VIDEO_LIBRARY_ENTRY_NOT_FOUND.formatted(videoId));
+  }
+
+  public static NotFoundException noteNotFound(final String id) {
+    return new NotFoundException(
+        VideoErrorCode.VIDEO_NOTE_NOT_FOUND,
+        LearningContentMessages.VIDEO_NOTE_NOT_FOUND.formatted(id));
+  }
+
+  public static TrellisException noteVersionMismatch(
+      final String id, final long currentVersion, final long expectedVersion) {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_NOTE_VERSION_MISMATCH,
+        LearningContentMessages.VIDEO_NOTE_VERSION_CONFLICT.formatted(
+            id, currentVersion, expectedVersion));
+  }
 }

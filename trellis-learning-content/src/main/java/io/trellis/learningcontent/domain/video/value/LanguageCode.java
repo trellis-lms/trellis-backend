@@ -23,6 +23,11 @@ public record LanguageCode(String value) {
     }
   }
 
+  /** For an optional language: null stays null instead of failing the non-null check. */
+  public static LanguageCode ofNullable(final String value) {
+    return value == null ? null : new LanguageCode(value);
+  }
+
   public static boolean isSupported(final String candidate) {
     return candidate != null && SUPPORTED.contains(candidate);
   }

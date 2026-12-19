@@ -5,6 +5,7 @@ import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.Violations;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
+import io.trellis.learningcontent.domain.video.value.VideoLimits;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import org.springframework.stereotype.Component;
 
@@ -19,13 +20,6 @@ public class RecordPracticeAnswerValidator
   static final int MAX_ANSWER_LENGTH = 1_000;
   static final int MAX_COUNT = 100;
   static final int MAX_SCORE = 100;
-  static final String REQUIRED = "REQUIRED";
-  static final String INVALID = "INVALID";
-  static final String UNSUPPORTED = "UNSUPPORTED";
-  static final String TOO_LONG = "TOO_LONG";
-  static final String TOO_MANY = "TOO_MANY";
-  static final String OUT_OF_RANGE = "OUT_OF_RANGE";
-  static final String UNANSWERED = "UNANSWERED";
 
   @Override
   public void validate(
@@ -33,13 +27,17 @@ public class RecordPracticeAnswerValidator
       final RecordPracticeAnswerCommand command,
       final Violations violations) {
     violations.check(
-        YoutubeVideoId.isValid(command.videoId()), "videoId", INVALID, "videoId is invalid");
+        YoutubeVideoId.isValid(command.videoId()),
+        "videoId",
+        VideoValidationCodes.INVALID,
+        "videoId is invalid");
     violations.check(
         LanguageCode.isSupported(command.language()),
         "language",
-        UNSUPPORTED,
+        VideoValidationCodes.UNSUPPORTED,
         "language is not a supported language tag");
-    violations.check(command.kind() != null, "kind", REQUIRED, "kind is required");
+    violations.check(
+        command.kind() != null, "kind", VideoValidationCodes.REQUIRED, "kind is required");
     validateSegment(command, violations);
     validateAnswers(command, violations);
     validateCounts(command, violations);
@@ -54,33 +52,39 @@ public class RecordPracticeAnswerValidator
             && end != null
             && start >= 0
             && end > start
-            && end <= RecordTranscriptResultValidator.MAX_TIMELINE_MS,
+            && end <= VideoLimits.MAX_TIMELINE_MS,
         "segmentStartMs",
-        OUT_OF_RANGE,
+        VideoValidationCodes.OUT_OF_RANGE,
         "the segment must be a non-empty range on the video timeline");
     final String sentence = command.sentence();
     violations.check(
-        sentence != null && !sentence.isBlank(), "sentence", REQUIRED, "sentence is required");
+        sentence != null && !sentence.isBlank(),
+        "sentence",
+        VideoValidationCodes.REQUIRED,
+        "sentence is required");
     violations.check(
         sentence == null || sentence.length() <= RecordTranscriptResultValidator.MAX_SEGMENT_TEXT,
         "sentence",
-        TOO_LONG,
+        VideoValidationCodes.TOO_LONG,
         "sentence is too long");
   }
 
   private static void validateAnswers(
       final RecordPracticeAnswerCommand command, final Violations violations) {
     violations.check(
-        command.answers().size() <= MAX_ANSWERS, "answers", TOO_MANY, "too many answers");
+        command.answers().size() <= MAX_ANSWERS,
+        "answers",
+        VideoValidationCodes.TOO_MANY,
+        "too many answers");
     violations.check(
         command.answers().stream().allMatch(a -> a != null && a.length() <= MAX_ANSWER_LENGTH),
         "answers",
-        TOO_LONG,
+        VideoValidationCodes.TOO_LONG,
         "an answer is too long");
     violations.check(
         command.answers().stream().anyMatch(a -> a != null && !a.isBlank()),
         "answers",
-        UNANSWERED,
+        VideoValidationCodes.UNANSWERED,
         "only answered exercises are recorded");
   }
 
@@ -91,13 +95,13 @@ public class RecordPracticeAnswerValidator
     violations.check(
         correct != null && total != null && correct >= 0 && correct <= total && total <= MAX_COUNT,
         "correctCount",
-        OUT_OF_RANGE,
+        VideoValidationCodes.OUT_OF_RANGE,
         "correctCount must be between 0 and totalCount");
     final Integer score = command.score();
     violations.check(
         score != null && score >= 0 && score <= MAX_SCORE,
         "score",
-        OUT_OF_RANGE,
+        VideoValidationCodes.OUT_OF_RANGE,
         "score must be between 0 and 100");
   }
 }

@@ -19,41 +19,44 @@ public class RecordTranslationResultValidator
   static final String FIELD_OUTCOME = "outcome";
   static final String FIELD_FAILURE_CODE = "failureCode";
   static final String FIELD_SEGMENTS = "segments";
-  static final String REQUIRED = "REQUIRED";
-  static final String NOT_ALLOWED = "NOT_ALLOWED";
-  static final String TOO_MANY = "TOO_MANY";
-  static final String TOO_LONG = "TOO_LONG";
 
   @Override
   public void validate(
       final RequestContext ctx,
       final RecordTranslationResultCommand command,
       final Violations violations) {
-    violations.check(command.outcome() != null, FIELD_OUTCOME, REQUIRED, "outcome is required");
+    violations.check(
+        command.outcome() != null,
+        FIELD_OUTCOME,
+        VideoValidationCodes.REQUIRED,
+        "outcome is required");
     if (command.outcome() == TranscriptOutcome.FAILED) {
       violations.check(
           command.failureCode() != null,
           FIELD_FAILURE_CODE,
-          REQUIRED,
+          VideoValidationCodes.REQUIRED,
           "failureCode is required for a failed translation");
       violations.check(
           command.segments().isEmpty(),
           FIELD_SEGMENTS,
-          NOT_ALLOWED,
+          VideoValidationCodes.NOT_ALLOWED,
           "a failed translation has no segments");
       return;
     }
     violations.check(
         command.failureCode() == null,
         FIELD_FAILURE_CODE,
-        NOT_ALLOWED,
+        VideoValidationCodes.NOT_ALLOWED,
         "failureCode is only for a failed translation");
     violations.check(
-        !command.segments().isEmpty(), FIELD_SEGMENTS, REQUIRED, "segments must not be empty");
+        !command.segments().isEmpty(),
+        FIELD_SEGMENTS,
+        VideoValidationCodes.REQUIRED,
+        "segments must not be empty");
     violations.check(
         command.segments().size() <= RecordTranscriptResultValidator.MAX_SEGMENTS,
         FIELD_SEGMENTS,
-        TOO_MANY,
+        VideoValidationCodes.TOO_MANY,
         "too many segments");
     long total = 0;
     boolean segmentTooLong = false;
@@ -62,11 +65,15 @@ public class RecordTranslationResultValidator
       segmentTooLong |= length > RecordTranscriptResultValidator.MAX_SEGMENT_TEXT;
       total += length;
     }
-    violations.check(!segmentTooLong, FIELD_SEGMENTS, TOO_LONG, "a segment's text is too long");
+    violations.check(
+        !segmentTooLong,
+        FIELD_SEGMENTS,
+        VideoValidationCodes.TOO_LONG,
+        "a segment's text is too long");
     violations.check(
         total <= RecordTranscriptResultValidator.MAX_TOTAL_TEXT,
         FIELD_SEGMENTS,
-        TOO_LONG,
+        VideoValidationCodes.TOO_LONG,
         "the translation is too long");
   }
 }
