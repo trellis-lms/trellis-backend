@@ -1,12 +1,13 @@
 package io.trellis.identity.api.security;
 
 import io.trellis.common.security.PermissionCatalog;
+import io.trellis.identity.IdentityModule;
 
 /**
  * Permissions of the identity module. Granted to {@code platform-admin} by {@code
  * db/changelog/schema/identity/009-identity-roles.sql} and {@code 014-user-admin-roles.sql}.
  */
-@PermissionCatalog
+@PermissionCatalog(module = IdentityModule.NAME)
 public final class IdentityPermissions {
   /** Read sign-in method settings and their revision history. */
   public static final String SETTINGS_READ = "settings:read";

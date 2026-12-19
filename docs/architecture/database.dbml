@@ -429,8 +429,18 @@ Table role_permission {
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/identity/006-role.sql
-A role is a row, not a string: it has an owner (tenant_id NULL means a system role) and an identity of its own, so two tenants can both define "Manager" with different permissions. Names are matched against the identity provider's role claim, hence unique per tenant; NULLS NOT DISTINCT makes two system roles with one name collide. role_permission is the one source of truth for what a role may do, whether the role arrives in a token or through a stored grant; its primary key leads with role_id, which is how every permission lookup joins. Ids come from a sequence owned by the column, increment 1 (ADR 0004); seeds find a role by name, never by id.
+A role is a row, not a string: it has an owner (tenant_id NULL means a system role) and an identity of its own, so two tenants can both define "Manager" with different permissions. Names are matched against the identity provider's role claim, hence unique per tenant; NULLS NOT DISTINCT makes two system roles with one name collide. role_permission is the one source of truth for what a role may do, whether the role arrives in a token or through a stored grant; its primary key leads with role_id, which is how every permission lookup joins. Ids come from a sequence owned by the column, increment 1 (ADR 0004); seeds find a role by name, never by id. permission names a row of the permission table; the application checks it, no foreign key (ADR 0004).
 PRIMARY KEY (role_id, permission)
+'''
+}
+
+Table permission {
+  code varchar(150) [pk, not null]
+  module varchar(60) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/018-permission.sql
+The permissions that exist, one row per code. Rows are written only by Liquibase changesets; the application checks them against the @PermissionCatalog classes at startup (PermissionCatalogVerifier). A module that adds a permission inserts its row in the same changeset that grants it to roles. No foreign key from role_permission (ADR 0004).
 '''
 }
 
@@ -748,6 +758,7 @@ TableGroup identity {
   auth_method_setting_history
   role
   role_permission
+  permission
   role_grant
 }
 
