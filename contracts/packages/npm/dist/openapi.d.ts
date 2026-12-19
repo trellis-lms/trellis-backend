@@ -479,6 +479,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/audit-events": {
         parameters: {
             query?: never;
@@ -1185,6 +1201,12 @@ export interface components {
             language?: string;
             title: string;
             transcriptId?: string;
+        };
+        PermissionView: {
+            code: string;
+            module: string;
+            /** Format: int64 */
+            roleCount: number;
         };
         PracticeAnswerView: {
             /** Format: date-time */
@@ -2617,6 +2639,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RebuildResponse"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PermissionView"][];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
