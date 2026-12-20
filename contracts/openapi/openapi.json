@@ -667,6 +667,20 @@
         ],
         "type": "object"
       },
+      "LatestPracticeView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeHistoryEntryView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "LearnerCourseResponse": {
         "properties": {
           "activatedAt": {
@@ -1093,6 +1107,99 @@
         "required": [
           "answeredAt",
           "id"
+        ],
+        "type": "object"
+      },
+      "PracticeHistoryEntryView": {
+        "properties": {
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "answers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correctCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "FILL_BLANK",
+              "DICTATION",
+              "SHADOWING"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "segmentEndMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "segmentStartMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "totalCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "transcriptId": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answeredAt",
+          "answers",
+          "correctCount",
+          "id",
+          "kind",
+          "language",
+          "score",
+          "segmentEndMs",
+          "segmentStartMs",
+          "sentence",
+          "totalCount",
+          "videoId"
+        ],
+        "type": "object"
+      },
+      "PracticeHistoryPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeHistoryEntryView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasNext",
+          "items"
         ],
         "type": "object"
       },
@@ -4487,6 +4594,16 @@
     "/api/video-practice/answers": {
       "post": {
         "operationId": "recordAnswer",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4680,6 +4797,77 @@
         },
         "tags": [
           "video-library"
+        ]
+      }
+    },
+    "/api/video-study/me/practice": {
+      "get": {
+        "operationId": "listHistory",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "videoId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "FILL_BLANK",
+                "DICTATION",
+                "SHADOWING"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeHistoryPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-practice-history"
         ]
       }
     },
@@ -5046,6 +5234,46 @@
         },
         "tags": [
           "video-library"
+        ]
+      }
+    },
+    "/api/video-study/me/videos/{videoId}/practice/latest": {
+      "get": {
+        "operationId": "listLatest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "videoId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestPracticeView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-practice-history"
         ]
       }
     },

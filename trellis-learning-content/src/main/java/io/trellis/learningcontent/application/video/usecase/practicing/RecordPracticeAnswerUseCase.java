@@ -1,19 +1,25 @@
 package io.trellis.learningcontent.application.video.usecase.practicing;
 
 import io.micrometer.observation.annotation.Observed;
+import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresFeature;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.common.validation.Violations;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.mapper.PracticeAnswerMapper;
 import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
+import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
+import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
+import io.trellis.learningcontent.application.video.validation.VideoValidationCodes;
 import io.trellis.learningcontent.application.video.view.PracticeAnswerView;
 import io.trellis.learningcontent.domain.video.model.PracticeAnswer;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
+import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Clock;
@@ -27,31 +33,38 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Records one answered practice exercise, the raw material for the learner's progress, review and
  * lessons later. The learner is the signed-in user's {@link VideoLearner}; the study date is the
- * answer's calendar day in that learner's time zone.
+ * answer's calendar day in that learner's time zone. The same transaction moves the learner's
+ * streak, and an {@code Idempotency-Key} makes a resend (the browser re-sends on page leave) return
+ * the first result instead of a second row.
  */
 @Service
 @RequiredArgsConstructor
 public class RecordPracticeAnswerUseCase {
+  private static final String FIELD_TRANSCRIPT_ID = "transcriptId";
+
   private final PracticeAnswerRepository answerRepository;
   private final VideoLearners learners;
+  private final VideoLearnerRepository learnerRepository;
   private final VideoTranscriptLoader transcriptLoader;
   private final ValidationPipeline<RecordPracticeAnswerCommand> validationPipeline;
   private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
   @RequiresPermission(anyOf = VideoPermissions.STUDY)
+  // The key is scoped to the caller: two users may well pick the same client-generated key.
+  @Idempotent(key = "#idempotencyKey == null ? null : #ctx.actor().id() + '/' + #idempotencyKey")
   @Transactional
   @Observed(name = "video.practice.answer.record")
   public PracticeAnswerView execute(
-      final RequestContext ctx, final RecordPracticeAnswerCommand command) {
+      final RequestContext ctx,
+      final RecordPracticeAnswerCommand command,
+      final String idempotencyKey) {
     validationPipeline.validate(ctx, command);
 
     final VideoLearner learner = learners.resolve(ctx);
-    final Instant now = clock.instant();
+    final Instant now = DatabaseInstants.now(clock);
     final LocalDate studyDate = LocalDate.ofInstant(now, ZoneId.of(learner.timeZone()));
-    // A transcript id must name a real transcript; listening-mode answers come without one.
-    final Long transcriptId =
-        command.transcriptId() == null ? null : transcriptLoader.load(command.transcriptId()).id();
+    final Long transcriptId = transcriptIdOf(command);
 
     final PracticeAnswer saved =
         answerRepository.append(
@@ -71,6 +84,28 @@ public class RecordPracticeAnswerUseCase {
                 command.score(),
                 now,
                 studyDate));
+    // One guarded statement: a second answer of the same day matches no row and changes nothing.
+    learnerRepository.recordStudyDay(learner.id(), studyDate, now);
+
     return PracticeAnswerMapper.toPracticeAnswerView(saved);
+  }
+
+  /**
+   * A transcript id must name a real transcript of the answered video; listening-mode answers come
+   * without one.
+   */
+  private Long transcriptIdOf(final RecordPracticeAnswerCommand command) {
+    if (command.transcriptId() == null) {
+      return null;
+    }
+    final VideoTranscript transcript = transcriptLoader.load(command.transcriptId());
+    final Violations violations = new Violations();
+    violations.check(
+        transcript.videoId().value().equals(command.videoId()),
+        FIELD_TRANSCRIPT_ID,
+        VideoValidationCodes.MISMATCH,
+        "transcriptId does not belong to the video");
+    violations.throwIfAny();
+    return transcript.id();
   }
 }

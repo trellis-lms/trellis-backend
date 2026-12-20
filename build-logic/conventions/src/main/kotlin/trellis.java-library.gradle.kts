@@ -56,6 +56,9 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Test>().configureEach {
   useJUnitPlatform()
+  // The app test suite caches one Spring context per distinct configuration; with the default 512 MB
+  // the cached contexts exhaust the heap late in the run and unrelated tests fail to start.
+  maxHeapSize = "1536m"
   // Contract tests read JSON Schemas straight from the repo's contracts/ directory.
   systemProperty(
     "trellis.contracts.dir",

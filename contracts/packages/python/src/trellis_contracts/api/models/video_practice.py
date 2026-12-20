@@ -4,10 +4,11 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+
+from trellis_contracts.api.models.common import Kind
 
 
 class PracticeAnswerView(BaseModel):
@@ -17,12 +18,6 @@ class PracticeAnswerView(BaseModel):
     )
     answered_at: Annotated[AwareDatetime, Field(alias="answeredAt")]
     id: str
-
-
-class Kind(StrEnum):
-    FILL_BLANK = "FILL_BLANK"
-    DICTATION = "DICTATION"
-    SHADOWING = "SHADOWING"
 
 
 class RecordPracticeAnswerRequest(BaseModel):

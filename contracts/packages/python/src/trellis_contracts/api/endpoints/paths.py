@@ -154,6 +154,13 @@ class VideoPracticePaths:
     RECORD_ANSWER: Final = "/api/video-practice/answers"
 
 
+class VideoPracticeHistoryPaths:
+    """Paths of the ``video-practice-history`` operations."""
+
+    LIST_HISTORY: Final = "/api/video-study/me/practice"
+    LIST_LATEST: Final = "/api/video-study/me/videos/{videoId}/practice/latest"
+
+
 class VideoStudyMePaths:
     """Paths of the ``video-study-me`` operations."""
 
