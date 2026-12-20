@@ -12,7 +12,7 @@ import org.springframework.http.HttpMethod;
 import tools.jackson.databind.json.JsonMapper;
 
 @RequiredArgsConstructor
-class RoleGrantApi {
+public class RoleGrantApi {
   private static final String GRANTS = "/api/platform/role-grants";
   private final TestApiClient http;
   private final JsonMapper json;

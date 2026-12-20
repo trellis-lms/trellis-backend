@@ -24,13 +24,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
-@Import({CourseFixtures.class, CourseApi.class})
 @RequiredArgsConstructor
 class CourseAuthorizationTest {
   @LocalServerPort private int port;

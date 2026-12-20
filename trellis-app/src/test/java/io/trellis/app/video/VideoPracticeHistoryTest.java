@@ -20,13 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @SecurityTestContext
-// The video endpoints are released behind a flag that is off unless an environment opts in.
-@TestPropertySource(properties = "trellis.features.video-transcripts.enabled=true")
 @RequiredArgsConstructor
 class VideoPracticeHistoryTest {
   private static final String ANSWERS = "/api/video-practice/answers";

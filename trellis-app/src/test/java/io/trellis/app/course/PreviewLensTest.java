@@ -54,7 +54,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
-@Import({CourseFixtures.class, PreviewSessionTest.MutableClockConfig.class})
+@Import(PreviewSessionTest.MutableClockConfig.class)
 @RequiredArgsConstructor
 class PreviewLensTest {
   private static final String PREVIEWS = "/api/previews";

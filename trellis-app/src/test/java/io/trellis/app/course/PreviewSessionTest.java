@@ -40,7 +40,7 @@ import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
-@Import({CourseFixtures.class, PreviewSessionTest.MutableClockConfig.class})
+@Import(PreviewSessionTest.MutableClockConfig.class)
 @RequiredArgsConstructor
 class PreviewSessionTest {
   private static final String PREVIEWS = "/api/previews";
