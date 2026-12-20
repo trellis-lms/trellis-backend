@@ -23,12 +23,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
-@Import(CourseFixtures.class)
 @RequiredArgsConstructor
 class LearnerCourseTest {
   private static final String LEARN_COURSES = "/api/learn/courses/";
