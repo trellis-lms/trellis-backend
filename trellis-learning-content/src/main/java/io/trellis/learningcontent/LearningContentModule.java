@@ -35,6 +35,7 @@ import org.springframework.context.annotation.ComponentScan;
       "io.trellis.learningcontent.web"
     })
 public class LearningContentModule {
+  public static final String NAME = "learning-content";
 
   /** Tells identity that holding {@code course-owner} at a course means owning it. */
   @Bean

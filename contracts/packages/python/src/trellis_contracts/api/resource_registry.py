@@ -15,6 +15,7 @@ from trellis_contracts.api.resources.maintenance import MaintenanceResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
+from trellis_contracts.api.resources.permission import PermissionResource
 from trellis_contracts.api.resources.preview import PreviewResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
 from trellis_contracts.api.resources.security_event import SecurityEventResource
@@ -75,6 +76,10 @@ class GeneratedResources:
     @cached_property
     def ops(self) -> OpsResource:
         return OpsResource(self.http)
+
+    @cached_property
+    def permission(self) -> PermissionResource:
+        return PermissionResource(self.http)
 
     @cached_property
     def preview(self) -> PreviewResource:

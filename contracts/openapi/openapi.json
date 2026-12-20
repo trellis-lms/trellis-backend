@@ -1074,6 +1074,26 @@
         ],
         "type": "object"
       },
+      "PermissionView": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "roleCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "module",
+          "roleCount"
+        ],
+        "type": "object"
+      },
       "PracticeAnswerView": {
         "properties": {
           "answeredAt": {
@@ -3819,6 +3839,39 @@
         },
         "tags": [
           "ops"
+        ]
+      }
+    },
+    "/api/permissions": {
+      "get": {
+        "operationId": "listPermissions",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "permission"
         ]
       }
     },

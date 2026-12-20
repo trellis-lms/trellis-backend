@@ -5,7 +5,13 @@
 --comment: by identity-008, so an operator can use the module before any product role exists.
 --comment: Grant them to the roles your users hold in this same file while nothing has been deployed, or
 --comment: in a new changeset afterwards. Role to permission is data, never configuration; ON CONFLICT
---comment: keeps the seed idempotent.
+--comment: keeps the seed idempotent. Each code also gets its row in permission (the table the startup check
+--comment: compares with @PermissionCatalog), so a permission added later inserts both in one changeset.
+INSERT INTO permission (code, module) VALUES
+  ('__NAME__:read', '__SLUG__'),
+  ('__NAME__:manage', '__SLUG__')
+ON CONFLICT (code) DO NOTHING;
+
 INSERT INTO role_permission (role_id, permission)
 SELECT r.id, seed.permission
   FROM (VALUES
@@ -14,3 +20,4 @@ SELECT r.id, seed.permission
   JOIN role r ON r.tenant_id IS NULL AND r.name = seed.role_name
 ON CONFLICT (role_id, permission) DO NOTHING;
 --rollback DELETE FROM role_permission WHERE permission IN ('__NAME__:read', '__NAME__:manage');
+--rollback DELETE FROM permission WHERE code IN ('__NAME__:read', '__NAME__:manage');

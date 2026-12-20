@@ -1,8 +1,10 @@
 package io.trellis.common.security;
 
 /** Permissions of platform operations. */
-@PermissionCatalog
+@PermissionCatalog(module = PlatformPermissions.MODULE)
 public final class PlatformPermissions {
+  static final String MODULE = "platform";
+
   /** Re-publish dead-lettered events. */
   public static final String EVENTS_REPLAY = "platform.events:replay";
 

@@ -1,5 +1,6 @@
 package io.trellis.__PKG__.api.security;
 
+import io.trellis.__PKG__.__MOD__Module;
 import io.trellis.common.security.PermissionCatalog;
 
 /**
@@ -7,7 +8,7 @@ import io.trellis.common.security.PermissionCatalog;
  * role_permission}, seeded by {@code db/changelog/schema/__SLUG__/002-__SLUG__-roles.sql}; a permission no catalog declares is simply never granted, and a {@code
  * @RequiresPermission} typo fails startup.
  */
-@PermissionCatalog
+@PermissionCatalog(module = __MOD__Module.NAME)
 public final class __AGG__Permissions {
     /** Read the __PLURAL__ a caller is allowed to see. */
     public static final String READ = "__NAME__:read";

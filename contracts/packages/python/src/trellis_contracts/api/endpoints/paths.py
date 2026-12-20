@@ -93,6 +93,12 @@ class OpsPaths:
     REBUILD: Final = "/api/ops/read-models/{name}/rebuild"
 
 
+class PermissionPaths:
+    """Paths of the ``permission`` operations."""
+
+    LIST_PERMISSIONS: Final = "/api/permissions"
+
+
 class PreviewPaths:
     """Paths of the ``preview`` operations."""
 
