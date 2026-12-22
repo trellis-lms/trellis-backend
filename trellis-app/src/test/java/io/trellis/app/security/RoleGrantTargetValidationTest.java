@@ -33,7 +33,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -195,20 +194,18 @@ class RoleGrantTargetValidationTest {
 
   /**
    * A registered scope type reaches the existence check (404); an unregistered one stops at the
-   * scope check (400, see {@code shouldRejectUnsupportedOrPartialGlobalScope}). Neither assessment
-   * scope has an aggregate yet, so no id resolves.
+   * scope check (400, see {@code shouldRejectUnsupportedOrPartialGlobalScope}). There is no
+   * question set yet, so no id resolves.
    */
-  @ParameterizedTest
-  @ValueSource(strings = {AssessmentScopes.ITEM_SET, AssessmentScopes.CLASS})
-  void shouldRecogniseAssessmentScopeTypesButFindNoResource(final String scopeType)
-      throws Exception {
+  @Test
+  void shouldRecogniseQuestionSetScopeTypeButFindNoResource() throws Exception {
     // Given
     val request =
         new RoleGrantRequest(
             GrantSubjectType.USER,
             externalSubject(GrantSubjectType.USER),
             RoleFixtures.READER_ROLE,
-            scopeType,
+            AssessmentScopes.QUESTION_SET,
             "1",
             null);
 

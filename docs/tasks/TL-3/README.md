@@ -15,3 +15,8 @@ Related plans: [Admin mock phases](../TL-124/plan-admin-mock-ui.md),
 The owner authorized phased mock implementation and passing phase commits/pushes. Runtime integration, issue creation and Jira writes remain outside this scope.
 
 Sequence: finish Admin P5 → Instructor I0–I6. Admin P6 is deferred.
+
+**2026-12-22 — historical.** The instructor mock plan above is delivered and superseded by the web
+TL-203 plan: courses, course assignments and course exams are retired there (D1); teaching is classes,
+exams, rounds and video lessons. Backend work follows the
+[integration roadmap](../TL-207/backend-integration-roadmap.md). The `course` module stays as it is.

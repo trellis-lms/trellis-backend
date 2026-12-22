@@ -5,14 +5,8 @@ package io.trellis.assessment.api.security;
  * the grant catalogue now so later stories can attach roles; no access rule uses them yet.
  */
 public final class AssessmentScopes {
-  /** One item set, by its numeric id. */
-  public static final String ITEM_SET = "item-set";
-
-  /**
-   * A class of learners and teachers. The module that will own classes is not decided yet, so the
-   * name lives here only until that module exists.
-   */
-  public static final String CLASS = "class";
+  /** One question set, by its numeric id. */
+  public static final String QUESTION_SET = "question-set";
 
   private AssessmentScopes() {}
 }

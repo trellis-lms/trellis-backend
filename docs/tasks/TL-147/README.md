@@ -30,3 +30,9 @@ claimed. All application source, schemas and generated contracts were left intac
 The audit files are uncommitted; no new branch, push or external update was made.
 
 **2026-12-13 — changelog consolidated (ADR 0010):** evidence rows E05, E06, E12 and E57 cite changeset files that were consolidated into one pre-deployment baseline per module: now `platform/security/004-platform-roles.sql`, `learning-content/005-learning-content-roles.sql`, `platform/security/001-role.sql` + `002-role-grant.sql`, and `identity/001-user.sql`. The audited content is unchanged.
+
+**2026-12-22 — classes settled by the mock.** The approved web mock (TL-203 C1, D8) makes a private
+class owned by its teacher, joined with a single-use invite code, with no workspace and no admin
+approval. That is the scope of TL-188 in the
+[integration roadmap](../TL-207/backend-integration-roadmap.md); workspace-scoped membership stays
+outside it. The audit documents above are unchanged.
