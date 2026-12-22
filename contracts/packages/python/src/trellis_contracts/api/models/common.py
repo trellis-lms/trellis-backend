@@ -4,9 +4,16 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class Kind(StrEnum):
+    FILL_BLANK = "FILL_BLANK"
+    DICTATION = "DICTATION"
+    SHADOWING = "SHADOWING"
 
 
 class Violation(BaseModel):

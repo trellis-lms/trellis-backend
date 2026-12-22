@@ -15,11 +15,14 @@ from trellis_contracts.api.resources.maintenance import MaintenanceResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
+from trellis_contracts.api.resources.permission import PermissionResource
 from trellis_contracts.api.resources.preview import PreviewResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
 from trellis_contracts.api.resources.security_event import SecurityEventResource
 from trellis_contracts.api.resources.user_admin import UserAdminResource
+from trellis_contracts.api.resources.video_library import VideoLibraryResource
 from trellis_contracts.api.resources.video_practice import VideoPracticeResource
+from trellis_contracts.api.resources.video_practice_history import VideoPracticeHistoryResource
 from trellis_contracts.api.resources.video_study_me import VideoStudyMeResource
 from trellis_contracts.api.resources.video_transcript import VideoTranscriptResource
 from trellis_contracts.transport import HttpTransport
@@ -75,6 +78,10 @@ class GeneratedResources:
         return OpsResource(self.http)
 
     @cached_property
+    def permission(self) -> PermissionResource:
+        return PermissionResource(self.http)
+
+    @cached_property
     def preview(self) -> PreviewResource:
         return PreviewResource(self.http)
 
@@ -91,8 +98,16 @@ class GeneratedResources:
         return UserAdminResource(self.http)
 
     @cached_property
+    def video_library(self) -> VideoLibraryResource:
+        return VideoLibraryResource(self.http)
+
+    @cached_property
     def video_practice(self) -> VideoPracticeResource:
         return VideoPracticeResource(self.http)
+
+    @cached_property
+    def video_practice_history(self) -> VideoPracticeHistoryResource:
+        return VideoPracticeHistoryResource(self.http)
 
     @cached_property
     def video_study_me(self) -> VideoStudyMeResource:

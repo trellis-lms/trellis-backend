@@ -44,6 +44,10 @@ public final class IdentityMessages {
   public static final String MAIL_KEY_WRONG_SIZE = "Identity mail requires a 256-bit key";
   public static final String MAIL_NONCE_INVALID = "Invalid identity mail nonce";
 
+  public static final String PERMISSION_CATALOG_MISMATCH =
+      "The permission table and the @PermissionCatalog classes disagree. Missing rows: %s."
+          + " Module mismatches: %s. Add or correct the rows with a Liquibase changeset";
+
   public static final String PREVIEW_NOT_FOUND = "Preview does not exist";
 
   public static final String REVISION_BELOW_ONE = "revision must be at least 1";

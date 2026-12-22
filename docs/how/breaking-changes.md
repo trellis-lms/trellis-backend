@@ -21,6 +21,21 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Permissions are now a database table, and each catalog names its module
+
+- **What changed:** The list of permissions that exist is now the `permission` table, written only by
+  Liquibase changesets (`identity-018-permission`). `GET /api/permissions` reads it. At startup the
+  application compares the table with the permission classes in code and refuses to start when code
+  declares a permission with no row, or when the two name different modules; a row no code declares
+  only produces a warning. Every `@PermissionCatalog` class must now say which module it belongs to
+  (`@PermissionCatalog(module = ...)`), and `PermissionRegistry` exposes `modules()` instead of `all()` as
+  its single method.
+- **Who is affected:** Products generated from Trellis that declare their own permission classes or
+  implement `PermissionRegistry`.
+- **What to do:** Add `module = <your module slug>` to each `@PermissionCatalog`. For every permission
+  your code declares, add a changeset that inserts `(code, module)` into `permission`, in the same
+  changeset that grants it to roles. The new-module generator does this for new modules.
+
 ### One active sign-in session per account
 
 - **What changed:** Trellis can now allow only one signed-in session per account. The setting is off by

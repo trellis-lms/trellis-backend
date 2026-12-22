@@ -87,6 +87,7 @@ class LastAdminProtectionTest {
       jdbc.sql(
               """
               INSERT INTO role_grant(id, user_id, role_id, scope_type, scope_id, granted_at, granted_by, expires_at)
+              OVERRIDING SYSTEM VALUE
               VALUES (:id, :user_id, :role_id, :scope_type, :scope_id, :granted_at, :granted_by, :expires_at)
               """)
           .params(row)

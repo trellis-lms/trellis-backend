@@ -23,6 +23,15 @@ public class VideoRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.video-practice-answer:60/PT1M}")
   private String practiceAnswer;
 
+  @Value("${trellis.rate-limit.policies.video-library-write:60/PT1M}")
+  private String libraryWrite;
+
+  @Value("${trellis.rate-limit.policies.video-library-position:60/PT1M}")
+  private String position;
+
+  @Value("${trellis.rate-limit.policies.video-library-import:5/PT1M}")
+  private String libraryImport;
+
   @Bean
   RateLimitPolicy videoTranscriptRequestPolicy() {
     return RateLimitPolicies.parse(
@@ -48,5 +57,23 @@ public class VideoRateLimitConfiguration {
   RateLimitPolicy videoPracticeAnswerPolicy() {
     return RateLimitPolicies.parse(
         VideoRateLimitPolicies.PRACTICE_ANSWER, SUBJECT_ACTOR, value -> value, practiceAnswer);
+  }
+
+  @Bean
+  RateLimitPolicy videoLibraryWritePolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.LIBRARY_WRITE, SUBJECT_ACTOR, value -> value, libraryWrite);
+  }
+
+  @Bean
+  RateLimitPolicy videoLibraryPositionPolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.POSITION, SUBJECT_ACTOR, value -> value, position);
+  }
+
+  @Bean
+  RateLimitPolicy videoLibraryImportPolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.LIBRARY_IMPORT, SUBJECT_ACTOR, value -> value, libraryImport);
   }
 }

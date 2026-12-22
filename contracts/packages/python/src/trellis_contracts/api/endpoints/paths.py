@@ -93,6 +93,12 @@ class OpsPaths:
     REBUILD: Final = "/api/ops/read-models/{name}/rebuild"
 
 
+class PermissionPaths:
+    """Paths of the ``permission`` operations."""
+
+    LIST_PERMISSIONS: Final = "/api/permissions"
+
+
 class PreviewPaths:
     """Paths of the ``preview`` operations."""
 
@@ -127,10 +133,32 @@ class UserAdminPaths:
     SUSPEND: Final = "/api/admin/users/{id}/suspend"
 
 
+class VideoLibraryPaths:
+    """Paths of the ``video-library`` operations."""
+
+    IMPORT_LIBRARY: Final = "/api/video-study/me/import"
+    UPDATE_NOTE: Final = "/api/video-study/me/notes/{id}"
+    DELETE_NOTE: Final = "/api/video-study/me/notes/{id}"
+    LIST_VIDEOS: Final = "/api/video-study/me/videos"
+    GET_VIDEO: Final = "/api/video-study/me/videos/{videoId}"
+    OPEN_VIDEO: Final = "/api/video-study/me/videos/{videoId}"
+    REMOVE_VIDEO: Final = "/api/video-study/me/videos/{videoId}"
+    LIST_NOTES: Final = "/api/video-study/me/videos/{videoId}/notes"
+    ADD_NOTE: Final = "/api/video-study/me/videos/{videoId}/notes"
+    RECORD_POSITION: Final = "/api/video-study/me/videos/{videoId}/position"
+
+
 class VideoPracticePaths:
     """Paths of the ``video-practice`` operations."""
 
     RECORD_ANSWER: Final = "/api/video-practice/answers"
+
+
+class VideoPracticeHistoryPaths:
+    """Paths of the ``video-practice-history`` operations."""
+
+    LIST_HISTORY: Final = "/api/video-study/me/practice"
+    LIST_LATEST: Final = "/api/video-study/me/videos/{videoId}/practice/latest"
 
 
 class VideoStudyMePaths:

@@ -19,7 +19,17 @@ public enum VideoErrorCode implements ErrorCode {
   VIDEO_TRANSCRIPT_NOT_READY(ErrorCategory.CONFLICT, "Video transcript is not ready"),
   /** The requested change is not allowed from the current status. */
   VIDEO_TRANSCRIPT_INVALID_TRANSITION(
-      ErrorCategory.CONFLICT, "Video transcript status does not allow this change");
+      ErrorCategory.CONFLICT, "Video transcript status does not allow this change"),
+  /** Not in the caller's library: unknown, removed, malformed or another learner's (all alike). */
+  VIDEO_LIBRARY_ENTRY_NOT_FOUND(ErrorCategory.NOT_FOUND, "Video is not in the library"),
+  /** Unknown note, or one that belongs to another learner (both answer the same). */
+  VIDEO_NOTE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Video note not found"),
+  /** If-Match does not name the current version: the note was changed elsewhere. */
+  VIDEO_NOTE_VERSION_MISMATCH(
+      ErrorCategory.PRECONDITION_FAILED, "Video note was changed by someone else"),
+  /** If-Match is not a version ETag of this API. */
+  VIDEO_NOTE_INVALID_PRECONDITION(
+      ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API");
 
   private final ErrorCategory category;
   private final String title;

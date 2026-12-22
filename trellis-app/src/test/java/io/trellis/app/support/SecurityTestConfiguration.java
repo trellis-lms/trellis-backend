@@ -1,6 +1,9 @@
 package io.trellis.app.support;
 
 import io.trellis.app.PostgresTestcontainer;
+import io.trellis.app.course.CourseApi;
+import io.trellis.app.course.CourseFixtures;
+import io.trellis.app.security.RoleGrantApi;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -18,7 +21,10 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
   AuditProbe.class,
   AuditFixtures.class,
   RoleFixtures.class,
-  UserAdminApi.class
+  UserAdminApi.class,
+  CourseFixtures.class,
+  CourseApi.class,
+  RoleGrantApi.class
 })
 public class SecurityTestConfiguration {
   @Bean

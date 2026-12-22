@@ -14,4 +14,6 @@ import org.springframework.context.annotation.ComponentScan;
       "io.trellis.assessment.infrastructure",
       "io.trellis.assessment.web"
     })
-public class AssessmentModule {}
+public class AssessmentModule {
+  public static final String NAME = "assessment";
+}

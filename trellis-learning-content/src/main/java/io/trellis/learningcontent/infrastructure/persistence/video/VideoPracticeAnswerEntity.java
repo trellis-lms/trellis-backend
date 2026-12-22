@@ -12,11 +12,12 @@ import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
- * Row of {@code video_practice_answer} without its JSONB column. Rows are appended by a native
- * insert (the JSONB cast), so the entity has no id generator; it exists for the future history
- * reads.
+ * Row of {@code video_practice_answer}. Rows are appended by a native insert (the JSONB cast), so
+ * the entity has no id generator; it exists for the history reads.
  */
 @Entity
 @Table(name = "video_practice_answer")
@@ -53,6 +54,11 @@ public class VideoPracticeAnswerEntity {
 
   @Column(name = "sentence", nullable = false, length = 1000)
   private String sentence;
+
+  // The JSON text of the answers array; the query adapter turns it into a list.
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "answers", nullable = false)
+  private String answers;
 
   @Column(name = "correct_count", nullable = false)
   private int correctCount;

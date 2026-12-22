@@ -18,7 +18,7 @@ import org.springframework.http.HttpMethod;
 import tools.jackson.databind.json.JsonMapper;
 
 @RequiredArgsConstructor
-class CourseApi {
+public class CourseApi {
   private static final String COURSES = "/api/courses";
   private static final String ACTIVATE = "/activate";
   private static final int PAGE_SIZE = 50;

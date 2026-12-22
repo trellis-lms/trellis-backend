@@ -20,8 +20,10 @@ import io.trellis.identity.application.support.ResourceRoleRegistry;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SingleSessionPolicy;
 import io.trellis.identity.application.usecase.settings.UpdateAuthMethodSettingsCommand;
+import io.trellis.identity.infrastructure.persistence.authorization.PermissionRepository;
 import io.trellis.identity.infrastructure.persistence.authorization.RolePermissionRepository;
 import io.trellis.identity.infrastructure.security.BcryptPasswordHasher;
+import io.trellis.identity.infrastructure.security.PermissionCatalogVerifier;
 import io.trellis.identity.infrastructure.security.RolePermissionVerifier;
 import io.trellis.identity.infrastructure.security.SecureTokenCodec;
 import io.trellis.identity.infrastructure.security.StoredPermissionResolver;
@@ -61,6 +63,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
       "io.trellis.identity.web"
     })
 public class IdentityModule {
+  public static final String NAME = "identity";
+
   @Bean
   SecureRandom identitySecureRandom() {
     return new SecureRandom();
@@ -123,6 +127,12 @@ public class IdentityModule {
   RolePermissionVerifier rolePermissionVerifier(
       RolePermissionRepository mappings, PermissionRegistry permissions) {
     return new RolePermissionVerifier(mappings, permissions);
+  }
+
+  @Bean
+  PermissionCatalogVerifier permissionCatalogVerifier(
+      final PermissionRepository permissionTable, final PermissionRegistry permissions) {
+    return new PermissionCatalogVerifier(permissionTable, permissions);
   }
 
   @Bean

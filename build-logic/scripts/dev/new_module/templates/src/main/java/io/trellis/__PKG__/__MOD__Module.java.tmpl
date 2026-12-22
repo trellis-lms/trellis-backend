@@ -20,6 +20,8 @@ import org.springframework.context.annotation.ComponentScan;
             "io.trellis.__PKG__.web"
         })
 public class __MOD__Module {
+    public static final String NAME = "__SLUG__";
+
     @Bean
     ValidationPipeline<__AGG__Details> __NAME__ValidationPipeline(
             final List<CommandValidator<__AGG__Details>> validators) {

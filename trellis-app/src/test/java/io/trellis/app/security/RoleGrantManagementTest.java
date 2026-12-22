@@ -23,12 +23,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.json.JsonMapper;
 
 @SecurityTestContext
-@Import(RoleGrantApi.class)
 @RequiredArgsConstructor
 class RoleGrantManagementTest {
 

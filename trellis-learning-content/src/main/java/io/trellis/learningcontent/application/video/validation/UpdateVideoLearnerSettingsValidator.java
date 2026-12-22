@@ -14,8 +14,6 @@ import org.springframework.stereotype.Component;
 public class UpdateVideoLearnerSettingsValidator
     implements CommandValidator<UpdateVideoLearnerSettingsCommand> {
   static final int MAX_TIME_ZONE_LENGTH = 64;
-  static final String INVALID = "INVALID";
-  static final String OUT_OF_RANGE = "OUT_OF_RANGE";
 
   @Override
   public void validate(
@@ -25,14 +23,14 @@ public class UpdateVideoLearnerSettingsValidator
     violations.check(
         isValidZoneId(command.timeZone()),
         "timeZone",
-        INVALID,
+        VideoValidationCodes.INVALID,
         "timeZone must be a valid IANA time zone");
 
     final Integer dailyNew = command.dailyNewLimit();
     violations.check(
         dailyNew != null && dailyNew >= 0 && dailyNew <= VideoLearner.MAX_DAILY_NEW_LIMIT,
         "dailyNewLimit",
-        OUT_OF_RANGE,
+        VideoValidationCodes.OUT_OF_RANGE,
         "dailyNewLimit must be between 0 and " + VideoLearner.MAX_DAILY_NEW_LIMIT);
 
     final Integer dailyReview = command.dailyReviewLimit();
@@ -41,7 +39,7 @@ public class UpdateVideoLearnerSettingsValidator
             && dailyReview >= 0
             && dailyReview <= VideoLearner.MAX_DAILY_REVIEW_LIMIT,
         "dailyReviewLimit",
-        OUT_OF_RANGE,
+        VideoValidationCodes.OUT_OF_RANGE,
         "dailyReviewLimit must be between 0 and " + VideoLearner.MAX_DAILY_REVIEW_LIMIT);
   }
 

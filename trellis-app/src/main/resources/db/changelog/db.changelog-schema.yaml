@@ -59,6 +59,8 @@ databaseChangeLog:
       file: db/changelog/schema/identity/016-audit-export-permission.sql
   - include:
       file: db/changelog/schema/identity/017-maintenance-permission.sql
+  - include:
+      file: db/changelog/schema/identity/018-permission.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql
@@ -78,4 +80,6 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/005-learning-content-roles.sql
   - include:
       file: db/changelog/schema/learning-content/006-course-owner-role.sql
-  # Assessment (ADR 0015): no tables yet. Its first changeset is schema/assessment/001-<change>.sql, included here.
+  - include:
+      file: db/changelog/schema/learning-content/007-video-library.sql
+  # Assessment (ADR 0015): no tables yet. Its first changeset is schema/assessment/001-<change>.sql, appended here.

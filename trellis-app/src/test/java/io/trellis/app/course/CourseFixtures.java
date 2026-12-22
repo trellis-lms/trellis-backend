@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.val;
 
 @RequiredArgsConstructor
-class CourseFixtures {
+public class CourseFixtures {
   private static final String ADMINISTRATOR_ROLE = "platform-admin";
   private static final String READER_ROLE = "learner";
   private static final String RESOURCE_TYPE = "course";

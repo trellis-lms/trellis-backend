@@ -43,7 +43,13 @@ public final class PlatformMessages {
   public static final String OIDC_ISSUER_URI_REQUIRED =
       "OIDC requires trellis.security.issuer-uri, including with an explicit JWKS URI";
 
+  public static final String PERMISSION_CATALOG_MODULE_INVALID =
+      "Invalid @PermissionCatalog module '%s' on %s";
   public static final String PERMISSION_CONSTANT_UNREADABLE = "Cannot read permission constant %s";
+  public static final String PERMISSION_DUPLICATE_IN_CATALOG =
+      "Permission '%s' is declared twice in %s";
+  public static final String PERMISSION_DUPLICATE_DECLARATION =
+      "Permission '%s' is declared in both '%s' and '%s'";
 
   public static final String RATE_LIMIT_POLICY_INVALID = "Invalid rate limit policy";
   public static final String RATE_LIMIT_POLICY_NOT_FOUND = "Unknown rate limit policy";

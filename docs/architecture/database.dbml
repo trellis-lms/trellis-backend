@@ -429,8 +429,18 @@ Table role_permission {
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/identity/006-role.sql
-A role is a row, not a string: it has an owner (tenant_id NULL means a system role) and an identity of its own, so two tenants can both define "Manager" with different permissions. Names are matched against the identity provider's role claim, hence unique per tenant; NULLS NOT DISTINCT makes two system roles with one name collide. role_permission is the one source of truth for what a role may do, whether the role arrives in a token or through a stored grant; its primary key leads with role_id, which is how every permission lookup joins. Ids come from a sequence owned by the column, increment 1 (ADR 0004); seeds find a role by name, never by id.
+A role is a row, not a string: it has an owner (tenant_id NULL means a system role) and an identity of its own, so two tenants can both define "Manager" with different permissions. Names are matched against the identity provider's role claim, hence unique per tenant; NULLS NOT DISTINCT makes two system roles with one name collide. role_permission is the one source of truth for what a role may do, whether the role arrives in a token or through a stored grant; its primary key leads with role_id, which is how every permission lookup joins. Ids come from a sequence owned by the column, increment 1 (ADR 0004); seeds find a role by name, never by id. permission names a row of the permission table; the application checks it, no foreign key (ADR 0004).
 PRIMARY KEY (role_id, permission)
+'''
+}
+
+Table permission {
+  code varchar(150) [pk, not null]
+  module varchar(60) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/018-permission.sql
+The permissions that exist, one row per code. Rows are written only by Liquibase changesets; the application checks them against the @PermissionCatalog classes at startup (PermissionCatalogVerifier). A module that adds a permission inserts its row in the same changeset that grants it to roles. No foreign key from role_permission (ADR 0004).
 '''
 }
 
@@ -675,6 +685,56 @@ INDEX ix_video_practice_answer_learner_video: (learner_id, youtube_video_id, ans
 '''
 }
 
+Table video_library_entry {
+  id bigint [pk, not null, default: `nextval('video_library_entry_id_seq')`]
+  learner_id bigint [not null]
+  youtube_video_id varchar(11) [not null]
+  title varchar(500) [not null]
+  channel_name varchar(300) [null]
+  duration_seconds integer [null]
+  language varchar(35) [null]
+  transcript_id bigint [null]
+  resume_position_ms bigint [not null, default: `0`]
+  last_opened_at timestamptz [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  version bigint [not null, default: `1`]
+  indexes {
+    (learner_id, youtube_video_id) [unique, name: 'uq_video_library_entry_learner_video']
+    (learner_id, last_opened_at, id) [name: 'ix_video_library_entry_recent']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/007-video-library.sql
+The learner's personal video library: one row per (learner, video) holding the metadata the library shows and the resume position, plus time-anchored notes per video. learner_id is video_learner.id; transcript_id is video_transcript.id (nullable, a hint for the study page). No foreign keys (ADR 0004): the application validates every id. Read paths: the recent list (learner, last_opened_at DESC, id DESC) as a keyset page, the entry by (learner, video) through the unique constraint, and a video's notes in timeline order. The position write is a plain UPDATE of one column pair, last write wins (no version predicate on purpose: it carries a scalar and an older tab must not turn a save into a conflict). Notes are version-guarded. Deleting a library entry keeps the notes of that video, so there is no cascade between the tables. uq_video_note_import is what makes the browser-data import safe to repeat or race: the same video, point and text cannot be stored twice for a learner (md5 keeps the index entry small for long bodies).
+CONSTRAINT uq_video_library_entry_learner_video UNIQUE (learner_id, youtube_video_id)
+CONSTRAINT ck_video_library_entry_position CHECK (resume_position_ms >= 0)
+CONSTRAINT ck_video_library_entry_duration CHECK (duration_seconds IS NULL OR duration_seconds >= 0)
+INDEX ix_video_library_entry_recent: (learner_id, last_opened_at DESC, id DESC)
+'''
+}
+
+Table video_note {
+  id bigint [pk, not null, default: `nextval('video_note_id_seq')`]
+  learner_id bigint [not null]
+  youtube_video_id varchar(11) [not null]
+  at_ms bigint [not null]
+  body varchar(2000) [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  version bigint [not null, default: `1`]
+  indexes {
+    (learner_id, youtube_video_id, at_ms, id) [name: 'ix_video_note_learner_video']
+    (learner_id, youtube_video_id, at_ms, `md5(body)`) [unique, name: 'uq_video_note_import']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/007-video-library.sql
+A learner's note on one video, anchored at at_ms on the video timeline. Version-guarded (If-Match). Not tied to a library entry, so removing a video from the library keeps its notes. See video_library_entry for the shared design comment.
+CONSTRAINT ck_video_note_at CHECK (at_ms >= 0)
+INDEX ix_video_note_learner_video: (learner_id, youtube_video_id, at_ms, id)
+UNIQUE INDEX uq_video_note_import: (learner_id, youtube_video_id, at_ms, md5(body)) - the same note is never stored twice, so the import is safe to repeat or race
+'''
+}
+
 TableGroup platform {
   audit_event
   idempotency_record
@@ -698,6 +758,7 @@ TableGroup identity {
   auth_method_setting_history
   role
   role_permission
+  permission
   role_grant
 }
 
@@ -715,6 +776,8 @@ TableGroup learning_content {
   video_translation_request
   video_learner
   video_practice_answer
+  video_library_entry
+  video_note
 }
 
 // LOGICAL ONLY: no FK enforcement (ADR 0004, 0013); the application validates every id. Accounts are disabled,
@@ -739,6 +802,9 @@ Ref logical_17: video_practice_answer.learner_id > video_learner.id
 Ref logical_18: video_practice_answer.transcript_id > video_transcript.id
 Ref logical_19: preview_session.user_id > users.id
 Ref logical_20: user_admin_action.user_id > users.id
+Ref logical_21: video_library_entry.learner_id > video_learner.id
+Ref logical_22: video_library_entry.transcript_id > video_transcript.id
+Ref logical_23: video_note.learner_id > video_learner.id
 
 // Columns that are NOT an id of one table, so no Ref:
 // audit_event, security_event, outbox_event, processed_event, idempotency_record: records that outlive or precede the row.

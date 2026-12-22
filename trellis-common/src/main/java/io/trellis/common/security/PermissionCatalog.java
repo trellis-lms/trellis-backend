@@ -10,12 +10,16 @@ import java.lang.annotation.Target;
  * Marks a final class whose {@code public static final String} fields are the permissions of one
  * module.
  *
- * <p>Convention: one catalog per module ({@code NotificationPermissions}), constants named after
- * the action, values {@code <module>:<action>}. The platform scans catalogs at startup to build the
- * permission registry and fails when an {@code @RequiresPermission} names a permission no catalog
- * declares, so typos never silently deny.
+ * <p>Convention: one or more catalogs per module ({@code NotificationPermissions}), constants named
+ * after the action, values {@code <resource>:<action>}, and {@link #module()} set to the owning
+ * module's constant ({@code "learning-content"}). The platform scans catalogs at startup to build
+ * the permission registry and fails when an {@code @RequiresPermission} names a permission no
+ * catalog declares, so typos never silently deny.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
-public @interface PermissionCatalog {}
+public @interface PermissionCatalog {
+  /** Canonical slug of the module that owns the permissions in this catalog. */
+  String module();
+}
