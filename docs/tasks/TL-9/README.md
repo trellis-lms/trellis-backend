@@ -16,3 +16,8 @@ Related plans: [Admin mock phases](../TL-124/plan-admin-mock-ui.md),
 No runtime integration, issue creation or Jira write is implied. The owner separately authorized Chat implementation, commit and push.
 
 Owner sequence: Admin P4 `d1f5c1c` → Chat C0–C3 → Admin P5. General Learner L0–L5 remains plan only.
+
+**2026-12-22 — historical.** Both mock plans above are delivered and no longer describe the product:
+the web TL-203 plan retired courses (D1) and the student extras (D3), and messaging is hidden until
+after go-live. Backend work for the learner screens follows the
+[integration roadmap](../TL-207/backend-integration-roadmap.md).

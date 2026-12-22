@@ -36,3 +36,10 @@ Không thay đổi trạng thái Jira, không tạo ticket.
   này); dọn code thừa (cùng commit đó; `AuthMethodsView` trong `39a1d58`).
 
 **2026-12-13 — changelog consolidated (ADR 0010):** các migration `learning-content/002`–`009`, `dev/001` và `identity/005` nêu trong tài liệu dưới đây đã được gộp thành baseline trước khi deploy: `learning-content/001-course.sql` … `005-learning-content-roles.sql`, `learning-content/dev/001-transcript-worker-user.sql`, `identity/005-auth-method-setting.sql`, `identity/006-identity-roles.sql`. Lệnh `DELETE FROM video_practice_answer` của migration 008 không còn; bảng được tạo thẳng với `learner_id`/`study_date`. Nội dung plan giữ nguyên làm lịch sử.
+
+**2026-12-22 — phase 4 (SRS) superseded in part:** the FSRS choice of
+[plan-video-learner-account-and-progress.md](plan-video-learner-account-and-progress.md) §5 stands, but
+the card model, the rule that turns a sentence into a card, the daily limits, the 04:00 study day and
+the decks now follow the approved web mock (TL-203 D10, TL-215). The current backend scope is steps 3B
+and 4B (TL-50, TL-51, TL-184, TL-187) of the
+[integration roadmap](../TL-207/backend-integration-roadmap.md). Phase 4 of that plan is historical.

@@ -30,6 +30,7 @@ val modules =
     "trellis-notification",
     "trellis-identity",
     "trellis-learning-content",
+    "trellis-assessment",
     "trellis-app",
   )
 

@@ -8,6 +8,7 @@ import io.trellis.app.support.AuditProbe;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
 import io.trellis.app.support.SecurityTestContext;
+import io.trellis.assessment.api.security.AssessmentScopes;
 import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrantFilter;
@@ -180,6 +181,33 @@ class RoleGrantTargetValidationTest {
   void shouldRejectMissingCourseWithoutPersistingGrant() throws Exception {
     // Given
     val request = courseRequest(Long.MAX_VALUE + "");
+
+    // When
+    val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);
+
+    // Then
+    assertEquals(HttpStatus.NOT_FOUND.value(), response.statusCode());
+    assertEquals(
+        "GRANT_RESOURCE_NOT_FOUND", jsonMapper.readTree(response.body()).path("code").asString());
+    assertTrue(roleGrantStore.page(filter(request), null, 50).items().isEmpty());
+  }
+
+  /**
+   * A registered scope type reaches the existence check (404); an unregistered one stops at the
+   * scope check (400, see {@code shouldRejectUnsupportedOrPartialGlobalScope}). There is no
+   * question set yet, so no id resolves.
+   */
+  @Test
+  void shouldRecogniseQuestionSetScopeTypeButFindNoResource() throws Exception {
+    // Given
+    val request =
+        new RoleGrantRequest(
+            GrantSubjectType.USER,
+            externalSubject(GrantSubjectType.USER),
+            RoleFixtures.READER_ROLE,
+            AssessmentScopes.QUESTION_SET,
+            "1",
+            null);
 
     // When
     val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);
