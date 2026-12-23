@@ -31,7 +31,7 @@ public final class IdentityProperties {
   @Value("${trellis.identity.bcrypt-strength:10}")
   private int bcryptStrength;
 
-  @Value("${trellis.identity.default-roles:learner,instructor}")
+  @Value("${trellis.identity.default-roles:learner}")
   private List<String> defaultRoles;
 
   @Value("${trellis.identity.verify-email-uri:http://localhost:13000/verify-email}")

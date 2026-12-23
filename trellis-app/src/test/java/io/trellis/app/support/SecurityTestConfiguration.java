@@ -27,7 +27,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
   UserAdminApi.class,
   CourseFixtures.class,
   CourseApi.class,
-  RoleGrantApi.class
+  RoleGrantApi.class,
+  ClassArchiveBlockersProbe.class
 })
 public class SecurityTestConfiguration {
   @Bean

@@ -97,3 +97,10 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/002-question-permissions.sql
   - include:
       file: db/changelog/schema/assessment/003-question-set.sql
+  # Classroom (ADR 0020).
+  - include:
+      file: db/changelog/schema/classroom/001-teaching-class.sql
+  - include:
+      file: db/changelog/schema/classroom/002-classroom-permissions.sql
+  - include:
+      file: db/changelog/schema/classroom/003-existing-teachers.sql
