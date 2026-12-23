@@ -76,7 +76,13 @@ class JpaVideoTranscriptRepository implements VideoTranscriptRepository {
             next.requestedAt(),
             next.completedAt(),
             next.version(),
-            next.version() - 1);
+            next.attempt(),
+            next.version() - 1,
+            next.captionSource() == null ? null : next.captionSource().name(),
+            next.availableLanguages().isEmpty()
+                ? null
+                : String.join(",", next.availableLanguages()),
+            next.sourcesChangedAt());
     if (rows == 0) {
       return false;
     }

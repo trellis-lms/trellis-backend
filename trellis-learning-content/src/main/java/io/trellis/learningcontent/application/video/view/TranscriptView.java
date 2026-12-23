@@ -19,6 +19,8 @@ import java.util.List;
  * @param translation empty unless a target language was requested and the transcript is ready
  * @param completedAt null while pending
  * @param availableTranslations target languages of stored machine translations, sorted
+ * @param availableLanguages the languages the video has captions in, only on {@code
+ *     LANGUAGE_UNAVAILABLE}
  */
 public record TranscriptView(
     @NotNull String id,
@@ -33,7 +35,8 @@ public record TranscriptView(
     @NotNull List<Segment> translation,
     @NotNull Instant requestedAt,
     Instant completedAt,
-    @NotNull List<String> availableTranslations) {
+    @NotNull List<String> availableTranslations,
+    @NotNull List<String> availableLanguages) {
 
   public record VideoInfo(String title, String channelName) {}
 

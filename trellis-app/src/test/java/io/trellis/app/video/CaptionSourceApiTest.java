@@ -7,12 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import io.trellis.app.security.MutableClockTestConfig;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.common.context.Actor;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.common.time.MutableClock;
 import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
@@ -21,6 +23,8 @@ import io.trellis.platform.security.authz.PermissionResolver;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -36,13 +40,16 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
+@Import(MutableClockTestConfig.class)
 @RequiredArgsConstructor
 class CaptionSourceApiTest {
   private static final String SOURCES = "/api/video-caption-sources";
@@ -56,6 +63,13 @@ class CaptionSourceApiTest {
   private final IdentityFixtures identities;
   private final RoleGrantStore grants;
   private final PermissionResolver permissions;
+
+  private final MutableClock clock;
+
+  @BeforeEach
+  void startFromNow() {
+    clock.set(Instant.now());
+  }
 
   @Test
   void aStaleSaveIsRefusedWithTheStoredPolicyAndChangesNothing() throws Exception {
@@ -269,7 +283,7 @@ class CaptionSourceApiTest {
     val admin = admin();
     val worker = worker();
     val revision = saveApifyKey(admin);
-    val now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    val now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
     val longer = now.plus(Duration.ofHours(2));
 
     // When
@@ -296,7 +310,7 @@ class CaptionSourceApiTest {
     val admin = admin();
     val worker = worker();
     val first = saveApifyKey(admin);
-    val until = Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(Duration.ofHours(1));
+    val until = clock.instant().truncatedTo(ChronoUnit.SECONDS).plus(Duration.ofHours(1));
     report(worker, rest("DAMI", until, first));
     val underFirst = restingUntil(admin, "DAMI");
 
@@ -391,7 +405,7 @@ class CaptionSourceApiTest {
     val admin = admin();
     val worker = worker();
     val revision = saveApifyKey(admin);
-    val until = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    val until = clock.instant().truncatedTo(ChronoUnit.SECONDS);
     val rests =
         Map.of("rests", List.of(rest("YOUTUBE", until, null), rest("DAMI", until, revision)));
 
@@ -579,6 +593,214 @@ class CaptionSourceApiTest {
     assertEquals(
         HttpStatus.OK.value(),
         save(admin, saved.path("version").asLong(), items(opened)).statusCode());
+  }
+
+  @Test
+  void aVideoWithoutCaptionsIsAskedAgainOnlyAfterTheSourcesChange() throws Exception {
+    // Given: the worker found no captions.
+    val learner = jwt(UUID.randomUUID().toString(), "learner");
+    val worker = worker();
+    val request = Map.<String, Object>of("videoId", "ccccccccccc", "language", "es");
+    val asked = transcript(learner, request, HttpStatus.ACCEPTED);
+    val result = "/api/video-transcripts/" + asked.path("id").asString() + "/result";
+    val failure =
+        Map.of(
+            "outcome", "FAILED",
+            "failureCode", "LANGUAGE_UNAVAILABLE",
+            "source", "YOUTUBE",
+            "availableLanguages", List.of("en", "de"));
+    val recorded =
+        http.assertJsonBody(
+            http.request(port, "PUT", result, worker, failure), HttpStatus.OK.value());
+
+    // When
+    val before = transcript(learner, request, HttpStatus.OK);
+    val admin = admin();
+    val opened = read(admin);
+    // The clock stands still in tests, and a save must be later than the failure it clears.
+    clock.advance(Duration.ofSeconds(1));
+    val saved =
+        http.assertJsonBody(
+            save(admin, opened.path("version").asLong(), reversed(opened)), HttpStatus.OK.value());
+    val after = transcript(learner, request, HttpStatus.ACCEPTED);
+
+    // Then
+    assertEquals(2, recorded.path("availableLanguages").size());
+    assertEquals("FAILED", before.path("status").asString());
+    assertEquals("PENDING", after.path("status").asString());
+    assertTrue(after.path("availableLanguages").isEmpty());
+
+    assertEquals(
+        HttpStatus.OK.value(),
+        save(admin, saved.path("version").asLong(), items(opened)).statusCode());
+  }
+
+  @Test
+  void aFailureFoundUnderAnOlderPolicyIsAskedAgain() throws Exception {
+    // Given: the worker reads the policy, and an admin changes it before the failures land.
+    val learner = jwt(UUID.randomUUID().toString(), "learner");
+    val worker = worker();
+    val admin = admin();
+    val opened = read(admin);
+    clock.advance(Duration.ofMinutes(1));
+    val earlier =
+        http.assertJsonBody(
+            save(admin, opened.path("version").asLong(), reversed(opened)), HttpStatus.OK.value());
+    val followed = policyChangedAt(worker);
+    val stale = Map.<String, Object>of("videoId", "eeeeeeeeeee", "language", "es");
+    val current = Map.<String, Object>of("videoId", "fffffffffff", "language", "es");
+    val staleAsked = transcript(learner, stale, HttpStatus.ACCEPTED);
+    val currentAsked = transcript(learner, current, HttpStatus.ACCEPTED);
+    clock.advance(Duration.ofMinutes(1));
+    val saved =
+        http.assertJsonBody(
+            save(admin, earlier.path("version").asLong(), items(opened)), HttpStatus.OK.value());
+    clock.advance(Duration.ofSeconds(1));
+
+    // When
+    recordNoCaptions(worker, staleAsked, followed);
+    recordNoCaptions(worker, currentAsked, policyChangedAt(worker));
+
+    // Then
+    assertEquals(
+        "PENDING", transcript(learner, stale, HttpStatus.ACCEPTED).path("status").asString());
+    assertEquals("FAILED", transcript(learner, current, HttpStatus.OK).path("status").asString());
+    assertEquals(items(opened), items(saved));
+  }
+
+  private String policyChangedAt(final String worker) throws Exception {
+    return http.assertJsonBody(
+            http.request(port, "GET", SOURCES + "/policy", worker, null), HttpStatus.OK.value())
+        .path("changedAt")
+        .asString();
+  }
+
+  private void recordNoCaptions(
+      final String worker, final JsonNode asked, final String sourcesChangedAt) throws Exception {
+    val result = "/api/video-transcripts/" + asked.path("id").asString() + "/result";
+    val failure =
+        Map.of(
+            "outcome", "FAILED",
+            "failureCode", "NO_CAPTIONS",
+            "sourcesChangedAt", sourcesChangedAt);
+    http.assertJsonBody(http.request(port, "PUT", result, worker, failure), HttpStatus.OK.value());
+  }
+
+  @Test
+  void aResultOfAnEarlierAttemptIsRefusedAndLeavesTheNewOnePending() throws Exception {
+    // Given: the first attempt failed, the sources changed, and the video was asked again.
+    val learner = jwt(UUID.randomUUID().toString(), "learner");
+    val worker = worker();
+    val request = Map.<String, Object>of("videoId", "ddddddddddd", "language", "es");
+    val asked = transcript(learner, request, HttpStatus.ACCEPTED);
+    val result = "/api/video-transcripts/" + asked.path("id").asString() + "/result";
+    val failure = Map.of("outcome", "FAILED", "failureCode", "NO_CAPTIONS", "attempt", 1);
+    val first = http.request(port, "PUT", result, worker, failure);
+    val replayed = http.request(port, "PUT", result, worker, failure);
+    val admin = admin();
+    val opened = read(admin);
+    clock.advance(Duration.ofSeconds(1));
+    val saved =
+        http.assertJsonBody(
+            save(admin, opened.path("version").asLong(), reversed(opened)), HttpStatus.OK.value());
+    transcript(learner, request, HttpStatus.ACCEPTED);
+
+    // When
+    val late = http.request(port, "PUT", result, worker, failure);
+
+    // Then: the same attempt may repeat itself, an earlier one may not touch the new one.
+    assertEquals(HttpStatus.OK.value(), first.statusCode(), first.body());
+    assertEquals(HttpStatus.OK.value(), replayed.statusCode(), replayed.body());
+    val problem = http.assertJsonBody(late, HttpStatus.CONFLICT.value());
+    assertEquals("VIDEO_TRANSCRIPT_RESULT_STALE", problem.path("code").asString());
+    assertEquals(
+        "PENDING", transcript(learner, request, HttpStatus.ACCEPTED).path("status").asString());
+
+    assertEquals(
+        HttpStatus.OK.value(),
+        save(admin, saved.path("version").asLong(), items(opened)).statusCode());
+  }
+
+  @Test
+  void aDisabledSourceAndAReusedKeyAreRefused() throws Exception {
+    // Given: DEAPI is off, and one YouTube call is already reserved under a key.
+    val worker = worker();
+    val key = UUID.randomUUID().toString();
+    assertTrue(reservation(worker, "YOUTUBE", key).path("granted").asBoolean());
+
+    // When
+    val disabled = reservation(worker, "DEAPI", UUID.randomUUID().toString());
+    val reused =
+        http.request(
+            port,
+            "POST",
+            SOURCES + "/DEAPI/reservations",
+            worker,
+            Map.of("key", key, "costMicros", 900));
+
+    // Then
+    assertEquals("DISABLED", disabled.path("refusal").asString());
+    assertEquals(HttpStatus.CONFLICT.value(), reused.statusCode(), reused.body());
+  }
+
+  @Test
+  void aCallSettledAfterMidnightStaysOnTheDayItWasReserved() throws Exception {
+    // Given: a call reserved just before the UTC day ends.
+    val worker = worker();
+    val key = UUID.randomUUID().toString();
+    val day = LocalDate.now(ZoneOffset.UTC);
+    clock.set(day.atTime(23, 59).toInstant(ZoneOffset.UTC));
+    val before = successesOn("SUPADATA", day);
+    assertTrue(reservation(worker, "SUPADATA", key).path("granted").asBoolean());
+
+    // When
+    clock.advance(Duration.ofMinutes(2));
+    final HttpResponse<String> settled;
+    try {
+      settled =
+          http.request(
+              port,
+              "PUT",
+              SOURCES + "/reservations/" + key + "/result",
+              worker,
+              Map.of("outcome", "SUCCEEDED", "costMicros", 900, "durationMs", 10));
+    } finally {
+      clock.set(Instant.now());
+    }
+
+    // Then
+    assertEquals(HttpStatus.NO_CONTENT.value(), settled.statusCode(), settled.body());
+    assertEquals(before + 1, successesOn("SUPADATA", day));
+    assertEquals(0, successesOn("SUPADATA", day.plusDays(1)));
+  }
+
+  private JsonNode reservation(final String worker, final String source, final String key)
+      throws Exception {
+    val response =
+        http.request(
+            port,
+            "POST",
+            SOURCES + "/" + source + "/reservations",
+            worker,
+            Map.of("key", key, "costMicros", 900));
+    return http.assertJsonBody(response, HttpStatus.OK.value());
+  }
+
+  private int successesOn(final String source, final LocalDate day) throws Exception {
+    return jdbc.sql(
+            "SELECT coalesce(sum(successes), 0) FROM caption_source_usage"
+                + " WHERE source = :source AND usage_day = :day")
+        .param("source", source)
+        .param("day", day)
+        .query(Integer.class)
+        .single();
+  }
+
+  private JsonNode transcript(
+      final String learner, final Map<String, Object> request, final HttpStatus expected)
+      throws Exception {
+    return http.assertJsonBody(
+        http.request(port, "POST", "/api/video-transcripts", learner, request), expected.value());
   }
 
   private boolean reserve(final String worker, final String key) throws Exception {

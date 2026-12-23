@@ -305,3 +305,43 @@ The gate runs after each commit, in order: `./gradlew spotlessApply`, the target
 Jira:
 - TL-207 is Done after step 4.
 - TL-208 stays In Progress until phase E.
+
+### 12.9 Review fixes (2026-12-23), before the pull requests
+
+Review of `e28ab9a` (backend), `f6917a2` (trellis-ai) and `f85fd85` (web). Where this section and
+§§3–12.8 disagree, this section wins. The three branches are unmerged, so changesets 008 and 009 and
+the contract are changed in place; a local database that already ran them must be reset.
+
+**Backend**
+
+| # | Problem | Fix |
+| --- | --- | --- |
+| B1 | A video can stay "no captions" for good. The worker follows a policy up to 60 s old, so a failure it reports just after an admin turned a source on is newer than the change and is never asked again | `CaptionPolicyView` gains `changedAt`. The result request gains an optional `sourcesChangedAt`: the `changedAt` the worker followed. A failure stores it in `video_transcript.sources_changed_at` (nullable, changeset 008, DBML), and `failedBefore` compares it with the last change; without it, `completedAt` as today. Not part of `TranscriptView` |
+| B2 | A rest can be shortened or cleared by a late report, has no upper bound, and a rest earned by an old key stops the new one | A rest item is `source`, `until` (required) and `keyRevision` (required for a source with an account, else a violation). It only extends (`GREATEST`), is ignored when `keyRevision` is not the saved key's, and may end at most 24 h from now (named constant, validator in a `ValidationPipeline`). Saving or removing a key clears the rests of that account's sources. No report ends a rest any more |
+| B3 | Saving and removing a key lock the policy row and the key row in opposite order, and rests and settings are updated in request order: concurrent calls can deadlock | One lock order everywhere: policy row, key rows by provider, setting rows by source name. Removing a key first takes the policy row with a lock-only read (`FOR UPDATE`), and moves `updated_at` only when a key was removed. The status report marks refused keys before it writes rests |
+| B4 | The first policy is not the owner's (2026-12-22, web `plan-review-2026-12-22.md`): YouTube, then Dami at $0.16 a day, Supadata on at 3 calls a day | Seed order YOUTUBE, DAMI (on, 160000), SUPADATA (on, 3), STREAMERS (off), DEAPI (off). Dami costs nothing until a key is saved; the page says the key is missing |
+| B5 | `GET /provider-keys` also returns refused keys, so a restarted worker tries them again | Return only keys that are not refused |
+| B6 | The 008 rollback fails once a row holds a new failure code | Map the rows first: `EMBED_DISABLED` to `VIDEO_UNAVAILABLE`, `RATE_LIMITED`, `TIMEOUT` and `INCOMPLETE` to `UPSTREAM_ERROR` |
+| B7 | `preferHostedCaptions` is still described as "hosted captions before YouTube" (event schema, event record, request DTO, command) | Say what is true: the admin's order applies to every device; only a worker run from its local file still uses the hint |
+| B8 | `VideoLimits` uses fully qualified `java.time.Duration` and declares constants after the constructor | Import it; constants first |
+
+**trellis-ai**
+
+| # | Problem | Fix |
+| --- | --- | --- |
+| A1 | `NO_CAPTIONS` is reported as settled although a paid source was capped, resting, unreachable or failed, so the video is not asked again when that source is back | `NO_CAPTIONS` is final only when every enabled source that has a usable key answered. Otherwise the event ends at once with a transient code (the most telling one of the sources that did not answer; `RATE_LIMITED` for a cap or a rest; `UPSTREAM_ERROR` when the backend refused to be asked or the policy was never read), with no pipeline retry and no second paid call. The backend lets a learner ask again after 15 minutes. `LANGUAGE_UNAVAILABLE` stays final: the learner can pick a language the video has. A missing or refused key does not count as "did not answer": saving a key already asks again |
+| A2 | A delivered Dami transcript settles at the $0.002 ceiling, not at its $0.0009 price: the chart shows more than twice the spend and the cap is reached early (TL-208 §"settles to the real cost") | Keep the ceiling for the reservation; a new config value holds the price and a success settles with it. A call that ended unclear (timeout, failure) keeps the reserved ceiling |
+| A3 | Counterpart of B1 | Send `sourcesChangedAt` with a failure |
+| A4 | Counterpart of B2 | Send `keyRevision` with a rest; drop the null rest and the code that forgets a rest after a key change, now that the backend clears it |
+
+**Web:** no behaviour to fix. It re-pins the contract to the merged backend commit; the pinned
+`e28ab9a` will not exist after the squash. The pull request names the Vietnamese wording clean-up
+("phiên", "duyệt") it carries outside the caption page.
+
+**Checked, nothing to do:** the `ETag` of `GET /api/video-caption-sources` cannot serve stale figures
+(the BFF and Spring Security both send `no-store`); mail and answer keys keep their stored format; cap
+charging and repeated reserve or settle; attempts and stale results.
+
+**Done when:** each row has a test that fails without the fix, except B7 and B8 (wording and
+style) and B3 (a concurrent test only if it is not flaky). The gates of the backend and trellis-ai
+are green, and the contracts are exported, regenerated and copied to trellis-ai.

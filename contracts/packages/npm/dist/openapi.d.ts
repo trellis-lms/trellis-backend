@@ -1518,6 +1518,8 @@ export interface components {
             source?: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
         };
         CaptionPolicyView: {
+            /** Format: date-time */
+            changedAt: string;
             sources: components["schemas"]["CaptionSourceView"][];
             /** Format: int64 */
             version: number;
@@ -2054,11 +2056,18 @@ export interface components {
             videoId: string;
         };
         RecordTranscriptResultRequest: {
+            /** Format: int32 */
+            attempt?: number;
+            availableLanguages?: string[];
             /** @enum {string} */
-            failureCode?: "NO_CAPTIONS" | "VIDEO_UNAVAILABLE" | "LOGIN_REQUIRED" | "LANGUAGE_UNAVAILABLE" | "UPSTREAM_BLOCKED" | "UPSTREAM_ERROR";
+            failureCode?: "NO_CAPTIONS" | "VIDEO_UNAVAILABLE" | "LOGIN_REQUIRED" | "LANGUAGE_UNAVAILABLE" | "UPSTREAM_BLOCKED" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "TIMEOUT" | "INCOMPLETE" | "EMBED_DISABLED";
             /** @enum {string} */
             outcome: "READY" | "FAILED";
             segments?: components["schemas"]["SegmentRequest"][];
+            /** @enum {string} */
+            source?: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            /** Format: date-time */
+            sourcesChangedAt?: string;
             track?: components["schemas"]["TrackRequest"];
             translation?: components["schemas"]["SegmentRequest"][];
             video?: components["schemas"]["VideoInfoRequest"];
@@ -2228,11 +2237,12 @@ export interface components {
             sourceLanguage: string;
         };
         TranscriptView: {
+            availableLanguages: string[];
             availableTranslations: string[];
             /** Format: date-time */
             completedAt?: string;
             /** @enum {string} */
-            failureCode?: "NO_CAPTIONS" | "VIDEO_UNAVAILABLE" | "LOGIN_REQUIRED" | "LANGUAGE_UNAVAILABLE" | "UPSTREAM_BLOCKED" | "UPSTREAM_ERROR";
+            failureCode?: "NO_CAPTIONS" | "VIDEO_UNAVAILABLE" | "LOGIN_REQUIRED" | "LANGUAGE_UNAVAILABLE" | "UPSTREAM_BLOCKED" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "TIMEOUT" | "INCOMPLETE" | "EMBED_DISABLED";
             id: string;
             language: string;
             /** Format: date-time */

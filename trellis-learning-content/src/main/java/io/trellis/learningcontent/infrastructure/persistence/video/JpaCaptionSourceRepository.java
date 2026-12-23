@@ -34,6 +34,15 @@ class JpaCaptionSourceRepository implements CaptionSourceRepository {
   }
 
   @Override
+  public Instant changedAt() {
+    return policies
+        .findSingleton()
+        .map(CaptionSourcePolicyEntity::getUpdatedAt)
+        .orElseThrow(
+            () -> new IllegalStateException(LearningContentMessages.CAPTION_POLICY_MISSING));
+  }
+
+  @Override
   public void lockPolicy() {
     policies
         .lockSingleton()

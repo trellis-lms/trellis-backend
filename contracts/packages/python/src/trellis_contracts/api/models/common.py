@@ -10,6 +10,14 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
+class Source(StrEnum):
+    YOUTUBE = "YOUTUBE"
+    DAMI = "DAMI"
+    SUPADATA = "SUPADATA"
+    STREAMERS = "STREAMERS"
+    DEAPI = "DEAPI"
+
+
 class ContentEntry(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

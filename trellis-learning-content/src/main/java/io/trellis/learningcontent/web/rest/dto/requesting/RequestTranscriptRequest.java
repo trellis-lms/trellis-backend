@@ -9,8 +9,8 @@ import jakarta.validation.constraints.NotNull;
  *
  * @param translateTo omit or null for no translation
  * @param preferHostedCaptions true when the requesting browser has no way to hear the video itself
- *     (phones and tablets), so the worker tries the hosted caption service before YouTube; omit or
- *     null for false
+ *     (phones and tablets); omit or null for false. The admin's order of caption sources applies to
+ *     every device; only a worker run from its local file still uses this hint
  */
 public record RequestTranscriptRequest(
     @NotNull String videoId,

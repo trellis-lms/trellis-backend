@@ -2,6 +2,7 @@ package io.trellis.learningcontent.domain.video.model;
 
 import io.trellis.common.error.ConflictException;
 import io.trellis.common.validation.Checks;
+import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.api.dto.TranscriptFailureCode;
 import io.trellis.learningcontent.api.dto.TranscriptStatus;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
@@ -30,7 +31,14 @@ import java.util.Set;
  * @param video null until the worker has reported it
  * @param track null until the transcript is ready
  * @param completedAt null while pending
+ * @param captionSource which source answered; null while pending and for answers older than the
+ *     sources
+ * @param availableLanguages the languages the video does have, when the asked one is not among them
  * @param version starts at 1, increases by one per change
+ * @param attempt which request of the worker this state belongs to: starts at 1 and increases only
+ *     when the transcript is requested again, so a repeated answer still names the current attempt
+ * @param sourcesChangedAt for a failure, when the caption sources the worker followed last changed;
+ *     null when the worker did not say
  */
 public record VideoTranscript(
     Long id,
@@ -46,13 +54,29 @@ public record VideoTranscript(
     List<TranscriptSegment> translation,
     Instant requestedAt,
     Instant completedAt,
-    long version) {
+    long version,
+    int attempt,
+    CaptionSource captionSource,
+    List<String> availableLanguages,
+    Instant sourcesChangedAt) {
   public static final String AGGREGATE_TYPE = "VideoTranscript";
   private static final long FIRST_VERSION = 1;
 
   /** Failures that say something about the upstream right now, not about the video. */
   private static final Set<TranscriptFailureCode> TRANSIENT_FAILURES =
-      Set.of(TranscriptFailureCode.UPSTREAM_BLOCKED, TranscriptFailureCode.UPSTREAM_ERROR);
+      Set.of(
+          TranscriptFailureCode.UPSTREAM_BLOCKED,
+          TranscriptFailureCode.UPSTREAM_ERROR,
+          TranscriptFailureCode.RATE_LIMITED,
+          TranscriptFailureCode.TIMEOUT,
+          TranscriptFailureCode.INCOMPLETE);
+
+  /** Failures of the video itself, which no other source can get round. */
+  private static final Set<TranscriptFailureCode> FINAL_FAILURES =
+      Set.of(
+          TranscriptFailureCode.VIDEO_UNAVAILABLE,
+          TranscriptFailureCode.EMBED_DISABLED,
+          TranscriptFailureCode.LOGIN_REQUIRED);
 
   public VideoTranscript {
     Checks.notNull(id, LearningContentMessages.Fields.ID);
@@ -63,6 +87,7 @@ public record VideoTranscript(
     Checks.notNull(requestedAt, LearningContentMessages.Fields.REQUESTED_AT);
     segments = List.copyOf(segments);
     translation = List.copyOf(translation);
+    availableLanguages = List.copyOf(availableLanguages);
   }
 
   public static Draft draft(
@@ -92,6 +117,10 @@ public record VideoTranscript(
 
   public boolean isPending() {
     return status == TranscriptStatus.PENDING;
+  }
+
+  public boolean isFailed() {
+    return status == TranscriptStatus.FAILED;
   }
 
   public boolean isReady() {
@@ -126,10 +155,17 @@ public record VideoTranscript(
         && !completedAt.plus(delay).isAfter(now);
   }
 
-  /** True when the last attempt failed because YouTube refused the worker's address. */
-  public boolean isUpstreamBlocked() {
-    return status == TranscriptStatus.FAILED
-        && failureCode == TranscriptFailureCode.UPSTREAM_BLOCKED;
+  /**
+   * True for a failure found without the last change of the caption sources or their keys: a source
+   * that the last attempt did not know may answer now. The worker follows a policy for a while, so
+   * what counts is the policy it followed, and only without that the time the failure landed.
+   */
+  public boolean failedBefore(final Instant changedAt) {
+    if (status != TranscriptStatus.FAILED || FINAL_FAILURES.contains(failureCode)) {
+      return false;
+    }
+    final Instant followed = sourcesChangedAt == null ? completedAt : sourcesChangedAt;
+    return followed.isBefore(changedAt);
   }
 
   /**
@@ -141,8 +177,8 @@ public record VideoTranscript(
   }
 
   /**
-   * Starts a new attempt from a retryable failure or a stale pending request. A pending row stays
-   * pending, so a late result of the earlier attempt still lands.
+   * Starts the next attempt from a retryable failure or a stale pending request. A late result that
+   * names the earlier attempt no longer counts.
    */
   public VideoTranscript retry(final Instant now) {
     require(
@@ -162,7 +198,11 @@ public record VideoTranscript(
         List.of(),
         now,
         null,
-        version + 1);
+        version + 1,
+        attempt + 1,
+        null,
+        List.of(),
+        null);
   }
 
   public VideoTranscript complete(
@@ -170,6 +210,7 @@ public record VideoTranscript(
       final CaptionTrack reportedTrack,
       final List<TranscriptSegment> reportedSegments,
       final List<TranscriptSegment> reportedTranslation,
+      final CaptionSource source,
       final Instant now) {
     require(isPending(), "Only a pending transcript can be completed");
     // READY with an empty translation is valid: YouTube offers few translation targets and
@@ -192,11 +233,20 @@ public record VideoTranscript(
         reportedTranslation,
         requestedAt,
         now,
-        version + 1);
+        version + 1,
+        attempt,
+        source,
+        List.of(),
+        null);
   }
 
   public VideoTranscript fail(
-      final TranscriptFailureCode code, final VideoMetadata reportedVideo, final Instant now) {
+      final TranscriptFailureCode code,
+      final VideoMetadata reportedVideo,
+      final List<String> reportedLanguages,
+      final CaptionSource source,
+      final Instant followedSourcesChangedAt,
+      final Instant now) {
     require(isPending(), "Only a pending transcript can fail");
     Checks.notNull(code, LearningContentMessages.Fields.CODE);
     return new VideoTranscript(
@@ -213,7 +263,11 @@ public record VideoTranscript(
         List.of(),
         requestedAt,
         now,
-        version + 1);
+        version + 1,
+        attempt,
+        source,
+        reportedLanguages,
+        followedSourcesChangedAt);
   }
 
   private static void require(final boolean allowed, final String message) {

@@ -10,6 +10,8 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from trellis_contracts.api.models.common import Source
+
 
 class Kind(StrEnum):
     ENABLED = "ENABLED"
@@ -23,14 +25,6 @@ class Kind(StrEnum):
 class Provider(StrEnum):
     APIFY = "APIFY"
     SUPADATA = "SUPADATA"
-
-
-class Source(StrEnum):
-    YOUTUBE = "YOUTUBE"
-    DAMI = "DAMI"
-    SUPADATA = "SUPADATA"
-    STREAMERS = "STREAMERS"
-    DEAPI = "DEAPI"
 
 
 class CaptionChangeView(BaseModel):
@@ -227,6 +221,7 @@ class CaptionPolicyView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    changed_at: Annotated[AwareDatetime, Field(alias="changedAt")]
     sources: list[CaptionSourceView]
     version: int
 

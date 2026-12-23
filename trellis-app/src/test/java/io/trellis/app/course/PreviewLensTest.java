@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.trellis.app.security.MutableClockTestConfig;
 import io.trellis.app.support.IdentityApi;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
@@ -54,7 +55,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
-@Import(PreviewSessionTest.MutableClockConfig.class)
+@Import(MutableClockTestConfig.class)
 @RequiredArgsConstructor
 class PreviewLensTest {
   private static final String PREVIEWS = "/api/previews";

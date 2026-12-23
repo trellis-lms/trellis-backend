@@ -65,7 +65,7 @@ public class RequestVideoTranscriptUseCase {
     }
 
     final VideoTranscript existing = findExisting(videoId, language, translateTo);
-    if (!retryPolicy.isDue(existing, now, command.preferHostedCaptions())) {
+    if (!retryPolicy.isDue(existing, now)) {
       return TranscriptMapper.toTranscriptView(existing);
     }
 
@@ -99,7 +99,8 @@ public class RequestVideoTranscriptUseCase {
             transcript.language().value(),
             transcript.translateTo() == null ? null : transcript.translateTo().value(),
             preferHostedCaptions,
-            transcript.requestedAt());
+            transcript.requestedAt(),
+            transcript.attempt());
     outboxWriter.append(
         ctx,
         OutboxMessage.of(

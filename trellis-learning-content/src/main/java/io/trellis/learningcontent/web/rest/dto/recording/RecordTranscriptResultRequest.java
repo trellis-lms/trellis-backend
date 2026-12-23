@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.web.rest.dto.recording;
 
+import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.api.dto.CaptionTrackKind;
 import io.trellis.learningcontent.api.dto.TranscriptFailureCode;
 import io.trellis.learningcontent.api.dto.TranscriptOutcome;
@@ -9,11 +10,17 @@ import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
 import io.trellis.learningcontent.domain.video.value.VideoMetadata;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import java.time.Instant;
 import java.util.List;
 
 /**
  * Body of the worker's result. Bean Validation checks shape only; which fields an outcome needs,
  * and every size limit, belong to {@code RecordTranscriptResultValidator}.
+ *
+ * @param attempt the {@code attempt} of the request event being answered; optional for workers that
+ *     do not send it
+ * @param sourcesChangedAt the {@code changedAt} of the caption policy the worker followed; optional
  */
 public record RecordTranscriptResultRequest(
     @NotNull TranscriptOutcome outcome,
@@ -21,7 +28,11 @@ public record RecordTranscriptResultRequest(
     @Valid VideoInfoRequest video,
     @Valid TrackRequest track,
     List<@Valid @NotNull SegmentRequest> segments,
-    List<@Valid @NotNull SegmentRequest> translation) {
+    List<@Valid @NotNull SegmentRequest> translation,
+    CaptionSource source,
+    List<@NotNull String> availableLanguages,
+    @Positive Integer attempt,
+    Instant sourcesChangedAt) {
 
   public RecordTranscriptResultCommand toCommand() {
     return new RecordTranscriptResultCommand(
@@ -30,7 +41,11 @@ public record RecordTranscriptResultRequest(
         video == null ? null : new VideoMetadata(video.title(), video.channelName()),
         track == null ? null : new CaptionTrack(track.kind(), track.sourceLanguage()),
         segments(segments),
-        segments(translation));
+        segments(translation),
+        source,
+        availableLanguages,
+        attempt,
+        sourcesChangedAt);
   }
 
   private static List<TranscriptSegment> segments(final List<SegmentRequest> source) {

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.trellis.app.security.MutableClockTestConfig;
 import io.trellis.app.support.IdentityApi;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
@@ -31,16 +32,13 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
-@Import(PreviewSessionTest.MutableClockConfig.class)
+@Import(MutableClockTestConfig.class)
 @RequiredArgsConstructor
 class PreviewSessionTest {
   private static final String PREVIEWS = "/api/previews";
@@ -345,13 +343,4 @@ class PreviewSessionTest {
   }
 
   private record Owner(String bearer, List<Course> courses) {}
-
-  @TestConfiguration(proxyBeanMethods = false)
-  static class MutableClockConfig {
-    @Bean
-    @Primary
-    MutableClock mutableClock() {
-      return new MutableClock(Instant.parse("2026-12-15T10:00:00Z"));
-    }
-  }
 }

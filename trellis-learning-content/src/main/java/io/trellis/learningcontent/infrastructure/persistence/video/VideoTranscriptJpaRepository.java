@@ -77,7 +77,11 @@ public interface VideoTranscriptJpaRepository extends JpaRepository<VideoTranscr
                  translation = CAST(:translation AS jsonb),
                  requested_at = :requestedAt,
                  completed_at = :completedAt,
-                 version = :version
+                 version = :version,
+                 attempt = :attempt,
+                 caption_source = :captionSource,
+                 available_languages = string_to_array(CAST(:availableLanguages AS text), ','),
+                 sources_changed_at = :sourcesChangedAt
            WHERE id = :id
              AND version = :expectedVersion
           """,
@@ -93,5 +97,9 @@ public interface VideoTranscriptJpaRepository extends JpaRepository<VideoTranscr
       @Param("requestedAt") Instant requestedAt,
       @Param("completedAt") Instant completedAt,
       @Param("version") long version,
-      @Param("expectedVersion") long expectedVersion);
+      @Param("attempt") int attempt,
+      @Param("expectedVersion") long expectedVersion,
+      @Param("captionSource") String captionSource,
+      @Param("availableLanguages") String availableLanguages,
+      @Param("sourcesChangedAt") Instant sourcesChangedAt);
 }

@@ -48,6 +48,8 @@ public final class LearningContentMessages {
 
   public static final String VIDEO_LIBRARY_ENTRY_VANISHED_AFTER_OPEN =
       "Library entry vanished right after it was opened";
+  public static final String VIDEO_TRANSCRIPT_RESULT_STALE =
+      "Video transcript %s was requested again since the answered attempt";
   public static final String VIDEO_LIBRARY_ENTRY_NOT_FOUND = "Video %s is not in the library";
   public static final String VIDEO_NOTE_NOT_FOUND = "Video note %s not found";
   public static final String VIDEO_NOTE_VERSION_CONFLICT = "Video note %s is at version %s, not %s";

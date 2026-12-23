@@ -40,6 +40,12 @@ public final class VideoErrors {
         VideoErrorCode.VIDEO_TRANSCRIPT_NOT_READY, "Video transcript " + id + " is not ready");
   }
 
+  public static ConflictException transcriptResultStale(final String id) {
+    return new ConflictException(
+        VideoErrorCode.VIDEO_TRANSCRIPT_RESULT_STALE,
+        LearningContentMessages.VIDEO_TRANSCRIPT_RESULT_STALE.formatted(id));
+  }
+
   public static NotFoundException libraryEntryNotFound(final String videoId) {
     return new NotFoundException(
         VideoErrorCode.VIDEO_LIBRARY_ENTRY_NOT_FOUND,

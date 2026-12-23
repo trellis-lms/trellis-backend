@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.api.dto.CaptionTrackKind;
 import io.trellis.learningcontent.api.dto.TranscriptFailureCode;
 import io.trellis.learningcontent.api.dto.TranscriptStatus;
@@ -74,4 +75,17 @@ public class VideoTranscriptEntity {
 
   @Column(name = "version", nullable = false)
   private long version;
+
+  @Column(name = "attempt", nullable = false)
+  private int attempt;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "caption_source", length = 16)
+  private CaptionSource captionSource;
+
+  @Column(name = "available_languages")
+  private String[] availableLanguages;
+
+  @Column(name = "sources_changed_at")
+  private Instant sourcesChangedAt;
 }

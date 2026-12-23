@@ -12,6 +12,9 @@ public interface CaptionSourceRepository {
   /** The version of the policy row. */
   long version();
 
+  /** When the policy or a key last changed. */
+  Instant changedAt();
+
   /**
    * Locks the policy until the transaction ends. Writers take their locks in one order, so they
    * cannot deadlock: the policy row, then key rows by provider, then setting rows by source name.

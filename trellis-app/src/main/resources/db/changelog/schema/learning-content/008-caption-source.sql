@@ -90,7 +90,22 @@ CREATE TABLE caption_source_reservation (
 ALTER SEQUENCE caption_source_reservation_id_seq OWNED BY caption_source_reservation.id;
 CREATE INDEX ix_caption_source_reservation_created ON caption_source_reservation (created_at);
 
-INSERT INTO caption_source_policy (id, version, updated_at) VALUES (1, 1, TIMESTAMPTZ '2026-12-23 00:00:00+00');
+ALTER TABLE video_transcript ADD COLUMN caption_source VARCHAR(16);
+ALTER TABLE video_transcript ADD COLUMN available_languages TEXT[];
+-- For a failure: the last change of the sources the worker knew, which can be older than the failure.
+ALTER TABLE video_transcript ADD COLUMN sources_changed_at TIMESTAMPTZ;
+-- Not the version: that also moves when a result lands, and a repeated result must still match.
+ALTER TABLE video_transcript ADD COLUMN attempt INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE video_transcript ADD CONSTRAINT ck_video_transcript_attempt CHECK (attempt >= 1);
+ALTER TABLE video_transcript DROP CONSTRAINT ck_video_transcript_failure_code;
+ALTER TABLE video_transcript ADD CONSTRAINT ck_video_transcript_failure_code CHECK (
+    (status = 'FAILED') = (failure_code IS NOT NULL)
+    AND (failure_code IS NULL OR failure_code IN (
+        'NO_CAPTIONS', 'VIDEO_UNAVAILABLE', 'LOGIN_REQUIRED', 'LANGUAGE_UNAVAILABLE',
+        'UPSTREAM_BLOCKED', 'UPSTREAM_ERROR', 'RATE_LIMITED', 'TIMEOUT', 'INCOMPLETE',
+        'EMBED_DISABLED')));
+
+INSERT INTO caption_source_policy (id, version, updated_at) VALUES (1, 1, TIMESTAMPTZ '1970-01-01 00:00:00+00');
 
 -- YouTube first, then Dami, which costs nothing until a key is saved. Supadata's free plan allows 3
 -- calls a day; the Apify sources are capped at $0.16 a day.
@@ -100,6 +115,14 @@ INSERT INTO caption_source_setting (source, position, enabled, daily_cost_cap_mi
   ('SUPADATA', 3, TRUE, NULL, 3),
   ('STREAMERS', 4, FALSE, 160000, NULL),
   ('DEAPI', 5, FALSE, 160000, NULL);
+--rollback ALTER TABLE video_transcript DROP CONSTRAINT ck_video_transcript_failure_code;
+--rollback UPDATE video_transcript SET failure_code = 'VIDEO_UNAVAILABLE' WHERE failure_code = 'EMBED_DISABLED';
+--rollback UPDATE video_transcript SET failure_code = 'UPSTREAM_ERROR' WHERE failure_code IN ('RATE_LIMITED', 'TIMEOUT', 'INCOMPLETE');
+--rollback ALTER TABLE video_transcript ADD CONSTRAINT ck_video_transcript_failure_code CHECK ((status = 'FAILED') = (failure_code IS NOT NULL) AND (failure_code IS NULL OR failure_code IN ('NO_CAPTIONS', 'VIDEO_UNAVAILABLE', 'LOGIN_REQUIRED', 'LANGUAGE_UNAVAILABLE', 'UPSTREAM_BLOCKED', 'UPSTREAM_ERROR')));
+--rollback ALTER TABLE video_transcript DROP COLUMN attempt;
+--rollback ALTER TABLE video_transcript DROP COLUMN sources_changed_at;
+--rollback ALTER TABLE video_transcript DROP COLUMN available_languages;
+--rollback ALTER TABLE video_transcript DROP COLUMN caption_source;
 --rollback DROP TABLE caption_source_reservation;
 --rollback DROP TABLE caption_source_usage;
 --rollback DROP TABLE caption_provider_key;

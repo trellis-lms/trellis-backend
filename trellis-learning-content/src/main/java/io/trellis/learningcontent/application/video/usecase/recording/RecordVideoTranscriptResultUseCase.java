@@ -7,6 +7,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.dto.TranscriptOutcome;
+import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
@@ -21,7 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Records the worker's answer for a pending transcript. Only the first answer counts: the worker
  * may replay a request after a crash, or two workers may answer the same one, and every later
- * answer gets the current state back without overwriting it.
+ * answer gets the current state back without overwriting it. An answer that names an earlier
+ * attempt is refused and writes nothing.
  */
 @Service
 @RequiredArgsConstructor
@@ -39,7 +41,7 @@ public class RecordVideoTranscriptResultUseCase {
       final RequestContext ctx, final String id, final RecordTranscriptResultCommand command) {
     validationPipeline.validate(ctx, command);
 
-    final VideoTranscript current = transcriptLoader.load(id);
+    final VideoTranscript current = loadAnswered(id, command);
     if (!current.isPending()) {
       return TranscriptMapper.toTranscriptView(current);
     }
@@ -51,13 +53,30 @@ public class RecordVideoTranscriptResultUseCase {
                 command.track(),
                 command.segments(),
                 command.translation(),
+                command.source(),
                 clock.instant())
-            : current.fail(command.failureCode(), command.video(), clock.instant());
+            : current.fail(
+                command.failureCode(),
+                command.video(),
+                command.availableLanguages(),
+                command.source(),
+                command.sourcesChangedAt(),
+                clock.instant());
 
     if (transcriptRepository.updateIfVersionMatches(next)) {
       return TranscriptMapper.toTranscriptView(next);
     }
-    // Lost the race to another answer: report whatever won.
-    return TranscriptMapper.toTranscriptView(transcriptLoader.load(id));
+    // Lost the race to another answer or a new request: report whatever won.
+    return TranscriptMapper.toTranscriptView(loadAnswered(id, command));
+  }
+
+  /** The transcript, unless a newer attempt than the answered one has been requested since. */
+  private VideoTranscript loadAnswered(
+      final String id, final RecordTranscriptResultCommand command) {
+    final VideoTranscript transcript = transcriptLoader.load(id);
+    if (command.attempt() != null && command.attempt() != transcript.attempt()) {
+      throw VideoErrors.transcriptResultStale(id);
+    }
+    return transcript;
   }
 }

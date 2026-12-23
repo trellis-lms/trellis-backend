@@ -34,7 +34,13 @@ final class VideoTranscriptEntities {
         translation,
         transcript.getRequestedAt(),
         transcript.getCompletedAt(),
-        transcript.getVersion());
+        transcript.getVersion(),
+        transcript.getAttempt(),
+        transcript.getCaptionSource(),
+        transcript.getAvailableLanguages() == null
+            ? List.of()
+            : List.of(transcript.getAvailableLanguages()),
+        transcript.getSourcesChangedAt());
   }
 
   private static VideoMetadata metadata(final VideoSourceEntity source) {

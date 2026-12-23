@@ -6,6 +6,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.port.CaptionSourceRepository;
 import io.trellis.learningcontent.application.video.view.CaptionPolicyView;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,10 @@ public class GetCaptionPolicyUseCase {
   @Transactional(readOnly = true)
   @Observed(name = "video.caption.source.policy")
   public CaptionPolicyView execute(final RequestContext ctx) {
-    return new CaptionPolicyView(repository.version(), repository.sources());
+    // Read first: a change that lands in between then makes this time older than the sources, which
+    // at worst asks a video once more.
+    final Instant changedAt = repository.changedAt();
+
+    return new CaptionPolicyView(repository.version(), repository.sources(), changedAt);
   }
 }

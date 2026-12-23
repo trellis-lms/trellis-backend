@@ -573,6 +573,10 @@
       },
       "CaptionPolicyView": {
         "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/CaptionSourceView"
@@ -585,6 +589,7 @@
           }
         },
         "required": [
+          "changedAt",
           "sources",
           "version"
         ],
@@ -2426,6 +2431,16 @@
       },
       "RecordTranscriptResultRequest": {
         "properties": {
+          "attempt": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "availableLanguages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "failureCode": {
             "enum": [
               "NO_CAPTIONS",
@@ -2433,7 +2448,11 @@
               "LOGIN_REQUIRED",
               "LANGUAGE_UNAVAILABLE",
               "UPSTREAM_BLOCKED",
-              "UPSTREAM_ERROR"
+              "UPSTREAM_ERROR",
+              "RATE_LIMITED",
+              "TIMEOUT",
+              "INCOMPLETE",
+              "EMBED_DISABLED"
             ],
             "type": "string"
           },
@@ -2449,6 +2468,20 @@
               "$ref": "#/components/schemas/SegmentRequest"
             },
             "type": "array"
+          },
+          "source": {
+            "enum": [
+              "YOUTUBE",
+              "DAMI",
+              "SUPADATA",
+              "STREAMERS",
+              "DEAPI"
+            ],
+            "type": "string"
+          },
+          "sourcesChangedAt": {
+            "format": "date-time",
+            "type": "string"
           },
           "track": {
             "$ref": "#/components/schemas/TrackRequest"
@@ -3076,6 +3109,12 @@
       },
       "TranscriptView": {
         "properties": {
+          "availableLanguages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "availableTranslations": {
             "items": {
               "type": "string"
@@ -3093,7 +3132,11 @@
               "LOGIN_REQUIRED",
               "LANGUAGE_UNAVAILABLE",
               "UPSTREAM_BLOCKED",
-              "UPSTREAM_ERROR"
+              "UPSTREAM_ERROR",
+              "RATE_LIMITED",
+              "TIMEOUT",
+              "INCOMPLETE",
+              "EMBED_DISABLED"
             ],
             "type": "string"
           },
@@ -3141,6 +3184,7 @@
           }
         },
         "required": [
+          "availableLanguages",
           "availableTranslations",
           "id",
           "language",

@@ -9,6 +9,8 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from trellis_contracts.api.models.common import Source
+
 
 class FailureCode(StrEnum):
     NO_CAPTIONS = "NO_CAPTIONS"
@@ -17,6 +19,10 @@ class FailureCode(StrEnum):
     LANGUAGE_UNAVAILABLE = "LANGUAGE_UNAVAILABLE"
     UPSTREAM_BLOCKED = "UPSTREAM_BLOCKED"
     UPSTREAM_ERROR = "UPSTREAM_ERROR"
+    RATE_LIMITED = "RATE_LIMITED"
+    TIMEOUT = "TIMEOUT"
+    INCOMPLETE = "INCOMPLETE"
+    EMBED_DISABLED = "EMBED_DISABLED"
 
 
 class Outcome(StrEnum):
@@ -104,6 +110,10 @@ class FailureCode2(StrEnum):
     LANGUAGE_UNAVAILABLE = "LANGUAGE_UNAVAILABLE"
     UPSTREAM_BLOCKED = "UPSTREAM_BLOCKED"
     UPSTREAM_ERROR = "UPSTREAM_ERROR"
+    RATE_LIMITED = "RATE_LIMITED"
+    TIMEOUT = "TIMEOUT"
+    INCOMPLETE = "INCOMPLETE"
+    EMBED_DISABLED = "EMBED_DISABLED"
 
 
 class Status6(StrEnum):
@@ -164,9 +174,13 @@ class RecordTranscriptResultRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    attempt: int | None = None
+    available_languages: Annotated[list[str] | None, Field(alias="availableLanguages")] = None
     failure_code: Annotated[FailureCode | None, Field(alias="failureCode")] = None
     outcome: Outcome
     segments: list[SegmentRequest] | None = None
+    source: Source | None = None
+    sources_changed_at: Annotated[AwareDatetime | None, Field(alias="sourcesChangedAt")] = None
     track: TrackRequest | None = None
     translation: list[SegmentRequest] | None = None
     video: VideoInfoRequest | None = None
@@ -196,6 +210,7 @@ class TranscriptView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    available_languages: Annotated[list[str], Field(alias="availableLanguages")]
     available_translations: Annotated[list[str], Field(alias="availableTranslations")]
     completed_at: Annotated[AwareDatetime | None, Field(alias="completedAt")] = None
     failure_code: Annotated[FailureCode2 | None, Field(alias="failureCode")] = None
