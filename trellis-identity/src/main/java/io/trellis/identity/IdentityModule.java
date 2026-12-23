@@ -51,6 +51,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 @Import({
   IdentityProperties.class,
   IdentityMailProperties.class,
+  PasswordHashProperties.class,
   SingleSessionProperties.class,
   SessionPurgeProperties.class,
   PreviewProperties.class,
@@ -64,6 +65,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
     })
 public class IdentityModule {
   public static final String NAME = "identity";
+  private static final int MAX_DEFAULT_CONCURRENT_HASHES = 8;
 
   @Bean
   SecureRandom identitySecureRandom() {
@@ -81,8 +83,26 @@ public class IdentityModule {
   }
 
   @Bean
-  PasswordHasher passwordHasher(IdentityProperties properties) {
-    return new BcryptPasswordHasher(new BCryptPasswordEncoder(properties.bcryptStrength()));
+  PasswordHasher passwordHasher(
+      final IdentityProperties properties, final PasswordHashProperties hashing) {
+    final int maxConcurrent =
+        hashing.maxConcurrent() > 0 ? hashing.maxConcurrent() : defaultMaxConcurrentHashes();
+
+    return new BcryptPasswordHasher(
+        new BCryptPasswordEncoder(properties.bcryptStrength()),
+        properties.bcryptStrength(),
+        maxConcurrent,
+        hashing.waitTimeout(),
+        hashing.retryAfter());
+  }
+
+  /**
+   * One processor is left for everything that is not hashing. The ceiling keeps a many-core host
+   * that is shared with other services from giving sign-ins nearly all of it.
+   */
+  private static int defaultMaxConcurrentHashes() {
+    final int spareProcessors = Runtime.getRuntime().availableProcessors() - 1;
+    return Math.max(1, Math.min(spareProcessors, MAX_DEFAULT_CONCURRENT_HASHES));
   }
 
   @Bean

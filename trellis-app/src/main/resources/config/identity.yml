@@ -27,7 +27,16 @@ trellis:
     refresh-token-ttl: ${TRELLIS_IDENTITY_REFRESH_TOKEN_TTL:P30D}
     verify-email-token-ttl: ${TRELLIS_IDENTITY_VERIFY_EMAIL_TOKEN_TTL:PT30M}
     reset-password-code-ttl: ${TRELLIS_IDENTITY_RESET_PASSWORD_CODE_TTL:PT15M}
-    bcrypt-strength: ${TRELLIS_IDENTITY_BCRYPT_STRENGTH:12}
+    # 10 is the OWASP minimum. Higher costs make a class signing in at once saturate a small host.
+    # A stored hash of another cost is replaced at its owner's next sign-in.
+    bcrypt-strength: ${TRELLIS_IDENTITY_BCRYPT_STRENGTH:10}
+    password-hash:
+      # Bcrypt hashes and verifications running at once, so sign-ins cannot take every core.
+      # 0 means one less than the available processors, at least 1 and at most 8, so a many-core host
+      # shared with other services does not give sign-ins nearly all of it.
+      max-concurrent: ${TRELLIS_IDENTITY_PASSWORD_HASH_MAX_CONCURRENT:0}
+      # Longest wait for a free slot; past it the request is answered 503 with Retry-After.
+      wait-timeout: ${TRELLIS_IDENTITY_PASSWORD_HASH_WAIT_TIMEOUT:PT5S}
     # Comma-separated baseline roles for every active native account; resource grants stay scoped.
     default-roles: ${TRELLIS_IDENTITY_DEFAULT_ROLES:learner,instructor}
     # Set true only once the Google identity provider exists in the OIDC provider; Google sign-in

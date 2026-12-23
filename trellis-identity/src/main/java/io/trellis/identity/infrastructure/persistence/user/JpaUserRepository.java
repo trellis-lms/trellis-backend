@@ -128,12 +128,21 @@ public class JpaUserRepository implements UserRepository {
     credentials.changePassword(userId, passwordHash, changedAt);
   }
 
+  @Override
+  public void upgradePasswordHash(
+      final Long userId, final String currentHash, final String upgradedHash) {
+    credentials.replaceHash(userId, currentHash, upgradedHash);
+  }
+
   private Optional<UserCredentials> toCredentials(final UserEntity user) {
     return credentials
         .findByUserId(user.getId())
         .map(
             credential ->
-                new UserCredentials(UserEntities.toDomain(user), credential.getPasswordHash()));
+                new UserCredentials(
+                    UserEntities.toDomain(user),
+                    credential.getPasswordHash(),
+                    credential.getPasswordChangedAt()));
   }
 
   private Optional<UserActionToken> toActionToken(final UserActionTokenEntity token) {

@@ -3,7 +3,6 @@ package io.trellis.identity.application.support;
 import io.trellis.common.error.TrellisException;
 import io.trellis.identity.domain.session.SessionEndReason;
 import io.trellis.identity.domain.session.UserSession;
-import io.trellis.identity.domain.user.User;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -14,9 +13,6 @@ import java.util.Optional;
  * never test the flag themselves.
  */
 public interface SessionConcurrencyPolicy {
-
-  /** Runs before the new session is written; may serialise concurrent sign-ins of the account. */
-  void beforeSignIn(User user);
 
   /** Ends the sessions the new one supersedes and returns their IDs. */
   List<Long> afterSignIn(Long userId, Long newSessionId, Instant signedInAt);

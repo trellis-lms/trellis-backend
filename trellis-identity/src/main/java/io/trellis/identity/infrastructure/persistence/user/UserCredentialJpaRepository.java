@@ -27,4 +27,19 @@ public interface UserCredentialJpaRepository extends JpaRepository<UserCredentia
       @Param("userId") Long userId,
       @Param("passwordHash") String passwordHash,
       @Param("changedAt") Instant changedAt);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+                    UPDATE user_credential
+                       SET password_hash = :upgradedHash
+                     WHERE user_id = :userId
+                       AND password_hash = :currentHash
+                    """,
+      nativeQuery = true)
+  int replaceHash(
+      @Param("userId") Long userId,
+      @Param("currentHash") String currentHash,
+      @Param("upgradedHash") String upgradedHash);
 }

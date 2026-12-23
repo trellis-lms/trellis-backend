@@ -28,7 +28,7 @@ public final class IdentityProperties {
   @Value("${trellis.identity.reset-password-code-ttl:PT15M}")
   private Duration resetPasswordCodeTtl;
 
-  @Value("${trellis.identity.bcrypt-strength:12}")
+  @Value("${trellis.identity.bcrypt-strength:10}")
   private int bcryptStrength;
 
   @Value("${trellis.identity.default-roles:learner,instructor}")

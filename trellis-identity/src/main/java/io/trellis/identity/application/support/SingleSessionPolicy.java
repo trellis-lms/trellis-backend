@@ -7,7 +7,6 @@ import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.domain.session.SessionEndReason;
 import io.trellis.identity.domain.session.UserSession;
-import io.trellis.identity.domain.user.User;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -15,8 +14,9 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 /**
- * One active session per account; the latest sign-in wins (ADR 0009). Sign-in locks the {@code
- * users} row so two concurrent sign-ins serialise and the later commit ends the earlier session.
+ * One active session per account; the latest sign-in wins (ADR 0009). Sign-in holds the {@code
+ * users} row lock so two concurrent sign-ins serialise and the later commit ends the earlier
+ * session.
  */
 @RequiredArgsConstructor
 public final class SingleSessionPolicy implements SessionConcurrencyPolicy {
@@ -24,12 +24,6 @@ public final class SingleSessionPolicy implements SessionConcurrencyPolicy {
   private final UserSessionRepository userSessionRepository;
   private final PreviewSessionRepository previewSessionRepository;
   private final Duration refreshGrace;
-
-  @Override
-  public void beforeSignIn(final User user) {
-    // The account may have been disabled between the password check and the lock.
-    SignInGuard.require(userRepository.lockUserById(user.id()));
-  }
 
   @Override
   public List<Long> afterSignIn(

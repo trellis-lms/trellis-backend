@@ -21,6 +21,7 @@ This module owns authentication only. **Authorization is not here**: what an act
 io.trellis.identity
   IdentityModule                auto-configuration: scans application/, infrastructure/, web/
   IdentityProperties            token lifetimes, bcrypt strength, mail sender
+  PasswordHashProperties        cap and wait timeout for concurrent hashing
   api/
     error/    IdentityErrorCode, IdentityErrors      wire codes + exception factories
   domain/
