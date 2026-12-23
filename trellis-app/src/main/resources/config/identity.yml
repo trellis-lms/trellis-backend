@@ -38,7 +38,8 @@ trellis:
       # Longest wait for a free slot; past it the request is answered 503 with Retry-After.
       wait-timeout: ${TRELLIS_IDENTITY_PASSWORD_HASH_WAIT_TIMEOUT:PT5S}
     # Comma-separated baseline roles for every active native account; resource grants stay scoped.
-    default-roles: ${TRELLIS_IDENTITY_DEFAULT_ROLES:learner,instructor}
+    # Teaching (instructor) is a stored grant an administrator gives, not a default (ADR 0012).
+    default-roles: ${TRELLIS_IDENTITY_DEFAULT_ROLES:learner}
     # Set true only once the Google identity provider exists in the OIDC provider; Google sign-in
     # cannot be enabled until then. Password sign-in cannot be turned off yet in either case.
     google-idp-configured: ${TRELLIS_IDENTITY_GOOGLE_IDP_CONFIGURED:false}

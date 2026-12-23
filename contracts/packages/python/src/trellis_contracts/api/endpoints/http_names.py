@@ -29,6 +29,7 @@ class QueryParam(StrEnum):
     AFTER = "after"
     AGGREGATE_ID = "aggregateId"
     AGGREGATE_TYPE = "aggregateType"
+    ARCHIVED = "archived"
     AUDIENCE = "audience"
     BANK_ID = "bankId"
     CORRELATION_ID = "correlationId"

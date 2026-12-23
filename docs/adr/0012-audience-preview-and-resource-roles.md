@@ -12,8 +12,9 @@ learner-facing content without adding a real enrolment or affecting learner resu
 
 ## Decision
 
-Every active native account receives the configured baseline roles `learner,instructor` through
-`trellis.identity.default-roles`. Pending verification accounts remain unauthenticated. External
+Every active native account receives the configured baseline roles through
+`trellis.identity.default-roles` (`learner,instructor` until 2026-12-23, `learner` since: see the note
+below). Pending verification accounts remain unauthenticated. External
 identity-provider roles keep their existing provenance and are not silently supplemented.
 
 `instructor` supplies global `course:create`, never global management. Creation assigns the system
@@ -65,3 +66,13 @@ per-phase commit gate. No Jira changes or ticket moves are part of this work.
 | Upgrade existing owners | One course-owner grant per existing course | Migration transaction; unique conflict ignored; no applied changeset edited |
 
 Expected request frequency is user-driven and unmeasured; no new index, cache or table is needed.
+
+## Note, 2026-12-23: teaching is granted, not a default
+
+With classes (ADR 0020) a student who signs up must not land on the teacher's tools, so the default
+of `trellis.identity.default-roles` is `learner` only and an administrator grants `instructor` as a
+stored global grant. Default roles are applied at sign-in and never stored, so the switch would take
+teaching away from every existing account: changeset `classroom/003-existing-teachers.sql` first gives a
+stored `instructor` grant to every owner of a question bank, an exam or a course, and the dev seed
+`dev-003-dev-teacher` gives it to the sample teacher. A deployment that wants the old behaviour sets
+`TRELLIS_IDENTITY_DEFAULT_ROLES=learner,instructor`.

@@ -55,8 +55,8 @@ Trả về `{accessToken, refreshToken}`; dùng `accessToken` làm `Authorizatio
 Hai điểm dễ hiểu nhầm:
 
 - **Token native không mang quyền.** `NativeTokenAuthenticationProvider` chỉ gắn đúng một role là
-  `trellis.identity.default-roles` (`learner,instructor`). Mọi quyền khác của ba tài khoản trên đến từ bảng `role_grant`,
-  do cùng changeset `dev-001-dev-users` seed. Đây cũng là ví dụ mẫu của mô hình grant: muốn thêm
+  `trellis.identity.default-roles` (`learner`). Mọi quyền khác của ba tài khoản trên đến từ bảng `role_grant`,
+  do changeset `dev-001-dev-users` seed (riêng `instructor` của admin do `dev-003-dev-teacher`). Đây cũng là ví dụ mẫu của mô hình grant: muốn thêm
   quyền cho một tài khoản thì cấp grant, không sửa token.
 - Mật khẩu là bcrypt cost 12, cố tình yếu và cố tình commit — giống phần còn lại của local stack, vốn chỉ
   bind `127.0.0.1`.

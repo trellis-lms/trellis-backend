@@ -8,6 +8,7 @@ dependencies {
   implementation(project(":trellis-platform"))
   // Business modules
   implementation(project(":trellis-assessment"))
+  implementation(project(":trellis-classroom"))
   implementation(project(":trellis-identity"))
   implementation(project(":trellis-learning-content"))
   implementation(project(":trellis-notification"))

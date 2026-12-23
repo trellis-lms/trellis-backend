@@ -17,12 +17,14 @@ flowchart LR
   identity[trellis-identity]
   learning[trellis-learning-content]
   assessment[trellis-assessment]
+  classroom[trellis-classroom]
   notification[trellis-notification]
   app[trellis-app<br/>only deployable]
   platform --> common
   identity & learning & notification & assessment --> common & platform
   learning --> identity
-  app --> common & platform & identity & learning & notification & assessment
+  classroom --> common & platform & identity & notification
+  app --> common & platform & identity & learning & notification & assessment & classroom
 ```
 
 Runtime ports: API 8080, actuator 8081 (never routed publicly). Profiles: `dev`, `test`, `prod`. The one-shot
@@ -294,6 +296,7 @@ transactions and business behavior. Direct application calls have no HTTP rate-l
 | `trellis-notification`                 | `io.trellis.notification`              | common, platform | the sample business module; copy it (`trellis-notification/README.md`)   |
 | `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
 | `trellis-assessment`             | `io.trellis.assessment`          | common, platform | question sets, questions, versions, attempts, grading and answer keys; skeleton only so far ([ADR 0015](../adr/0015-assessment-module.md)). `trellis-learning-content` may depend on its `api/`, never the reverse |
+| `trellis-classroom`              | `io.trellis.classroom`           | common, platform, identity `api`, notification `api` | classes, single-use invite codes and rosters ([ADR 0020](../adr/0020-classroom-module.md)); other modules read rosters through its `ClassRoster` api |
 | `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, every Liquibase changeset and master (`db/changelog`, ADR 0011), `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
 
 The platform registers each concern through `META-INF/spring/...AutoConfiguration.imports` (one entry per

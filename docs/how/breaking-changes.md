@@ -12,6 +12,17 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### New accounts are students; an administrator makes someone a teacher
+
+- **What changed:** an account made by signing up can join classes but no longer gets the teacher's
+  tools (classes, question banks, exams, courses). An administrator gives the "instructor" role to
+  each teacher. The upgrade gives that role to every account that already owns a question bank, an
+  exam or a course, so existing teachers keep their tools.
+- **Who is affected:** teachers who sign up after the upgrade, and deployments that relied on every
+  account being a teacher.
+- **What to do:** grant the "instructor" role to new teachers. To keep the old behaviour, set
+  `TRELLIS_IDENTITY_DEFAULT_ROLES=learner,instructor`.
+
 ### <Short title>
 
 - **What changed:**

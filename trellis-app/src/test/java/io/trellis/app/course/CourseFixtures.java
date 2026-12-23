@@ -22,6 +22,7 @@ import lombok.val;
 public class CourseFixtures {
   private static final String ADMINISTRATOR_ROLE = "platform-admin";
   private static final String READER_ROLE = "learner";
+  private static final String INSTRUCTOR_ROLE = "instructor";
   private static final String RESOURCE_TYPE = "course";
   private static final String GRANTED_BY = "course-test-fixture";
 
@@ -52,8 +53,22 @@ public class CourseFixtures {
     return jwt(UUID.randomUUID().toString(), ADMINISTRATOR_ROLE);
   }
 
+  /** Sign-up gives learner only, so a native teacher holds instructor as a stored grant. */
   String nativeInstructor(final int port) throws Exception {
-    return api.login(port, identities.nativeUser(UserStatus.ACTIVE));
+    val userId = identities.nativeUser(UserStatus.ACTIVE);
+    identities
+        .tx()
+        .executeWithoutResult(
+            status ->
+                grants.grant(
+                    userId,
+                    GrantSubjectType.USER,
+                    INSTRUCTOR_ROLE,
+                    ResourceScope.global(),
+                    clock.instant(),
+                    GRANTED_BY,
+                    null));
+    return api.login(port, userId);
   }
 
   String reader() {

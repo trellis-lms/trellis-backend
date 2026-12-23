@@ -60,6 +60,17 @@ class CaptionSourcePaths:
     RESERVE_CAPTION_CALL: Final = "/api/video-caption-sources/{source}/reservations"
 
 
+class ClassPaths:
+    """Paths of the ``class`` operations."""
+
+    LIST_CLASSES: Final = "/api/classes"
+    CREATE_CLASS: Final = "/api/classes"
+    GET_TEACHING_CLASS: Final = "/api/classes/{id}"
+    EDIT_CLASS: Final = "/api/classes/{id}"
+    ARCHIVE_CLASS: Final = "/api/classes/{id}/archive"
+    RESTORE_CLASS: Final = "/api/classes/{id}/restore"
+
+
 class CoursePaths:
     """Paths of the ``course`` operations."""
 

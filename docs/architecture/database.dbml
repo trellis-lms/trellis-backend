@@ -993,6 +993,67 @@ UNIQUE INDEX uq_video_note_import: (learner_id, youtube_video_id, at_ms, md5(bod
 '''
 }
 
+Table teaching_class {
+  id bigint [pk, not null, default: `nextval('teaching_class_id_seq')`]
+  owner_id bigint [not null]
+  name varchar(120) [not null]
+  description varchar(1000) [null]
+  archived_at timestamptz [null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, archived_at, id) [name: 'ix_teaching_class_owner']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/classroom/001-teaching-class.sql
+A class one teacher owns. Archived is read-only until restored. Joining, invites and removals never
+change version, so a join never breaks a teacher's open edit.
+'''
+}
+
+Table teaching_class_member {
+  id bigint [pk, not null, default: `nextval('teaching_class_member_id_seq')`]
+  class_id bigint [not null]
+  student_id bigint [not null]
+  joined_at timestamptz [not null]
+  removed_at timestamptz [null]
+  joined_by_invite_id bigint [null]
+  indexes {
+    (class_id, student_id) [unique, name: 'ux_teaching_class_member_active']
+    (class_id, id) [name: 'ix_teaching_class_member_class']
+    (student_id, removed_at) [name: 'ix_teaching_class_member_student']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/classroom/001-teaching-class.sql
+One stay of a student in a class; removal sets removed_at and a rejoin is a new row.
+UNIQUE INDEX ux_teaching_class_member_active: (class_id, student_id) WHERE removed_at IS NULL
+'''
+}
+
+Table teaching_class_invite {
+  id bigint [pk, not null, default: `nextval('teaching_class_invite_id_seq')`]
+  class_id bigint [not null]
+  code varchar(6) [not null]
+  state varchar(16) [not null, note: 'PENDING | ACCEPTED | REVOKED; expiry is computed from expires_at']
+  expires_at timestamptz [not null]
+  created_by bigint [not null]
+  accepted_by bigint [null]
+  accepted_at timestamptz [null]
+  revoked_at timestamptz [null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (code) [unique, name: 'ux_teaching_class_invite_code']
+    (class_id, id) [name: 'ix_teaching_class_invite_class']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/classroom/001-teaching-class.sql
+A single-use code into one class, 6 characters, 7 days. Codes stay unique for ever, used ones included.
+CHECK: accepted_by is set exactly when state = ACCEPTED.
+'''
+}
+
 TableGroup platform {
   audit_event
   idempotency_record
@@ -1045,6 +1106,12 @@ TableGroup learning_content {
   caption_source_reservation
 }
 
+TableGroup classroom {
+  teaching_class
+  teaching_class_member
+  teaching_class_invite
+}
+
 // LOGICAL ONLY: no FK enforcement (ADR 0004, 0013); the application validates every id. Accounts are disabled,
 // never deleted, so history keeps its user. A nullable owner/author id means the system actor, which has no users row.
 Ref logical_1: user_identity.user_id > users.id
@@ -1089,3 +1156,10 @@ Ref logical_34: question_set_revision_item.question_revision_id > question_revis
 // granted_by, updated_by, changed_by: also hold values such as 'system' or 'liquibase:dev-seed'.
 // notification_stats: an event projection that can be rebuilt; its counter belongs to Python.
 // inbox_item.target_id: the row may belong to any module, named by target_type.
+Ref logical_35: teaching_class.owner_id > users.id
+Ref logical_36: teaching_class_member.class_id > teaching_class.id
+Ref logical_37: teaching_class_member.student_id > users.id
+Ref logical_38: teaching_class_member.joined_by_invite_id > teaching_class_invite.id
+Ref logical_39: teaching_class_invite.class_id > teaching_class.id
+Ref logical_40: teaching_class_invite.created_by > users.id
+Ref logical_41: teaching_class_invite.accepted_by > users.id
