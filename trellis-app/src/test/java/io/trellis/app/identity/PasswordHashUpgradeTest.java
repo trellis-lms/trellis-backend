@@ -20,10 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @SecurityTestContext
-@MockitoSpyBean(types = PasswordHasher.class)
 @RequiredArgsConstructor
 class PasswordHashUpgradeTest {
   @LocalServerPort private int port;

@@ -11,7 +11,8 @@ several worktrees can run the stack side by side.
     build-logic/scripts/dev/trellis-dev.sh reset [--yes]       # down -v for THIS slot's project only
     build-logic/scripts/dev/trellis-dev.sh slot                # show this worktree's slot
 
-Global: --slot N (or TRELLIS_SLOT=N) overrides the worktree's slot.
+Global: --slot N (or TRELLIS_SLOT=N) overrides the worktree's slot; --project trellis-qa-* targets a
+throwaway stack instead (used by qa-stack.sh).
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ SLOT_FILE_NAME = "trellis-dev-slot"
 SLOT_STRIDE = 1000
 MAX_SLOT = 4
 PROJECT_BASE = "trellis"
+QA_PROJECT_PREFIX = "trellis-qa-"
 
 # variable -> (default host port, service, what, url scheme or "" when not HTTP)
 PORTS: dict[str, tuple[int, str, str, str]] = {
@@ -41,6 +43,8 @@ PORTS: dict[str, tuple[int, str, str, str]] = {
     "TRELLIS_BACKEND_MGMT_PORT": (18081, "backend", "actuator", "http"),
     "TRELLIS_KAFKA_PORT": (19092, "kafka", "Kafka (EXTERNAL listener)", ""),
     "TRELLIS_REDIS_PORT": (16379, "redis", "Redis", ""),
+    "TRELLIS_MAILPIT_SMTP_PORT": (11025, "mailpit", "SMTP", ""),
+    "TRELLIS_MAILPIT_HTTP_PORT": (18025, "mailpit", "Mailpit UI", "http"),
     "TRELLIS_MINIO_PORT": (19000, "minio", "S3 API", "http"),
     "TRELLIS_MINIO_CONSOLE_PORT": (19001, "minio", "MinIO console", "http"),
     "TRELLIS_KEYCLOAK_PORT": (18180, "keycloak", "Keycloak", "http"),
@@ -53,6 +57,10 @@ PORTS: dict[str, tuple[int, str, str, str]] = {
     "TRELLIS_BACKEND_DEBUG_PORT": (15005, "backend-debug", "JDWP", ""),
     "TRELLIS_WORKER_DEBUG_PORT": (15678, "worker-debug", "debugpy", ""),
 }
+
+
+# Set by --project: it replaces the slot's compose project name.
+qa_project: str | None = None
 
 
 def fail(msg: str) -> None:
@@ -125,9 +133,9 @@ def project_name(slot: int) -> str:
     return PROJECT_BASE if slot == 0 else f"{PROJECT_BASE}-s{slot}"
 
 
-def slot_env(slot: int, profile: str | None = None) -> dict[str, str]:
+def slot_env(slot: int, profile: str | None = None, project: str | None = None) -> dict[str, str]:
     env = dict(os.environ)
-    env["COMPOSE_PROJECT_NAME"] = project_name(slot)
+    env["COMPOSE_PROJECT_NAME"] = project or qa_project or project_name(slot)
     for var, (port, *_rest) in PORTS.items():
         env.setdefault(var, str(port + slot * SLOT_STRIDE))
     if profile in ("full", "debug"):
@@ -238,6 +246,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="trellis-dev", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--slot", type=int, help=f"instance slot 0..{MAX_SLOT} (default: this worktree's)")
+    parser.add_argument("--project", help=f"throwaway compose project, named {QA_PROJECT_PREFIX}*; no slot is taken")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("up", help="start a profile and wait until healthy")
@@ -264,7 +273,14 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("slot", help="show this worktree's slot and project name").set_defaults(fn=cmd_slot)
 
     a = parser.parse_args(argv)
-    a.fn(a, resolve_slot(a.slot))
+    if a.project is None:
+        a.fn(a, resolve_slot(a.slot))
+        return
+    if not a.project.startswith(QA_PROJECT_PREFIX):
+        fail(f"--project must start with {QA_PROJECT_PREFIX}")
+    global qa_project
+    qa_project = a.project
+    a.fn(a, 0)
 
 
 if __name__ == "__main__":

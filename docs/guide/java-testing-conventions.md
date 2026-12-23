@@ -183,6 +183,26 @@ deliberately seed historical opaque grants through the store; execute the actual
 for the transformation and verify permissions, ownership, conflicts and rollback afterward.
 Keep those fixtures separate from tests of the new creation validator.
 
+## One shared application context
+
+Spring caches one context per distinct test configuration and keeps all of them until the test JVM
+exits, each with its own connection pool, schedulers and threads. Integration tests therefore use
+[`@SecurityTestContext`](../../trellis-app/src/test/java/io/trellis/app/support/SecurityTestContext.java)
+and declare no `@SpringBootTest`, `@MockitoBean`, `@MockitoSpyBean`, `@TestBean`, `@Import`,
+`@TestPropertySource`, `@DynamicPropertySource`, `@ActiveProfiles`, `@DirtiesContext` or nested
+`@TestConfiguration` of their own, nor in a base class, a `@Nested` class, a composed annotation or
+an `@AutoConfigure*` slice. A bean or property a test must replace goes into the shared
+context. Its `MutableClock` follows the system clock; a test may move or freeze it, and it is reset
+before every test.
+
+Every context, shared or excepted, takes its own database on the one PostgreSQL server that
+[`PostgresTestcontainer`](../../trellis-app/src/test/java/io/trellis/app/PostgresTestcontainer.java)
+starts for the test JVM.
+
+For an exception (a different feature switch, or mocks that would change every other test), add the
+class and its reason to `OWN_CONTEXT` in `TestContextGuardrailTest`, and raise
+`spring.test.context.cache.maxSize` in `trellis-app/src/test/resources/spring.properties` if needed.
+
 ## Formatting and verification
 
 Use the repository's pinned Google Java Format through Spotless. Match the IDE formatter to it;
@@ -217,7 +237,7 @@ authorization from a local cleanup request.
 ## Platform guardrail tests
 
 Platform/tooling guardrails include `ArchitectureTest` (ArchUnit rules),
-`ContextLoadTest`, `ConfigClassificationTest` (never disable), `AspectOrderingTest`, `EnvelopeContractTest`
+`ContextLoadTest`, `TestContextGuardrailTest` (integration tests share one Spring context), `ConfigClassificationTest` (never disable), `AspectOrderingTest`, `EnvelopeContractTest`
 (serialised envelope vs `contracts/events/envelope.schema.json`), `SharedVectorsTest` (Java must match
 `contracts/testdata/*.json`, shared with Python), `NotificationFlowTest` (the template's reference flow: REST publish ->
 outbox -> in-memory relay -> projection exactly once, idempotent replay, STAFF 404, REST stats; real RS256

@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.trellis.app.security.MutableClockTestConfig;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
 import io.trellis.app.support.SecurityTestContext;
@@ -43,13 +42,11 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
-@Import(MutableClockTestConfig.class)
 @RequiredArgsConstructor
 class CaptionSourceApiTest {
   private static final String SOURCES = "/api/video-caption-sources";
@@ -68,7 +65,7 @@ class CaptionSourceApiTest {
 
   @BeforeEach
   void startFromNow() {
-    clock.set(Instant.now());
+    clock.freeze();
   }
 
   @Test

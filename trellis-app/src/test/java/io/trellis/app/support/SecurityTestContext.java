@@ -1,6 +1,8 @@
 package io.trellis.app.support;
 
 import io.trellis.identity.application.port.IdentityMailDelivery;
+import io.trellis.identity.application.port.PasswordHasher;
+import io.trellis.platform.security.audit.SecurityEventRecorder;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -9,15 +11,31 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
+import org.springframework.test.context.TestExecutionListeners;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+/**
+ * The one application context integration tests share. A test that declares configuration of its
+ * own makes Spring build and cache another context; {@code TestContextGuardrailTest} rejects that.
+ * Anything a test needs to replace belongs here.
+ */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = "trellis.identity.bcrypt-strength=10")
+    properties = {
+      "trellis.identity.bcrypt-strength=10",
+      "trellis.security.internal-key=" + SecurityTestContext.INTERNAL_KEY
+    })
 @ActiveProfiles("test")
 @Import(SecurityTestConfiguration.class)
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
+@TestExecutionListeners(
+    listeners = MutableClockResetListener.class,
+    mergeMode = TestExecutionListeners.MergeMode.MERGE_WITH_DEFAULTS)
 @MockitoBean(types = IdentityMailDelivery.class)
-public @interface SecurityTestContext {}
+@MockitoSpyBean(types = {PasswordHasher.class, SecurityEventRecorder.class})
+public @interface SecurityTestContext {
+  String INTERNAL_KEY = "shared-test-internal-key";
+}
