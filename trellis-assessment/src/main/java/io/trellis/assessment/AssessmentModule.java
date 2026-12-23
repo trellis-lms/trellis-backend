@@ -1,6 +1,13 @@
 package io.trellis.assessment;
 
+import io.trellis.assessment.application.bank.validation.BankDetails;
+import io.trellis.assessment.domain.question.model.QuestionBody;
+import io.trellis.assessment.domain.questionset.model.ExamContent;
+import io.trellis.common.validation.CommandValidator;
+import io.trellis.common.validation.ValidationPipeline;
+import java.util.List;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 
 /**
@@ -16,4 +23,22 @@ import org.springframework.context.annotation.ComponentScan;
     })
 public class AssessmentModule {
   public static final String NAME = "assessment";
+
+  @Bean
+  ValidationPipeline<ExamContent> examValidationPipeline(
+      final List<CommandValidator<ExamContent>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<BankDetails> bankValidationPipeline(
+      final List<CommandValidator<BankDetails>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<QuestionBody> questionValidationPipeline(
+      final List<CommandValidator<QuestionBody>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
 }

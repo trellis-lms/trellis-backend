@@ -735,6 +735,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/question-banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listQuestionBanks"];
+        put?: never;
+        post: operations["createQuestionBank"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-banks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["renameQuestionBank"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-banks/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archiveQuestionBank"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listQuestionSets"];
+        put?: never;
+        post: operations["createQuestionSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getQuestionSet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-sets/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveQuestionSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-sets/{id}/question-copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["copyQuestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-sets/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listQuestionSetRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-sets/{id}/revisions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getQuestionSetRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listQuestions"];
+        put?: never;
+        post: operations["createQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/questions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getQuestion"];
+        put: operations["updateQuestion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/questions/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listQuestionRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-practice/answers": {
         parameters: {
             query?: never;
@@ -1095,6 +1287,14 @@ export interface components {
             /** @enum {string} */
             type: "USER" | "SERVICE";
         };
+        AnswerKey: {
+            acceptedAnswers?: string[];
+            correct?: boolean;
+            correctOptionIds?: string[];
+            order?: string[];
+            pairs?: components["schemas"]["PairMatch"][];
+            statementAnswers?: components["schemas"]["StatementAnswer"][];
+        };
         AppConfig: {
             authMethods: components["schemas"]["AuthMethods"];
             featureFlags: {
@@ -1152,6 +1352,10 @@ export interface components {
             accessToken: string;
             previousSessionReplaced?: boolean;
             refreshToken: string;
+        };
+        ContentEntry: {
+            id?: string;
+            text?: string;
         };
         CourseDetailsRequest: {
             description: string;
@@ -1238,6 +1442,11 @@ export interface components {
             /** Format: date-time */
             loadedAt: string;
             nextCursor?: string;
+        };
+        Item: {
+            points: number;
+            question?: components["schemas"]["QuestionRequest"];
+            questionRevisionId?: string;
         };
         LatestPracticeView: {
             items: components["schemas"]["PracticeHistoryEntryView"][];
@@ -1363,6 +1572,10 @@ export interface components {
             title: string;
             transcriptId?: string;
         };
+        PairMatch: {
+            leftId?: string;
+            rightId?: string;
+        };
         PermissionView: {
             code: string;
             module: string;
@@ -1426,6 +1639,147 @@ export interface components {
             title: string;
             traceId?: string;
             type: string;
+        };
+        QuestionBankRequest: {
+            name: string;
+            subject?: string;
+        };
+        QuestionBankView: {
+            archived?: boolean;
+            id: string;
+            isDefault?: boolean;
+            name: string;
+            /** Format: int64 */
+            questionCount?: number;
+            subject?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        QuestionContent: {
+            items?: components["schemas"]["ContentEntry"][];
+            leftEntries?: components["schemas"]["ContentEntry"][];
+            options?: components["schemas"]["ContentEntry"][];
+            rightEntries?: components["schemas"]["ContentEntry"][];
+            statements?: components["schemas"]["ContentEntry"][];
+        };
+        QuestionCopyRequest: {
+            questionRevisionIds: string[];
+            sourceQuestionSetId: string;
+        };
+        QuestionListItemView: {
+            question: components["schemas"]["QuestionView"];
+            usedInExam?: boolean;
+        };
+        QuestionPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["QuestionListItemView"][];
+            nextCursor?: string;
+        };
+        QuestionRequest: {
+            answerKey?: components["schemas"]["AnswerKey"];
+            bankId?: string;
+            content?: components["schemas"]["QuestionContent"];
+            /** @enum {string} */
+            difficulty?: "EASY" | "MEDIUM" | "HARD";
+            explanation?: string;
+            language?: string;
+            prompt: string;
+            subject?: string;
+            topic?: string;
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+        };
+        QuestionRevisionListItemView: {
+            prompt: string;
+            /** Format: int32 */
+            revision?: number;
+            revisionId: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+        };
+        QuestionSetItemView: {
+            /** Format: int32 */
+            currentRevision?: number;
+            points: number;
+            question: components["schemas"]["QuestionView"];
+        };
+        QuestionSetListItemView: {
+            bankId: string;
+            id: string;
+            /** Format: int32 */
+            questionCount?: number;
+            /** Format: int32 */
+            revision?: number;
+            subject?: string;
+            title: string;
+            totalPoints: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        QuestionSetPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["QuestionSetListItemView"][];
+            nextCursor?: string;
+        };
+        QuestionSetRequest: {
+            bankId?: string;
+            description?: string;
+            essayRubricLabel?: string;
+            sections: components["schemas"]["Section"][];
+            subject?: string;
+            title: string;
+        };
+        QuestionSetRevisionListItemView: {
+            /** Format: int32 */
+            questionCount?: number;
+            /** Format: int32 */
+            revision?: number;
+            /** Format: date-time */
+            savedAt: string;
+            title: string;
+            totalPoints: number;
+        };
+        QuestionSetSectionView: {
+            items: components["schemas"]["QuestionSetItemView"][];
+            title: string;
+        };
+        QuestionSetView: {
+            bankId: string;
+            description?: string;
+            essayRubricLabel?: string;
+            id: string;
+            /** Format: int32 */
+            questionCount?: number;
+            /** Format: int32 */
+            revision?: number;
+            /** Format: date-time */
+            savedAt: string;
+            sections: components["schemas"]["QuestionSetSectionView"][];
+            subject?: string;
+            title: string;
+            totalPoints: number;
+        };
+        QuestionView: {
+            answerKey: components["schemas"]["AnswerKey"];
+            bankId: string;
+            content: components["schemas"]["QuestionContent"];
+            /** @enum {string} */
+            difficulty?: "EASY" | "MEDIUM" | "HARD";
+            explanation?: string;
+            id: string;
+            language?: string;
+            prompt: string;
+            /** Format: int32 */
+            revision?: number;
+            revisionId: string;
+            subject?: string;
+            topic?: string;
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+            /** Format: date-time */
+            updatedAt: string;
         };
         ReadUntilRequest: {
             /** Format: date-time */
@@ -1544,6 +1898,10 @@ export interface components {
             engine: "BROWSER_ON_DEVICE" | "SERVER_MACHINE";
             segments: components["schemas"]["SegmentRequest"][];
         };
+        Section: {
+            items: components["schemas"]["Item"][];
+            title?: string;
+        };
         SecurityEventPage: {
             hasNext: boolean;
             items: components["schemas"]["SecurityEventView"][];
@@ -1581,6 +1939,10 @@ export interface components {
             contentVersion?: "PUBLISHED" | "DRAFT";
             resourceId: string;
             resourceType: string;
+        };
+        StatementAnswer: {
+            statementId?: string;
+            statementIsTrue?: boolean;
         };
         Track: {
             /** @enum {string} */
@@ -3332,7 +3694,7 @@ export interface operations {
     searchSecurityEvents: {
         parameters: {
             query?: {
-                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START";
+                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "QUESTION_SET_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START";
                 actorId?: string;
                 after?: string;
                 correlationId?: string;
@@ -3449,6 +3811,547 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listQuestionBanks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionBankView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createQuestionBank: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionBankRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionBankView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renameQuestionBank: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionBankRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionBankView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    archiveQuestionBank: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionBankView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listQuestionSets: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createQuestionSet: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getQuestionSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveQuestionSet: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    copyQuestions: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionCopyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listQuestionSetRevisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetRevisionListItemView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getQuestionSetRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listQuestions: {
+        parameters: {
+            query?: {
+                after?: string;
+                bankId?: string;
+                difficulty?: "EASY" | "MEDIUM" | "HARD";
+                first?: number;
+                q?: string;
+                subject?: string;
+                topic?: string;
+                type?: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createQuestion: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateQuestion: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listQuestionRevisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionRevisionListItemView"][];
+                };
             };
             /** @description Error (RFC 7807 problem details) */
             default: {

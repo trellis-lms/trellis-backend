@@ -21,6 +21,15 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### The server needs a key for exam answers
+
+- **What changed:** the correct answers of questions are now stored encrypted. The server needs a secret key
+  to do that, and does not start without one outside local development and tests.
+- **Who is affected:** whoever deploys the backend.
+- **What to do:** set `TRELLIS_ASSESSMENT_ANSWER_KEYS` to `v1:<32 random bytes in Base64>` (for example the
+  output of `openssl rand -base64 32`) before the first start, and keep a copy of the key: without it the
+  stored answers cannot be read.
+
 ### The GraphQL endpoint is gone
 
 - **What changed:** `/api/graphql` and GraphiQL no longer exist. Everything is served by the REST API. A

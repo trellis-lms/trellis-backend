@@ -86,4 +86,10 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/006-course-owner-role.sql
   - include:
       file: db/changelog/schema/learning-content/007-video-library.sql
-  # Assessment (ADR 0015): no tables yet. Its first changeset is schema/assessment/001-<change>.sql, appended here.
+  # Assessment (ADR 0015).
+  - include:
+      file: db/changelog/schema/assessment/001-question-bank.sql
+  - include:
+      file: db/changelog/schema/assessment/002-question-permissions.sql
+  - include:
+      file: db/changelog/schema/assessment/003-question-set.sql

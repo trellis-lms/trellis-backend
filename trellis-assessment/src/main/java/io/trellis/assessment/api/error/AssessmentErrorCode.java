@@ -1,0 +1,44 @@
+package io.trellis.assessment.api.error;
+
+import io.trellis.common.error.ErrorCategory;
+import io.trellis.common.error.ErrorCode;
+import lombok.RequiredArgsConstructor;
+
+/** Error codes of the Assessment module; part of the API contract (clients branch on them). */
+@RequiredArgsConstructor
+public enum AssessmentErrorCode implements ErrorCode {
+  /** Missing, or owned by someone else: both answer the same, so existence is never confirmed. */
+  QUESTION_BANK_NOT_FOUND(ErrorCategory.NOT_FOUND, "Question bank not found"),
+  QUESTION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Question not found"),
+  QUESTION_SET_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam not found"),
+  QUESTION_SET_NOTHING_TO_COPY(
+      ErrorCategory.UNPROCESSABLE_ENTITY, "The exam already has these questions"),
+  QUESTION_SET_REVISION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam revision not found"),
+  /** The content or the answer key breaks a rule of its question type. */
+  QUESTION_BANK_ARCHIVED(ErrorCategory.CONFLICT, "Question bank is archived"),
+  /** If-Match does not name the current version: someone else changed the resource. */
+  ASSESSMENT_VERSION_MISMATCH(ErrorCategory.PRECONDITION_FAILED, "It was changed by someone else"),
+  /** If-Match is not a version ETag of this API. */
+  ASSESSMENT_INVALID_PRECONDITION(
+      ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
+  /** The caller is not a user or service with an account, so there is nobody to own the content. */
+  ASSESSMENT_OWNER_REQUIRED(ErrorCategory.FORBIDDEN, "Only a signed-in account can own content");
+
+  private final ErrorCategory category;
+  private final String title;
+
+  @Override
+  public String code() {
+    return name();
+  }
+
+  @Override
+  public ErrorCategory category() {
+    return category;
+  }
+
+  @Override
+  public String title() {
+    return title;
+  }
+}

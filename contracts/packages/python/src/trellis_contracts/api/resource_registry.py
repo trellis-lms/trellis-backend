@@ -18,6 +18,9 @@ from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
 from trellis_contracts.api.resources.permission import PermissionResource
 from trellis_contracts.api.resources.preview import PreviewResource
+from trellis_contracts.api.resources.question import QuestionResource
+from trellis_contracts.api.resources.question_bank import QuestionBankResource
+from trellis_contracts.api.resources.question_set import QuestionSetResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
 from trellis_contracts.api.resources.security_event import SecurityEventResource
 from trellis_contracts.api.resources.user_admin import UserAdminResource
@@ -89,6 +92,18 @@ class GeneratedResources:
     @cached_property
     def preview(self) -> PreviewResource:
         return PreviewResource(self.http)
+
+    @cached_property
+    def question(self) -> QuestionResource:
+        return QuestionResource(self.http)
+
+    @cached_property
+    def question_bank(self) -> QuestionBankResource:
+        return QuestionBankResource(self.http)
+
+    @cached_property
+    def question_set(self) -> QuestionSetResource:
+        return QuestionSetResource(self.http)
 
     @cached_property
     def role_grant(self) -> RoleGrantResource:

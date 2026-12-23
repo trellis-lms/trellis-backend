@@ -16,6 +16,8 @@ trellis:
       # Per-actor bound for large audit downloads.
       platform-audit-export: ${TRELLIS_RATE_LIMIT_PLATFORM_AUDIT_EXPORT:3/PT1M}
       notification-create: 30/PT1M
+      # Every write of a question bank, question or exam, per signed-in actor.
+      assessment-write: ${TRELLIS_RATE_LIMIT_ASSESSMENT_WRITE:60/PT1M}
       # The inbox list and unread count, per signed-in actor; the web re-reads them after a signal.
       notification-inbox-read: ${TRELLIS_RATE_LIMIT_NOTIFICATION_INBOX_READ:120/PT1M}
       # Opening the live stream; a browser reopens it after every token refresh and dropped link.

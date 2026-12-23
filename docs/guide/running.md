@@ -379,3 +379,8 @@ lại, và các lệnh kiểm tra của web và `trellis-ai`.
 job (Liquibase, optional Kafka topics and S3 bucket, exit 0/1). Dev-only round trip (the `dev` profile adds the `dev.ping` topic to the setup list, so it also works on the Kafka transport): `POST /api/dev/outbox/ping`, then
 `GET /api/dev/outbox/received`. Actuator is on port 8081 (`/actuator/health/{liveness,readiness}`,
 `/actuator/prometheus`).
+
+Answer keys of questions are stored encrypted ([ADR 0018](../adr/0018-encrypted-answer-keys.md)). `dev` and
+`test` ship a fixed local key; `prod` needs `TRELLIS_ASSESSMENT_ANSWER_KEYS`, a comma-separated list of
+`<key id>:<openssl rand -base64 32>`, and `TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID` (default `v1`) names the
+key that encrypts. To rotate, add a key, make it active and keep the old one listed.

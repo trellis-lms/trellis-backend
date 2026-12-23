@@ -118,6 +118,37 @@ class PreviewPaths:
     END: Final = "/api/previews/{id}"
 
 
+class QuestionPaths:
+    """Paths of the ``question`` operations."""
+
+    LIST_QUESTIONS: Final = "/api/questions"
+    CREATE_QUESTION: Final = "/api/questions"
+    GET_QUESTION: Final = "/api/questions/{id}"
+    UPDATE_QUESTION: Final = "/api/questions/{id}"
+    LIST_QUESTION_REVISIONS: Final = "/api/questions/{id}/revisions"
+
+
+class QuestionBankPaths:
+    """Paths of the ``question-bank`` operations."""
+
+    LIST_QUESTION_BANKS: Final = "/api/question-banks"
+    CREATE_QUESTION_BANK: Final = "/api/question-banks"
+    RENAME_QUESTION_BANK: Final = "/api/question-banks/{id}"
+    ARCHIVE_QUESTION_BANK: Final = "/api/question-banks/{id}/archive"
+
+
+class QuestionSetPaths:
+    """Paths of the ``question-set`` operations."""
+
+    LIST_QUESTION_SETS: Final = "/api/question-sets"
+    CREATE_QUESTION_SET: Final = "/api/question-sets"
+    GET_QUESTION_SET: Final = "/api/question-sets/{id}"
+    SAVE_QUESTION_SET: Final = "/api/question-sets/{id}/content"
+    COPY_QUESTIONS: Final = "/api/question-sets/{id}/question-copies"
+    LIST_QUESTION_SET_REVISIONS: Final = "/api/question-sets/{id}/revisions"
+    GET_QUESTION_SET_REVISION: Final = "/api/question-sets/{id}/revisions/{number}"
+
+
 class RoleGrantPaths:
     """Paths of the ``role-grant`` operations."""
 

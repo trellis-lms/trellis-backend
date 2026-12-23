@@ -27,6 +27,10 @@ management:
         otlp:
           endpoint: ${TRELLIS_OTLP_TRACES_ENDPOINT:}
 trellis:
+  assessment:
+    answer-key:
+      # Local only: a published key that protects nothing outside this profile.
+      keys: ${TRELLIS_ASSESSMENT_ANSWER_KEYS:v1:ZGV2LW9ubHktYW5zd2VyLWtleS0wMTIzNDU2Nzg5YWI=}
   features:
     video-transcripts:
       enabled: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:true}
