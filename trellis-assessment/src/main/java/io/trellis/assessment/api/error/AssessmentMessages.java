@@ -19,10 +19,6 @@ public final class AssessmentMessages {
   public static final String OWNER_REQUIRED = "Only a signed-in account can own this content";
   public static final String DOCUMENT_UNREADABLE = "Stored question content cannot be read";
   public static final String DOCUMENT_UNWRITABLE = "Question content cannot be written";
-  public static final String ANSWER_KEY_ACTIVE_MISSING =
-      "The active answer key id is not in the configured answer keys";
-  public static final String ANSWER_KEY_ENTRY_INVALID =
-      "Each answer key must be a unique id of at most 40 characters, a colon and 32 bytes in Base64";
   public static final String ANSWER_KEY_UNKNOWN = "Answer key %s is not configured";
   public static final String ANSWER_KEY_UNSEALABLE = "The answer key cannot be encrypted";
   public static final String ANSWER_KEY_UNREADABLE = "A stored answer key cannot be decrypted";

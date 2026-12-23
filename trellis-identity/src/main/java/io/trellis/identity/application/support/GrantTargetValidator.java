@@ -6,10 +6,12 @@ import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.GrantResourceLookup;
+import io.trellis.identity.application.port.RoleGrantStore;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.domain.user.User;
 import io.trellis.platform.security.authz.GrantSubjectType;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -22,6 +24,10 @@ public class GrantTargetValidator {
   private final UserRepository userRepository;
 
   private final Map<String, GrantResourceLookup> resourceLookups;
+
+  private final RoleGrantStore roleGrantStore;
+
+  private final Set<String> serviceOnlyPermissions;
 
   /** Parses a wire subject id; anything but a canonical decimal id is an invalid subject. */
   public Long parseSubjectId(final String subjectId) {
@@ -58,6 +64,21 @@ public class GrantTargetValidator {
 
     requireScope(scope);
     return holderType;
+  }
+
+  /** Refuses a person any role that carries a service-only permission. */
+  public void requireRoleAllowed(final String role, final GrantSubjectType holderType) {
+    if (holderType == GrantSubjectType.SERVICE) {
+      return;
+    }
+
+    final boolean serviceOnly =
+        roleGrantStore.permissionsForRoles(Set.of(role)).stream()
+            .anyMatch(permission -> serviceOnlyPermissions.contains(permission.value()));
+    if (serviceOnly) {
+      throw new TrellisException(
+          IdentityErrorCode.INVALID_GRANT_SUBJECT, IdentityMessages.GRANT_ROLE_SERVICE_ONLY);
+    }
   }
 
   private void requireScope(final ResourceScope scope) {

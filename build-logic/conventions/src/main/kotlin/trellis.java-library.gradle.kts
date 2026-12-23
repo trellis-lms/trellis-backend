@@ -56,6 +56,10 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Test>().configureEach {
   useJUnitPlatform()
+  // Gradle's default test heap is 512 MB, too small for several cached Spring contexts. An exhausted
+  // heap must end the JVM: it otherwise thrashes and the build hangs.
+  maxHeapSize = "1g"
+  jvmArgs("-XX:+ExitOnOutOfMemoryError")
   // Contract tests read JSON Schemas straight from the repo's contracts/ directory.
   systemProperty(
     "trellis.contracts.dir",

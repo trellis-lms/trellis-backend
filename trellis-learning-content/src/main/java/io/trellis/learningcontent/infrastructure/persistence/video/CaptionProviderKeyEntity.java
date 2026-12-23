@@ -1,0 +1,48 @@
+package io.trellis.learningcontent.infrastructure.persistence.video;
+
+import io.trellis.learningcontent.api.dto.CaptionProvider;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/** A row of {@code caption_provider_key}: a sealed key, never the key. */
+@Entity
+@Table(name = "caption_provider_key")
+@Getter
+@NoArgsConstructor
+public class CaptionProviderKeyEntity {
+  @Id
+  @Column(name = "id", nullable = false)
+  private Long id;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "provider", nullable = false, length = 16)
+  private CaptionProvider provider;
+
+  @Column(name = "key_id", nullable = false, length = 40)
+  private String keyId;
+
+  @Column(name = "nonce", nullable = false)
+  private byte[] nonce;
+
+  @Column(name = "ciphertext", nullable = false)
+  private byte[] ciphertext;
+
+  @Column(name = "last_four", nullable = false, length = 4)
+  private String lastFour;
+
+  @Column(name = "rejected_at")
+  private Instant rejectedAt;
+
+  @Column(name = "saved_by")
+  private Long savedBy;
+
+  @Column(name = "saved_at", nullable = false)
+  private Instant savedAt;
+}

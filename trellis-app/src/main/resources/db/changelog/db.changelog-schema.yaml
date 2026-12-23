@@ -86,6 +86,10 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/006-course-owner-role.sql
   - include:
       file: db/changelog/schema/learning-content/007-video-library.sql
+  - include:
+      file: db/changelog/schema/learning-content/008-caption-source.sql
+  - include:
+      file: db/changelog/schema/learning-content/009-caption-source-permissions.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

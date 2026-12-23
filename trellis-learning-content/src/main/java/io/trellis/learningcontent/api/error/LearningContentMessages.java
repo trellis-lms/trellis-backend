@@ -4,6 +4,16 @@ package io.trellis.learningcontent.api.error;
 public final class LearningContentMessages {
   private LearningContentMessages() {}
 
+  public static final String CAPTION_POLICY_CONFLICT =
+      "The caption sources were saved by someone else; load their version and try again";
+  public static final String PROVIDER_KEY_UNSEALABLE = "The provider key cannot be encrypted";
+  public static final String PROVIDER_KEY_UNREADABLE = "A stored provider key cannot be decrypted";
+  public static final String CAPTION_RESERVATION_NOT_FOUND = "No reservation %s";
+  public static final String CAPTION_RESERVATION_KEY_REUSED =
+      "Reservation %s already stands for another call";
+  public static final String CAPTION_USAGE_PERIOD_UNSUPPORTED = "days must be 7 or 30";
+  public static final String CAPTION_POLICY_MISSING = "The caption source policy row is missing";
+
   public static final String COURSE_CODE_INVALID = "Not a course code: %s";
   public static final String COURSE_VERSION_CONFLICT = "Course %s is at version %s, not %s";
 
@@ -38,6 +48,8 @@ public final class LearningContentMessages {
 
   public static final String VIDEO_LIBRARY_ENTRY_VANISHED_AFTER_OPEN =
       "Library entry vanished right after it was opened";
+  public static final String VIDEO_TRANSCRIPT_RESULT_STALE =
+      "Video transcript %s was requested again since the answered attempt";
   public static final String VIDEO_LIBRARY_ENTRY_NOT_FOUND = "Video %s is not in the library";
   public static final String VIDEO_NOTE_NOT_FOUND = "Video note %s not found";
   public static final String VIDEO_NOTE_VERSION_CONFLICT = "Video note %s is at version %s, not %s";

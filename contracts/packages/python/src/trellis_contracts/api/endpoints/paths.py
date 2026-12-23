@@ -44,6 +44,22 @@ class AuthPaths:
     VERIFY_EMAIL: Final = "/api/auth/verify-email"
 
 
+class CaptionSourcePaths:
+    """Paths of the ``caption-source`` operations."""
+
+    GET_CAPTION_SOURCES: Final = "/api/video-caption-sources"
+    SAVE_CAPTION_POLICY: Final = "/api/video-caption-sources"
+    LIST_CAPTION_CHANGES: Final = "/api/video-caption-sources/changes"
+    GET_CAPTION_POLICY: Final = "/api/video-caption-sources/policy"
+    READ_PROVIDER_KEYS: Final = "/api/video-caption-sources/provider-keys"
+    SAVE_PROVIDER_KEY: Final = "/api/video-caption-sources/providers/{provider}/key"
+    REMOVE_PROVIDER_KEY: Final = "/api/video-caption-sources/providers/{provider}/key"
+    SETTLE_CAPTION_CALL: Final = "/api/video-caption-sources/reservations/{key}/result"
+    REPORT_CAPTION_STATUS: Final = "/api/video-caption-sources/status"
+    GET_CAPTION_USAGE: Final = "/api/video-caption-sources/usage"
+    RESERVE_CAPTION_CALL: Final = "/api/video-caption-sources/{source}/reservations"
+
+
 class CoursePaths:
     """Paths of the ``course`` operations."""
 

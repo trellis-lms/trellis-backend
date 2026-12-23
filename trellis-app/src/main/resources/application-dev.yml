@@ -27,6 +27,10 @@ management:
         otlp:
           endpoint: ${TRELLIS_OTLP_TRACES_ENDPOINT:}
 trellis:
+  video:
+    caption-sources:
+      # Local only: a published key that protects nothing outside this profile.
+      encryption-keys: ${TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS:v1:ZGV2LW9ubHktcHJvdmlkZXIta2V5LTAxMjM0NTY3ODk=}
   assessment:
     answer-key:
       # Local only: a published key that protects nothing outside this profile.

@@ -45,16 +45,15 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
-@Import(PreviewSessionTest.MutableClockConfig.class)
 @RequiredArgsConstructor
 class PreviewLensTest {
   private static final String PREVIEWS = "/api/previews";
@@ -78,6 +77,11 @@ class PreviewLensTest {
   private final OutboxWriter outbox;
   private final JdbcClient jdbc;
   private final MutableClock clock;
+
+  @BeforeEach
+  void stopTime() {
+    clock.freeze();
+  }
 
   @Test
   void ownerReadsThePreviewedCourseThroughALearnerLens() throws Exception {

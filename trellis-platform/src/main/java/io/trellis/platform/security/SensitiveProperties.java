@@ -25,7 +25,8 @@ public final class SensitiveProperties {
           // Names the administrators' recovery accounts, which an attacker would target first.
           "trellis.identity.break-glass-emails",
           "trellis.storage.s3.secret-key",
-          "trellis.assessment.answer-key.keys");
+          "trellis.assessment.answer-key.keys",
+          "trellis.video.caption-sources.encryption-keys");
 
   /** Safe to show to an operator. */
   public static final List<String> NON_SENSITIVE =
@@ -87,7 +88,10 @@ public final class SensitiveProperties {
           "trellis.rate-limit.http.**",
           "trellis.events.**",
           "trellis.features.**",
-          "trellis.video.**",
+          "trellis.video.caption-sources.active-key-id",
+          "trellis.video.caption-sources.available",
+          "trellis.video.caption-sources.purge.**",
+          "trellis.video.transcript.**",
           "trellis.setup.**",
           "trellis.storage.s3.endpoint",
           "trellis.storage.s3.region",

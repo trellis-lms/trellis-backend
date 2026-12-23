@@ -21,13 +21,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
-import org.springframework.test.context.TestPropertySource;
 
 @SecurityTestContext
-@TestPropertySource(properties = "trellis.security.internal-key=local-ai-test-secret")
 @RequiredArgsConstructor
 class InternalKeySecurityTest {
-  private static final String INTERNAL_KEY = "local-ai-test-secret";
+  private static final String INTERNAL_KEY = SecurityTestContext.INTERNAL_KEY;
   @LocalServerPort private int port;
   private final TestApiClient api;
   private final IdentityApi identityApi;

@@ -13,5 +13,13 @@ public enum TranscriptFailureCode {
   /** The upstream refused this client (rate limit or address block). Transient. */
   UPSTREAM_BLOCKED,
   /** The upstream failed unexpectedly. Transient. */
-  UPSTREAM_ERROR
+  UPSTREAM_ERROR,
+  /** The source asked this client to slow down. Transient. */
+  RATE_LIMITED,
+  /** The source did not answer in time. Transient. */
+  TIMEOUT,
+  /** The source returned only part of the captions. Transient. */
+  INCOMPLETE,
+  /** The owner does not allow the video to be embedded. Permanent. */
+  EMBED_DISABLED
 }

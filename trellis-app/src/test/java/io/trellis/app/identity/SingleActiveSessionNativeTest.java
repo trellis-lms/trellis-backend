@@ -20,7 +20,7 @@ import io.trellis.app.support.AuditProbe;
 import io.trellis.app.support.IdentityApi;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.MailWorkerFixture;
-import io.trellis.app.support.SecurityTestConfiguration;
+import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -46,7 +46,6 @@ import io.trellis.platform.security.audit.SecurityEventRecorder;
 import io.trellis.platform.security.audit.SecurityEventRecorder.Outcome;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -58,39 +57,26 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.data.domain.Example;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestConstructor;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+@SecurityTestContext
+@TestPropertySource(
     properties = {
-      "trellis.identity.bcrypt-strength=10",
       "trellis.identity.single-session.enabled=true",
       "trellis.rate-limit.http.auth=1000/PT1M",
       "trellis.rate-limit.http.session=1000/PT1M",
       "trellis.rate-limit.policies.identity-login=1000/PT1M"
     })
-@ActiveProfiles("test")
-@Import({SecurityTestConfiguration.class, SingleActiveSessionNativeTest.MutableClockConfig.class})
-@TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-@MockitoBean(types = IdentityMailDelivery.class)
-@MockitoSpyBean(types = SecurityEventRecorder.class)
 @RequiredArgsConstructor
 class SingleActiveSessionNativeTest {
   private static final int PARTICIPANTS = 2;
@@ -113,6 +99,11 @@ class SingleActiveSessionNativeTest {
   private final MutableClock mutableClock;
   private final IdentityMailDelivery delivery;
   private final MailWorkerFixture workers;
+
+  @BeforeEach
+  void stopTime() {
+    mutableClock.freeze();
+  }
 
   @Test
   void laterLoginReplacesPreviousSessionAndRecordsReplacementChain() throws Exception {
@@ -659,15 +650,6 @@ class SingleActiveSessionNativeTest {
         results.add(future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
       }
       return results;
-    }
-  }
-
-  @TestConfiguration(proxyBeanMethods = false)
-  static class MutableClockConfig {
-    @Bean
-    @Primary
-    MutableClock mutableClock() {
-      return new MutableClock(Instant.parse("2026-12-13T10:00:00Z"));
     }
   }
 }

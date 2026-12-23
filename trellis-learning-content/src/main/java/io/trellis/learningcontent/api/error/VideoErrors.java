@@ -3,9 +3,12 @@ package io.trellis.learningcontent.api.error;
 import io.trellis.common.error.ConflictException;
 import io.trellis.common.error.NotFoundException;
 import io.trellis.common.error.TrellisException;
+import java.util.Map;
 
 /** Exceptions of the video feature, so every entry point reports the same code and wording. */
 public final class VideoErrors {
+  private static final String CURRENT_PROPERTY = "current";
+
   private VideoErrors() {}
 
   public static TrellisException learnerRequired() {
@@ -37,6 +40,12 @@ public final class VideoErrors {
         VideoErrorCode.VIDEO_TRANSCRIPT_NOT_READY, "Video transcript " + id + " is not ready");
   }
 
+  public static ConflictException transcriptResultStale(final String id) {
+    return new ConflictException(
+        VideoErrorCode.VIDEO_TRANSCRIPT_RESULT_STALE,
+        LearningContentMessages.VIDEO_TRANSCRIPT_RESULT_STALE.formatted(id));
+  }
+
   public static NotFoundException libraryEntryNotFound(final String videoId) {
     return new NotFoundException(
         VideoErrorCode.VIDEO_LIBRARY_ENTRY_NOT_FOUND,
@@ -55,5 +64,32 @@ public final class VideoErrors {
         VideoErrorCode.VIDEO_NOTE_VERSION_MISMATCH,
         LearningContentMessages.VIDEO_NOTE_VERSION_CONFLICT.formatted(
             id, currentVersion, expectedVersion));
+  }
+
+  /** {@code current} is what is stored now, so the screen can offer to load it. */
+  public static TrellisException captionPolicyConflict(final Object current) {
+    return new TrellisException(
+        VideoErrorCode.CAPTION_POLICY_CONFLICT,
+        LearningContentMessages.CAPTION_POLICY_CONFLICT,
+        Map.of(CURRENT_PROPERTY, current),
+        null);
+  }
+
+  public static NotFoundException reservationNotFound(final String key) {
+    return new NotFoundException(
+        VideoErrorCode.CAPTION_RESERVATION_NOT_FOUND,
+        LearningContentMessages.CAPTION_RESERVATION_NOT_FOUND.formatted(key));
+  }
+
+  public static TrellisException reservationKeyReused(final String key) {
+    return new TrellisException(
+        VideoErrorCode.CAPTION_RESERVATION_KEY_REUSED,
+        LearningContentMessages.CAPTION_RESERVATION_KEY_REUSED.formatted(key));
+  }
+
+  public static TrellisException unsupportedUsagePeriod() {
+    return new TrellisException(
+        VideoErrorCode.CAPTION_USAGE_PERIOD_UNSUPPORTED,
+        LearningContentMessages.CAPTION_USAGE_PERIOD_UNSUPPORTED);
   }
 }

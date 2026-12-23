@@ -21,14 +21,26 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
-### The server needs a key for exam answers
+### The server needs two secret keys: exam answers and caption provider keys
 
-- **What changed:** the correct answers of questions are now stored encrypted. The server needs a secret key
-  to do that, and does not start without one outside local development and tests.
+- **What changed:** the correct answers of questions, and the keys of the paying caption accounts that
+  an administrator types on the "Caption sources" screen, are stored encrypted. The server needs one
+  secret for each, and does not start in production without them.
 - **Who is affected:** whoever deploys the backend.
-- **What to do:** set `TRELLIS_ASSESSMENT_ANSWER_KEYS` to `v1:<32 random bytes in Base64>` (for example the
-  output of `openssl rand -base64 32`) before the first start, and keep a copy of the key: without it the
-  stored answers cannot be read.
+- **What to do:** before the first start set `TRELLIS_ASSESSMENT_ANSWER_KEYS` and
+  `TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS`, each to `v1:<32 random bytes in Base64>` (for example the output
+  of `openssl rand -base64 32`, run once for each; do not reuse one value). Keep a copy of both: without
+  the first the stored answers cannot be read, and without the second the provider keys have to be typed
+  in again.
+
+### The transcript worker role is for service accounts only
+
+- **What changed:** the `transcript-worker` role now reads the provider keys, so it works only for a
+  service account. A person who holds it, by a grant or by a role in the identity provider's token,
+  gets nothing from it, and the upgrade deletes the grants people held.
+- **Who is affected:** anyone who runs the transcript worker under a personal account.
+- **What to do:** give the worker a service account (`users.type` `SERVICE`, or a token with the
+  service claim) and grant the role to that.
 
 ### The GraphQL endpoint is gone
 

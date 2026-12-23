@@ -9,6 +9,7 @@ from trellis_contracts.api.resources.app_config import AppConfigResource
 from trellis_contracts.api.resources.audit_event import AuditEventResource
 from trellis_contracts.api.resources.audit_settings import AuditSettingsResource
 from trellis_contracts.api.resources.auth import AuthResource
+from trellis_contracts.api.resources.caption_source import CaptionSourceResource
 from trellis_contracts.api.resources.course import CourseResource
 from trellis_contracts.api.resources.inbox import InboxResource
 from trellis_contracts.api.resources.learner_course import LearnerCourseResource
@@ -56,6 +57,10 @@ class GeneratedResources:
     @cached_property
     def auth(self) -> AuthResource:
         return AuthResource(self.http)
+
+    @cached_property
+    def caption_source(self) -> CaptionSourceResource:
+        return CaptionSourceResource(self.http)
 
     @cached_property
     def course(self) -> CourseResource:

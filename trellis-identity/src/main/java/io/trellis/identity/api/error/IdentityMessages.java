@@ -30,6 +30,8 @@ public final class IdentityMessages {
       "Grant scope must be global or use a registered resource type";
   public static final String GRANT_SUBJECT_INVALID =
       "Grant subject must be the canonical decimal ID of a user of the stated type";
+  public static final String GRANT_ROLE_SERVICE_ONLY =
+      "This role can only be granted to a service account";
   public static final String GRANT_SUBJECT_MISSING = "Grant subject does not exist";
 
   public static final String LIFECYCLE_GRANT_GLOBAL_SCOPE =

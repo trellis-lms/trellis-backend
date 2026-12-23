@@ -36,6 +36,12 @@ public final class PlatformMessages {
       "No external principal resolver is available";
   public static final String IDENTITY_PROVIDER_UNAVAILABLE = "Identity provider unavailable";
 
+  public static final String KEY_RING_ACTIVE_MISSING =
+      "The active key id is not in the configured key ring";
+  public static final String KEY_RING_ENTRY_INVALID =
+      "Each ring key must be a unique id of at most 40 characters, a colon and 32 bytes in Base64";
+  public static final String KEY_RING_VALUE_UNREADABLE = "A sealed value cannot be opened";
+
   public static final String JWT_ISSUER_NOT_CONFIGURED = "No JWT issuer is configured";
   public static final String JWT_SOURCE_REQUIRED_OUTSIDE_DEV =
       "trellis.security.issuer-uri or trellis.security.jwk-set-uri must be set outside the dev and test profiles";

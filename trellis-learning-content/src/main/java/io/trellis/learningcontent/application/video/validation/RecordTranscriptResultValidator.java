@@ -3,6 +3,7 @@ package io.trellis.learningcontent.application.video.validation;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.Violations;
+import io.trellis.learningcontent.api.dto.TranscriptFailureCode;
 import io.trellis.learningcontent.api.dto.TranscriptOutcome;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranscriptResultCommand;
 import io.trellis.learningcontent.domain.video.value.CaptionTrack;
@@ -26,6 +27,7 @@ public class RecordTranscriptResultValidator
   public static final int MAX_SEGMENT_TEXT = 1_000;
   public static final long MAX_TOTAL_TEXT = 1_000_000;
   static final int MAX_REPORTED = 20;
+  static final int MAX_AVAILABLE_LANGUAGES = 50;
   static final int MAX_LANGUAGE_TAG = 35;
   static final Pattern LANGUAGE_TAG = Pattern.compile("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$");
 
@@ -35,6 +37,7 @@ public class RecordTranscriptResultValidator
   static final String FIELD_VIDEO = "video";
   static final String FIELD_SEGMENTS = "segments";
   static final String FIELD_TRANSLATION = "translation";
+  static final String FIELD_AVAILABLE_LANGUAGES = "availableLanguages";
 
   @Override
   public void validate(
@@ -46,11 +49,35 @@ public class RecordTranscriptResultValidator
       return;
     }
     validateVideo(command.video(), violations);
+    validateAvailableLanguages(command, violations);
     if (command.outcome() == TranscriptOutcome.READY) {
       validateReady(command, violations);
     } else {
       validateFailed(command, violations);
     }
+  }
+
+  private static void validateAvailableLanguages(
+      final RecordTranscriptResultCommand command, final Violations violations) {
+    final List<String> languages = command.availableLanguages();
+    if (languages.isEmpty()) {
+      return;
+    }
+    violations.check(
+        command.failureCode() == TranscriptFailureCode.LANGUAGE_UNAVAILABLE,
+        FIELD_AVAILABLE_LANGUAGES,
+        VideoValidationCodes.NOT_ALLOWED,
+        "availableLanguages is only for LANGUAGE_UNAVAILABLE");
+    violations.check(
+        languages.size() <= MAX_AVAILABLE_LANGUAGES
+            && languages.stream()
+                .allMatch(
+                    language ->
+                        language.length() <= MAX_LANGUAGE_TAG
+                            && LANGUAGE_TAG.matcher(language).matches()),
+        FIELD_AVAILABLE_LANGUAGES,
+        VideoValidationCodes.INVALID,
+        "availableLanguages must be at most " + MAX_AVAILABLE_LANGUAGES + " language tags");
   }
 
   private static void validateReady(

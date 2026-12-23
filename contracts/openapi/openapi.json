@@ -488,6 +488,371 @@
         ],
         "type": "object"
       },
+      "CaptionChangePage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionChangeSetView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasNext",
+          "items"
+        ],
+        "type": "object"
+      },
+      "CaptionChangeSetView": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionChangeView"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "changes",
+          "id"
+        ],
+        "type": "object"
+      },
+      "CaptionChangeView": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "ENABLED",
+              "DISABLED",
+              "MOVED",
+              "LIMITED",
+              "KEY_SAVED",
+              "KEY_REMOVED"
+            ],
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "APIFY",
+              "SUPADATA"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "YOUTUBE",
+              "DAMI",
+              "SUPADATA",
+              "STREAMERS",
+              "DEAPI"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "CaptionPolicyView": {
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionSourceView"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changedAt",
+          "sources",
+          "version"
+        ],
+        "type": "object"
+      },
+      "CaptionProviderKeyView": {
+        "properties": {
+          "lastFour": {
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "APIFY",
+              "SUPADATA"
+            ],
+            "type": "string"
+          },
+          "rejected": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "savedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "rejected"
+        ],
+        "type": "object"
+      },
+      "CaptionProviderUsageView": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionUsageDayView"
+            },
+            "type": "array"
+          },
+          "provider": {
+            "enum": [
+              "APIFY",
+              "SUPADATA"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "provider"
+        ],
+        "type": "object"
+      },
+      "CaptionReservationView": {
+        "properties": {
+          "granted": {
+            "type": "boolean"
+          },
+          "refusal": {
+            "enum": [
+              "DISABLED",
+              "CALL_CAP",
+              "COST_CAP"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "granted"
+        ],
+        "type": "object"
+      },
+      "CaptionRestItem": {
+        "properties": {
+          "keyRevision": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "YOUTUBE",
+              "DAMI",
+              "SUPADATA",
+              "STREAMERS",
+              "DEAPI"
+            ],
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "until"
+        ],
+        "type": "object"
+      },
+      "CaptionSourceActivityView": {
+        "properties": {
+          "calls": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "costMicros": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "YOUTUBE",
+              "DAMI",
+              "SUPADATA",
+              "STREAMERS",
+              "DEAPI"
+            ],
+            "type": "string"
+          },
+          "successes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "costMicros",
+          "source",
+          "successes"
+        ],
+        "type": "object"
+      },
+      "CaptionSourceItem": {
+        "properties": {
+          "dailyCallCap": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dailyCostCapMicros": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "YOUTUBE",
+              "DAMI",
+              "SUPADATA",
+              "STREAMERS",
+              "DEAPI"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "source"
+        ],
+        "type": "object"
+      },
+      "CaptionSourceView": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "dailyCallCap": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dailyCostCapMicros": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "restingUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "YOUTUBE",
+              "DAMI",
+              "SUPADATA",
+              "STREAMERS",
+              "DEAPI"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "enabled",
+          "source"
+        ],
+        "type": "object"
+      },
+      "CaptionSourcesView": {
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionProviderKeyView"
+            },
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionSourceView"
+            },
+            "type": "array"
+          },
+          "today": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionSourceActivityView"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "keys",
+          "sources",
+          "today",
+          "version"
+        ],
+        "type": "object"
+      },
+      "CaptionUsageDayView": {
+        "properties": {
+          "calls": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "costMicros": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "successes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "costMicros",
+          "day",
+          "successes"
+        ],
+        "type": "object"
+      },
       "ContentEntry": {
         "properties": {
           "id": {
@@ -2066,6 +2431,16 @@
       },
       "RecordTranscriptResultRequest": {
         "properties": {
+          "attempt": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "availableLanguages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "failureCode": {
             "enum": [
               "NO_CAPTIONS",
@@ -2073,7 +2448,11 @@
               "LOGIN_REQUIRED",
               "LANGUAGE_UNAVAILABLE",
               "UPSTREAM_BLOCKED",
-              "UPSTREAM_ERROR"
+              "UPSTREAM_ERROR",
+              "RATE_LIMITED",
+              "TIMEOUT",
+              "INCOMPLETE",
+              "EMBED_DISABLED"
             ],
             "type": "string"
           },
@@ -2089,6 +2468,20 @@
               "$ref": "#/components/schemas/SegmentRequest"
             },
             "type": "array"
+          },
+          "source": {
+            "enum": [
+              "YOUTUBE",
+              "DAMI",
+              "SUPADATA",
+              "STREAMERS",
+              "DEAPI"
+            ],
+            "type": "string"
+          },
+          "sourcesChangedAt": {
+            "format": "date-time",
+            "type": "string"
           },
           "track": {
             "$ref": "#/components/schemas/TrackRequest"
@@ -2188,6 +2581,26 @@
         ],
         "type": "object"
       },
+      "RejectedKeyItem": {
+        "properties": {
+          "provider": {
+            "enum": [
+              "APIFY",
+              "SUPADATA"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider",
+          "revision"
+        ],
+        "type": "object"
+      },
       "ReplayResponse": {
         "properties": {
           "eventType": {
@@ -2196,6 +2609,27 @@
           "replayed": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ReportCaptionStatusRequest": {
+        "properties": {
+          "rejectedKeys": {
+            "items": {
+              "$ref": "#/components/schemas/RejectedKeyItem"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          },
+          "rests": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionRestItem"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
           }
         },
         "type": "object"
@@ -2229,6 +2663,22 @@
         },
         "required": [
           "targetLanguage"
+        ],
+        "type": "object"
+      },
+      "ReserveCaptionCallRequest": {
+        "properties": {
+          "costMicros": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "costMicros",
+          "key"
         ],
         "type": "object"
       },
@@ -2379,6 +2829,33 @@
         ],
         "type": "object"
       },
+      "SaveCaptionPolicyRequest": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionSourceItem"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "type": "object"
+      },
+      "SaveProviderKeyRequest": {
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
       "SaveTranslationRequest": {
         "properties": {
           "engine": {
@@ -2520,6 +2997,35 @@
         ],
         "type": "object"
       },
+      "SettleCaptionCallRequest": {
+        "properties": {
+          "costMicros": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "durationMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "SUCCEEDED",
+              "NO_CAPTIONS",
+              "BLOCKED",
+              "RATE_LIMITED",
+              "TIMEOUT",
+              "FAILED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "costMicros",
+          "durationMs",
+          "outcome"
+        ],
+        "type": "object"
+      },
       "StartPreviewRequest": {
         "properties": {
           "audience": {
@@ -2603,6 +3109,12 @@
       },
       "TranscriptView": {
         "properties": {
+          "availableLanguages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "availableTranslations": {
             "items": {
               "type": "string"
@@ -2620,7 +3132,11 @@
               "LOGIN_REQUIRED",
               "LANGUAGE_UNAVAILABLE",
               "UPSTREAM_BLOCKED",
-              "UPSTREAM_ERROR"
+              "UPSTREAM_ERROR",
+              "RATE_LIMITED",
+              "TIMEOUT",
+              "INCOMPLETE",
+              "EMBED_DISABLED"
             ],
             "type": "string"
           },
@@ -2668,6 +3184,7 @@
           }
         },
         "required": [
+          "availableLanguages",
           "availableTranslations",
           "id",
           "language",
@@ -2990,6 +3507,29 @@
           "code",
           "field",
           "message"
+        ],
+        "type": "object"
+      },
+      "WorkerProviderKeyView": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "APIFY",
+              "SUPADATA"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "provider",
+          "revision"
         ],
         "type": "object"
       }
@@ -6403,6 +6943,471 @@
         },
         "tags": [
           "question"
+        ]
+      }
+    },
+    "/api/video-caption-sources": {
+      "get": {
+        "operationId": "getCaptionSources",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionSourcesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      },
+      "put": {
+        "operationId": "saveCaptionPolicy",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCaptionPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionSourcesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/changes": {
+      "get": {
+        "operationId": "listCaptionChanges",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionChangePage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/policy": {
+      "get": {
+        "operationId": "getCaptionPolicy",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionPolicyView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/provider-keys": {
+      "get": {
+        "operationId": "readProviderKeys",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkerProviderKeyView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/providers/{provider}/key": {
+      "delete": {
+        "operationId": "removeProviderKey",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "enum": [
+                "APIFY",
+                "SUPADATA"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionSourcesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      },
+      "put": {
+        "operationId": "saveProviderKey",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "enum": [
+                "APIFY",
+                "SUPADATA"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProviderKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionSourcesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/reservations/{key}/result": {
+      "put": {
+        "operationId": "settleCaptionCall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleCaptionCallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/status": {
+      "put": {
+        "operationId": "reportCaptionStatus",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCaptionStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/usage": {
+      "get": {
+        "operationId": "getCaptionUsage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CaptionProviderUsageView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/{source}/reservations": {
+      "post": {
+        "operationId": "reserveCaptionCall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "enum": [
+                "YOUTUBE",
+                "DAMI",
+                "SUPADATA",
+                "STREAMERS",
+                "DEAPI"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveCaptionCallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionReservationView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
         ]
       }
     },

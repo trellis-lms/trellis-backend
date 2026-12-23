@@ -30,17 +30,13 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
-@Import(PreviewSessionTest.MutableClockConfig.class)
 @RequiredArgsConstructor
 class PreviewSessionTest {
   private static final String PREVIEWS = "/api/previews";
@@ -64,6 +60,11 @@ class PreviewSessionTest {
   private final PurgeExpiredPreviewsUseCase purge;
   private final AuditEventStore auditEvents;
   private final MutableClock clock;
+
+  @BeforeEach
+  void stopTime() {
+    clock.freeze();
+  }
 
   @Test
   void courseOwnerStartsGetsAndEndsALearnerPreview() throws Exception {
@@ -345,13 +346,4 @@ class PreviewSessionTest {
   }
 
   private record Owner(String bearer, List<Course> courses) {}
-
-  @TestConfiguration(proxyBeanMethods = false)
-  static class MutableClockConfig {
-    @Bean
-    @Primary
-    MutableClock mutableClock() {
-      return new MutableClock(Instant.parse("2026-12-15T10:00:00Z"));
-    }
-  }
 }

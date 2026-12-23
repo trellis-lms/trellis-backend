@@ -85,6 +85,26 @@ compose riêng, nên chạy song song nhiều nhánh được. `trellis-dev.sh s
 
 ---
 
+### Stack dùng một lần cho QA
+
+Khi QA bằng tay hoặc bằng trình duyệt, dùng `qa-stack.sh` thay vì tự bật container. Mỗi lần chạy tạo
+một compose project riêng `trellis-qa-<ngẫu nhiên>`, chọn cổng trống, build jar backend từ code đang
+có, và khi kết thúc (xong lệnh, lỗi hoặc Ctrl-C) thì xoá container, volume và image của riêng nó.
+Các project compose khác không bị đụng tới.
+
+```bash
+build-logic/scripts/dev/qa-stack.sh                   # profile app, giữ tới khi Ctrl-C
+build-logic/scripts/dev/qa-stack.sh --profile full    # thêm Kafka, Redis, Keycloak, Mailpit, ...
+build-logic/scripts/dev/qa-stack.sh --profile full -- ./qa/run.sh   # xoá stack khi script thoát
+```
+
+Script in ra tên project và các URL. Lệnh đặt sau `--` nhận sẵn `TRELLIS_QA_PROJECT`,
+`TRELLIS_BACKEND_URL`, `TRELLIS_DATABASE_URL`, `TRELLIS_KAFKA_BOOTSTRAP_SERVERS` và các biến
+`TRELLIS_*_PORT`; tiến trình nó chạy nền (web, worker, provider giả) cũng bị dừng theo. Muốn cố định
+một cổng thì đặt biến đó trước, ví dụ `TRELLIS_BACKEND_PORT=28080`. Biến riêng cho backend đặt ở
+`build-logic/docker/env/.env.local`. `kill -9` script thì không dọn được: chạy
+`build-logic/scripts/dev/trellis-dev.sh --project <tên project> reset --yes`.
+
 ## 2b. Tài khoản và mật khẩu của stack local
 
 Toàn bộ giá trị dưới đây là **mặc định cho máy local**, nằm trong `build-logic/docker/compose.yml` và
@@ -384,3 +404,10 @@ Answer keys of questions are stored encrypted ([ADR 0018](../adr/0018-encrypted-
 `test` ship a fixed local key; `prod` needs `TRELLIS_ASSESSMENT_ANSWER_KEYS`, a comma-separated list of
 `<key id>:<openssl rand -base64 32>`, and `TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID` (default `v1`) names the
 key that encrypts. To rotate, add a key, make it active and keep the old one listed.
+
+Provider keys of the caption accounts are stored encrypted the same way, with their own ring
+([ADR 0019](../adr/0019-provider-secrets-in-database.md)): `prod` needs
+`TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS`, and `TRELLIS_PROVIDER_KEY_ACTIVE_ID` (default `v1`) names the key
+that encrypts.
+`TRELLIS_VIDEO_CAPTION_SOURCES_AVAILABLE` (default `youtube,supadata,dami`) lists the sources the deployed
+worker has an adapter for; only those can be turned on.

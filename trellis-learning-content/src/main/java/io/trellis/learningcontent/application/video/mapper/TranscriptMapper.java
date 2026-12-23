@@ -38,7 +38,8 @@ public final class TranscriptMapper {
         segments(transcript.translation()),
         transcript.requestedAt(),
         transcript.completedAt(),
-        List.copyOf(availableTranslations));
+        List.copyOf(availableTranslations),
+        transcript.availableLanguages());
   }
 
   public static TranslationView toTranslationView(final TranscriptTranslation translation) {

@@ -19,6 +19,9 @@ public enum VideoErrorCode implements ErrorCode {
       ErrorCategory.NOT_FOUND, "Video transcript translation request not found"),
   /** Translations are only accepted for a ready transcript. */
   VIDEO_TRANSCRIPT_NOT_READY(ErrorCategory.CONFLICT, "Video transcript is not ready"),
+  /** The result answers an earlier request than the one now pending or answered. */
+  VIDEO_TRANSCRIPT_RESULT_STALE(
+      ErrorCategory.CONFLICT, "Video transcript was requested again since this attempt"),
   /** The requested change is not allowed from the current status. */
   VIDEO_TRANSCRIPT_INVALID_TRANSITION(
       ErrorCategory.CONFLICT, "Video transcript status does not allow this change"),
@@ -31,6 +34,14 @@ public enum VideoErrorCode implements ErrorCode {
       ErrorCategory.PRECONDITION_FAILED, "Video note was changed by someone else"),
   /** If-Match is not a version ETag of this API. */
   VIDEO_NOTE_INVALID_PRECONDITION(
+      ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
+  /** Another admin saved first; the problem carries what is stored now. */
+  CAPTION_POLICY_CONFLICT(ErrorCategory.CONFLICT, "Caption sources were changed by someone else"),
+  CAPTION_RESERVATION_KEY_REUSED(ErrorCategory.CONFLICT, "Caption call key was already used"),
+  CAPTION_RESERVATION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Caption call reservation not found"),
+  CAPTION_USAGE_PERIOD_UNSUPPORTED(ErrorCategory.VALIDATION, "Usage covers 7 or 30 days"),
+  /** If-Match is not a policy ETag of this API. */
+  CAPTION_INVALID_PRECONDITION(
       ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API");
 
   private final ErrorCategory category;

@@ -4,6 +4,7 @@ import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.identity.api.security.ServiceOnlyPermissions;
 import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.PreviewSessionRepository;
@@ -33,6 +34,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
@@ -157,8 +159,12 @@ public class IdentityModule {
 
   @Bean
   @ConditionalOnMissingBean(PermissionResolver.class)
-  PermissionResolver permissionResolver(RoleGrantStore grants, Clock clock) {
-    return new StoredPermissionResolver(grants, clock);
+  PermissionResolver permissionResolver(
+      RoleGrantStore grants,
+      UserRepository users,
+      List<ServiceOnlyPermissions> serviceOnly,
+      Clock clock) {
+    return new StoredPermissionResolver(grants, users, codesOf(serviceOnly), clock);
   }
 
   @Bean
@@ -179,12 +185,22 @@ public class IdentityModule {
   /** Validates new grants; each resource scope is registered by the module that owns it. */
   @Bean
   GrantTargetValidator grantTargetValidator(
-      final UserRepository userRepository, final List<GrantResourceLookup> resourceLookups) {
+      final UserRepository userRepository,
+      final List<GrantResourceLookup> resourceLookups,
+      final RoleGrantStore roleGrantStore,
+      final List<ServiceOnlyPermissions> serviceOnly) {
     final Map<String, GrantResourceLookup> lookupsByScope =
         resourceLookups.stream()
             .collect(
                 Collectors.toUnmodifiableMap(GrantResourceLookup::scopeType, Function.identity()));
 
-    return new GrantTargetValidator(userRepository, lookupsByScope);
+    return new GrantTargetValidator(
+        userRepository, lookupsByScope, roleGrantStore, codesOf(serviceOnly));
+  }
+
+  private static Set<String> codesOf(final List<ServiceOnlyPermissions> serviceOnly) {
+    return serviceOnly.stream()
+        .flatMap(permissions -> permissions.codes().stream())
+        .collect(Collectors.toUnmodifiableSet());
   }
 }

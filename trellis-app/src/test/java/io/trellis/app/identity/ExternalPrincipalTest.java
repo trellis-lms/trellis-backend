@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.trellis.app.support.IdentityApi;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
+import io.trellis.app.support.SqlStatementCapture;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.app.support.TestJwtIssuer;
 import io.trellis.common.error.TrellisException;
@@ -35,7 +36,6 @@ import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -46,24 +46,15 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
-import org.hibernate.resource.jdbc.spi.StatementInspector;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.test.context.TestPropertySource;
 
 @SecurityTestContext
-@TestPropertySource(properties = "trellis.security.internal-key=external-principal-test-key")
-@Import(ExternalPrincipalTest.SqlInspection.class)
 @RequiredArgsConstructor
 class ExternalPrincipalTest {
-  private static final ThreadLocal<List<String>> CAPTURED_SQL = new ThreadLocal<>();
-  private static final String INTERNAL_KEY = "external-principal-test-key";
+  private static final String INTERNAL_KEY = SecurityTestContext.INTERNAL_KEY;
   private static final String ISSUER_PREFIX = "https://issuer-";
   private static final String ISSUER_SUFFIX = ".example.test";
   private static final int RACING_REQUESTS = 8;
@@ -352,7 +343,9 @@ class ExternalPrincipalTest {
     // Then
     assertFalse(identityApi.user(profileByHeader(humanId.toString())).permissions().isEmpty());
     assertTrue(identityApi.user(withoutGrant).permissions().isEmpty());
-    assertEquals(List.of("video-transcript:record"), identityApi.user(withGrant).permissions());
+    assertEquals(
+        List.of("caption-source-key:read", "video-transcript:record"),
+        identityApi.user(withGrant).permissions());
   }
 
   @Test
@@ -406,11 +399,11 @@ class ExternalPrincipalTest {
 
   private Long resolveAndCaptureSql(
       final ExternalPrincipal principal, final List<String> statements) {
-    CAPTURED_SQL.set(statements);
+    SqlStatementCapture.start(statements);
     try {
       return resolver.resolve(principal);
     } finally {
-      CAPTURED_SQL.remove();
+      SqlStatementCapture.stop();
     }
   }
 
@@ -533,24 +526,6 @@ class ExternalPrincipalTest {
         Thread.currentThread().interrupt();
         throw new AssertionError(interrupted);
       }
-    }
-  }
-
-  @TestConfiguration(proxyBeanMethods = false)
-  static class SqlInspection {
-    @Bean
-    HibernatePropertiesCustomizer captureExternalPrincipalSql() {
-      return properties ->
-          properties.put(
-              "hibernate.session_factory.statement_inspector",
-              (StatementInspector)
-                  sql -> {
-                    val captured = CAPTURED_SQL.get();
-                    if (captured != null) {
-                      captured.add(sql.toLowerCase(Locale.ROOT));
-                    }
-                    return sql;
-                  });
     }
   }
 }

@@ -2,7 +2,14 @@ package io.trellis.learningcontent;
 
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.identity.api.security.ServiceOnlyPermissions;
+import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
 import io.trellis.learningcontent.api.security.CourseRoles;
+import io.trellis.learningcontent.application.video.usecase.captionsource.ReportCaptionStatusCommand;
+import io.trellis.learningcontent.application.video.usecase.captionsource.ReserveCaptionCallCommand;
+import io.trellis.learningcontent.application.video.usecase.captionsource.SaveCaptionPolicyCommand;
+import io.trellis.learningcontent.application.video.usecase.captionsource.SaveProviderKeyCommand;
+import io.trellis.learningcontent.application.video.usecase.captionsource.SettleCaptionCallCommand;
 import io.trellis.learningcontent.application.video.usecase.history.PracticeHistoryRequest;
 import io.trellis.learningcontent.application.video.usecase.identifying.UpdateVideoLearnerSettingsCommand;
 import io.trellis.learningcontent.application.video.usecase.library.ImportVideoLibraryCommand;
@@ -19,6 +26,7 @@ import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import io.trellis.platform.security.authz.ResourceRelationship;
 import io.trellis.platform.security.authz.ResourceRoleRelationship;
 import java.util.List;
+import java.util.Set;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -41,6 +49,12 @@ public class LearningContentModule {
   @Bean
   ResourceRoleRelationship courseOwnerRelationship() {
     return new ResourceRoleRelationship(CourseRoles.OWNER, ResourceRelationship.OWNER);
+  }
+
+  /** Only the worker may read the saved provider keys back. */
+  @Bean
+  ServiceOnlyPermissions captionKeyReaders() {
+    return () -> Set.of(CaptionSourcePermissions.READ_KEYS);
   }
 
   @Bean
@@ -113,6 +127,36 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<PracticeHistoryRequest> practiceHistoryValidationPipeline(
       final List<CommandValidator<PracticeHistoryRequest>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SaveCaptionPolicyCommand> saveCaptionPolicyValidationPipeline(
+      final List<CommandValidator<SaveCaptionPolicyCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<ReportCaptionStatusCommand> reportCaptionStatusValidationPipeline(
+      final List<CommandValidator<ReportCaptionStatusCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SaveProviderKeyCommand> saveProviderKeyValidationPipeline(
+      final List<CommandValidator<SaveProviderKeyCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<ReserveCaptionCallCommand> reserveCaptionCallValidationPipeline(
+      final List<CommandValidator<ReserveCaptionCallCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SettleCaptionCallCommand> settleCaptionCallValidationPipeline(
+      final List<CommandValidator<SettleCaptionCallCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 
