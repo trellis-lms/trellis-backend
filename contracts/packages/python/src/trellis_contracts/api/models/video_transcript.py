@@ -116,7 +116,7 @@ class FailureCode2(StrEnum):
     EMBED_DISABLED = "EMBED_DISABLED"
 
 
-class Status6(StrEnum):
+class Status7(StrEnum):
     PENDING = "PENDING"
     READY = "READY"
     FAILED = "FAILED"
@@ -134,7 +134,7 @@ class TranslationRequestView(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode3 | None, Field(alias="failureCode")] = None
-    status: Status6
+    status: Status7
     target_language: Annotated[str, Field(alias="targetLanguage")]
     transcript_id: Annotated[str, Field(alias="transcriptId")]
 
@@ -218,7 +218,7 @@ class TranscriptView(BaseModel):
     language: str
     requested_at: Annotated[AwareDatetime, Field(alias="requestedAt")]
     segments: list[Segment]
-    status: Status6
+    status: Status7
     track: Track | None = None
     translate_to: Annotated[str | None, Field(alias="translateTo")] = None
     translation: list[Segment]

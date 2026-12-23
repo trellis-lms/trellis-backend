@@ -4,6 +4,7 @@ import io.trellis.classroom.application.teachingclass.port.ClassInviteRepository
 import io.trellis.classroom.domain.teachingclass.model.ClassInvite;
 import io.trellis.classroom.domain.teachingclass.model.InviteState;
 import io.trellis.classroom.domain.teachingclass.value.InviteCode;
+import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,36 @@ class JpaClassInviteRepository implements ClassInviteRepository {
       return Optional.empty();
     }
     return invites.findByCode(code.value()).map(TeachingClassEntityMapper::toDomain);
+  }
+
+  @Override
+  public Optional<Long> findClassIdOf(final InviteCode code) {
+    return invites.findClassIdByCode(code.value());
+  }
+
+  @Override
+  public Optional<ClassInvite> lockByCode(final InviteCode code) {
+    return invites.lockByCode(code.value()).map(TeachingClassEntityMapper::toDomain);
+  }
+
+  @Override
+  public Optional<ClassInvite> lockById(final Long id) {
+    return invites.lockById(id).map(TeachingClassEntityMapper::toDomain);
+  }
+
+  @Override
+  public void markAccepted(final Long id, final Long studentId, final Instant now) {
+    final int rows =
+        invites.markAccepted(
+            id, studentId, InviteState.PENDING.name(), InviteState.ACCEPTED.name(), now);
+    JdbcSupport.requireUpdated(rows, ClassInvite.AGGREGATE_TYPE, id);
+  }
+
+  @Override
+  public void revoke(final Long id, final Instant now) {
+    final int rows =
+        invites.revoke(id, InviteState.PENDING.name(), InviteState.REVOKED.name(), now);
+    JdbcSupport.requireUpdated(rows, ClassInvite.AGGREGATE_TYPE, id);
   }
 
   @Override

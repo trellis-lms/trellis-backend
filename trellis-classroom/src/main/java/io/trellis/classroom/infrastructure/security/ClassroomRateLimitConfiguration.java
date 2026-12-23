@@ -13,9 +13,18 @@ public class ClassroomRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.classroom-write:60/PT1M}")
   private String write;
 
+  @Value("${trellis.rate-limit.policies.classroom-invite-accept:10/PT1M,30/PT1H}")
+  private String inviteAccept;
+
   @Bean
   RateLimitPolicy classroomWritePolicy() {
     return RateLimitPolicies.parse(
         ClassroomRateLimitPolicies.WRITE, "actor", value -> value, write);
+  }
+
+  @Bean
+  RateLimitPolicy classroomInviteAcceptPolicy() {
+    return RateLimitPolicies.parse(
+        ClassroomRateLimitPolicies.INVITE_ACCEPT, "actor", value -> value, inviteAccept);
   }
 }

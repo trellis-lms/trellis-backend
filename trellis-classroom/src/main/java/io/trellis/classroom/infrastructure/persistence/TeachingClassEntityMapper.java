@@ -2,6 +2,8 @@ package io.trellis.classroom.infrastructure.persistence;
 
 import io.trellis.classroom.application.teachingclass.view.ClassCounts;
 import io.trellis.classroom.application.teachingclass.view.ClassListItemView;
+import io.trellis.classroom.application.teachingclass.view.MemberRecord;
+import io.trellis.classroom.application.teachingclass.view.MyClassRecord;
 import io.trellis.classroom.domain.teachingclass.model.ClassInvite;
 import io.trellis.classroom.domain.teachingclass.model.TeachingClass;
 import io.trellis.classroom.domain.teachingclass.value.InviteCode;
@@ -48,5 +50,20 @@ final class TeachingClassEntityMapper {
         counts.openInvites(),
         entity.getCreatedAt(),
         entity.getUpdatedAt());
+  }
+
+  static MemberRecord toMemberRecord(final TeachingClassMemberEntity entity) {
+    return new MemberRecord(entity.getStudentId(), entity.getJoinedAt(), entity.getRemovedAt());
+  }
+
+  static MyClassRecord toMyClassRecord(final TeachingClassMemberJpaRepository.MyClassRow row) {
+    return new MyClassRecord(
+        row.getClassId(),
+        row.getName(),
+        row.getDescription(),
+        row.getOwnerId(),
+        Boolean.TRUE.equals(row.getArchived()),
+        row.getJoinedAt(),
+        row.getStudentCount());
   }
 }

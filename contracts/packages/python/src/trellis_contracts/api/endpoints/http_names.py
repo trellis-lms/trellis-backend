@@ -37,6 +37,7 @@ class QueryParam(StrEnum):
     DIFFICULTY = "difficulty"
     ERROR_CODE = "errorCode"
     FIRST = "first"
+    INCLUDE_REMOVED = "includeRemoved"
     KIND = "kind"
     MAX = "max"
     OCCURRED_FROM = "occurredFrom"

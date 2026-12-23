@@ -68,7 +68,18 @@ class ClassPaths:
     GET_TEACHING_CLASS: Final = "/api/classes/{id}"
     EDIT_CLASS: Final = "/api/classes/{id}"
     ARCHIVE_CLASS: Final = "/api/classes/{id}/archive"
+    LIST_INVITES: Final = "/api/classes/{id}/invites"
+    CREATE_INVITE: Final = "/api/classes/{id}/invites"
+    REVOKE_INVITE: Final = "/api/classes/{id}/invites/{inviteId}"
+    LIST_MEMBERS: Final = "/api/classes/{id}/members"
+    REMOVE_MEMBER: Final = "/api/classes/{id}/members/{studentId}"
     RESTORE_CLASS: Final = "/api/classes/{id}/restore"
+
+
+class ClassInvitePaths:
+    """Paths of the ``class-invite`` operations."""
+
+    ACCEPT_INVITE: Final = "/api/class-invites/accept"
 
 
 class CoursePaths:
@@ -109,6 +120,13 @@ class MyCapabilitiesPaths:
     """Paths of the ``my-capabilities`` operations."""
 
     GET_MY_CAPABILITIES: Final = "/api/me/capabilities"
+
+
+class MyClassPaths:
+    """Paths of the ``my-class`` operations."""
+
+    LIST_MY_CLASSES: Final = "/api/me/classes"
+    GET_MY_CLASS: Final = "/api/me/classes/{id}"
 
 
 class NotificationPaths:

@@ -27,6 +27,20 @@ class ContentEntry(BaseModel):
     text: str | None = None
 
 
+class MyClassListItemView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    archived: bool | None = None
+    description: str | None = None
+    id: str
+    joined_at: Annotated[AwareDatetime, Field(alias="joinedAt")]
+    name: str
+    student_count: Annotated[int | None, Field(alias="studentCount")] = None
+    teacher_name: Annotated[str, Field(alias="teacherName")]
+
+
 class PairMatch(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

@@ -88,6 +88,17 @@ final class ClassroomApi {
     return json(post(teacher, CLASSES, details(name, null)), 201);
   }
 
+  /** Makes a code for the class and returns it as shown, e.g. {@code K7Q-4MP}. */
+  String inviteCode(final Person teacher, final JsonNode teachingClass) throws Exception {
+    return json(post(teacher, classPath(teachingClass) + "/invites", null), 201)
+        .path("code")
+        .asString();
+  }
+
+  HttpResponse<String> accept(final Person student, final String code) throws Exception {
+    return post(student, ACCEPT, Map.of("code", code));
+  }
+
   static Map<String, Object> details(final String name, final String description) {
     val body = new HashMap<String, Object>();
     body.put("name", name);

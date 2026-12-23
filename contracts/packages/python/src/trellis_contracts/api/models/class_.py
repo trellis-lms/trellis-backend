@@ -4,9 +4,32 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+
+
+class Status2(StrEnum):
+    PENDING = "PENDING"
+    ACCEPTED = "ACCEPTED"
+    REVOKED = "REVOKED"
+    EXPIRED = "EXPIRED"
+
+
+class ClassInviteView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    accepted_at: Annotated[AwareDatetime | None, Field(alias="acceptedAt")] = None
+    accepted_by_name: Annotated[str | None, Field(alias="acceptedByName")] = None
+    code: str
+    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
+    expires_at: Annotated[AwareDatetime, Field(alias="expiresAt")]
+    id: str
+    revoked_at: Annotated[AwareDatetime | None, Field(alias="revokedAt")] = None
+    status: Status2
 
 
 class ClassListItemView(BaseModel):
@@ -24,6 +47,17 @@ class ClassListItemView(BaseModel):
     student_count: Annotated[int | None, Field(alias="studentCount")] = None
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
     version: int | None = None
+
+
+class ClassMemberView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    joined_at: Annotated[AwareDatetime, Field(alias="joinedAt")]
+    name: str
+    removed_at: Annotated[AwareDatetime | None, Field(alias="removedAt")] = None
+    student_id: Annotated[str, Field(alias="studentId")]
 
 
 class ClassRequest(BaseModel):
@@ -61,6 +95,26 @@ class ClassView(BaseModel):
     teacher_name: Annotated[str, Field(alias="teacherName")]
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
     version: int | None = None
+
+
+class ClassInvitePage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool | None, Field(alias="hasNext")] = None
+    items: list[ClassInviteView]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
+
+
+class ClassMemberPage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool | None, Field(alias="hasNext")] = None
+    items: list[ClassMemberView]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
 
 
 class ClassPage(BaseModel):

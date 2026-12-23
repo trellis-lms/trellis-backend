@@ -21,6 +21,8 @@ trellis:
       # Every teacher write of a class, invite code or removal, per signed-in actor. No hourly cap:
       # a teacher makes one code per student, so a class of 40 needs 40 codes in one sitting.
       classroom-write: ${TRELLIS_RATE_LIMIT_CLASSROOM_WRITE:60/PT1M}
+      # Joining with a code, per signed-in actor: it bounds guessing other people's codes.
+      classroom-invite-accept: ${TRELLIS_RATE_LIMIT_CLASSROOM_INVITE_ACCEPT:10/PT1M,30/PT1H}
       # The inbox list and unread count, per signed-in actor; the web re-reads them after a signal.
       notification-inbox-read: ${TRELLIS_RATE_LIMIT_NOTIFICATION_INBOX_READ:120/PT1M}
       # Opening the live stream; a browser reopens it after every token refresh and dropped link.

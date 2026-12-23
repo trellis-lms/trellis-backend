@@ -11,11 +11,13 @@ from trellis_contracts.api.resources.audit_settings import AuditSettingsResource
 from trellis_contracts.api.resources.auth import AuthResource
 from trellis_contracts.api.resources.caption_source import CaptionSourceResource
 from trellis_contracts.api.resources.class_ import ClassResource
+from trellis_contracts.api.resources.class_invite import ClassInviteResource
 from trellis_contracts.api.resources.course import CourseResource
 from trellis_contracts.api.resources.inbox import InboxResource
 from trellis_contracts.api.resources.learner_course import LearnerCourseResource
 from trellis_contracts.api.resources.maintenance import MaintenanceResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
+from trellis_contracts.api.resources.my_class import MyClassResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
 from trellis_contracts.api.resources.permission import PermissionResource
@@ -68,6 +70,10 @@ class GeneratedResources:
         return ClassResource(self.http)
 
     @cached_property
+    def class_invite(self) -> ClassInviteResource:
+        return ClassInviteResource(self.http)
+
+    @cached_property
     def course(self) -> CourseResource:
         return CourseResource(self.http)
 
@@ -86,6 +92,10 @@ class GeneratedResources:
     @cached_property
     def my_capabilities(self) -> MyCapabilitiesResource:
         return MyCapabilitiesResource(self.http)
+
+    @cached_property
+    def my_class(self) -> MyClassResource:
+        return MyClassResource(self.http)
 
     @cached_property
     def notification(self) -> NotificationResource:
