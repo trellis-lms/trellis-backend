@@ -45,8 +45,7 @@ public class InboxStreams {
   public SseEmitter open(final RequestContext ctx, final Optional<Instant> credentialExpiresAt) {
     final SseEmitter emitter = new SseEmitter(lifetimeMillis(credentialExpiresAt));
     final InboxStream stream = new InboxStream(ctx, emitter, getUnreadCount, executor);
-    final InboxSubscription subscription = openInboxStream.execute(ctx, stream::changed);
-    open.add(stream);
+    final InboxSubscription subscription = subscribe(ctx, stream);
 
     final Runnable release =
         () -> {
@@ -60,6 +59,27 @@ public class InboxStreams {
 
     stream.changed();
     return emitter;
+  }
+
+  /** Joins the set first: a newer stream may evict this one as soon as it is subscribed. */
+  private InboxSubscription subscribe(final RequestContext ctx, final InboxStream stream) {
+    open.add(stream);
+    try {
+      return openInboxStream.execute(ctx, stream::changed, () -> evict(stream));
+    } catch (RuntimeException refused) {
+      open.remove(stream);
+      throw refused;
+    }
+  }
+
+  /**
+   * Leaves the set here, not through the emitter's completion callback: an emitter completed before
+   * the container took it over never calls it. Closing runs on the executor because it waits for a
+   * send in flight, which must not delay the stream that is taking this one's place.
+   */
+  private void evict(final InboxStream stream) {
+    open.remove(stream);
+    executor.execute(stream::close);
   }
 
   @Scheduled(fixedDelayString = "${trellis.notification-inbox.stream.heartbeat-interval:PT25S}")
