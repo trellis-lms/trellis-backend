@@ -28,7 +28,7 @@ class PairMatch(BaseModel):
     right_id: Annotated[str | None, Field(alias="rightId")] = None
 
 
-class Kind1(StrEnum):
+class Kind2(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"

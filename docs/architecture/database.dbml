@@ -704,6 +704,56 @@ CONSTRAINT uq_video_source_youtube_video_id UNIQUE (youtube_video_id)
 '''
 }
 
+Table caption_source_policy {
+  id smallint [pk, not null]
+  version bigint [not null]
+  updated_at timestamptz [not null]
+  updated_by bigint [null]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
+A singleton row (id = 1) whose version guards a save of every source setting at once. updated_by is the users.id of the editor, NULL for the seed.
+CONSTRAINT ck_caption_source_policy_singleton CHECK (id = 1)
+'''
+}
+
+Table caption_source_setting {
+  id bigint [pk, not null, default: `nextval('caption_source_setting_id_seq')`]
+  source varchar(16) [not null]
+  position integer [not null]
+  enabled boolean [not null]
+  daily_cost_cap_micros bigint [null]
+  daily_call_cap integer [null]
+  resting_until timestamptz [null]
+  indexes {
+    (source) [unique, name: 'uq_caption_source_setting_source']
+    (position) [unique, name: 'uq_caption_source_setting_position']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
+One row per caption source; position is the order of use, unique and checked at commit so a reorder can pass through duplicates. Cost caps are millionths of a dollar per UTC day.
+CONSTRAINT ck_caption_source_setting_caps CHECK (caps are not negative)
+'''
+}
+
+Table caption_source_change {
+  id bigint [pk, not null, default: `nextval('caption_source_change_id_seq')`]
+  change_set_id bigint [not null, default: `nextval('caption_source_change_set_id_seq')`]
+  ordinal integer [not null]
+  kind varchar(16) [not null]
+  source varchar(16) [null]
+  provider varchar(16) [null]
+  changed_by bigint [null]
+  changed_at timestamptz [not null]
+  indexes {
+    (change_set_id, ordinal) [unique, name: 'uq_caption_source_change']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
+What admins changed, one change set per save, because the audit row has no room for it. Names a source, or a paying account for a key change.
+CONSTRAINT ck_caption_source_change_subject CHECK ((source IS NULL) <> (provider IS NULL))
+'''
+}
+
 Table video_transcript {
   id bigint [pk, not null, default: `nextval('video_transcript_id_seq')`]
   video_source_id bigint [not null]
@@ -926,6 +976,9 @@ TableGroup learning_content {
   video_practice_answer
   video_library_entry
   video_note
+  caption_source_policy
+  caption_source_setting
+  caption_source_change
 }
 
 // LOGICAL ONLY: no FK enforcement (ADR 0004, 0013); the application validates every id. Accounts are disabled,

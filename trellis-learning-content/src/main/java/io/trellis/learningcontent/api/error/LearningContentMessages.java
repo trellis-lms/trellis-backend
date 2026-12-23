@@ -4,6 +4,10 @@ package io.trellis.learningcontent.api.error;
 public final class LearningContentMessages {
   private LearningContentMessages() {}
 
+  public static final String CAPTION_POLICY_CONFLICT =
+      "The caption sources were saved by someone else; load their version and try again";
+  public static final String CAPTION_POLICY_MISSING = "The caption source policy row is missing";
+
   public static final String COURSE_CODE_INVALID = "Not a course code: %s";
   public static final String COURSE_VERSION_CONFLICT = "Course %s is at version %s, not %s";
 

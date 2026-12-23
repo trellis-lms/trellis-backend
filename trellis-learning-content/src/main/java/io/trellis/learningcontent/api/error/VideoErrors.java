@@ -3,9 +3,12 @@ package io.trellis.learningcontent.api.error;
 import io.trellis.common.error.ConflictException;
 import io.trellis.common.error.NotFoundException;
 import io.trellis.common.error.TrellisException;
+import java.util.Map;
 
 /** Exceptions of the video feature, so every entry point reports the same code and wording. */
 public final class VideoErrors {
+  private static final String CURRENT_PROPERTY = "current";
+
   private VideoErrors() {}
 
   public static TrellisException learnerRequired() {
@@ -55,5 +58,14 @@ public final class VideoErrors {
         VideoErrorCode.VIDEO_NOTE_VERSION_MISMATCH,
         LearningContentMessages.VIDEO_NOTE_VERSION_CONFLICT.formatted(
             id, currentVersion, expectedVersion));
+  }
+
+  /** {@code current} is what is stored now, so the screen can offer to load it. */
+  public static TrellisException captionPolicyConflict(final Object current) {
+    return new TrellisException(
+        VideoErrorCode.CAPTION_POLICY_CONFLICT,
+        LearningContentMessages.CAPTION_POLICY_CONFLICT,
+        Map.of(CURRENT_PROPERTY, current),
+        null);
   }
 }

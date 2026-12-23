@@ -31,6 +31,11 @@ public enum VideoErrorCode implements ErrorCode {
       ErrorCategory.PRECONDITION_FAILED, "Video note was changed by someone else"),
   /** If-Match is not a version ETag of this API. */
   VIDEO_NOTE_INVALID_PRECONDITION(
+      ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
+  /** Another admin saved first; the problem carries what is stored now. */
+  CAPTION_POLICY_CONFLICT(ErrorCategory.CONFLICT, "Caption sources were changed by someone else"),
+  /** If-Match is not a policy ETag of this API. */
+  CAPTION_INVALID_PRECONDITION(
       ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API");
 
   private final ErrorCategory category;

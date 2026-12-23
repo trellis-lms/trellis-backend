@@ -3,6 +3,7 @@ package io.trellis.learningcontent;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.security.CourseRoles;
+import io.trellis.learningcontent.application.video.usecase.captionsource.SaveCaptionPolicyCommand;
 import io.trellis.learningcontent.application.video.usecase.history.PracticeHistoryRequest;
 import io.trellis.learningcontent.application.video.usecase.identifying.UpdateVideoLearnerSettingsCommand;
 import io.trellis.learningcontent.application.video.usecase.library.ImportVideoLibraryCommand;
@@ -113,6 +114,12 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<PracticeHistoryRequest> practiceHistoryValidationPipeline(
       final List<CommandValidator<PracticeHistoryRequest>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SaveCaptionPolicyCommand> saveCaptionPolicyValidationPipeline(
+      final List<CommandValidator<SaveCaptionPolicyCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 

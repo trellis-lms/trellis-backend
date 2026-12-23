@@ -7,4 +7,9 @@ public final class VideoLimits {
   public static final int MAX_CHANNEL = 300;
 
   private VideoLimits() {}
+
+  /** $100 a day, in millionths of a dollar. */
+  public static final long MAX_CAPTION_COST_CAP_MICROS = 100_000_000L;
+
+  public static final int MAX_CAPTION_CALL_CAP = 10_000;
 }

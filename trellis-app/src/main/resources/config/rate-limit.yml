@@ -32,6 +32,7 @@ trellis:
       video-library-write: 60/PT1M
       video-library-position: 60/PT1M
       video-library-import: 5/PT1M
+      video-caption-admin: 30/PT1M
     http:
       trusted-proxies: ${TRELLIS_RATE_LIMIT_TRUSTED_PROXIES:}
       auth: 60/PT1M

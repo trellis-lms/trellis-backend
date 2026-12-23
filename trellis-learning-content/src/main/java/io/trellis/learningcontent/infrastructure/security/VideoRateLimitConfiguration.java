@@ -32,6 +32,15 @@ public class VideoRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.video-library-import:5/PT1M}")
   private String libraryImport;
 
+  @Value("${trellis.rate-limit.policies.video-caption-admin:30/PT1M}")
+  private String captionAdmin;
+
+  @Bean
+  RateLimitPolicy videoCaptionAdminPolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.CAPTION_ADMIN, SUBJECT_ACTOR, value -> value, captionAdmin);
+  }
+
   @Bean
   RateLimitPolicy videoTranscriptRequestPolicy() {
     return RateLimitPolicies.parse(

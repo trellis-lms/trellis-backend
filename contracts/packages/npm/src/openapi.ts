@@ -929,6 +929,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-caption-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCaptionSources"];
+        put: operations["saveCaptionPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-caption-sources/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCaptionChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-caption-sources/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCaptionPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-practice/answers": {
         parameters: {
             query?: never;
@@ -1354,6 +1402,52 @@ export interface components {
             accessToken: string;
             previousSessionReplaced?: boolean;
             refreshToken: string;
+        };
+        CaptionChangePage: {
+            hasNext: boolean;
+            items: components["schemas"]["CaptionChangeSetView"][];
+            nextCursor?: string;
+        };
+        CaptionChangeSetView: {
+            /** Format: date-time */
+            at: string;
+            author?: string;
+            changes: components["schemas"]["CaptionChangeView"][];
+            id: string;
+        };
+        CaptionChangeView: {
+            /** @enum {string} */
+            kind: "ENABLED" | "DISABLED" | "MOVED" | "LIMITED" | "KEY_SAVED" | "KEY_REMOVED";
+            /** @enum {string} */
+            provider?: "APIFY" | "SUPADATA";
+            /** @enum {string} */
+            source?: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+        };
+        CaptionSourceItem: {
+            /** Format: int32 */
+            dailyCallCap?: number;
+            /** Format: int64 */
+            dailyCostCapMicros?: number;
+            enabled: boolean;
+            /** @enum {string} */
+            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+        };
+        CaptionSourcesView: {
+            sources: components["schemas"]["CaptionSourceView"][];
+            /** Format: int64 */
+            version: number;
+        };
+        CaptionSourceView: {
+            available: boolean;
+            /** Format: int32 */
+            dailyCallCap?: number;
+            /** Format: int64 */
+            dailyCostCapMicros?: number;
+            enabled: boolean;
+            /** Format: date-time */
+            restingUntil?: string;
+            /** @enum {string} */
+            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
         };
         ContentEntry: {
             id?: string;
@@ -1894,6 +1988,9 @@ export interface components {
             subjectId: string;
             /** @enum {string} */
             subjectType: "USER" | "SERVICE";
+        };
+        SaveCaptionPolicyRequest: {
+            sources: components["schemas"]["CaptionSourceItem"][];
         };
         SaveTranslationRequest: {
             /** @enum {string} */
@@ -4353,6 +4450,131 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["QuestionRevisionListItemView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCaptionSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaptionSourcesView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveCaptionPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCaptionPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaptionSourcesView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listCaptionChanges: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaptionChangePage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCaptionPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaptionSourcesView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
