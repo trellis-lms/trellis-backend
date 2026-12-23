@@ -2,14 +2,26 @@
 # Change the backend, run ./gradlew :trellis-app:exportApiContracts, then: scripts/contracts/generate.sh
 """Typed operations tagged ``caption-source``."""
 
+from typing import Final, Literal
+from urllib.parse import quote
+
+from pydantic import TypeAdapter
+
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import CaptionSourcePaths
 from trellis_contracts.api.models.caption_source import (
     CaptionChangePage,
+    CaptionPolicyView,
     CaptionSourcesView,
     SaveCaptionPolicyRequest,
+    SaveProviderKeyRequest,
+    WorkerProviderKeyView,
 )
 from trellis_contracts.transport import HttpTransport
+
+_READ_PROVIDER_KEYS_RESPONSE: Final[TypeAdapter[list[WorkerProviderKeyView]]] = TypeAdapter(
+    list[WorkerProviderKeyView]
+)
 
 
 class CaptionSourceResource:
@@ -51,7 +63,31 @@ class CaptionSourceResource:
         )
         return CaptionChangePage.model_validate_json(response.content)
 
-    def get_caption_policy(self) -> CaptionSourcesView:
+    def get_caption_policy(self) -> CaptionPolicyView:
         """``GET /api/video-caption-sources/policy``."""
         response = self._http.request(HttpMethod.GET, CaptionSourcePaths.GET_CAPTION_POLICY)
+        return CaptionPolicyView.model_validate_json(response.content)
+
+    def read_provider_keys(self) -> list[WorkerProviderKeyView]:
+        """``GET /api/video-caption-sources/provider-keys``."""
+        response = self._http.request(HttpMethod.GET, CaptionSourcePaths.READ_PROVIDER_KEYS)
+        return _READ_PROVIDER_KEYS_RESPONSE.validate_json(response.content)
+
+    def save_provider_key(
+        self, provider: Literal["APIFY", "SUPADATA"], body: SaveProviderKeyRequest
+    ) -> CaptionSourcesView:
+        """``PUT /api/video-caption-sources/providers/{provider}/key``."""
+        response = self._http.request(
+            HttpMethod.PUT,
+            CaptionSourcePaths.SAVE_PROVIDER_KEY.format(provider=quote(str(provider), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return CaptionSourcesView.model_validate_json(response.content)
+
+    def remove_provider_key(self, provider: Literal["APIFY", "SUPADATA"]) -> CaptionSourcesView:
+        """``DELETE /api/video-caption-sources/providers/{provider}/key``."""
+        response = self._http.request(
+            HttpMethod.DELETE,
+            CaptionSourcePaths.REMOVE_PROVIDER_KEY.format(provider=quote(str(provider), safe="")),
+        )
         return CaptionSourcesView.model_validate_json(response.content)

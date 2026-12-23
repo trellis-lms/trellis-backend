@@ -35,6 +35,9 @@ logging:
     format:
       console: ecs
 trellis:
+  video:
+    caption-sources:
+      encryption-keys: ${TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS}
   assessment:
     answer-key:
       keys: ${TRELLIS_ASSESSMENT_ANSWER_KEYS}

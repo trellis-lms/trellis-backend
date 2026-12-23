@@ -4,6 +4,11 @@ trellis:
     caption-sources:
       # Comma-separated sources the deployed worker has an adapter for; no other can be turned on.
       available: ${TRELLIS_VIDEO_CAPTION_SOURCES_AVAILABLE:youtube,supadata,dami}
+      # Which key of the list encrypts a provider key that is saved now.
+      active-key-id: ${TRELLIS_PROVIDER_KEY_ACTIVE_ID:v1}
+      # Comma-separated <key id>:<Base64 of 32 random bytes>. Keep a retired key listed while any
+      # stored provider key was sealed with it. No default: startup fails without keys.
+      encryption-keys: ${TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS:}
     transcript:
       # How long a transcript that failed for a transient upstream reason (blocked or erroring) stays
       # failed before the next request for the same video and language queues a new attempt.

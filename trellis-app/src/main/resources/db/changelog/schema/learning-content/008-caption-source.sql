@@ -46,6 +46,21 @@ CREATE TABLE caption_source_change (
 ALTER SEQUENCE caption_source_change_id_seq OWNED BY caption_source_change.id;
 ALTER SEQUENCE caption_source_change_set_id_seq OWNED BY caption_source_change.change_set_id;
 
+CREATE SEQUENCE caption_provider_key_id_seq INCREMENT BY 1;
+CREATE TABLE caption_provider_key (
+    id          BIGINT      DEFAULT nextval('caption_provider_key_id_seq') PRIMARY KEY,
+    provider    VARCHAR(16) NOT NULL,
+    key_id      VARCHAR(40) NOT NULL,
+    nonce       BYTEA       NOT NULL,
+    ciphertext  BYTEA       NOT NULL,
+    last_four   VARCHAR(4)  NOT NULL,
+    rejected_at TIMESTAMPTZ,
+    saved_by    BIGINT,
+    saved_at    TIMESTAMPTZ NOT NULL,
+    CONSTRAINT uq_caption_provider_key_provider UNIQUE (provider)
+);
+ALTER SEQUENCE caption_provider_key_id_seq OWNED BY caption_provider_key.id;
+
 INSERT INTO caption_source_policy (id, version, updated_at) VALUES (1, 1, TIMESTAMPTZ '2026-12-23 00:00:00+00');
 
 -- YouTube first, then Dami, which costs nothing until a key is saved. Supadata's free plan allows 3
@@ -56,6 +71,7 @@ INSERT INTO caption_source_setting (source, position, enabled, daily_cost_cap_mi
   ('SUPADATA', 3, TRUE, NULL, 3),
   ('STREAMERS', 4, FALSE, 160000, NULL),
   ('DEAPI', 5, FALSE, 160000, NULL);
+--rollback DROP TABLE caption_provider_key;
 --rollback DROP TABLE caption_source_change;
 --rollback DROP TABLE caption_source_setting;
 --rollback DROP TABLE caption_source_policy;

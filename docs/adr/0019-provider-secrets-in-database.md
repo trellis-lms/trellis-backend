@@ -17,6 +17,12 @@ ciphers, one for queued identity mail and one for answer keys (ADR 0018), and a 
 - Provider keys are stored sealed, bound to the key id, the provider and the row, so a value copied
   to another row does not open. They are write-only for people: the admin screen reads the last four
   characters. Only the worker reads the key, with `Cache-Control: no-store`.
+- Reading the keys back is a service-only permission (`ServiceOnlyPermissions`). It is enforced where
+  permissions are resolved: a role that carries it contributes nothing to a person, whether it comes
+  from a stored grant or from the identity provider's token, so an administrator who may grant roles
+  still cannot read a key. Granting such a role to a person is also refused, for a clear error, and
+  the migration deletes the grants people already held. A person is what `users.type` says: a native
+  service account authenticates as a user actor and keeps the role.
 - `prod` has no default key and does not start without one.
 
 ## Consequences

@@ -58,19 +58,24 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   private final PermissionRegistry permissionRegistry;
 
   @Override
-  public Set<Permission> permissionsForRoles(final Set<String> roles) {
+  public Set<Permission> permissionsForRoles(final Set<String> roles, final Set<String> withheld) {
     if (roles.isEmpty()) {
       return Set.of();
     }
-    return permissions(mappings.forRoles(roles));
+    return permissions(mappings.forRoles(roles, String.join(",", withheld)));
   }
 
   @Override
   public Set<Permission> permissionsForSubject(
-      final GrantSubject subject, final ResourceScope scope) {
+      final GrantSubject subject, final ResourceScope scope, final Set<String> withheld) {
     return permissions(
         mappings.forSubject(
-            subject.userId(), subject.asOf(), ResourceScope.GLOBAL, scope.type(), scope.id()));
+            subject.userId(),
+            subject.asOf(),
+            ResourceScope.GLOBAL,
+            scope.type(),
+            scope.id(),
+            String.join(",", withheld)));
   }
 
   @Override

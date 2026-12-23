@@ -42,6 +42,18 @@ class CaptionChangeView(BaseModel):
     source: Source | None = None
 
 
+class CaptionProviderKeyView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    last_four: Annotated[str | None, Field(alias="lastFour")] = None
+    provider: Provider
+    rejected: bool
+    saved_at: Annotated[AwareDatetime | None, Field(alias="savedAt")] = None
+    saved_by: Annotated[str | None, Field(alias="savedBy")] = None
+
+
 class CaptionSourceItem(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -71,6 +83,7 @@ class CaptionSourcesView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    keys: list[CaptionProviderKeyView]
     sources: list[CaptionSourceView]
     version: int
 
@@ -83,6 +96,24 @@ class SaveCaptionPolicyRequest(BaseModel):
     sources: Annotated[list[CaptionSourceItem], Field(max_length=20, min_length=0)]
 
 
+class SaveProviderKeyRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    key: str
+
+
+class WorkerProviderKeyView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    key: str
+    provider: Provider
+    revision: str
+
+
 class CaptionChangeSetView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -92,6 +123,15 @@ class CaptionChangeSetView(BaseModel):
     author: str | None = None
     changes: list[CaptionChangeView]
     id: str
+
+
+class CaptionPolicyView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    sources: list[CaptionSourceView]
+    version: int
 
 
 class CaptionChangePage(BaseModel):

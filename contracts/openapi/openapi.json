@@ -571,6 +571,54 @@
         ],
         "type": "object"
       },
+      "CaptionPolicyView": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionSourceView"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sources",
+          "version"
+        ],
+        "type": "object"
+      },
+      "CaptionProviderKeyView": {
+        "properties": {
+          "lastFour": {
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "APIFY",
+              "SUPADATA"
+            ],
+            "type": "string"
+          },
+          "rejected": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "savedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "rejected"
+        ],
+        "type": "object"
+      },
       "CaptionSourceItem": {
         "properties": {
           "dailyCallCap": {
@@ -641,6 +689,12 @@
       },
       "CaptionSourcesView": {
         "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionProviderKeyView"
+            },
+            "type": "array"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/CaptionSourceView"
@@ -653,6 +707,7 @@
           }
         },
         "required": [
+          "keys",
           "sources",
           "version"
         ],
@@ -2565,6 +2620,17 @@
         ],
         "type": "object"
       },
+      "SaveProviderKeyRequest": {
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
       "SaveTranslationRequest": {
         "properties": {
           "engine": {
@@ -3176,6 +3242,29 @@
           "code",
           "field",
           "message"
+        ],
+        "type": "object"
+      },
+      "WorkerProviderKeyView": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "APIFY",
+              "SUPADATA"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "provider",
+          "revision"
         ],
         "type": "object"
       }
@@ -6723,6 +6812,135 @@
     "/api/video-caption-sources/policy": {
       "get": {
         "operationId": "getCaptionPolicy",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionPolicyView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/provider-keys": {
+      "get": {
+        "operationId": "readProviderKeys",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkerProviderKeyView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      }
+    },
+    "/api/video-caption-sources/providers/{provider}/key": {
+      "delete": {
+        "operationId": "removeProviderKey",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "enum": [
+                "APIFY",
+                "SUPADATA"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionSourcesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "caption-source"
+        ]
+      },
+      "put": {
+        "operationId": "saveProviderKey",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "enum": [
+                "APIFY",
+                "SUPADATA"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProviderKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

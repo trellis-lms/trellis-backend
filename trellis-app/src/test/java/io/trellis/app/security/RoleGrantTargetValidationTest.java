@@ -265,6 +265,28 @@ class RoleGrantTargetValidationTest {
   }
 
   @Test
+  void shouldRefuseAPersonTheRoleThatReadsProviderKeys() throws Exception {
+    // Given
+    val person = identities.nativeUser(UserStatus.ACTIVE);
+    val request =
+        new RoleGrantRequest(
+            GrantSubjectType.USER,
+            person.toString(),
+            "transcript-worker",
+            ResourceScope.GLOBAL,
+            ResourceScope.GLOBAL,
+            null);
+
+    // When
+    val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);
+
+    // Then
+    assertEquals(
+        "INVALID_GRANT_SUBJECT", jsonMapper.readTree(response.body()).path("code").asString());
+    assertTrue(roleGrantStore.page(filter(request), null, 50).items().isEmpty());
+  }
+
+  @Test
   void shouldAuthorizeCallerBeforeCheckingTargetExistence() throws Exception {
     // Given
     val request = globalRequest(GrantSubjectType.USER, UUID.randomUUID().toString());

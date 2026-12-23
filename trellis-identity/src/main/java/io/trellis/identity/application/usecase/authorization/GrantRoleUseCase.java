@@ -52,6 +52,7 @@ public class GrantRoleUseCase {
     final Long userId = grantTargetValidator.parseSubjectId(subjectId);
     final GrantSubjectType holderType =
         grantTargetValidator.requireValid(subjectType, userId, scope);
+    grantTargetValidator.requireRoleAllowed(role, holderType);
 
     return roleGrantStore.grant(
         userId, holderType, role, scope, ctx.requestTime(), ctx.actor().id(), expiresAt);

@@ -51,6 +51,9 @@ class CaptionSourcePaths:
     SAVE_CAPTION_POLICY: Final = "/api/video-caption-sources"
     LIST_CAPTION_CHANGES: Final = "/api/video-caption-sources/changes"
     GET_CAPTION_POLICY: Final = "/api/video-caption-sources/policy"
+    READ_PROVIDER_KEYS: Final = "/api/video-caption-sources/provider-keys"
+    SAVE_PROVIDER_KEY: Final = "/api/video-caption-sources/providers/{provider}/key"
+    REMOVE_PROVIDER_KEY: Final = "/api/video-caption-sources/providers/{provider}/key"
 
 
 class CoursePaths:

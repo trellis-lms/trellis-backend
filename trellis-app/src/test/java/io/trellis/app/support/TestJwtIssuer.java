@@ -30,6 +30,15 @@ public final class TestJwtIssuer {
   }
 
   public static String jwt(final String subject, final String role) {
+    return token(subject, role, null);
+  }
+
+  /** A machine's token: the service claim makes it a service account, not a person. */
+  public static String serviceJwt(final String clientId, final String role) {
+    return token(clientId, role, clientId);
+  }
+
+  private static String token(final String subject, final String role, final String clientId) {
     val claims =
         JwtClaimsSet.builder()
             .issuer(ISSUER)
@@ -37,6 +46,9 @@ public final class TestJwtIssuer {
             .issuedAt(Instant.now())
             .expiresAt(Instant.now().plusSeconds(300))
             .claim("email", "external@example.test");
+    if (clientId != null) {
+      claims.claim("client_id", clientId);
+    }
     if (role != null) {
       claims.claim("realm_access", Map.of("roles", List.of(role)));
     }

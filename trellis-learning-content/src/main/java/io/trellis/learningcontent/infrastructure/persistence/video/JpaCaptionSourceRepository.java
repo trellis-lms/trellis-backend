@@ -55,6 +55,11 @@ class JpaCaptionSourceRepository implements CaptionSourceRepository {
   }
 
   @Override
+  public void touch(final Instant at, final Long by) {
+    policies.touch(at, by);
+  }
+
+  @Override
   public void recordChanges(
       final List<CaptionChangeView> changes, final Instant at, final Long by) {
     final long changeSetId = changeRows.nextChangeSetId();

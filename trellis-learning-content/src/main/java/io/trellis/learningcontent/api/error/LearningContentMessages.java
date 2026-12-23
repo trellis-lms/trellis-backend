@@ -6,6 +6,8 @@ public final class LearningContentMessages {
 
   public static final String CAPTION_POLICY_CONFLICT =
       "The caption sources were saved by someone else; load their version and try again";
+  public static final String PROVIDER_KEY_UNSEALABLE = "The provider key cannot be encrypted";
+  public static final String PROVIDER_KEY_UNREADABLE = "A stored provider key cannot be decrypted";
   public static final String CAPTION_POLICY_MISSING = "The caption source policy row is missing";
 
   public static final String COURSE_CODE_INVALID = "Not a course code: %s";

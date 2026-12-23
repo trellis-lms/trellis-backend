@@ -12,6 +12,7 @@ import io.trellis.common.context.Actor;
 import io.trellis.common.security.Permission;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrantStore;
+import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.infrastructure.security.StoredPermissionResolver;
 import io.trellis.learningcontent.api.security.CoursePermissions;
@@ -33,6 +34,7 @@ class RoleGrantTest {
   private static final Duration GRANT_TTL = Duration.ofMinutes(1);
   private static final long CONCURRENCY_TIMEOUT_SECONDS = 10;
   private final RoleGrantStore grants;
+  private final UserRepository users;
   private final IdentityFixtures transactions;
   private final RoleFixtures fixtures;
   private final Clock clock;
@@ -202,6 +204,6 @@ class RoleGrantTest {
   }
 
   private StoredPermissionResolver resolverAt(final Clock decisionTime) {
-    return new StoredPermissionResolver(grants, decisionTime);
+    return new StoredPermissionResolver(grants, users, Set.of(), decisionTime);
   }
 }

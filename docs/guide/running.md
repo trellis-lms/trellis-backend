@@ -384,3 +384,10 @@ Answer keys of questions are stored encrypted ([ADR 0018](../adr/0018-encrypted-
 `test` ship a fixed local key; `prod` needs `TRELLIS_ASSESSMENT_ANSWER_KEYS`, a comma-separated list of
 `<key id>:<openssl rand -base64 32>`, and `TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID` (default `v1`) names the
 key that encrypts. To rotate, add a key, make it active and keep the old one listed.
+
+Provider keys of the caption accounts are stored encrypted the same way, with their own ring
+([ADR 0019](../adr/0019-provider-secrets-in-database.md)): `prod` needs
+`TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS`, and `TRELLIS_PROVIDER_KEY_ACTIVE_ID` (default `v1`) names the key
+that encrypts.
+`TRELLIS_VIDEO_CAPTION_SOURCES_AVAILABLE` (default `youtube,supadata,dami`) lists the sources the deployed
+worker has an adapter for; only those can be turned on.

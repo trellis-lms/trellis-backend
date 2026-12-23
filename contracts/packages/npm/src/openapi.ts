@@ -977,6 +977,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-caption-sources/provider-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readProviderKeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-caption-sources/providers/{provider}/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveProviderKey"];
+        post?: never;
+        delete: operations["removeProviderKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-practice/answers": {
         parameters: {
             query?: never;
@@ -1423,6 +1455,20 @@ export interface components {
             /** @enum {string} */
             source?: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
         };
+        CaptionPolicyView: {
+            sources: components["schemas"]["CaptionSourceView"][];
+            /** Format: int64 */
+            version: number;
+        };
+        CaptionProviderKeyView: {
+            lastFour?: string;
+            /** @enum {string} */
+            provider: "APIFY" | "SUPADATA";
+            rejected: boolean;
+            /** Format: date-time */
+            savedAt?: string;
+            savedBy?: string;
+        };
         CaptionSourceItem: {
             /** Format: int32 */
             dailyCallCap?: number;
@@ -1433,6 +1479,7 @@ export interface components {
             source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
         };
         CaptionSourcesView: {
+            keys: components["schemas"]["CaptionProviderKeyView"][];
             sources: components["schemas"]["CaptionSourceView"][];
             /** Format: int64 */
             version: number;
@@ -1992,6 +2039,9 @@ export interface components {
         SaveCaptionPolicyRequest: {
             sources: components["schemas"]["CaptionSourceItem"][];
         };
+        SaveProviderKeyRequest: {
+            key: string;
+        };
         SaveTranslationRequest: {
             /** @enum {string} */
             engine: "BROWSER_ON_DEVICE" | "SERVER_MACHINE";
@@ -2161,6 +2211,12 @@ export interface components {
             code: string;
             field: string;
             message: string;
+        };
+        WorkerProviderKeyView: {
+            key: string;
+            /** @enum {string} */
+            provider: "APIFY" | "SUPADATA";
+            revision: string;
         };
     };
     responses: never;
@@ -4564,6 +4620,101 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaptionPolicyView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readProviderKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkerProviderKeyView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveProviderKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "APIFY" | "SUPADATA";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProviderKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaptionSourcesView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeProviderKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "APIFY" | "SUPADATA";
+            };
             cookie?: never;
         };
         requestBody?: never;

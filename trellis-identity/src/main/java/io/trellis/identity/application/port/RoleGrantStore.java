@@ -10,9 +10,25 @@ import java.util.Set;
 
 /** Persistence port for role mappings and scoped grants. */
 public interface RoleGrantStore {
-  Set<Permission> permissionsForRoles(Set<String> roles);
+  default Set<Permission> permissionsForRoles(final Set<String> roles) {
+    return permissionsForRoles(roles, Set.of());
+  }
 
-  Set<Permission> permissionsForSubject(GrantSubject subject, ResourceScope scope);
+  /**
+   * @param withheld a role that carries any of these permission codes contributes nothing
+   */
+  Set<Permission> permissionsForRoles(Set<String> roles, Set<String> withheld);
+
+  default Set<Permission> permissionsForSubject(
+      final GrantSubject subject, final ResourceScope scope) {
+    return permissionsForSubject(subject, scope, Set.of());
+  }
+
+  /**
+   * @param withheld a role that carries any of these permission codes contributes nothing
+   */
+  Set<Permission> permissionsForSubject(
+      GrantSubject subject, ResourceScope scope, Set<String> withheld);
 
   /** Active system roles granted at this exact scope, excluding global grants. */
   Set<String> rolesAtScope(GrantSubject subject, ResourceScope scope);

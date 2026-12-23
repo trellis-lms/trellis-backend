@@ -754,6 +754,25 @@ CONSTRAINT ck_caption_source_change_subject CHECK ((source IS NULL) <> (provider
 '''
 }
 
+Table caption_provider_key {
+  id bigint [pk, not null, default: `nextval('caption_provider_key_id_seq')`]
+  provider varchar(16) [not null]
+  key_id varchar(40) [not null]
+  nonce bytea [not null]
+  ciphertext bytea [not null]
+  last_four varchar(4) [not null]
+  rejected_at timestamptz [null]
+  saved_by bigint [null]
+  saved_at timestamptz [not null]
+  indexes {
+    (provider) [unique, name: 'uq_caption_provider_key_provider']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
+A paying account's key, sealed with AES-256-GCM and bound to the key ring id, the provider and this row's id (ADR 0019). Replacing a key inserts a new row, whose id is the key's revision.
+'''
+}
+
 Table video_transcript {
   id bigint [pk, not null, default: `nextval('video_transcript_id_seq')`]
   video_source_id bigint [not null]
@@ -979,6 +998,7 @@ TableGroup learning_content {
   caption_source_policy
   caption_source_setting
   caption_source_change
+  caption_provider_key
 }
 
 // LOGICAL ONLY: no FK enforcement (ADR 0004, 0013); the application validates every id. Accounts are disabled,

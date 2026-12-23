@@ -1,23 +1,37 @@
 package io.trellis.app.video;
 
 import static io.trellis.app.support.TestJwtIssuer.jwt;
+import static io.trellis.app.support.TestJwtIssuer.serviceJwt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
+import io.trellis.common.context.Actor;
+import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.application.port.RoleGrantStore;
+import io.trellis.identity.domain.user.UserStatus;
+import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
+import io.trellis.platform.security.authz.GrantSubjectType;
+import io.trellis.platform.security.authz.PermissionResolver;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 @SecurityTestContext
@@ -28,6 +42,12 @@ class CaptionSourceApiTest {
   @LocalServerPort private int port;
 
   private final TestApiClient http;
+  // Proving a secret is stored nowhere means reading the raw rows, which no repository offers.
+  private final JdbcClient jdbc;
+
+  private final IdentityFixtures identities;
+  private final RoleGrantStore grants;
+  private final PermissionResolver permissions;
 
   @Test
   void aStaleSaveIsRefusedWithTheStoredPolicyAndChangesNothing() throws Exception {
@@ -114,6 +134,98 @@ class CaptionSourceApiTest {
     assertEquals(
         HttpStatus.OK.value(),
         save(admin, saved.path("version").asLong(), items(opened)).statusCode());
+  }
+
+  @Test
+  void aSavedKeyIsSeenOnlyByTheWorker() throws Exception {
+    // Given
+    val admin = admin();
+    val secret = "apify_api_" + UUID.randomUUID().toString().replace("-", "");
+
+    // When
+    val saved =
+        http.request(port, "PUT", SOURCES + "/providers/APIFY/key", admin, Map.of("key", secret));
+    val screen = http.request(port, "GET", SOURCES, admin, null);
+    val history = http.request(port, "GET", SOURCES + "/changes", admin, null);
+    val refused = http.request(port, "GET", SOURCES + "/provider-keys", admin, null);
+    val read = http.request(port, "GET", SOURCES + "/provider-keys", worker(), null);
+
+    // Then
+    assertEquals(HttpStatus.OK.value(), saved.statusCode(), saved.body());
+    for (val response : List.of(saved, screen, history, refused)) {
+      assertFalse(response.body().contains(secret), response.body());
+    }
+    assertTrue(screen.body().contains(secret.substring(secret.length() - 4)), screen.body());
+    assertEquals(HttpStatus.FORBIDDEN.value(), refused.statusCode(), refused.body());
+    assertEquals("no-store", read.headers().firstValue("Cache-Control").orElse(""));
+    assertEquals(
+        secret, http.assertJsonBody(read, HttpStatus.OK.value()).get(0).path("key").asString());
+    // Nothing stored holds it either.
+    assertEquals(
+        0,
+        jdbc.sql(
+                """
+                SELECT (SELECT count(*) FROM caption_provider_key k
+                         WHERE position(convert_to(:secret, 'UTF8') IN k.ciphertext) > 0)
+                     + (SELECT count(*) FROM caption_source_change c
+                         WHERE row_to_json(c)::text LIKE '%' || :secret || '%')
+                     + (SELECT count(*) FROM audit_event a
+                         WHERE row_to_json(a)::text LIKE '%' || :secret || '%')
+                """)
+            .param("secret", secret)
+            .query(Integer.class)
+            .single());
+
+    assertEquals(
+        HttpStatus.OK.value(),
+        http.request(port, "DELETE", SOURCES + "/providers/APIFY/key", admin, null).statusCode());
+  }
+
+  @Test
+  void aPersonGetsNothingFromTheWorkerRoleHoweverTheyHoldIt() throws Exception {
+    // Given: the role in a token, a grant made before the role was service only, and a service
+    // account that signs in the same native way as that person.
+    val fromProvider = jwt(UUID.randomUUID().toString(), "transcript-worker");
+    val person = identities.nativeUser(UserStatus.ACTIVE);
+    val program = identities.serviceUser();
+    grantTranscriptWorker(person, GrantSubjectType.USER);
+    grantTranscriptWorker(program, GrantSubjectType.SERVICE);
+    val keys = SOURCES + "/provider-keys";
+
+    // When
+    val byToken = http.request(port, "GET", keys, fromProvider, null);
+    val byGrant = readsKeys(person);
+    val byService = readsKeys(program);
+
+    // Then
+    assertEquals(HttpStatus.FORBIDDEN.value(), byToken.statusCode(), byToken.body());
+    assertFalse(byGrant);
+    assertTrue(byService);
+  }
+
+  private void grantTranscriptWorker(final Long userId, final GrantSubjectType type) {
+    identities
+        .tx()
+        .executeWithoutResult(
+            tx ->
+                grants.grant(
+                    userId,
+                    type,
+                    "transcript-worker",
+                    ResourceScope.global(),
+                    Instant.now(),
+                    "caption-source-test",
+                    null));
+  }
+
+  private boolean readsKeys(final Long userId) {
+    val actor = Actor.user(userId.toString(), Set.of(), Set.of());
+    return permissions.permissionsOf(actor, ResourceScope.global()).stream()
+        .anyMatch(held -> held.value().equals(CaptionSourcePermissions.READ_KEYS));
+  }
+
+  private static String worker() {
+    return serviceJwt(UUID.randomUUID().toString(), "transcript-worker");
   }
 
   private static String admin() {

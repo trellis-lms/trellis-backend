@@ -23,6 +23,9 @@ public interface CaptionSourceRepository {
   /** Stores the settings in the given order. */
   void replaceSettings(List<CaptionSourceSetting> settings);
 
+  /** Notes that something the worker depends on changed, without a new policy version. */
+  void touch(Instant at, Long by);
+
   /** Records one save and its changes. */
   void recordChanges(List<CaptionChangeView> changes, Instant at, Long by);
 }

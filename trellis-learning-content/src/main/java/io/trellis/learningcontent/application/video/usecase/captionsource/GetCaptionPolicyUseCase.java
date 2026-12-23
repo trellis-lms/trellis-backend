@@ -4,8 +4,8 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.VideoPermissions;
-import io.trellis.learningcontent.application.video.support.CaptionSourcesReader;
-import io.trellis.learningcontent.application.video.view.CaptionSourcesView;
+import io.trellis.learningcontent.application.video.port.CaptionSourceRepository;
+import io.trellis.learningcontent.application.video.view.CaptionPolicyView;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,12 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class GetCaptionPolicyUseCase {
-  private final CaptionSourcesReader reader;
+  private final CaptionSourceRepository repository;
 
   @RequiresPermission(anyOf = VideoPermissions.RECORD)
   @Transactional(readOnly = true)
   @Observed(name = "video.caption.source.policy")
-  public CaptionSourcesView execute(final RequestContext ctx) {
-    return reader.current();
+  public CaptionPolicyView execute(final RequestContext ctx) {
+    return new CaptionPolicyView(repository.version(), repository.sources());
   }
 }
