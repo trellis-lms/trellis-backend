@@ -1,5 +1,7 @@
 package io.trellis.classroom.infrastructure.persistence;
 
+import io.trellis.classroom.api.ClassHead;
+import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.application.teachingclass.view.ClassCounts;
 import io.trellis.classroom.application.teachingclass.view.ClassListItemView;
 import io.trellis.classroom.application.teachingclass.view.MemberRecord;
@@ -65,5 +67,14 @@ final class TeachingClassEntityMapper {
         Boolean.TRUE.equals(row.getArchived()),
         row.getJoinedAt(),
         row.getStudentCount());
+  }
+
+  static ClassMembership toMembership(final TeachingClassMemberEntity entity) {
+    return new ClassMembership(entity.getClassId(), entity.getStudentId(), entity.getJoinedAt());
+  }
+
+  static ClassHead toHead(final TeachingClassEntity entity) {
+    return new ClassHead(
+        entity.getId(), entity.getOwnerId(), entity.getName(), entity.getArchivedAt() != null);
   }
 }

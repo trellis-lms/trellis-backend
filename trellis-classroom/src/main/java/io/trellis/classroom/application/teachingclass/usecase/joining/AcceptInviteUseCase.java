@@ -7,6 +7,7 @@ import io.trellis.classroom.application.support.Caller;
 import io.trellis.classroom.application.teachingclass.port.ClassInviteRepository;
 import io.trellis.classroom.application.teachingclass.port.ClassMemberRepository;
 import io.trellis.classroom.application.teachingclass.port.TeachingClassRepository;
+import io.trellis.classroom.application.teachingclass.support.JoinNotices;
 import io.trellis.classroom.application.teachingclass.support.MyClasses;
 import io.trellis.classroom.application.teachingclass.view.MyClassListItemView;
 import io.trellis.classroom.domain.teachingclass.model.ClassInvite;
@@ -31,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
  * parallel accepts of one code queue on the invite and the later ones find it used; two different
  * codes of one class used at once by one student lock different invites, so the member insert
  * itself refuses the second active row and that join counts as "already a member".
+ *
+ * <p>Only a join that adds a member tells the teacher, so a repeated accept sends no second notice.
  */
 @Service
 @RequiredArgsConstructor
@@ -41,6 +44,7 @@ public class AcceptInviteUseCase {
   private final ClassInviteRepository inviteRepository;
   private final ClassMemberRepository memberRepository;
   private final MyClasses myClasses;
+  private final JoinNotices joinNotices;
   private final Clock clock;
 
   @SecurityAudited(value = SecurityAction.CLASS_ACCESS, recordSuccess = false)
@@ -79,7 +83,9 @@ public class AcceptInviteUseCase {
     }
 
     inviteRepository.markAccepted(invite.id(), studentId, now);
-    memberRepository.join(classId, studentId, invite.id(), now);
+    if (memberRepository.join(classId, studentId, invite.id(), now)) {
+      joinNotices.studentJoined(ctx, teachingClass, invite, studentId, now);
+    }
     return myClasses.listItemOf(classId, studentId);
   }
 }

@@ -1,11 +1,17 @@
 package io.trellis.classroom.api.error;
 
+import io.trellis.classroom.api.ClassArchiveBlocker;
 import io.trellis.common.error.ConflictException;
 import io.trellis.common.error.NotFoundException;
 import io.trellis.common.error.TrellisException;
+import java.util.List;
+import java.util.Map;
 
 /** Exceptions of the Classroom module, so every entry point reports the same code and wording. */
 public final class ClassroomErrors {
+  /** Problem member listing what blocks an archive. */
+  public static final String BLOCKERS_PROPERTY = "blockers";
+
   private ClassroomErrors() {}
 
   public static NotFoundException classNotFound(final String id) {
@@ -38,6 +44,15 @@ public final class ClassroomErrors {
   public static ConflictException classNotArchived(final String id) {
     return new ConflictException(
         ClassroomErrorCode.CLASS_NOT_ARCHIVED, ClassroomMessages.CLASS_NOT_ARCHIVED.formatted(id));
+  }
+
+  public static TrellisException archiveBlocked(
+      final String id, final List<ClassArchiveBlocker> blockers) {
+    return new TrellisException(
+        ClassroomErrorCode.CLASS_ARCHIVE_BLOCKED,
+        ClassroomMessages.ARCHIVE_BLOCKED.formatted(id, blockers.size()),
+        Map.of(BLOCKERS_PROPERTY, List.copyOf(blockers)),
+        null);
   }
 
   public static TrellisException versionMismatch(

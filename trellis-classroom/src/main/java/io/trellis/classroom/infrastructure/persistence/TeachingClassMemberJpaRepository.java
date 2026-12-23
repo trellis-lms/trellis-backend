@@ -62,6 +62,26 @@ public interface TeachingClassMemberJpaRepository
       nativeQuery = true)
   List<Long> activeStudentIdsOf(@Param("classId") Long classId);
 
+  @Query(
+      value =
+          """
+          SELECT m.* FROM teaching_class_member m
+           WHERE m.class_id = ANY(CAST(:classIds AS bigint[])) AND m.removed_at IS NULL
+           ORDER BY m.class_id, m.id
+          """,
+      nativeQuery = true)
+  List<TeachingClassMemberEntity> activeOfClasses(@Param("classIds") Long[] classIds);
+
+  @Query(
+      value =
+          """
+          SELECT m.* FROM teaching_class_member m
+           WHERE m.student_id = ANY(CAST(:studentIds AS bigint[])) AND m.removed_at IS NULL
+           ORDER BY m.student_id, m.id
+          """,
+      nativeQuery = true)
+  List<TeachingClassMemberEntity> activeOfStudents(@Param("studentIds") Long[] studentIds);
+
   /** The student's active classes, latest joined first, with their active member counts. */
   @Query(
       value =

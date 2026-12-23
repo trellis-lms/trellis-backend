@@ -1,6 +1,8 @@
 package io.trellis.classroom.application.teachingclass.usecase.authoring;
 
 import io.micrometer.observation.annotation.Observed;
+import io.trellis.classroom.api.ClassArchiveBlocker;
+import io.trellis.classroom.api.ClassArchiveBlockers;
 import io.trellis.classroom.api.error.ClassroomErrors;
 import io.trellis.classroom.api.security.ClassroomPermissions;
 import io.trellis.classroom.application.teachingclass.port.ClassInviteRepository;
@@ -16,14 +18,17 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Makes the class read-only and revokes its pending codes. The class row is locked first, so a code
  * being created at the same moment is either revoked here or refused, never left usable for a
- * restore to bring back.
+ * restore to bring back. Open work another module gave the class (an exam round, a video
+ * assignment) refuses the archive with the list of what blocks it, and the codes stay as they are.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,6 +39,7 @@ public class ArchiveClassUseCase {
   private final ClassInviteRepository inviteRepository;
   private final TeachingClasses classes;
   private final ClassViews classViews;
+  private final ObjectProvider<ClassArchiveBlockers> archiveBlockers;
   private final Clock clock;
 
   @SecurityAudited(value = SecurityAction.CLASS_ACCESS, recordSuccess = false)
@@ -48,6 +54,15 @@ public class ArchiveClassUseCase {
     }
     if (teachingClass.version() != expectedVersion) {
       throw ClassroomErrors.versionMismatch(id, teachingClass.version(), expectedVersion);
+    }
+
+    final List<ClassArchiveBlocker> blockers =
+        archiveBlockers
+            .orderedStream()
+            .flatMap(source -> source.blockersOf(teachingClass.id()).stream())
+            .toList();
+    if (!blockers.isEmpty()) {
+      throw ClassroomErrors.archiveBlocked(id, blockers);
     }
 
     final Instant now = clock.instant();
