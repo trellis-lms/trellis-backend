@@ -6,6 +6,8 @@ import io.trellis.app.dev.mapper.DevOutboxMapper;
 import io.trellis.common.context.RequestContext;
 import io.trellis.platform.web.security.PublicEndpoint;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,14 +23,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("dev")
 @PublicEndpoint
 @RequestMapping("/api/dev/outbox")
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class DevOutboxController {
   private final DevPingService service;
   private final DevPingHandler handler;
-
-  DevOutboxController(final DevPingService service, final DevPingHandler handler) {
-    this.service = service;
-    this.handler = handler;
-  }
 
   @PostMapping("/ping")
   PingResponse ping(

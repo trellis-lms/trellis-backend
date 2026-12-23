@@ -26,6 +26,7 @@ import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * Shapes the generated OpenAPI document: fixed metadata and server (so the committed file does not
@@ -52,7 +53,9 @@ class OpenApiConfiguration {
     SpringDocUtils.getConfig()
         .addRequestWrapperToIgnore(RequestContext.class)
         .addRequestWrapperToIgnore(ClientAddress.class)
-        .addRequestWrapperToIgnore(ClientUserAgent.class);
+        .addRequestWrapperToIgnore(ClientUserAgent.class)
+        // A stream is text on the wire; its Java type would otherwise become a schema.
+        .replaceWithClass(SseEmitter.class, String.class);
   }
 
   @Bean
@@ -63,8 +66,8 @@ class OpenApiConfiguration {
                 .title(TITLE)
                 .version(VERSION)
                 .description(
-                    "Commands and integration API. Errors are RFC 7807 problems "
-                        + "(application/problem+json). UI read models are served by GraphQL at /api/graphql."))
+                    "Trellis REST API. Errors are RFC 7807 problems "
+                        + "(application/problem+json)."))
         .servers(List.of(new Server().url("/")))
         .components(
             new Components()

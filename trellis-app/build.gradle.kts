@@ -27,7 +27,7 @@ dependencies {
 }
 
 // API contracts (decision T12): ApiContractsExport boots the app (test profile, Testcontainers Postgres) and
-// writes or checks contracts/openapi/openapi.json and contracts/graphql/schema.graphqls. The published
+// writes or checks contracts/openapi/openapi.json. The published
 // npm and PyPI contract packages are generated from those committed files (docs/architecture/contracts.md).
 val apiContractsTag = "api-contracts"
 
@@ -60,13 +60,13 @@ fun registerApiContractsTask(
 registerApiContractsTask(
   "exportApiContracts",
   "write",
-  "Writes contracts/openapi/openapi.json and contracts/graphql/schema.graphqls from the running app.",
+  "Writes contracts/openapi/openapi.json from the running app.",
 )
 val checkApiContracts =
   registerApiContractsTask(
     "checkApiContracts",
     "check",
-    "Fails when contracts/openapi/openapi.json or contracts/graphql/schema.graphqls is stale.",
+    "Fails when contracts/openapi/openapi.json is stale.",
   )
 
 tasks.named("check") { dependsOn(checkApiContracts) }

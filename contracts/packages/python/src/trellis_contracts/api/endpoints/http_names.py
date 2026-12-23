@@ -48,4 +48,5 @@ class QueryParam(StrEnum):
     SUBJECT_ID = "subjectId"
     SUBJECT_TYPE = "subjectType"
     TYPE = "type"
+    UNREAD = "unread"
     VIDEO_ID = "videoId"

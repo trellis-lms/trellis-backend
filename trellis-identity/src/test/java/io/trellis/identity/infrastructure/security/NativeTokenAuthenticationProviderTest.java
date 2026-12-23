@@ -113,7 +113,8 @@ class NativeTokenAuthenticationProviderTest {
     val token = givenToken("valid-access");
     val account = user(UserStatus.ACTIVE);
     when(sessions.findActiveAccessSession("valid-access-hash", clock.instant()))
-        .thenReturn(Optional.of(new ActiveAccessSession(account, LOGIN_SESSION_ID)));
+        .thenReturn(
+            Optional.of(new ActiveAccessSession(account, LOGIN_SESSION_ID, clock.instant())));
 
     // When
     val authenticated =

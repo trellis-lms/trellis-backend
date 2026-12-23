@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Business rules of notification content, shared by create and update and by every entry point
- * (REST, GraphQL, a future consumer). Bean Validation on the request DTO only checks shape; these
- * rules are the contract.
+ * (REST, a future consumer). Bean Validation on the request DTO only checks shape; these rules are
+ * the contract.
  */
 @Component
 public class NotificationContentValidator implements CommandValidator<NotificationContent> {

@@ -18,12 +18,6 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
-  graphql:
-    schema:
-      introspection:
-        enabled: false
-    graphiql:
-      enabled: false
 springdoc:
   api-docs:
     enabled: ${TRELLIS_OPENAPI_ENABLED:false}

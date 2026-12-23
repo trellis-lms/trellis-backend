@@ -8,7 +8,7 @@
 #
 # Python half: contracts/packages/python/src/trellis_contracts/{events,api}/ and the packaged copy of
 #   contracts/{events,examples,testdata} in contracts/packages/python/src/trellis_contracts/contracts/
-# TypeScript half: contracts/packages/npm/src/ + contracts/packages/npm/schema.graphqls
+# TypeScript half: contracts/packages/npm/src/
 #
 # Generator versions are pinned here (Python) and in contracts/codegen/typescript/package.json +
 # pnpm-lock.yaml (TypeScript), so the same input always produces the same output. The CI jobs in

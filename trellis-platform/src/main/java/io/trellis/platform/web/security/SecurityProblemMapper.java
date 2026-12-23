@@ -15,6 +15,7 @@ import io.trellis.platform.web.error.ProblemMapper;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.access.AccessDeniedException;
@@ -22,16 +23,12 @@ import org.springframework.security.authentication.AuthenticationServiceExceptio
 import org.springframework.security.core.AuthenticationException;
 
 /** Maps Spring Security's exceptions; the detail never says why a token was rejected. */
+@RequiredArgsConstructor
 public final class SecurityProblemMapper implements ProblemMapper {
   private static final String RETRY_AFTER_SECONDS = "5";
 
   private final SecurityEventRecorder events;
   private final Clock clock;
-
-  public SecurityProblemMapper(SecurityEventRecorder events, Clock clock) {
-    this.events = events;
-    this.clock = clock;
-  }
 
   @Override
   public Optional<MappedProblem> map(final Throwable error) {

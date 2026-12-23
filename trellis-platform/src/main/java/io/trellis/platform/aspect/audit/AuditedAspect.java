@@ -9,6 +9,7 @@ import io.trellis.platform.aspect.support.SpelKeyEvaluator;
 import io.trellis.platform.error.PlatformMessages;
 import java.time.Clock;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -19,16 +20,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /** Enforces {@link Audited}; ordered inside the transaction (see {@code AspectOrder}). */
 @Aspect
 @Order(AspectOrder.AUDITED)
+@RequiredArgsConstructor
 public class AuditedAspect {
   private final AuditRecorder recorder;
   private final SpelKeyEvaluator spel;
   private final Clock clock;
-
-  public AuditedAspect(AuditRecorder recorder, SpelKeyEvaluator spel, Clock clock) {
-    this.recorder = recorder;
-    this.spel = spel;
-    this.clock = clock;
-  }
 
   @Around("@annotation(audited)")
   public Object audit(ProceedingJoinPoint pjp, Audited audited) throws Throwable {

@@ -2,13 +2,17 @@ package io.trellis.notification.api.error;
 
 import io.trellis.common.error.ErrorCategory;
 import io.trellis.common.error.ErrorCode;
+import lombok.RequiredArgsConstructor;
 
 /** Error codes of the Notification module; part of the API contract (clients branch on them). */
+@RequiredArgsConstructor
 public enum NotificationErrorCode implements ErrorCode {
   /**
    * Missing, or not visible to the caller (both answer the same, so existence is never confirmed).
    */
   NOTIFICATION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Notification not found"),
+  /** No such item in the caller's inbox, including an item of someone else's. */
+  INBOX_ITEM_NOT_FOUND(ErrorCategory.NOT_FOUND, "Inbox item not found"),
   /** The requested status change is not allowed from the current status. */
   NOTIFICATION_INVALID_TRANSITION(
       ErrorCategory.CONFLICT, "Notification status does not allow this change"),
@@ -21,11 +25,6 @@ public enum NotificationErrorCode implements ErrorCode {
 
   private final ErrorCategory category;
   private final String title;
-
-  NotificationErrorCode(ErrorCategory category, String title) {
-    this.category = category;
-    this.title = title;
-  }
 
   @Override
   public String code() {

@@ -1,6 +1,9 @@
 package io.trellis.common.error;
 
+import lombok.RequiredArgsConstructor;
+
 /** Error codes owned by the platform itself. Business modules define their own enum. */
+@RequiredArgsConstructor
 public enum PlatformErrorCode implements ErrorCode {
   VALIDATION_FAILED(ErrorCategory.VALIDATION, "Request validation failed"),
   MALFORMED_REQUEST(ErrorCategory.VALIDATION, "Request body could not be read"),
@@ -33,11 +36,6 @@ public enum PlatformErrorCode implements ErrorCode {
 
   private final ErrorCategory category;
   private final String title;
-
-  PlatformErrorCode(ErrorCategory category, String title) {
-    this.category = category;
-    this.title = title;
-  }
 
   @Override
   public String code() {

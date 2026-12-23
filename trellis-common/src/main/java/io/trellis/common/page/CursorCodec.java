@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Encodes {@link Cursor}s into opaque, URL-safe tokens and back. Same format in Java, Python and
@@ -25,6 +27,7 @@ import javax.crypto.spec.SecretKeySpec;
  * no padding. The signature stops clients from crafting cursors that probe other rows; it is not
  * encryption, so keys must not be secret.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CursorCodec {
   static final int VERSION = 1;
   private static final String VERSION_FIELD = "v";
@@ -35,10 +38,6 @@ public final class CursorCodec {
   private static final int MAX_TOKEN_LENGTH = 2048;
 
   private final byte[] secret;
-
-  private CursorCodec(byte[] secret) {
-    this.secret = secret;
-  }
 
   /** Unsigned cursors: fine for internal tools, not for public APIs. */
   public static CursorCodec unsigned() {

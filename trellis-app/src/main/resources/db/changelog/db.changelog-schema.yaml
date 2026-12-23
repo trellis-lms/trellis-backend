@@ -69,6 +69,10 @@ databaseChangeLog:
   - include:
       file: db/changelog/schema/notification/003-notification-roles.sql
   - include:
+      file: db/changelog/schema/notification/004-inbox-item.sql
+  - include:
+      file: db/changelog/schema/notification/005-inbox-permission.sql
+  - include:
       file: db/changelog/schema/learning-content/001-course.sql
   - include:
       file: db/changelog/schema/learning-content/002-video-transcript.sql

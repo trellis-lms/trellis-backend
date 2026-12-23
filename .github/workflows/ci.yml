@@ -105,7 +105,6 @@ jobs:
           name: contract-packages
           path: |
             contracts/packages/npm/dist/
-            contracts/packages/npm/schema.graphqls
             contracts/packages/python/dist/
           if-no-files-found: error
           retention-days: 7

@@ -97,7 +97,7 @@ A broken release is not deleted: mark the GitHub Release with a warning and publ
 ## Local image
 
 `trellis-app` is the only executable artifact. Its platform dependency is `:trellis-platform`,
-which includes persistence, events/Kafka and the servlet/GraphQL edge (ADR 0014). There are no
+which includes persistence, events/Kafka and the servlet edge (ADR 0014). There are no
 separate platform event or HTTP JARs. Setup still uses `SPRING_MAIN_WEB_APPLICATION_TYPE=none`;
 servlet-only auto-configurations remain conditional, even though their libraries are on the classpath.
 CI report/JAR globs and the Dockerfile already discover modules without naming their old paths.

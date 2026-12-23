@@ -10,6 +10,7 @@ from trellis_contracts.api.endpoints.paths import NotificationPaths
 from trellis_contracts.api.models.notification import (
     NotificationContentRequest,
     NotificationPage,
+    NotificationStatsResponse,
     NotificationView,
 )
 from trellis_contracts.transport import HttpTransport
@@ -96,3 +97,11 @@ class NotificationResource:
             headers=headers,
         )
         return NotificationView.model_validate_json(response.content)
+
+    def get_notification_stats(self, code: str) -> NotificationStatsResponse:
+        """``GET /api/notifications/{code}/stats``."""
+        response = self._http.request(
+            HttpMethod.GET,
+            NotificationPaths.GET_NOTIFICATION_STATS.format(code=quote(str(code), safe="")),
+        )
+        return NotificationStatsResponse.model_validate_json(response.content)

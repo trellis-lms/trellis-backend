@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import javax.sql.DataSource;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 /**
@@ -24,6 +25,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
  * of SHA-256 of the name, the same scheme DataHub uses for its queue locks, so collisions are
  * negligible.
  */
+@RequiredArgsConstructor
 public final class PostgresAdvisoryLockProvider implements LockProvider {
   private static final String TRY_LOCK = "SELECT pg_try_advisory_lock(?)";
   private static final String UNLOCK = "SELECT pg_advisory_unlock(?)";
@@ -31,12 +33,6 @@ public final class PostgresAdvisoryLockProvider implements LockProvider {
   private final DataSource dataSource;
   private final Duration pollInterval;
   private final Clock clock;
-
-  public PostgresAdvisoryLockProvider(DataSource dataSource, Duration pollInterval, Clock clock) {
-    this.dataSource = dataSource;
-    this.pollInterval = pollInterval;
-    this.clock = clock;
-  }
 
   @Override
   public Optional<Handle> tryLock(String name, Duration waitFor) {

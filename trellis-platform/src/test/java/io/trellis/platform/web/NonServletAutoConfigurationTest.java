@@ -2,7 +2,6 @@ package io.trellis.platform.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.trellis.platform.web.graphql.GraphQlPlatformAutoConfiguration;
 import io.trellis.platform.web.security.WebSecurityAutoConfiguration;
 import lombok.val;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -10,7 +9,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
-import org.springframework.graphql.server.WebGraphQlInterceptor;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -23,9 +21,7 @@ class NonServletAutoConfigurationTest {
         new ApplicationContextRunner()
             .withConfiguration(
                 AutoConfigurations.of(
-                    WebAutoConfiguration.class,
-                    WebSecurityAutoConfiguration.class,
-                    GraphQlPlatformAutoConfiguration.class))
+                    WebAutoConfiguration.class, WebSecurityAutoConfiguration.class))
             .withPropertyValues("trellis.setup.enabled=" + setupEnabled);
 
     // When
@@ -38,7 +34,6 @@ class NonServletAutoConfigurationTest {
           assertThat(application).doesNotHaveBean(FilterRegistrationBean.class);
           assertThat(application).doesNotHaveBean(SecurityFilterChain.class);
           assertThat(application).doesNotHaveBean(WebMvcConfigurer.class);
-          assertThat(application).doesNotHaveBean(WebGraphQlInterceptor.class);
         });
   }
 }

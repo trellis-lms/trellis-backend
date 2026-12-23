@@ -5,6 +5,8 @@ import io.trellis.app.ops.mapper.OpsMapper;
 import io.trellis.common.context.RequestContext;
 import io.trellis.platform.events.application.EventOperations;
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,16 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/ops")
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class OpsController {
   private static final String DEFAULT_REPLAY_MAX = "100";
 
   private final OpsGate gate;
   private final EventOperations operations;
-
-  OpsController(OpsGate gate, EventOperations operations) {
-    this.gate = gate;
-    this.operations = operations;
-  }
 
   @PostMapping("/events/{eventType}/dlq/replay")
   ReplayResponse replay(

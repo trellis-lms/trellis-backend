@@ -4,7 +4,7 @@ import io.trellis.notification.application.view.NotificationListItemView;
 import io.trellis.notification.application.view.NotificationView;
 import io.trellis.notification.domain.model.Notification;
 
-/** Aggregate to views. Kept in one place so REST and GraphQL can never disagree on a field. */
+/** Aggregate to views. Kept in one place so every read can never disagree on a field. */
 public final class NotificationMapper {
   private NotificationMapper() {}
 

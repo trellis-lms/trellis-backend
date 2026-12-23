@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -22,21 +23,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * caller and a forged token never spends someone else's quota. Anonymous and system callers are
  * skipped; anonymous ones are bounded per address by {@link ClientQuotaFilter}. Fails open.
  */
+@RequiredArgsConstructor
 public final class ActorQuotaFilter extends OncePerRequestFilter {
   private static final String API_PREFIX = "/api/";
   private static final String KEY_SEPARATOR = ":";
   private final RateLimitEngine engine;
   private final RequestContextFactory contexts;
   private final ProblemResponseWriter problems;
-
-  public ActorQuotaFilter(
-      final RateLimitEngine engine,
-      final RequestContextFactory contexts,
-      final ProblemResponseWriter problems) {
-    this.engine = engine;
-    this.contexts = contexts;
-    this.problems = problems;
-  }
 
   @Override
   protected boolean shouldNotFilter(final HttpServletRequest request) {

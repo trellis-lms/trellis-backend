@@ -5,18 +5,17 @@ import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
 import io.trellis.common.context.TraceContextAccessor;
 import java.util.Optional;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /** {@link TraceContextAccessor} over Micrometer Tracing (OpenTelemetry bridge). */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class MicrometerTraceContextAccessor implements TraceContextAccessor {
   private static final String TRACEPARENT_VERSION = "00";
   private static final String SAMPLED = "01";
   private static final String NOT_SAMPLED = "00";
 
   private final Tracer tracer;
-
-  MicrometerTraceContextAccessor(Tracer tracer) {
-    this.tracer = tracer;
-  }
 
   @Override
   public Optional<String> traceId() {

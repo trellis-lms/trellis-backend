@@ -4,11 +4,13 @@ import io.trellis.platform.events.outbox.TopicResolver;
 import io.trellis.platform.events.transport.InMemoryEventTransport;
 import java.util.Comparator;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 
 /** Subscribes every enabled handler to the in-memory broker. */
+@RequiredArgsConstructor
 public final class InMemoryConsumers implements SmartInitializingSingleton {
   private static final Logger log = LoggerFactory.getLogger(InMemoryConsumers.class);
 
@@ -16,17 +18,6 @@ public final class InMemoryConsumers implements SmartInitializingSingleton {
   private final EventDispatcher dispatcher;
   private final List<EventHandler<?>> handlers;
   private final TopicResolver topics;
-
-  public InMemoryConsumers(
-      InMemoryEventTransport broker,
-      EventDispatcher dispatcher,
-      List<EventHandler<?>> handlers,
-      TopicResolver topics) {
-    this.broker = broker;
-    this.dispatcher = dispatcher;
-    this.handlers = handlers;
-    this.topics = topics;
-  }
 
   @Override
   public void afterSingletonsInstantiated() {

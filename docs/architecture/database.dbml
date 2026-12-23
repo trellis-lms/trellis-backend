@@ -492,6 +492,33 @@ INDEX ix_notification_created: (created_at DESC, id DESC)
 '''
 }
 
+Table inbox_item {
+  id bigint [pk, not null, default: `nextval('inbox_item_id_seq')`]
+  recipient_id bigint [not null]
+  kind varchar(32) [not null]
+  subject varchar(200) [not null]
+  context varchar(200) [null]
+  note varchar(500) [null]
+  target_type varchar(32) [not null]
+  target_id bigint [not null]
+  dedupe_key varchar(100) [not null]
+  occurred_at timestamptz [not null]
+  read_at timestamptz [null]
+  created_at timestamptz [not null]
+  indexes {
+    (recipient_id, kind, dedupe_key) [unique, name: 'uq_inbox_item_recipient_fact']
+    (recipient_id, occurred_at, id) [name: 'ix_inbox_item_recipient_time']
+    (recipient_id) [name: 'ix_inbox_item_unread']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/notification/004-inbox-item.sql
+One row per thing that happened to one person, written by the inbox delivery consumer. recipient_id is a users id without a foreign key (ADR 0004). subject and context are a snapshot of the names at occurred_at. target_id names a row of the module that owns target_type.
+CONSTRAINT uq_inbox_item_recipient_fact UNIQUE (recipient_id, kind, dedupe_key)
+INDEX ix_inbox_item_recipient_time: (recipient_id, occurred_at DESC, id DESC)
+INDEX ix_inbox_item_unread: (recipient_id) WHERE read_at IS NULL
+'''
+}
+
 Table notification_stats {
   notification_code varchar(17) [pk, not null]
   publish_count integer [not null]
@@ -766,6 +793,7 @@ TableGroup notification {
   notification
   notification_stats
   notification_stats_counter
+  inbox_item
 }
 
 TableGroup learning_content {
@@ -805,6 +833,7 @@ Ref logical_20: user_admin_action.user_id > users.id
 Ref logical_21: video_library_entry.learner_id > video_learner.id
 Ref logical_22: video_library_entry.transcript_id > video_transcript.id
 Ref logical_23: video_note.learner_id > video_learner.id
+Ref logical_24: inbox_item.recipient_id > users.id
 
 // Columns that are NOT an id of one table, so no Ref:
 // audit_event, security_event, outbox_event, processed_event, idempotency_record: records that outlive or precede the row.
@@ -812,3 +841,4 @@ Ref logical_23: video_note.learner_id > video_learner.id
 // role_grant.scope_id: may name any resource type ((*,*) means global).
 // granted_by, updated_by, changed_by: also hold values such as 'system' or 'liquibase:dev-seed'.
 // notification_stats: an event projection that can be rebuilt; its counter belongs to Python.
+// inbox_item.target_id: the row may belong to any module, named by target_type.

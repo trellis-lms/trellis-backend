@@ -1,0 +1,18 @@
+package io.trellis.notification.api.dto;
+
+/** What happened to the person who owns an inbox item. */
+public enum InboxItemKind {
+  /** A student accepted an invite code; for the class's teacher. */
+  STUDENT_JOINED,
+  /** An exam round or a video assignment opened for a student. */
+  ROUND_OPENED,
+  /** The teacher reminded a student who still owes work; carries the teacher's note. */
+  REMINDER,
+  /** The teacher released a student's result. */
+  RESULT_RELEASED,
+  /**
+   * A hand-in with something the teacher must grade by hand. The item stays after grading; the
+   * grading producer marks it read then, so the unread count still means "papers waiting".
+   */
+  HAND_IN
+}

@@ -15,8 +15,10 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
 import java.sql.Timestamp;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /** Keyset search over the audit trail; filters are applied before paging. */
+@RequiredArgsConstructor
 public final class JpaAuditEventStore implements AuditEventStore {
   private static final String PAGE_SELECT =
       """
@@ -36,10 +38,6 @@ public final class JpaAuditEventStore implements AuditEventStore {
 
   @PersistenceContext private EntityManager entities;
   private final CursorCodec cursors;
-
-  public JpaAuditEventStore(final CursorCodec cursors) {
-    this.cursors = cursors;
-  }
 
   @Override
   public CursorPage<AuditEventRecord> page(

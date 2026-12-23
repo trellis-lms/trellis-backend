@@ -7,13 +7,10 @@ import java.util.Set;
  * What an HTTP request may do under an audience preview: read. Every unsafe method is refused
  * before a controller runs, because a preview must change nothing for real learners.
  *
- * <p>Two paths are exempt. The preview endpoints themselves, so the UI can still end a preview.
- * GraphQL, which is always a POST: its mutations are refused one level down, where the operation
- * type is known.
+ * <p>Only the preview endpoints themselves are exempt, so the UI can still end a preview.
  */
 final class PreviewReadOnlyPolicy {
   static final String PREVIEW_ENDPOINTS = "/api/previews";
-  static final String GRAPHQL_ENDPOINT = "/api/graphql";
 
   private static final String PATH_SEPARATOR = "/";
   private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
@@ -25,7 +22,7 @@ final class PreviewReadOnlyPolicy {
       return true;
     }
     final String path = request.getRequestURI().substring(request.getContextPath().length());
-    return isUnder(path, PREVIEW_ENDPOINTS) || path.equals(GRAPHQL_ENDPOINT);
+    return isUnder(path, PREVIEW_ENDPOINTS);
   }
 
   private static boolean isUnder(final String path, final String root) {

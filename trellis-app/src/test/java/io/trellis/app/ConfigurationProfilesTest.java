@@ -31,24 +31,18 @@ import org.springframework.mock.env.MockEnvironment;
 class ConfigurationProfilesTest {
   @ParameterizedTest
   @CsvSource({
-    "dev,db.changelog-dev.yaml,memory,true",
-    "test,db.changelog-test.yaml,memory,false",
-    "prod,db.changelog-prod.yaml,redis,false"
+    "dev,db.changelog-dev.yaml,memory",
+    "test,db.changelog-test.yaml,memory",
+    "prod,db.changelog-prod.yaml,redis"
   })
   void environmentOverridesImportedDefaults(
-      final String profile,
-      final String changelog,
-      final String store,
-      final boolean introspection) {
+      final String profile, final String changelog, final String store) {
     // When
     val environment = environment(profile);
 
     // Then
     assertTrue(environment.getRequiredProperty("spring.liquibase.change-log").endsWith(changelog));
     assertEquals(store, environment.getProperty("trellis.rate-limit.store"));
-    assertEquals(
-        introspection,
-        environment.getProperty("spring.graphql.schema.introspection.enabled", Boolean.class));
     assertEquals("validate", environment.getProperty("spring.jpa.hibernate.ddl-auto"));
     assertEquals(
         "1/PT1M,3/PT1H", environment.getProperty("trellis.rate-limit.policies.identity-forgot"));

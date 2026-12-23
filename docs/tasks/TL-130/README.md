@@ -17,7 +17,7 @@ Completed: security-event search with all filters and keyset paging; bounded CSV
 separate global `platform.audit:export`, per-actor `platform-audit-export` bandwidth, formula/quote
 escaping, export audit row and private/no-store response; read-only audit settings with nullable
 ISO duration retention and no purge. OpenAPI, npm/Python packages and the trellis-ai SDK were
-regenerated. SDK review checkout: `/Users/tam/Documents/projects/trellis-ai-tl130`, branch
+regenerated. SDK review checkout: `/Users/tam/Documents/projects/trellis-lms/trellis-ai-tl130`, branch
 `feat/TL-130-audit-explorer` from `origin/main`; the original trellis-ai checkout remains clean on
 TL-127, preserving its user-admin client. The web screen remains the separate change described in plan section 3, after TL-114;
 this backend branch does not claim the whole Jira story or its portal UI is Done.

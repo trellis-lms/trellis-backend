@@ -1,9 +1,12 @@
 package io.trellis.common.error;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * Coarse class of an error. The category, never the exception class, decides the HTTP status, so a
  * module adds error codes without touching the web layer.
  */
+@RequiredArgsConstructor
 public enum ErrorCategory {
   VALIDATION(400, ProblemTypes.VALIDATION),
   UNAUTHENTICATED(401, ProblemTypes.UNAUTHENTICATED),
@@ -23,11 +26,6 @@ public enum ErrorCategory {
 
   private final int httpStatus;
   private final String problemType;
-
-  ErrorCategory(int httpStatus, String problemType) {
-    this.httpStatus = httpStatus;
-    this.problemType = problemType;
-  }
 
   /** RFC 7807 {@code type} URI of this category, one of {@link ProblemTypes}. */
   public String problemType() {

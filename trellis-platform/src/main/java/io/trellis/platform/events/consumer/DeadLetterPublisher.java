@@ -11,24 +11,20 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Writes a failed message, byte for byte, to {@code <topic>.dlq} with headers saying where it came
  * from and why. Throws if the DLQ write fails, so the transport redelivers instead of losing the
  * message.
  */
+@RequiredArgsConstructor
 public final class DeadLetterPublisher {
   private static final int ERROR_MAX = 1000;
 
   private final EventTransport transport;
   private final Duration timeout;
   private final Clock clock;
-
-  public DeadLetterPublisher(EventTransport transport, Duration timeout, Clock clock) {
-    this.transport = transport;
-    this.timeout = timeout;
-    this.clock = clock;
-  }
 
   public void publish(
       String dlqTopic,

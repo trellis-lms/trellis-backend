@@ -5,9 +5,9 @@ Hướng dẫn chạy cả ba repo trên máy. Tài liệu này nằm ở repo b
 
 | Repo | Thư mục | Chạy cái gì |
 | --- | --- | --- |
-| `trellis-backend` | `~/Documents/projects/trellis-backend` | API Java, hạ tầng Docker, contract |
-| `trellis-web` | `~/Documents/projects/trellis-web` | giao diện Next.js, kiêm BFF |
-| `trellis-ai` | `~/Documents/projects/trellis-ai` | worker Kafka, RAG, SDK, CLI |
+| `trellis-backend` | `~/Documents/projects/trellis-lms/trellis-backend` | API Java, hạ tầng Docker, contract |
+| `trellis-web` | `~/Documents/projects/trellis-lms/trellis-web` | giao diện Next.js, kiêm BFF |
+| `trellis-ai` | `~/Documents/projects/trellis-lms/trellis-ai` | worker Kafka, RAG, SDK, CLI |
 
 ---
 
@@ -37,7 +37,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 Mọi thứ đi qua một script duy nhất, không gọi `docker compose` trực tiếp:
 
 ```bash
-cd ~/Documents/projects/trellis-backend
+cd ~/Documents/projects/trellis-lms/trellis-backend
 build-logic/scripts/dev/trellis-dev.sh up --profile full
 ```
 
@@ -193,7 +193,7 @@ Forgot Password ở `/api/auth/forgot-password` luôn trả 202. Lấy code tron
 Profile `app` và `full` đã chạy sẵn backend trong container. Khi sửa code thì chạy từ source:
 
 ```bash
-cd ~/Documents/projects/trellis-backend
+cd ~/Documents/projects/trellis-lms/trellis-backend
 build-logic/scripts/dev/trellis-dev.sh up --profile full
 ./gradlew :trellis-app:bootRun          # API :8080, actuator :8081
 ```
@@ -216,7 +216,7 @@ Job setup tự tắt `statement_timeout` (mặc định 15s cho ứng dụng) n�
 Không cần backend, dùng mock trong trình duyệt:
 
 ```bash
-cd ~/Documents/projects/trellis-web
+cd ~/Documents/projects/trellis-lms/trellis-web
 pnpm install
 pnpm dev                      # http://localhost:3000 → chuyển hướng sang /vi
 ```
@@ -236,7 +236,7 @@ danh sách domain cách nhau bằng dấu phẩy, ví dụ `auth,notification`, 
 ## 5. Chạy worker và RAG
 
 ```bash
-cd ~/Documents/projects/trellis-ai
+cd ~/Documents/projects/trellis-lms/trellis-ai
 uv sync
 uv run trellis --help
 uv run trellis rag --help
@@ -294,10 +294,9 @@ curl -s -X POST http://localhost:8080/api/notifications \
 curl -s -X POST http://localhost:8080/api/notifications/NT-XXXX-XXXX-XXXX/publish \
   -H "Authorization: Bearer $TOKEN" -H 'If-Match: "1"' -H 'Idempotency-Key: demo-1'
 
-# GraphQL
-curl -s -X POST http://localhost:8080/api/graphql \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"query":"{ notification(code: \"NT-XXXX-XXXX-XXXX\") { code status stats { publishCount } } }"}'
+# Thống kê publish
+curl -s http://localhost:8080/api/notifications/NT-XXXX-XXXX-XXXX/stats \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 Kiểm tra event đã chạy hết đường:
@@ -316,17 +315,17 @@ Quan sát: Prometheus ở 19090, Grafana ở 13300 (đã cắm Tempo cho trace v
 ## 7. Lệnh kiểm tra trước khi tạo merge request
 
 ```bash
-cd ~/Documents/projects/trellis-backend
+cd ~/Documents/projects/trellis-lms/trellis-backend
 ./gradlew build spotlessCheck
 ```
 
 ```bash
-cd ~/Documents/projects/trellis-web
+cd ~/Documents/projects/trellis-lms/trellis-web
 pnpm typecheck && pnpm lint && pnpm test && pnpm i18n:check && pnpm build && pnpm budget:check
 ```
 
 ```bash
-cd ~/Documents/projects/trellis-ai
+cd ~/Documents/projects/trellis-lms/trellis-ai
 uv lock --check && uv run ruff check && uv run mypy && uv run pytest
 uv run pytest -m integration        # cần Docker, tự bật container riêng
 ```
@@ -340,7 +339,7 @@ uv run pytest -m integration        # cần Docker, tự bật container riêng
 | 401 `UNAUTHENTICATED` dù token mới lấy | Lệch issuer. Compose đã xử lý sẵn (`KC_HOSTNAME` + `TRELLIS_OIDC_JWK_SET_URI`); nếu bạn đổi cổng Keycloak hoặc tự chạy Keycloak thì phải chỉnh cả hai cho khớp |
 | `./gradlew` lỗi lạ về Lombok hoặc plugin | Đang chạy JDK sai. `java -version` phải là 21. |
 | Cổng đã bị chiếm | Dùng slot khác: `trellis-dev.sh --slot 1 up --profile full`, mọi cổng cộng 1000 |
-| `checkApiContracts` fail | Đã sửa controller hoặc `.graphqls` mà quên export. Chạy `./gradlew :trellis-app:exportApiContracts` rồi commit `contracts/` |
+| `checkApiContracts` fail | Đã sửa controller mà quên export. Chạy `./gradlew :trellis-app:exportApiContracts` rồi commit `contracts/` |
 | IDE không nhận ra module Gradle | Bấm **Reload Gradle Project**. `.idea/` nằm trong `.gitignore` nên có thể còn trỏ đường dẫn cũ sau khi đổi thư mục |
 | Liquibase báo checksum sai | Changeset đã chạy bị sửa, hoặc file bị đổi đường dẫn. Với DB dev: `trellis-dev.sh reset` |
 | Worker không nhận event | Kiểm tra `TRELLIS_EVENTS_TRANSPORT=kafka` và bảng `inbox_event`: event trùng sẽ bị bỏ qua đúng theo thiết kế |
@@ -354,7 +353,7 @@ Viết ngày 2026-11-14, sau khi tách ba repo.
 
 **Đã chạy thật hôm nay:** `trellis-dev.sh up --profile full` (13 service lên healthy, job `setup`
 thoát 0, image backend tự build), `status`, `ports`, `/actuator/health/readiness` trả 200, lấy token
-từ Keycloak rồi gọi backend **trong container**: tạo notification trả 201, publish trả 200, GraphQL trả
+từ Keycloak rồi gọi backend **trong container**: tạo notification trả 201, publish trả 200, đọc thống kê trả
 `publishCount: 1`, bảng `outbox_event` có dòng `notification.published -> PUBLISHED` và `notification_stats`
 đếm bằng 1.
 
@@ -371,7 +370,7 @@ lại, và các lệnh kiểm tra của web và `trellis-ai`.
 | `./gradlew test jacocoTestReport`         | Tests + XML coverage in `build/reports/jacoco/test/` (CI)            |
 | `./gradlew :trellis-app:bootRun`          | Run the app (profile `dev` by default)                               |
 | `./gradlew :trellis-app:bootJar`          | The runnable jar used by `build-logic/docker/backend.Dockerfile`                 |
-| `./gradlew :trellis-app:exportApiContracts` | Boots the app (test profile, Testcontainers) and writes `contracts/openapi/openapi.json` + `contracts/graphql/schema.graphqls` |
+| `./gradlew :trellis-app:exportApiContracts` | Boots the app (test profile, Testcontainers) and writes `contracts/openapi/openapi.json` |
 | `./gradlew :trellis-app:checkApiContracts`  | Same, but fails when the committed contracts are stale (part of `check`/`build`) |
 | `docker compose -f build-logic/docker/compose.yml --profile minimal up -d --wait` | Postgres on 15432 for `bootRun` |
 | `docker compose -f build-logic/docker/compose.yml --profile full up -d --wait postgres kafka` | + Kafka on 19092 |

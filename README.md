@@ -72,7 +72,7 @@ two generate their clients from, and the local stack they run against.
 
 | Repo | Runtime | What it is | Rules |
 | --- | --- | --- | --- |
-| **`trellis-backend`** (this one) | Java 21, Spring Boot 4, Gradle | Owns the database and every business rule. Serves REST (commands, integrations) and GraphQL (read models for the UI), authorizes every call, writes the audit trail, and publishes domain events through a transactional outbox. | [`AGENTS.md`](AGENTS.md), [`docs/architecture/backend.md`](docs/architecture/backend.md) |
+| **`trellis-backend`** (this one) | Java 21, Spring Boot 4, Gradle | Owns the database and every business rule. Serves the REST API, authorizes every call, writes the audit trail, and publishes domain events through a transactional outbox. | [`AGENTS.md`](AGENTS.md), [`docs/architecture/backend.md`](docs/architecture/backend.md) |
 | [`trellis-web`](https://github.com/Tam107/trellis-web) | Node 22, Next.js 15, TypeScript | The frontend, and the BFF: the browser only ever calls `/api/*` on that server, which forwards here, so no API token reaches the browser. | [`AGENTS.md`](https://github.com/Tam107/trellis-web/blob/main/AGENTS.md) |
 | [`trellis-ai`](https://github.com/Tam107/trellis-ai) | Python 3.12, uv | RAG, Kafka workers, the backend SDK and the `trellis` CLI. Everything that runs outside an HTTP request. | [`AGENTS.md`](https://github.com/Tam107/trellis-ai/blob/main/AGENTS.md) |
 
@@ -82,7 +82,7 @@ How the three talk to each other, and what keeps them from drifting apart:
 | Directory here | What it is |
 | --- | --- |
 | `trellis-common` … `trellis-app` | the Java modules (map below) |
-| `contracts` | Event JSON Schemas, the exported OpenAPI document and GraphQL schema, shared test vectors. The TypeScript and Python clients are generated and published from these; CI fails if a generated file drifts. Never hand-edit a generated file. |
+| `contracts` | Event JSON Schemas, the exported OpenAPI document, shared test vectors. The TypeScript and Python clients are generated and published from these; CI fails if a generated file drifts. Never hand-edit a generated file. |
 
 Supporting directories: `build-logic/docker` (images and the local stack), `.github/workflows/` (build CI),
 `build-logic/scripts/dev/` (`trellis-dev.sh`, the local stack helper), `docs/` (architecture and ADRs),
@@ -93,7 +93,7 @@ Supporting directories: `build-logic/docker` (images and the local stack), `.git
 A new feature usually touches all four, in this order:
 
 1. `contracts` — define or version the event payload.
-2. `backend/domains/<name>/` — domain, use cases, SQL, REST and GraphQL, outbox event.
+2. `backend/domains/<name>/` — domain, use cases, SQL, REST, outbox event.
 3. `trellis-ai` — a consumer for the event, if something must happen asynchronously.
 4. `web/` — regenerate the client, then build the screens.
 
@@ -107,7 +107,7 @@ backend/
 ├── trellis-platform/
 │   ├── base/          Spring infrastructure: persistence, authorization, observability, AOP aspects
 │   ├── events/        outbox, relay, inbox, transports (Kafka or in-memory), dead letters
-│   └── web/           REST, GraphQL, OpenAPI, the security filter chain
+│   └── web/           REST, OpenAPI, the security filter chain
 ├── trellis-notification/            the sample business module — copy this to start a real one
 └── apps/app/          the deployable that assembles everything
 ```

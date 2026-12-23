@@ -21,6 +21,19 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### The GraphQL endpoint is gone
+
+- **What changed:** `/api/graphql` and GraphiQL no longer exist. Everything is served by the REST API. A
+  notice is read with `GET /api/notifications/{code}`, its publication numbers with the new
+  `GET /api/notifications/{code}/stats`, and lists with `GET /api/notifications`. The published npm package no
+  longer contains the GraphQL types or the schema file. The settings `TRELLIS_GRAPHQL_MAX_DEPTH`,
+  `TRELLIS_GRAPHQL_MAX_COMPLEXITY`, `trellis.graphql.*` and `trellis.rate-limit.http.graphql-cost` are no
+  longer read.
+- **Who is affected:** The web application, whose notice detail screen used GraphQL, and anyone who calls
+  `/api/graphql` directly or imports the GraphQL types from the package.
+- **What to do:** Release the web change that reads over REST before this backend, or together with it;
+  otherwise the notice detail screen stops working. Delete the removed settings from your environment.
+
 ### Permissions are now a database table, and each catalog names its module
 
 - **What changed:** The list of permissions that exist is now the `permission` table, written only by

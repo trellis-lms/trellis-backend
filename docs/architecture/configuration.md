@@ -39,7 +39,7 @@ resources/
 | `config/rate-limit.yml` | Shared policy bandwidths, HTTP quotas, trusted proxy setting và revision |
 | `config/events.yml` | Relay, consumer và retention defaults |
 | `config/observability.yml` | Management endpoints, telemetry và common logging |
-| `config/web.yml` | HTTP errors, GraphQL routing/limits và common OpenAPI settings |
+| `config/web.yml` | HTTP errors và common OpenAPI settings |
 | `application-dev.yml` | Local connections/credentials, GraphiQL, introspection và dev telemetry |
 | `application-test.yml` | Test-specific values, Testcontainers datasource, disabled relay và in-memory stores |
 | `application-prod.yml` | Deployment endpoints, required secrets, production stores và exposure settings |
@@ -126,8 +126,6 @@ Các endpoint/config được khai báo trong `dev`:
 | Mục đích | Giá trị mặc định | Lưu ý |
 | --- | --- | --- |
 | API | `http://localhost:8080` | `TRELLIS_SERVER_PORT` có thể override |
-| GraphQL API | `/api/graphql` | Endpoint cần xác thực theo security của ứng dụng |
-| GraphiQL | `http://localhost:8080/graphiql` | Chỉ bật trong `dev` |
 | OpenAPI | `http://localhost:8080/v3/api-docs` | Bật ở `dev` và `test` |
 | Actuator | `http://localhost:8081/actuator/health` | Management port riêng; không đưa ra public internet |
 | Liveness/Readiness | `/actuator/health/liveness`, `/actuator/health/readiness` | Trên management port |

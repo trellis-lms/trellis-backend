@@ -9,8 +9,6 @@ import io.trellis.platform.security.authz.PreviewLensResolver;
 import io.trellis.platform.web.filter.CorrelationIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
-import java.util.Map;
-import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -37,16 +35,6 @@ public final class RequestContextFactory {
     this.trace = trace;
     this.clock = clock;
     this.lenses = lenses;
-  }
-
-  /**
-   * The context already built for this request, looked up in request attributes. For edges that see
-   * the attributes but not the servlet request itself (GraphQL interceptors).
-   */
-  public static Optional<RequestContext> cached(Map<String, Object> requestAttributes) {
-    return requestAttributes.get(ATTRIBUTE) instanceof RequestContext ctx
-        ? Optional.of(ctx)
-        : Optional.empty();
   }
 
   public RequestContext from(HttpServletRequest request) {

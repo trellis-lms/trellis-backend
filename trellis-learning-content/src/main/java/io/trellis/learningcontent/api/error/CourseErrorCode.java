@@ -2,8 +2,10 @@ package io.trellis.learningcontent.api.error;
 
 import io.trellis.common.error.ErrorCategory;
 import io.trellis.common.error.ErrorCode;
+import lombok.RequiredArgsConstructor;
 
 /** Error codes of the Course module; part of the API contract (clients branch on them). */
+@RequiredArgsConstructor
 public enum CourseErrorCode implements ErrorCode {
   /**
    * Missing, or not visible to the caller (both answer the same, so existence is never confirmed).
@@ -19,11 +21,6 @@ public enum CourseErrorCode implements ErrorCode {
 
   private final ErrorCategory category;
   private final String title;
-
-  CourseErrorCode(ErrorCategory category, String title) {
-    this.category = category;
-    this.title = title;
-  }
 
   @Override
   public String code() {

@@ -17,6 +17,8 @@ import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -102,15 +104,11 @@ public final class RequestBodyLimitFilter extends OncePerRequestFilter {
     }
   }
 
+  @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
   private static final class CountingInputStream extends ServletInputStream {
     private final ServletInputStream delegate;
     private final long limit;
     private long read;
-
-    CountingInputStream(final ServletInputStream delegate, final long limit) {
-      this.delegate = delegate;
-      this.limit = limit;
-    }
 
     @Override
     public int read() throws IOException {

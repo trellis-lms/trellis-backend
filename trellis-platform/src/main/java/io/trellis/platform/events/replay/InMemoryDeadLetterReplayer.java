@@ -6,16 +6,13 @@ import io.trellis.platform.events.transport.InMemoryEventTransport;
 import io.trellis.platform.events.transport.OutboundEvent;
 import java.time.Duration;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /** Drains the in-memory DLQ topic and re-sends each message to its original topic. */
+@RequiredArgsConstructor
 public final class InMemoryDeadLetterReplayer implements DeadLetterReplayer {
   private final InMemoryEventTransport broker;
   private final TopicResolver topics;
-
-  public InMemoryDeadLetterReplayer(InMemoryEventTransport broker, TopicResolver topics) {
-    this.broker = broker;
-    this.topics = topics;
-  }
 
   @Override
   public int replay(String eventType, int max) {

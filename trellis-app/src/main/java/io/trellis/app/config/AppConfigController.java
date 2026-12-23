@@ -7,6 +7,8 @@ import io.trellis.platform.web.security.PublicEndpoint;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import java.util.Map;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,17 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
  * before sign-in. Shape matches {@code AppConfig} in {@code web/src/shared/lib/featureFlags.ts}.
  */
 @RestController
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class AppConfigController {
   private static final Duration MAX_AGE = Duration.ofSeconds(60);
 
   private final FeatureFlags flags;
   private final AuthMethodSettingsRepository authMethodSettings;
-
-  AppConfigController(
-      final FeatureFlags flags, final AuthMethodSettingsRepository authMethodSettings) {
-    this.flags = flags;
-    this.authMethodSettings = authMethodSettings;
-  }
 
   @PublicEndpoint
   @GetMapping("/api/app-config")

@@ -93,7 +93,7 @@ def generate(names: Names, dry_run: bool, fmt: bool, export_contracts: bool) -> 
         )
     else:
         print(
-            "\nnew-module: contracts NOT regenerated (--skip-contracts). The new REST and GraphQL\n"
+            "\nnew-module: contracts NOT regenerated (--skip-contracts). The new REST\n"
             "operations are part of the committed contracts, so run\n"
             "  ./gradlew :trellis-app:exportApiContracts\n"
             "before ./gradlew build, and commit contracts/."

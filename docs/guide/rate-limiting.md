@@ -50,11 +50,8 @@ shared buckets, all through the same engine and store, configured under `trellis
 | --- | --- | --- |
 | `client` | 600/PT1M | the resolved client address; `ClientQuotaFilter`, in the security chain right after the internal-key filter and before the auth route policies. OPTIONS is not counted. |
 | `actor` | 1200/PT1M | the authenticated actor (`USER:<id>` or `SERVICE:<id>`); `ActorQuotaFilter`, a servlet filter ordered right after the request-context filter, so it runs after bearer and internal-key authentication and the preview lens. Anonymous and system callers are skipped. |
-| `graphql-cost` | 6000/PT1M | the actor, or the client address when anonymous; `GraphQlCostInstrumentation`, which charges the operation's computed complexity (field count, the number `max-complexity` limits) before execution. |
 
-A refused REST request is 429 with `Retry-After`. A refused GraphQL operation carries
-`extensions.code = RATE_LIMITED` and `retryAfterSeconds`, and the HTTP response gets the
-`Retry-After` header. A request pays the client bucket, then the route policy (auth routes), then
+A refused request is 429 with `Retry-After`. A request pays the client bucket, then the route policy (auth routes), then
 the actor bucket: a flood from one address is refused before it reaches authentication, and one
 account cannot spend another's quota. Size the numbers against the BFF topology above: if every
 user shares the BFF's address, the client bucket becomes a global limit.
@@ -68,8 +65,8 @@ keep it from becoming a global limit:
   charged to the address bucket: workers share a pod address and the BFF shares its own. The
   per-actor bucket still bounds them.
 - `trellis.rate-limit.http.client-quota.enabled` (`TRELLIS_RATE_LIMIT_CLIENT_QUOTA_ENABLED`,
-  default `true`) switches the per-address baseline off. The route policies, the actor quota and
-  the GraphQL cost quota are unaffected.
+  default `true`) switches the per-address baseline off. The route policies and the actor quota are
+  unaffected.
 - The `prod` profile refuses to start when the client quota is enabled and `trusted-proxies` is
   empty (`WebMessages.CLIENT_QUOTA_REQUIRES_TRUSTED_PROXIES`). Declare the BFF or ingress ranges in
   `TRELLIS_RATE_LIMIT_TRUSTED_PROXIES`, or set `TRELLIS_RATE_LIMIT_CLIENT_QUOTA_ENABLED=false`

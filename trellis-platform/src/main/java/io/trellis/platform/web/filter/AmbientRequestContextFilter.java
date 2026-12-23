@@ -14,6 +14,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -22,6 +23,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Runs after authentication: binds the request's {@link RequestContext} for edge code (aspects,
  * executors) and puts the actor into the MDC so every log line says who acted.
  */
+@RequiredArgsConstructor
 public final class AmbientRequestContextFilter extends OncePerRequestFilter {
   static final String PREVIEW_METRIC = "trellis.preview.lens.requests";
   static final String PREVIEW_AUDIENCE_TAG = "audience";
@@ -30,13 +32,6 @@ public final class AmbientRequestContextFilter extends OncePerRequestFilter {
   private final RequestContextFactory factory;
   private final ProblemResponseWriter problems;
   private final MeterRegistry meters;
-
-  public AmbientRequestContextFilter(
-      RequestContextFactory factory, ProblemResponseWriter problems, MeterRegistry meters) {
-    this.factory = factory;
-    this.problems = problems;
-    this.meters = meters;
-  }
 
   @Override
   protected void doFilterInternal(

@@ -369,6 +369,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notification-inbox/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listInboxItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notification-inbox/items/{itemId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["markInboxItemRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notification-inbox/read-until": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["markInboxReadUntil"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notification-inbox/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["streamInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notification-inbox/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications": {
         parameters: {
             query?: never;
@@ -427,6 +507,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["publishNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/{code}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNotificationStats"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1123,6 +1219,28 @@ export interface components {
             notes?: components["schemas"]["ImportedNote"][];
             videos: components["schemas"]["ImportedVideo"][];
         };
+        InboxItemResponse: {
+            context?: string;
+            id: string;
+            /** @enum {string} */
+            kind: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN";
+            note?: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: date-time */
+            readAt?: string;
+            subject: string;
+            targetId: string;
+            /** @enum {string} */
+            targetType: "CLASS" | "EXAM_ROUND" | "VIDEO_ASSIGNMENT" | "EXAM_ATTEMPT";
+        };
+        InboxPage: {
+            hasNext: boolean;
+            items: components["schemas"]["InboxItemResponse"][];
+            /** Format: date-time */
+            loadedAt: string;
+            nextCursor?: string;
+        };
         LatestPracticeView: {
             items: components["schemas"]["PracticeHistoryEntryView"][];
         };
@@ -1209,6 +1327,14 @@ export interface components {
             hasNext: boolean;
             items: components["schemas"]["NotificationListItemView"][];
             nextCursor?: string;
+        };
+        NotificationStatsResponse: {
+            /** Format: date-time */
+            firstPublishedAt?: string;
+            /** Format: date-time */
+            lastPublishedAt?: string;
+            /** Format: int32 */
+            publishCount: number;
         };
         NotificationView: {
             /** Format: date-time */
@@ -1302,6 +1428,10 @@ export interface components {
             title: string;
             traceId?: string;
             type: string;
+        };
+        ReadUntilRequest: {
+            /** Format: date-time */
+            at: string;
         };
         RebuildResponse: {
             /** Format: int64 */
@@ -1499,6 +1629,11 @@ export interface components {
             segments: components["schemas"]["Segment"][];
             targetLanguage: string;
             transcriptId: string;
+        };
+        UnreadCountView: {
+            /** Format: int32 */
+            count: number;
+            hasMore: boolean;
         };
         UpdateAuthMethodSettingsRequest: {
             /** Format: int64 */
@@ -2424,6 +2559,158 @@ export interface operations {
             };
         };
     };
+    listInboxItems: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                kind?: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN";
+                unread?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InboxPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markInboxItemRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markInboxReadUntil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadUntilRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    streamInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnreadCountView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listNotifications: {
         parameters: {
             query?: {
@@ -2610,6 +2897,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NotificationView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getNotificationStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationStatsResponse"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

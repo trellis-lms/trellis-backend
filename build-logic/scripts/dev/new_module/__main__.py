@@ -33,8 +33,8 @@ rendering.py fills the templates, wiring.py edits the existing files and generat
 Nothing is written until every file has been rendered: the module goes to a temp directory next to the
 repo root and is moved into place at the end, so a failure never leaves half a module behind.
 
-Both APIs are generated (REST and GraphQL), so `contracts/openapi/openapi.json` and
-`contracts/graphql/schema.graphqls` become stale - they are committed, drift-checked files (decision T12).
+The generated REST API makes `contracts/openapi/openapi.json` stale - it is a committed, drift-checked
+file (decision T12).
 The script therefore runs `./gradlew :trellis-app:exportApiContracts` for you at the end (needs Docker);
 `--skip-contracts` leaves it to you, and then `./gradlew build` fails on `checkApiContracts` until you run it.
 """

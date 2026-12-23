@@ -8,6 +8,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.errors.RetriableException;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -18,14 +19,11 @@ import org.springframework.kafka.support.SendResult;
  * ordering because a relay batch holds at most one event per key. Producer must be {@code
  * acks=all}, {@code enable.idempotence=true} (set by the events auto-configuration).
  */
+@RequiredArgsConstructor
 public final class KafkaEventTransport implements EventTransport {
   public static final String NAME = "kafka";
 
   private final KafkaTemplate<String, byte[]> kafka;
-
-  public KafkaEventTransport(KafkaTemplate<String, byte[]> kafka) {
-    this.kafka = kafka;
-  }
 
   @Override
   public List<SendOutcome> send(List<OutboundEvent> events, Duration timeout) {

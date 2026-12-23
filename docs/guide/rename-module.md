@@ -12,7 +12,7 @@ Ký hiệu: `<old>` / `<new>` là tên viết thường, ví dụ `notification`
 | --- | --- | --- |
 | Chỉ module | thư mục, Gradle project, package, `<Name>Module` | không đổi contract |
 | Module + code | thêm class Java | không đổi contract |
-| Toàn bộ | thêm bảng, quyền, role, REST, GraphQL, event, worker | breaking change; sửa cả web và ai |
+| Toàn bộ | thêm bảng, quyền, role, REST, event, worker | breaking change; sửa cả web và ai |
 
 Sửa changeset cũ **chỉ được** khi chủ repo xác nhận chưa môi trường nào có dữ liệu, và sau đó phải tạo
 DB mới (`build-logic/scripts/dev/trellis-dev.sh reset --yes`). Ngược lại thì thêm changeset mới.
@@ -37,7 +37,7 @@ Thay thế đủ 3 dạng chữ (`old`, `Old`, `OLD`) trong nội dung, sau đó
 | Nhóm | Vị trí |
 | --- | --- |
 | Gradle | `settings.gradle.kts`, `trellis-app/build.gradle.kts`, comment trong `build.gradle.kts` |
-| Module | `trellis-<old>/`: package, `<Name>Module`, `AutoConfiguration.imports`, `graphql/<old>/`, `README.md` |
+| Module | `trellis-<old>/`: package, `<Name>Module`, `AutoConfiguration.imports`, `README.md` |
 | Cấu hình app | `application.yml` (topic, feature flag), `config/rate-limit.yml`, `FeatureFlags.java` |
 | Database | `db.changelog-schema.yaml`, `trellis-app/.../db/changelog/schema/<old>/` (folder and ids), `trellis-identity/.../identity/008-platform-roles.sql`, each module's `NNN-<module>-roles.sql`, `trellis-app/.../db/operations/identity/*.sql` |
 | Bảo mật | `SecurityAction.java`, `build-logic/docker/keycloak/trellis-realm.json` |
@@ -57,8 +57,8 @@ Module mẫu còn được nhắc làm ví dụ trong Javadoc của `trellis-com
 | Lệnh | Sinh ra |
 | --- | --- |
 | `./gradlew spotlessApply` | format và sắp lại import |
-| `./gradlew :trellis-app:exportApiContracts` (cần Docker) | `contracts/openapi/openapi.json`, `contracts/graphql/schema.graphqls` |
-| `build-logic/scripts/contracts/generate.sh` (cần `uv`, `pnpm`) | `contracts/packages/python/src/` (gồm bản sao `events/`, `examples/`, `testdata/` trong `trellis_contracts/contracts/`), `contracts/packages/npm/{src,schema.graphqls}` |
+| `./gradlew :trellis-app:exportApiContracts` (cần Docker) | `contracts/openapi/openapi.json` |
+| `build-logic/scripts/contracts/generate.sh` (cần `uv`, `pnpm`) | `contracts/packages/python/src/` (gồm bản sao `events/`, `examples/`, `testdata/` trong `trellis_contracts/contracts/`), `contracts/packages/npm/src` |
 | `pnpm build` trong `contracts/packages/npm` | `dist/` (có commit vào git) |
 | `./gradlew build` | compile, test, kiểm tra contract lệch |
 | `actionlint .github/workflows/ci.yml` | kiểm tra workflow CI |
@@ -88,8 +88,8 @@ publish dưới owner của template; bản phát hành đầu tiên của nó b
 
 ## 4. trellis-web
 
-**Không có generator.** `src/shared/api/generated/` và `src/shared/graphql/generated/` được commit sẵn
-và repo backend cũng chưa có cấu hình sinh ra chúng, nên khi đổi tên phải thay thế cơ học cả hai thư
+**Không có generator.** `src/shared/api/generated/` được commit sẵn
+và repo backend cũng chưa có cấu hình sinh ra nó, nên khi đổi tên phải thay thế cơ học cả thư
 mục (cả tên file) và nói rõ trong mô tả thay đổi. Cách này hết cần khi web chuyển sang package
 `@trellis-lms/contracts` đã publish (xem `scripts/check-contracts.mjs`).
 

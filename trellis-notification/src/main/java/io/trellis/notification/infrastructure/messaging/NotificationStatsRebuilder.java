@@ -3,6 +3,8 @@ package io.trellis.notification.infrastructure.messaging;
 import io.trellis.common.context.RequestContext;
 import io.trellis.notification.application.port.NotificationStatsRepository;
 import io.trellis.platform.events.replay.ReadModelRebuilder;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -12,15 +14,12 @@ import org.springframework.stereotype.Component;
  * /api/ops/read-models/notification-stats/rebuild}.
  */
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class NotificationStatsRebuilder implements ReadModelRebuilder {
   static final String NAME = "notification-stats";
   private static final int BATCH_SIZE = 500;
 
   private final NotificationStatsRepository stats;
-
-  NotificationStatsRebuilder(NotificationStatsRepository stats) {
-    this.stats = stats;
-  }
 
   @Override
   public String name() {

@@ -3,6 +3,7 @@ package io.trellis.platform.aspect.feature;
 import io.trellis.common.aop.RequiresFeature;
 import io.trellis.platform.error.PlatformMessages;
 import java.lang.reflect.Method;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -10,14 +11,10 @@ import org.springframework.util.ClassUtils;
 import org.springframework.util.ReflectionUtils;
 
 /** Fails startup when a {@link RequiresFeature} names an undeclared flag or a missing fallback. */
+@RequiredArgsConstructor
 public final class FeatureFlagUsageVerifier implements SmartInitializingSingleton {
   private final ListableBeanFactory beans;
   private final FeatureFlagSource flags;
-
-  public FeatureFlagUsageVerifier(ListableBeanFactory beans, FeatureFlagSource flags) {
-    this.beans = beans;
-    this.flags = flags;
-  }
 
   @Override
   public void afterSingletonsInstantiated() {

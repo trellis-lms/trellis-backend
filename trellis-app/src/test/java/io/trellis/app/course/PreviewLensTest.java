@@ -59,7 +59,6 @@ import tools.jackson.databind.JsonNode;
 class PreviewLensTest {
   private static final String PREVIEWS = "/api/previews";
   private static final String COURSES = "/api/courses";
-  private static final String GRAPHQL = "/api/graphql";
   private static final String COURSE_TYPE = "course";
   private static final String COURSE_OWNER_ROLE = "course-owner";
   private static final String PREVIEW_ONLY_ROLE = "preview-only-fixture";
@@ -348,33 +347,6 @@ class PreviewLensTest {
     assertNotEquals(NO_STORE, detail.headers().firstValue(HttpHeaders.CACHE_CONTROL).orElse(null));
     assertEquals(2, json(list).path("items").size());
     assertNotEquals(HttpStatus.FORBIDDEN.value(), write.statusCode(), write.body());
-  }
-
-  @Test
-  void theLensAlsoWorksThroughGraphQl() throws Exception {
-    // Given
-    val owner = ownerOf(courses.active());
-    val preview = startPreview(owner.bearer(), owner.courses().getFirst());
-
-    // When
-    val live = graphQl(owner.bearer(), Long.toString(preview));
-    clock.advance(Duration.ofHours(3));
-    val expired = graphQl(owner.bearer(), Long.toString(preview));
-
-    // Then
-    assertEquals(HttpStatus.OK.value(), live.statusCode(), live.body());
-    assertEquals(NO_STORE, live.headers().firstValue(HttpHeaders.CACHE_CONTROL).orElse(null));
-    assertNotActive(expired);
-  }
-
-  private HttpResponse<String> graphQl(final String bearer, final String preview) throws Exception {
-    return http.request(
-        port,
-        "POST",
-        GRAPHQL,
-        bearer,
-        Map.of("query", "{ ping }"),
-        Map.of(HttpHeaderNames.PREVIEW_SESSION, preview));
   }
 
   private HttpResponse<String> get(final String bearer, final String path, final long preview)

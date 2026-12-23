@@ -4,6 +4,8 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.application.course.usecase.learning.GetLearnerCourseUseCase;
 import io.trellis.learningcontent.web.rest.dto.reading.LearnerCourseResponse;
 import io.trellis.learningcontent.web.rest.mapper.CourseResponseMapper;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,15 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping(LearnerCourseController.BASE)
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class LearnerCourseController {
   static final String BASE = "/api/learn/courses";
   static final String BY_CODE = "/{code}";
 
   private final GetLearnerCourseUseCase getLearnerCourse;
-
-  LearnerCourseController(final GetLearnerCourseUseCase getLearnerCourse) {
-    this.getLearnerCourse = getLearnerCourse;
-  }
 
   @GetMapping(BY_CODE)
   LearnerCourseResponse getCourse(final RequestContext ctx, @PathVariable final String code) {

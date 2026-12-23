@@ -30,9 +30,7 @@ io.trellis.notification
     messaging/    NotificationStatsProjection, NotificationStatsRebuilder       EventHandler + ReadModelRebuilder
   web/
     rest/         NotificationController, NotificationContentRequest, NotificationPage
-    graphql/      NotificationGraphQlController                           @QueryMapping / @BatchMapping
 resources/
-  graphql/notification/notification.graphqls           this module's part of the GraphQL schema
   META-INF/spring/...AutoConfiguration.imports   registers NotificationModule
 ```
 
@@ -61,31 +59,56 @@ sub-package. Never one `<Aggregate>Service` for everything. These classes are th
 | Transactional outbox | `publish` appends `notification.published` v1 in the same transaction |
 | Native SQL + optimistic lock | `JdbcNotificationRepository.update`: `WHERE id = :id AND version = :expectedVersion` |
 | ETag / If-Match | `NotificationController` (`ETag: "<version>"`; stale `If-Match` = 412 `NOTIFICATION_VERSION_MISMATCH`) |
-| Keyset pagination + opaque cursor | `JdbcNotificationRepository.page` (`created_at DESC, id DESC`), REST `first/after`, GraphQL `notifications(first, after)` |
+| Keyset pagination + opaque cursor | `JdbcNotificationRepository.page` (`created_at DESC, id DESC`), REST `first/after` |
 | Reference code | `NotificationCode` over `ReferenceCode` / `ReferenceCodeGenerator` (trellis-common) |
 | Read model, Java consumer | `NotificationStatsProjection` (consumer `notification-stats-projection`) -> `notification_stats` |
 | Read model rebuild | `NotificationStatsRebuilder` (`POST /api/ops/read-models/notification-stats/rebuild`) |
 | Python consumer of the same event | the `notification-stats` worker in the `trellis-ai` repo (consumer `notification-stats`) -> `notification_stats_counter` |
-| GraphQL, N+1-free field | `NotificationGraphQlController` (`stats` via `@BatchMapping`, one query per request) |
 | Error codes | `NotificationErrorCode` (`NOTIFICATION_NOT_FOUND`, `NOTIFICATION_INVALID_TRANSITION`, `NOTIFICATION_VERSION_MISMATCH`, `NOTIFICATION_INVALID_PRECONDITION`) |
 
 ## API
 
-| REST (commands, integrations) | Notes |
+| REST | Notes |
 | --- | --- |
 | `POST /api/notifications` | 201, `Location`, `ETag` |
 | `GET /api/notifications?first=&after=&audience=&query=` | `{items, nextCursor, hasNext}` |
 | `GET /api/notifications/{code}` | `ETag` |
+| `GET /api/notifications/{code}/stats` | `{publishCount, firstPublishedAt, lastPublishedAt}`; hidden or missing is 404 |
 | `PUT /api/notifications/{code}` | `If-Match` required |
 | `POST /api/notifications/{code}/publish` | optional `Idempotency-Key` |
 | `POST /api/notifications/{code}/archive` | |
 
-GraphQL (UI read models, `POST /api/graphql`): `notification(code)`, `notifications(first, after, audience, query)`, each with
-`stats { publishCount firstPublishedAt lastPublishedAt }`. Both APIs call the same use cases; contracts are
-exported to `contracts/openapi/openapi.json` and `contracts/graphql/schema.graphqls`.
+The detail screen reads the notice and its statistics with the two `GET`s by code. The contract is exported to
+`contracts/openapi/openapi.json`.
 
 Permissions and roles (seeded by `trellis-app/.../db/changelog/schema/notification/003-notification-roles.sql`; realm roles in `build-logic/docker/keycloak/trellis-realm.json`):
 `notification-reader` -> `notification:read`; `staff` -> + `notification:read-staff`; `notification-admin` -> + `notification:manage`.
+`notification-inbox:use` (`005-inbox-permission.sql`) goes to `learner`, `instructor`, `staff`,
+`notification-reader`, `notification-admin` and `platform-admin`.
+
+## Notification inbox
+
+Each signed-in person has one inbox (`notification-inbox:use`). It is a second feature of the module, so its
+`domain/` and `application/` classes sit under `inbox/`. Another module puts items in it only by appending
+`notification.inbox-delivery.requested` (`InboxDeliveryRequestedV1`) to its outbox.
+
+| REST | Notes |
+| --- | --- |
+| `GET /api/notification-inbox/items?first=&after=&unread=&kind=` | the caller's items, newest first, with `loadedAt`: server time from before they were read |
+| `GET /api/notification-inbox/unread-count` | `{count, hasMore}`; counting stops at 100 |
+| `PUT /api/notification-inbox/items/{itemId}/read` | 204, repeatable; someone else's item is 404 `INBOX_ITEM_NOT_FOUND` |
+| `PUT /api/notification-inbox/read-until` `{at}` | 204; `at` is the `loadedAt` of the list page the caller saw, so an item that arrived later stays unread |
+
+`GET /api/notification-inbox/stream` (`text/event-stream`) sends `event: inbox-changed` with
+`{unreadCount, hasMore}` when the stream opens and after every change, never an item: the client reads the
+list. A comment every 25 s keeps it alive, it closes when the access token expires, and one person holds at
+most 5 per instance (the sixth is 429). The writing transaction runs `pg_notify`, and each instance's
+`LISTEN` connection wakes its own streams ([ADR 0016](../docs/adr/0016-live-inbox-signals.md)). A lost
+signal is possible, so the client also re-reads the count on focus and every 60 s. Settings:
+`trellis.notification-inbox.stream.*`.
+
+Old items are not deleted. A `HAND_IN` item stays after the paper is graded; the grading producer marks it
+read then (not built yet). Someone who joins a class late gets no items for work that had already opened.
 
 ## How to copy this module
 
@@ -104,14 +127,13 @@ Permissions and roles (seeded by `trellis-app/.../db/changelog/schema/notificati
 6. Events: write `contracts/events/<type>/v1.schema.json` first, then the payload record in `api/event`, the
    topic in `trellis.setup.topics`, and regenerate the published contract packages
    (`build-logic/scripts/contracts/generate.sh`; see `docs/architecture/contracts.md`).
-7. GraphQL: rewrite `graphql/<name>/<name>.graphqls` (use `extend type Query`).
-8. Export contracts and regenerate the packages: `./gradlew :trellis-app:exportApiContracts`, then
+7. Export contracts and regenerate the packages: `./gradlew :trellis-app:exportApiContracts`, then
    `build-logic/scripts/contracts/generate.sh` and `pnpm build` in `contracts/packages/npm`. Commit the output.
-9. Delete what the new module does not need (the read model, the rebuilder) rather than leaving dead copies.
-10. Run `./gradlew build` (ArchUnit, context load, config classification, contract drift).
+8. Delete what the new module does not need (the read model, the rebuilder) rather than leaving dead copies.
+9. Run `./gradlew build` (ArchUnit, context load, config classification, contract drift).
 
 Tests (decision T5): only `NotificationFlowTest` in `trellis-app` (the template's reference flow: REST publish -> outbox ->
-relay -> projection exactly once, idempotent replay, STAFF 404, GraphQL stats). A copied module does not copy
+relay -> projection exactly once, idempotent replay, STAFF 404, REST stats). A copied module does not copy
 that test unless the owner asks for feature tests.
 
-View mapping uses hand-written static `to<Target>` methods in application mapper classes. Entity-to-view mapping stays in infrastructure EntityMapper classes. REST response mapping lives in web/rest/mapper/<Aggregate>ResponseMapper; GraphQL uses the same application views.
+View mapping uses hand-written static `to<Target>` methods in application mapper classes. Entity-to-view mapping stays in infrastructure EntityMapper classes. REST response mapping lives in web/rest/mapper/<Aggregate>ResponseMapper.

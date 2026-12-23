@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
@@ -31,6 +32,7 @@ import org.springframework.util.backoff.ExponentialBackOff;
  * forever with backoff (never skip a message we could not park); for THROW handlers the container
  * stops.
  */
+@RequiredArgsConstructor
 public final class KafkaConsumers implements SmartLifecycle {
   private static final long DLQ_RETRY_INITIAL_MS = 1_000;
   private static final long DLQ_RETRY_MAX_MS = 60_000;
@@ -43,19 +45,6 @@ public final class KafkaConsumers implements SmartLifecycle {
   private final List<ConcurrentMessageListenerContainer<String, byte[]>> containers =
       new ArrayList<>();
   private volatile boolean running;
-
-  public KafkaConsumers(
-      Map<String, Object> consumerConfig,
-      EventDispatcher dispatcher,
-      List<EventHandler<?>> handlers,
-      TopicResolver topics,
-      EventsProperties.Consumer properties) {
-    this.consumerConfig = consumerConfig;
-    this.dispatcher = dispatcher;
-    this.handlers = handlers;
-    this.topics = topics;
-    this.properties = properties;
-  }
 
   @Override
   public void start() {

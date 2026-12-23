@@ -85,7 +85,7 @@ def _payloads() -> list[Payload]:
             continue
         event_type = schema.parent.name
         version = int(match.group("version"))
-        module = f"{event_type.replace('.', '_')}_v{version}"
+        module = f"{event_type.replace('.', '_').replace('-', '_')}_v{version}"
         found.append(Payload(schema, event_type, version, module, _title(schema)))
     return found
 

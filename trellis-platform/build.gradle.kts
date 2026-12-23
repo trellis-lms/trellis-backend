@@ -1,4 +1,4 @@
-// Spring infrastructure, persistence, security, observability, AOP, events and the HTTP/GraphQL edge.
+// Spring infrastructure, persistence, security, observability, AOP, events and the HTTP edge.
 plugins {
   id("trellis.spring-module")
 }
@@ -13,7 +13,6 @@ dependencies {
   api(libs.spring.boot.starter.kafka)
   api(libs.spring.boot.starter.webmvc)
   api(libs.spring.boot.starter.validation)
-  api(libs.spring.boot.starter.graphql)
   api(libs.spring.boot.starter.security.oauth2.resource.server)
   // Authorization and actor resolution share these JWT decoding APIs with the HTTP edge.
   api("org.springframework.security:spring-security-core")
@@ -29,7 +28,8 @@ dependencies {
   implementation(libs.bucket4j.lettuce)
   implementation(libs.lettuce.core)
   implementation("org.springframework:spring-tx")
-  runtimeOnly(libs.postgresql)
+  // Compile-time access only for PostgresChannelListener: LISTEN has no JDBC-standard API.
+  implementation(libs.postgresql)
 
   // The serialized envelope must conform to the published event schema.
   testImplementation(libs.json.schema.validator)

@@ -2,6 +2,7 @@ package io.trellis.platform.web.context;
 
 import io.trellis.common.context.RequestContext;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.MethodParameter;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -12,12 +13,9 @@ import org.springframework.web.method.support.ModelAndViewContainer;
  * Lets a controller declare {@code RequestContext ctx} and pass it straight to the application
  * service.
  */
+@RequiredArgsConstructor
 public final class RequestContextArgumentResolver implements HandlerMethodArgumentResolver {
   private final RequestContextFactory factory;
-
-  public RequestContextArgumentResolver(RequestContextFactory factory) {
-    this.factory = factory;
-  }
 
   @Override
   public boolean supportsParameter(MethodParameter parameter) {

@@ -70,7 +70,7 @@ DRAFT -> ACTIVE -> ARCHIVED lifecycle. `../../docs/guide/new-module.md` §5 is t
 order matters because each step constrains the next.
 
 1. `domain/model/<Aggregate>.java` — the real fields and the real **rules**. Business rules belong
-   to the domain, because REST, GraphQL and consumers must all obey the same ones.
+   to the domain, because REST and consumers must all obey the same ones.
 2. `domain/value/` — anything with a rule of its own becomes a value object instead of a `String`.
 3. `application/validation/<Aggregate>Validator.java` — input checks, collected and returned
    together through `ValidationPipeline`, not failing on the first one.
@@ -79,7 +79,7 @@ order matters because each step constrains the next.
 5. `web/rest/<Aggregate>Controller.java` — the missing endpoints. Read the request, call
    the corresponding `<Verb><Noun>UseCase`, return. No business `if`.
 
-Then whatever the module actually needs — an event, a GraphQL field, a read model, an outbound
+Then whatever the module actually needs — an event, a read model, an outbound
 client — picking the home from the table in `../../docs/guide/new-module.md` §6. Events start with
 the schema in `contracts/events/`, not with Java.
 
@@ -91,9 +91,9 @@ the schema in `contracts/events/`, not with Java.
 ./gradlew build                 # ArchUnit, context load, config classification, contract check
 ```
 
-Then review the result against `../review/SKILL.md`, and if the module adds an endpoint or a
-GraphQL field, export the contracts and regenerate the clients as `../../AGENTS.md`
-"REST, GraphQL and generated clients" describes.
+Then review the result against `../review/SKILL.md`, and if the module adds an endpoint,
+export the contracts and regenerate the clients as `../../AGENTS.md`
+"REST and generated clients" describes.
 
 Common first failures — all request answer 403, the table is missing, ArchUnit is red,
 `@Transactional` does nothing — are listed with their causes in `../../docs/guide/new-module.md`

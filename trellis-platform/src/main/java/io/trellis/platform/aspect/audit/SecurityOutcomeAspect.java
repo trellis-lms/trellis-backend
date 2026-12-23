@@ -12,6 +12,7 @@ import io.trellis.platform.aspect.support.SpelKeyEvaluator;
 import io.trellis.platform.security.audit.SecurityEventRecorder;
 import java.time.Clock;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -24,17 +25,11 @@ import org.springframework.core.annotation.Order;
  */
 @Aspect
 @Order(AspectOrder.REQUIRES_PERMISSION - 1)
+@RequiredArgsConstructor
 public class SecurityOutcomeAspect {
   private final SecurityEventRecorder events;
   private final SpelKeyEvaluator spel;
   private final Clock clock;
-
-  public SecurityOutcomeAspect(
-      final SecurityEventRecorder events, final SpelKeyEvaluator spel, final Clock clock) {
-    this.events = events;
-    this.spel = spel;
-    this.clock = clock;
-  }
 
   @Around("@annotation(audited)")
   public Object observe(final ProceedingJoinPoint pjp, final SecurityAudited audited)

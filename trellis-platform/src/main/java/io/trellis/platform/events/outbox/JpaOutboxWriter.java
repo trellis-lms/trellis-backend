@@ -13,12 +13,14 @@ import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Inserts into {@code outbox_event}. See {@link OutboxWriter} for the transaction rule. */
+@RequiredArgsConstructor
 public class JpaOutboxWriter implements OutboxWriter {
   static final String HEADER_CORRELATION_ID = "correlationId";
   static final String HEADER_TRACEPARENT = "traceparent";
@@ -31,21 +33,6 @@ public class JpaOutboxWriter implements OutboxWriter {
   private final TraceContextAccessor trace;
   private final EventsProperties properties;
   private final Clock clock;
-
-  public JpaOutboxWriter(
-      OutboxEventRepository events,
-      JsonMapper json,
-      TopicResolver topics,
-      TraceContextAccessor trace,
-      EventsProperties properties,
-      Clock clock) {
-    this.events = events;
-    this.json = json;
-    this.topics = topics;
-    this.trace = trace;
-    this.properties = properties;
-    this.clock = clock;
-  }
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)

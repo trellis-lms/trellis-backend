@@ -9,8 +9,10 @@ import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+@RequiredArgsConstructor
 public final class HttpRateLimitFilter extends OncePerRequestFilter {
   private static final String POST = "POST";
   private static final Map<String, String> ROUTES =
@@ -25,13 +27,6 @@ public final class HttpRateLimitFilter extends OncePerRequestFilter {
   private final RateLimitEngine engine;
   private final ClientAddressResolver addresses;
   private final ProblemResponseWriter problems;
-
-  public HttpRateLimitFilter(
-      RateLimitEngine engine, ClientAddressResolver addresses, ProblemResponseWriter problems) {
-    this.engine = engine;
-    this.addresses = addresses;
-    this.problems = problems;
-  }
 
   @Override
   protected void doFilterInternal(

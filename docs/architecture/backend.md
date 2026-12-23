@@ -13,7 +13,7 @@ A modular monolith. The platform is one library registered through Spring Boot a
 ```mermaid
 flowchart LR
   common[trellis-common<br/>framework-free domain contracts]
-  platform[trellis-platform<br/>persistence, security, observability,<br/>aspects, events, HTTP and GraphQL]
+  platform[trellis-platform<br/>persistence, security, observability,<br/>aspects, events and HTTP]
   identity[trellis-identity]
   learning[trellis-learning-content]
   assessment[trellis-assessment]
@@ -123,20 +123,17 @@ UPDATE outbox_event SET status = 'NEW', next_attempt_at = now()
 
 Changing `trellis.events.relay.shards`: stop relays, wait until no `NEW` rows remain, change, restart.
 
-## 5. APIs: REST for commands and resource reads, GraphQL for composed UI reads (T12)
+## 5. API: REST only (T12, [ADR 0017](../adr/0017-rest-only.md))
 
-The learner catalog reads course lists and details through REST. The notification list also uses REST.
-Notification detail requests publication stats through GraphQL. REST serves commands,
-session operations, configuration, operators and compatibility clients including the Python SDK.
-Each transport delegates course and notification reads to the same application services.
+REST serves every screen, command, session operation, configuration read, operator and compatibility client,
+including the Python SDK. A screen that composes data calls more than one small read: notification detail reads
+the notice and then its publication statistics.
 
 ```mermaid
 flowchart LR
-  ui[web UI] -- "GraphQL /api/graphql (reads)" --> gql[NotificationGraphQlController]
-  ui -- "REST /api/notifications (list and writes)" --> rest[NotificationController]
+  ui[web UI] -- "REST /api/notifications (reads and writes)" --> rest[NotificationController]
   worker[workers / integrations] -- "REST (generated SDK)" --> rest
-  gql --> q[GetNotificationUseCase / ListNotificationsUseCase]
-  rest --> q
+  rest --> q[GetNotificationUseCase / GetNotificationStatsUseCase / ListNotificationsUseCase]
   rest --> c[CreateNotificationUseCase / UpdateNotificationUseCase / PublishNotificationUseCase]
   c --> db[(notification + outbox_event)]
   q --> db
@@ -144,48 +141,32 @@ flowchart LR
   db -. relay / Kafka .-> py[Python notification-stats] --> counter[(notification_stats_counter)]
 ```
 
-- Both APIs call the corresponding application use cases (`<Verb><Noun>UseCase`, T16); the guard
-  (`@RequiresPermission` + data-dependent checks such as `NotificationAccess`) lives there, so a resolver cannot bypass
+- Controllers call the corresponding application use cases (`<Verb><Noun>UseCase`, T16); the guard
+  (`@RequiresPermission` + data-dependent checks such as `NotificationAccess`) lives there, so a controller cannot bypass
   it. ArchUnit forbids `web` from touching repositories, `EntityManager` or the outbox.
 - **REST**: RFC 7807 errors, `ETag`/`If-Match` (412 on a stale version), `Idempotency-Key` (`@Idempotent`),
   keyset pages `{items, nextCursor, hasNext}` with `first`/`after`. springdoc (3.0.3, the Boot 4.0 line) serves
   `/v3/api-docs` in `dev`/`test`; `OpenApiConfiguration` fixes the server URL, adds bearer auth, a `Problem`
   schema as every operation's `default` response, and resource tags (`notification`, `ops`, `app-config`). View records
   mark always-present fields `@NotNull`, which becomes `required` in the document.
-- **GraphQL** (`trellis-platform`, package `io.trellis.platform.web.graphql`): Spring for GraphQL 2.0, schema = every `graphql/**/*.graphqls` on the
-  classpath (`classpath*:`), path `/api/graphql` (behind the web BFF like REST). `RequestContextGraphQlInterceptor`
-  puts the request's `RequestContext` into the GraphQL context (`@ContextValue`). `TrellisGraphQlExceptionResolver`
-  maps exceptions through the same `ProblemMapper` chain as REST into `extensions.code` (`BAD_REQUEST`,
-  `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `UNAVAILABLE`, `INTERNAL`) +
-  `errorCode`, `correlationId`, `traceId`; 5xx messages are generic, causes are logged only. graphql-java's
-  `MaxQueryDepthInstrumentation` (15) and `MaxQueryComplexityInstrumentation` (200) reject before execution;
-  introspection and GraphiQL are on in `dev` only. N+1: `@BatchMapping` (`Notification.stats` is one query per
-  request). Unauthenticated requests get the HTTP 401 problem before GraphQL runs. Schema-only beans (scalar,
-  limits) are registered in every app mode, because Boot builds the schema even in the non-web `setup` run.
-- Cursor format and semantics are identical in both APIs (same `CursorCodec`).
+- Cursor format and semantics are the same on every list (`CursorCodec`).
 
-### Conventions for each transport
+### Conventions for REST
 
-- **REST** (`web/rest`) is for ordinary reads, commands, integrations, workers and ops: RFC 7807 errors, `ETag`/`If-Match` on
+- **REST** (`web/rest`) is for reads, commands, integrations, workers and ops: RFC 7807 errors, `ETag`/`If-Match` on
   updates (`VersionETags`), `Idempotency-Key` on retried creates/sends, keyset pages `{items, nextCursor,
   hasNext}` with `first`/`after`. springdoc documents it at `/v3/api-docs` (on in `dev`/`test`); the document gets
   a `Problem` schema as every operation's `default` response and tags named after the controller's resource.
-- **GraphQL** (`web/graphql`, `POST /api/graphql`) is for composed UI read models. Schema files per module under
-  `src/main/resources/graphql/<module>/*.graphqls` (`extend type Query`; `DateTime` and `Query.ping` come from
-  `trellis-platform`, package `web.graphql`). Take `@ContextValue(GraphQlContextKeys.REQUEST_CONTEXT) RequestContext ctx` and call
-  the same application services as REST: authorization stays there, never only in a resolver. Fields that would
-  query per parent use `@BatchMapping` (one call per request). Errors carry `extensions.code`
-  (`GraphQlErrorCode`), `errorCode` (the module code), `correlationId`, `traceId`; 5xx messages are generic.
-  Limits: `trellis.graphql.max-depth` (15), `max-complexity` (200); introspection and GraphiQL only in `dev`.
+- Call the application services from the controller: authorization stays there, never only in `web`. A read
+  that needs a value per list row takes them all in one batched query, not one request or query per row.
 
 ## 6. Contract and codegen pipeline
 
 ```text
 backend code ──./gradlew :trellis-app:exportApiContracts──▶ contracts/openapi/openapi.json
-   (boots the app, test profile + Testcontainers)          contracts/graphql/schema.graphqls
-contracts/{openapi,graphql,events} ──build-logic/scripts/contracts/generate.sh──▶ contracts/packages/{python,npm}/
+   (boots the app, test profile + Testcontainers)
+contracts/{openapi,events} ──build-logic/scripts/contracts/generate.sh──▶ contracts/packages/{python,npm}/
 contracts/packages/ ──release-contracts.yml (ADR 0008)──▶ published for trellis-ai and trellis-web
-contracts/graphql/schema.graphqls ──npm run contracts:generate (trellis-web)──▶ UI operation types
 ```
 
 Drift checks: `:trellis-app:checkApiContracts` (in `check`), `generate.sh --check` (CI) and
@@ -222,7 +203,6 @@ a "GENERATED ... DO NOT EDIT" header (`info.x-generated` in the OpenAPI JSON) an
 | One class per use case (T16), grouped by capability (T17) | `CreateNotificationUseCase`, `ListNotificationsUseCase`, `trellis-notification` layout | dependencies and transaction boundaries stay specific to each operation |
 | Domain policy, resolved caller | `NotificationVisibility`, `NotificationReader`, `NotificationAccess` | data-dependent visibility is pure and testable; 404 never 403 |
 | Version ETag | `VersionETags`, `NotificationController.update` | lost-update protection for HTTP clients (412) on top of the optimistic `version` |
-| GraphQL edge | `RequestContextGraphQlInterceptor`, `TrellisGraphQlExceptionResolver`, `GraphQlErrorCode` | same context, errors and guard as REST (07 top 5, 7, 8) |
 | Exported, drift-checked contracts | `ApiContractsExport`, `exportApiContracts`/`checkApiContracts` | clients generated from committed files; stale specs fail CI (07 A5) |
 
 ## 8. FE contract
@@ -286,8 +266,6 @@ as `trellis.setup.create-*` and S3 settings as `trellis.storage.s3.*`, because r
 | ObservedAspect at an explicit order | innermost (no order) | Micrometer's aspect is a concrete `@Aspect` and cannot be subclassed to carry `@Order` |
 | PAT, policy engine, audit-event search API (08) | not built | outside this step; `AuthorizationService`/`PermissionResolver` are the seams |
 | Permissions `notification.read`, `notification.manage` (task brief) | `notification:read`, `notification:read-staff`, `notification:manage` | the platform format is `resource:action` (`Permission` regex); "staff" is a permission, not a role check in code |
-| GraphQL pagination `nextCursor` + `hasMore` (07 recommendation) | `items`, `nextCursor`, `hasNext` | one shape with REST and `CursorPage` |
-| Codegen Java from GraphQL schema (07 A5.1) | not done | resolvers return the application view records directly; no generated Java types needed yet |
 
 Spring Boot 4.0.9 worked for everything; no fallback to 3.5 was needed.
 
@@ -295,9 +273,6 @@ Spring Boot 4.0.9 worked for everything; no fallback to 3.5 was needed.
 
 - `contracts/events/registry.yml` and a contract-compatibility check; setup reads topics from
   `trellis.setup.topics` until then.
-- `graphql-inspector diff` against `main` to block breaking GraphQL changes (07 A5, planned); persisted-query
-  allowlist from codegen (v0.2).
-- GraphQL request timeout and slow-query log; per-actor GraphQL rate limit.
 - Nullable fields are optional (not `| null`) in the OpenAPI document: springdoc emits no `nullable` for
   records; consider OpenAPI 3.1 `type: [string, "null"]` via a schema customizer.
 - `postgres` transport (v0.2), LISTEN/NOTIFY wake-up for the relay, ShedLock-style job leadership for the
@@ -314,7 +289,7 @@ transactions and business behavior. Direct application calls have no HTTP rate-l
 | Module                           | Package                          | Depends on                 | Owns                                                                                     |
 | -------------------------------- | -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
 | `trellis-common`                 | `io.trellis.common`              | nothing (no Spring/Jackson) | error model, `RequestContext`/`Actor`, `UuidV7`/`StableId`, `Backoff`, `Cursor`, `Violations`, `Permission`, `HttpHeaderNames`/`LogKeys`, the eight AOP annotations (`aop/`); test fixtures: `MutableClock` |
-| `trellis-platform` | `io.trellis.platform` (including `events` and `web`) | common | Spring infrastructure: persistence/native SQL helpers, security/authorization, observability, AOP, audit/idempotency, outbox/inbox, Kafka and in-memory transports, consumer/retry/DLQ framework, REST errors/context/filter chain, JWT decoding, GraphQL wiring |
+| `trellis-platform` | `io.trellis.platform` (including `events` and `web`) | common | Spring infrastructure: persistence/native SQL helpers, security/authorization, observability, AOP, audit/idempotency, outbox/inbox, Kafka and in-memory transports, consumer/retry/DLQ framework, REST errors/context/filter chain, JWT decoding |
 | `trellis-identity`               | `io.trellis.identity`            | common, platform      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
 | `trellis-notification`                 | `io.trellis.notification`              | common, platform | the sample business module; copy it (`trellis-notification/README.md`)   |
 | `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
@@ -322,7 +297,7 @@ transactions and business behavior. Direct application calls have no HTTP rate-l
 | `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, every Liquibase changeset and master (`db/changelog`, ADR 0011), `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |
 
 The platform registers each concern through `META-INF/spring/...AutoConfiguration.imports` (one entry per
-concern: persistence, observability, security, aspects; web, web security, GraphQL); adding the
+concern: persistence, observability, security, aspects; web, web security); adding the
 Gradle dependency is all an app needs. Web-only beans stay `@ConditionalOnWebApplication(SERVLET)` so a
 setup job or consumer run never instantiates them. Component scanning covers `io.trellis.app` only; a business module
 registers a `<Name>Module` auto-configuration that scans its own `application`, `infrastructure` and `web`
@@ -360,8 +335,7 @@ io.trellis.<name>
     rest/           @RestController, one endpoint per use case
       dto/<capability>/   request and response records, validated for shape only
     rest/mapper/    <Aggregate>ResponseMapper: application result -> response record, when the controller would otherwise build it
-    graphql/        @Controller with @QueryMapping/@SchemaMapping/@BatchMapping
-resources: graphql/<name>/*.graphqls, META-INF/spring/...imports   (its changesets live in trellis-app, ADR 0011)
+resources: META-INF/spring/...imports   (its changesets live in trellis-app, ADR 0011)
 ```
 
 **A module with more than one feature** inserts one feature level into `domain/` and `application/` only -

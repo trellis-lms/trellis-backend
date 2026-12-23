@@ -1,6 +1,6 @@
 # 0014. Keep Spring infrastructure in a single platform module
 
-- Status: accepted
+- Status: accepted; its GraphQL edge statements superseded by [0017](0017-rest-only.md)
 - Date: 2026-12-15
 - Supersedes: the platform module/classpath split in decisions T18/T19 and the module placement/classpath statements in [ADR 0004](0004-persistence-jpa.md); persistence rules are unchanged.
 

@@ -30,6 +30,11 @@ trellis:
     applied-statement-timeout:
       "true": 0
       "false": ${trellis.persistence.statement-timeout}
+    # The one LISTEN connection that wakes live inbox streams (ADR 0016). poll-timeout bounds one
+    # wait for notifications; reconnect-delay is the pause after the connection fails.
+    listen:
+      poll-timeout: ${TRELLIS_DB_LISTEN_POLL_TIMEOUT:PT1S}
+      reconnect-delay: ${TRELLIS_DB_LISTEN_RECONNECT_DELAY:PT5S}
     tx-retry:
       max-attempts: 3
   idempotency:

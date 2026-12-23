@@ -27,7 +27,6 @@ public class HttpRateLimitConfiguration {
   public static final String CLIENT = "http.client";
 
   public static final String ACTOR = "http.actor";
-  public static final String GRAPHQL_COST = "http.graphql-cost";
 
   @Value("${trellis.rate-limit.http.trusted-proxies:}")
   private String trustedProxies;
@@ -53,9 +52,6 @@ public class HttpRateLimitConfiguration {
   @Value("${trellis.rate-limit.http.actor:1200/PT1M}")
   private String actor;
 
-  @Value("${trellis.rate-limit.http.graphql-cost:6000/PT1M}")
-  private String graphqlCost;
-
   /** Fails startup in production when the per-client quota cannot tell callers apart. */
   @Bean
   ClientQuotaTopologyGuard clientQuotaTopologyGuard(final Environment environment) {
@@ -70,11 +66,6 @@ public class HttpRateLimitConfiguration {
   @Bean
   RateLimitPolicy httpActorPolicy() {
     return RateLimitPolicies.parse(ACTOR, "actor", value -> value, actor);
-  }
-
-  @Bean
-  RateLimitPolicy httpGraphqlCostPolicy() {
-    return RateLimitPolicies.parse(GRAPHQL_COST, "actor", value -> value, graphqlCost);
   }
 
   /**
