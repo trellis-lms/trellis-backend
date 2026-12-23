@@ -10,7 +10,7 @@ Không phải introspection DB đang chạy. Dev/test/prod dùng chung schema; d
 Hiện không có FOREIGN KEY trong các changeset. Mọi đường nối là quan hệ logic.
 Mọi user và service (native hoặc OIDC) đều có một dòng users; các cột id chủ sở hữu/người thực hiện lưu users.id (BIGINT), NULL nghĩa là system actor (không có dòng users).
 Không gồm bảng nội bộ DATABASECHANGELOG / DATABASECHANGELOGLOCK do Liquibase tự tạo.
-Các bảng enrolment, lesson, assessment mới nằm trong kế hoạch, chưa có DDL.
+Các bảng enrolment, lesson mới nằm trong kế hoạch, chưa có DDL.
 '''
 }
 
@@ -519,6 +519,126 @@ INDEX ix_inbox_item_unread: (recipient_id) WHERE read_at IS NULL
 '''
 }
 
+Table question_bank {
+  id bigint [pk, not null, default: `nextval('question_bank_id_seq')`]
+  owner_id bigint [not null]
+  name varchar(120) [not null]
+  subject varchar(120) [null]
+  is_default boolean [not null]
+  archived_at timestamptz [null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, id) [name: 'ix_question_bank_owner']
+    (owner_id) [unique, name: 'ux_question_bank_default']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/001-question-bank.sql
+A folder of one teacher's questions; archived, never deleted.
+INDEX ux_question_bank_default: unique (owner_id) WHERE is_default AND archived_at IS NULL
+'''
+}
+
+Table question {
+  id bigint [pk, not null, default: `nextval('question_id_seq')`]
+  owner_id bigint [not null]
+  bank_id bigint [not null]
+  current_revision integer [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, id) [name: 'ix_question_owner']
+    (bank_id) [name: 'ix_question_bank']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/001-question-bank.sql
+Head of a question; current_revision is its version and ETag.
+'''
+}
+
+Table question_revision {
+  id bigint [pk, not null, default: `nextval('question_revision_id_seq')`]
+  question_id bigint [not null]
+  number integer [not null]
+  question_type varchar(24) [not null]
+  prompt text [not null]
+  content jsonb [not null]
+  answer_key_id varchar(40) [not null]
+  answer_key_nonce bytea [not null]
+  answer_key bytea [not null]
+  explanation text [null]
+  subject varchar(120) [null]
+  topic varchar(120) [null]
+  difficulty varchar(8) [null]
+  language varchar(16) [null]
+  created_at timestamptz [not null]
+  indexes {
+    (question_id, number) [unique, name: 'ux_question_revision_number']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/001-question-bank.sql
+Immutable. answer_key is apart from content so a learner read can leave it out; it is AES-GCM
+  ciphertext sealed under the key named by answer_key_id (ADR 0018).
+'''
+}
+
+Table question_set {
+  id bigint [pk, not null, default: `nextval('question_set_id_seq')`]
+  owner_id bigint [not null]
+  bank_id bigint [not null]
+  latest_revision integer [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, id) [name: 'ix_question_set_owner']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/003-question-set.sql
+Head of an exam; latest_revision is its version and ETag, and a round pins a revision number.
+'''
+}
+
+Table question_set_revision {
+  id bigint [pk, not null, default: `nextval('question_set_revision_id_seq')`]
+  question_set_id bigint [not null]
+  number integer [not null]
+  title varchar(200) [not null]
+  description text [null]
+  subject varchar(120) [null]
+  essay_rubric_label varchar(200) [null]
+  section_titles jsonb [not null]
+  question_count integer [not null]
+  total_points numeric(8,2) [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (question_set_id, number) [unique, name: 'ux_question_set_revision_number']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/003-question-set.sql
+Immutable: one row per save.
+'''
+}
+
+Table question_set_revision_item {
+  id bigint [pk, not null, default: `nextval('question_set_revision_item_id_seq')`]
+  revision_id bigint [not null]
+  section_position integer [not null]
+  position integer [not null]
+  question_id bigint [not null]
+  question_revision_id bigint [not null]
+  points numeric(6,2) [not null]
+  indexes {
+    (revision_id, section_position, position) [unique, name: 'ux_question_set_revision_item_position']
+    (revision_id, question_id) [unique, name: 'ux_question_set_revision_item_question']
+    (question_id) [name: 'ix_question_set_revision_item_used']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/003-question-set.sql
+Pins one question revision, so editing a question never changes a saved exam.
+'''
+}
+
 Table notification_stats {
   notification_code varchar(17) [pk, not null]
   publish_count integer [not null]
@@ -834,6 +954,16 @@ Ref logical_21: video_library_entry.learner_id > video_learner.id
 Ref logical_22: video_library_entry.transcript_id > video_transcript.id
 Ref logical_23: video_note.learner_id > video_learner.id
 Ref logical_24: inbox_item.recipient_id > users.id
+Ref logical_25: question_bank.owner_id > users.id
+Ref logical_26: question.owner_id > users.id
+Ref logical_27: question.bank_id > question_bank.id
+Ref logical_28: question_revision.question_id > question.id
+Ref logical_29: question_set.owner_id > users.id
+Ref logical_30: question_set.bank_id > question_bank.id
+Ref logical_31: question_set_revision.question_set_id > question_set.id
+Ref logical_32: question_set_revision_item.revision_id > question_set_revision.id
+Ref logical_33: question_set_revision_item.question_id > question.id
+Ref logical_34: question_set_revision_item.question_revision_id > question_revision.id
 
 // Columns that are NOT an id of one table, so no Ref:
 // audit_event, security_event, outbox_event, processed_event, idempotency_record: records that outlive or precede the row.

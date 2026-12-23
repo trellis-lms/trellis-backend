@@ -30,7 +30,7 @@ exported OpenAPI document, published as client packages) and the **local stack**
 | `trellis-identity/` | native accounts and sessions, roles and grants; Keycloak is provider two |
 | `trellis-notification/` | the sample business module - copy it to start a real one |
 | `trellis-learning-content/` | `course`, `lesson`, `authoring`, `publishing` (decision T26) |
-| `trellis-assessment/` | question sets, attempts, grading (skeleton; [ADR 0015](docs/adr/0015-assessment-module.md)) |
+| `trellis-assessment/` | question banks, questions, exams; attempts and grading later ([ADR 0015](docs/adr/0015-assessment-module.md)) |
 | `trellis-app/` | the deployable: assembly, configuration, every Liquibase changeset |
 | `contracts/` | event schemas, OpenAPI (`docs/architecture/contracts.md`) |
 | `build-logic/`, `.github/workflows/` | images, local stack, CI (`docs/architecture/delivery.md`) |

@@ -1,0 +1,9 @@
+# Question banks and exams (trellis-assessment).
+trellis:
+  assessment:
+    answer-key:
+      # Which key of the list encrypts new answer keys.
+      active-id: ${TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID:v1}
+      # Comma-separated <key id>:<Base64 of 32 random bytes>. Keep a retired key listed while any
+      # stored answer key was sealed with it. No default: startup fails without keys.
+      keys: ${TRELLIS_ASSESSMENT_ANSWER_KEYS:}

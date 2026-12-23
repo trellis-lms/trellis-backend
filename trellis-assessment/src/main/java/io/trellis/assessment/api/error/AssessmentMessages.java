@@ -1,9 +1,78 @@
 package io.trellis.assessment.api.error;
 
-/**
- * Exception and precondition messages of trellis-assessment. Empty until the first use case; every
- * message added later lives here, never at the throw site.
- */
+/** Exception, precondition and validation messages of trellis-assessment. */
 public final class AssessmentMessages {
   private AssessmentMessages() {}
+
+  public static final String QUESTION_BANK_NOT_FOUND = "Question bank %s not found";
+  public static final String QUESTION_NOT_FOUND = "Question %s not found";
+  public static final String QUESTION_SET_NOT_FOUND = "Exam %s not found";
+  public static final String QUESTION_SET_REVISION_NOT_FOUND = "Revision %s of exam %s not found";
+  public static final String POINTS_INVALID =
+      "%s must be between 0.01 and 100 with at most two decimal places";
+  public static final String ITEM_NEEDS_QUESTION = "%s needs a question revision or a question";
+  public static final String QUESTION_REPEATED = "%s repeats a question of this exam";
+  public static final String RUBRIC_REQUIRED = "%s is required when the exam has an essay";
+  public static final String NOTHING_TO_COPY = "Every chosen question is already in this exam";
+  public static final String QUESTION_BANK_ARCHIVED = "Question bank %s is archived";
+  public static final String VERSION_CONFLICT = "%s is at version %s, not %s";
+  public static final String OWNER_REQUIRED = "Only a signed-in account can own this content";
+  public static final String DOCUMENT_UNREADABLE = "Stored question content cannot be read";
+  public static final String DOCUMENT_UNWRITABLE = "Question content cannot be written";
+  public static final String ANSWER_KEY_ACTIVE_MISSING =
+      "The active answer key id is not in the configured answer keys";
+  public static final String ANSWER_KEY_ENTRY_INVALID =
+      "Each answer key must be a unique id of at most 40 characters, a colon and 32 bytes in Base64";
+  public static final String ANSWER_KEY_UNKNOWN = "Answer key %s is not configured";
+  public static final String ANSWER_KEY_UNSEALABLE = "The answer key cannot be encrypted";
+  public static final String ANSWER_KEY_UNREADABLE = "A stored answer key cannot be decrypted";
+  public static final String DEFAULT_BANK_MISSING = "The default question bank was not created";
+
+  public static final String FIELD_REQUIRED = "%s is required";
+  public static final String FIELD_TOO_LONG = "%s must be at most %s characters";
+  public static final String FIELD_SINGLE_LINE = "%s must be a single line";
+  public static final String FIELD_NOT_ALLOWED = "%s does not belong to this question type";
+  public static final String FIELD_COUNT_OUT_OF_RANGE = "%s must hold between %s and %s entries";
+  public static final String ID_INVALID =
+      "%s must be 1 to 32 letters, digits, hyphens or underscores";
+  public static final String ID_DUPLICATE = "%s repeats an id used before";
+  public static final String ID_UNKNOWN = "%s names an id the content does not have";
+  public static final String TEXT_DUPLICATE = "%s repeats an entry";
+  public static final String SINGLE_CORRECT_REQUIRED = "%s must name exactly one correct answer";
+  public static final String CORRECT_ANSWER_REQUIRED = "%s must name at least one correct answer";
+  public static final String STATEMENTS_MISMATCH = "%s must answer every statement exactly once";
+  public static final String PAIRS_MISMATCH =
+      "%s must match every left and right entry exactly once";
+  public static final String ORDER_MISMATCH = "%s must list every item exactly once";
+
+  public static final class Fields {
+    public static final String NAME = "name";
+    public static final String SUBJECT = "subject";
+    public static final String TOPIC = "topic";
+    public static final String LANGUAGE = "language";
+    public static final String TYPE = "type";
+    public static final String PROMPT = "prompt";
+    public static final String EXPLANATION = "explanation";
+    public static final String OPTIONS = "content.options";
+    public static final String STATEMENTS = "content.statements";
+    public static final String LEFT_ENTRIES = "content.leftEntries";
+    public static final String RIGHT_ENTRIES = "content.rightEntries";
+    public static final String ITEMS = "content.items";
+    public static final String CORRECT_OPTION_IDS = "answerKey.correctOptionIds";
+    public static final String CORRECT = "answerKey.correct";
+    public static final String STATEMENT_ANSWERS = "answerKey.statementAnswers";
+    public static final String ACCEPTED_ANSWERS = "answerKey.acceptedAnswers";
+    public static final String PAIRS = "answerKey.pairs";
+    public static final String ORDER = "answerKey.order";
+    public static final String ID = "id";
+    public static final String TITLE = "title";
+    public static final String DESCRIPTION = "description";
+    public static final String ESSAY_RUBRIC_LABEL = "essayRubricLabel";
+    public static final String SECTIONS = "sections";
+    public static final String QUESTION_REVISION_IDS = "questionRevisionIds";
+    public static final String QUESTIONS = "questions";
+    public static final String OWNER_ID = "ownerId";
+
+    private Fields() {}
+  }
 }

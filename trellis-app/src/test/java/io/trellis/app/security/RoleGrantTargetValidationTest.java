@@ -9,6 +9,7 @@ import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.assessment.api.security.AssessmentScopes;
+import io.trellis.assessment.application.questionset.port.QuestionSetRepository;
 import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.RoleGrantFilter;
@@ -52,6 +53,7 @@ class RoleGrantTargetValidationTest {
   private final Clock clock;
   private final AuditProbe auditProbe;
   private final AuditEventStore auditEventStore;
+  private final QuestionSetRepository questionSetRepository;
 
   @Test
   void shouldRecordRejectedTargetWithoutSuccessfulGrantAudit() throws Exception {
@@ -194,11 +196,10 @@ class RoleGrantTargetValidationTest {
 
   /**
    * A registered scope type reaches the existence check (404); an unregistered one stops at the
-   * scope check (400, see {@code shouldRejectUnsupportedOrPartialGlobalScope}). There is no
-   * question set yet, so no id resolves.
+   * scope check (400, see {@code shouldRejectUnsupportedOrPartialGlobalScope}).
    */
   @Test
-  void shouldRecogniseQuestionSetScopeTypeButFindNoResource() throws Exception {
+  void shouldRejectGrantOnAnExamThatDoesNotExist() throws Exception {
     // Given
     val request =
         new RoleGrantRequest(
@@ -206,7 +207,7 @@ class RoleGrantTargetValidationTest {
             externalSubject(GrantSubjectType.USER),
             RoleFixtures.READER_ROLE,
             AssessmentScopes.QUESTION_SET,
-            "1",
+            Long.toString(Long.MAX_VALUE),
             null);
 
     // When
@@ -241,6 +242,26 @@ class RoleGrantTargetValidationTest {
     assertEquals(
         "INVALID_GRANT_SCOPE", jsonMapper.readTree(response.body()).path("code").asString());
     assertTrue(roleGrantStore.page(filter(request), null, 50).items().isEmpty());
+  }
+
+  @Test
+  void shouldGrantOnAnExamThatExists() throws Exception {
+    // Given
+    val exam = questionSetRepository.create(Long.MAX_VALUE, Long.MAX_VALUE, clock.instant());
+    val request =
+        new RoleGrantRequest(
+            GrantSubjectType.USER,
+            externalSubject(GrantSubjectType.USER),
+            RoleFixtures.READER_ROLE,
+            AssessmentScopes.QUESTION_SET,
+            exam.id().toString(),
+            null);
+
+    // When
+    val response = api.grant(port, administrator(), UUID.randomUUID().toString(), request);
+
+    // Then
+    assertEquals(HttpStatus.CREATED.value(), response.statusCode());
   }
 
   @Test

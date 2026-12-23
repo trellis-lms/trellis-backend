@@ -7,4 +7,9 @@ plugins {
 dependencies {
   implementation(project(":trellis-common"))
   implementation(project(":trellis-platform"))
+  implementation(libs.spring.boot.starter.data.jpa)
+  // Question content and answer keys are JSONB documents.
+  implementation("tools.jackson.core:jackson-databind")
+  implementation("io.micrometer:micrometer-observation")
+  implementation("org.springframework:spring-tx")
 }

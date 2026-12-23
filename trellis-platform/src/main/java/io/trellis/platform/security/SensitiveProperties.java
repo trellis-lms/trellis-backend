@@ -24,12 +24,14 @@ public final class SensitiveProperties {
           "trellis.identity.mail.encryption-key",
           // Names the administrators' recovery accounts, which an attacker would target first.
           "trellis.identity.break-glass-emails",
-          "trellis.storage.s3.secret-key");
+          "trellis.storage.s3.secret-key",
+          "trellis.assessment.answer-key.keys");
 
   /** Safe to show to an operator. */
   public static final List<String> NON_SENSITIVE =
       List.of(
           "trellis.app.**",
+          "trellis.assessment.answer-key.active-id",
           "trellis.audit.retention",
           "trellis.audit.export.max-rows",
           "trellis.maintenance.cache-ttl",
