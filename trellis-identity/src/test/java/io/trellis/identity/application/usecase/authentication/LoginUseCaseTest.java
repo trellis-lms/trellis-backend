@@ -115,7 +115,7 @@ class LoginUseCaseTest {
     lenient().when(authMethodSettings.currentMethods()).thenReturn(PASSWORD_DISABLED);
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
 
     // When
     val failure =
@@ -158,7 +158,7 @@ class LoginUseCaseTest {
     when(authMethodSettings.currentMethods()).thenReturn(PASSWORD_DISABLED);
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
 
     // When
@@ -200,7 +200,6 @@ class LoginUseCaseTest {
                 NOW.plus(Duration.ofDays(30)),
                 NOW,
                 CLIENT_METADATA));
-    verify(userRepository, never()).lockUserById(any());
     verify(userSessionRepository, never()).replaceOtherActiveSessions(any(), any(), any());
     verifyNoInteractions(auditRecorder, outboxWriter);
   }
@@ -217,7 +216,6 @@ class LoginUseCaseTest {
                 REFRESH_GRACE));
     val user = user(UserStatus.ACTIVE);
     givenValidCredentials(user);
-    when(userRepository.lockUserById(user.id())).thenReturn(user);
     when(userSessionRepository.createSession(any())).thenReturn(22L);
     when(userSessionRepository.replaceOtherActiveSessions(user.id(), 22L, NOW))
         .thenReturn(List.of(10L));
@@ -255,7 +253,7 @@ class LoginUseCaseTest {
                 REFRESH_GRACE));
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
     when(userRepository.lockUserById(user.id())).thenReturn(user(UserStatus.DISABLED));
 
@@ -269,6 +267,30 @@ class LoginUseCaseTest {
 
     // Then
     assertEquals(IdentityErrorCode.USER_DISABLED, failure.errorCode());
+    verifyNoInteractions(tokenCodec, userSessionRepository, auditRecorder, outboxWriter);
+  }
+
+  @Test
+  void refusesSignInWhenPasswordChangedAfterItWasVerified() {
+    // Given
+    val user = user(UserStatus.ACTIVE);
+    when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)))
+        .thenReturn(
+            Optional.of(new UserCredentials(user, "reset-password-hash", NOW.plusSeconds(1))));
+    when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
+    when(userRepository.lockUserById(user.id())).thenReturn(user);
+
+    // When
+    val failure =
+        assertThrows(
+            TrellisException.class,
+            () ->
+                loginUseCase.execute(
+                    anonymousContext(), user.email(), "correct-password", CLIENT_METADATA));
+
+    // Then
+    assertEquals(IdentityErrorCode.INVALID_CREDENTIALS, failure.errorCode());
     verifyNoInteractions(tokenCodec, userSessionRepository, auditRecorder, outboxWriter);
   }
 
@@ -297,7 +319,7 @@ class LoginUseCaseTest {
     // Given
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
 
     // When
     val failure =
@@ -317,7 +339,7 @@ class LoginUseCaseTest {
     // Given
     val user = user(UserStatus.PENDING_VERIFICATION);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
 
     // When
@@ -338,7 +360,7 @@ class LoginUseCaseTest {
     // Given
     val user = user(UserStatus.DISABLED);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
 
     // When
@@ -369,8 +391,9 @@ class LoginUseCaseTest {
 
   private void givenValidCredentials(final User user) {
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash")));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
+    lenient().when(userRepository.lockUserById(user.id())).thenReturn(user);
     when(tokenCodec.issue(TokenType.ACCESS))
         .thenReturn(new SecretToken("raw-access", "access-hash"));
     when(tokenCodec.issue(TokenType.REFRESH))
@@ -380,16 +403,18 @@ class LoginUseCaseTest {
   private LoginUseCase newLoginUseCase(final SessionConcurrencyPolicy policy) {
     return new LoginUseCase(
         userRepository,
-        userSessionRepository,
         passwordHasher,
-        tokenCodec,
-        PROPERTIES,
         authMethodSettings,
         new BreakGlassAccounts(List.of(" Admin@Example.Test ")),
-        policy,
-        new NativeActors(PROPERTIES),
-        auditRecorder,
-        outboxWriter,
-        Clock.fixed(NOW, ZoneOffset.UTC));
+        new OpenPasswordSessionUseCase(
+            userRepository,
+            userSessionRepository,
+            tokenCodec,
+            PROPERTIES,
+            policy,
+            new NativeActors(PROPERTIES),
+            auditRecorder,
+            outboxWriter,
+            Clock.fixed(NOW, ZoneOffset.UTC)));
   }
 }

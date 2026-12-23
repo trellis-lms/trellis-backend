@@ -87,7 +87,8 @@ the limit exists for. The split is a placeholder until the owner decides the pol
 ## Server resource limits (TL-170 D2)
 
 Rate limits do not bound what an admitted request can cost, so the server also limits resources.
-Every value is a key in `config/web.yml` or `config/persistence.yml` with a `TRELLIS_*` override.
+Every value is a key in `config/web.yml`, `config/persistence.yml` or `config/identity.yml` with a
+`TRELLIS_*` override.
 
 | Limit | Default | Effect |
 | --- | --- | --- |
@@ -100,7 +101,10 @@ Every value is a key in `config/web.yml` or `config/persistence.yml` with a `TRE
 | `trellis.web.request-body.large-max-size` / `large-paths` | 8MB / `/api/video-transcripts/**` | worker and browser transcript uploads carry up to 1,000,000 characters of text |
 | `trellis.web.concurrency.max-in-flight` | 200 | the next `/api` request is answered 503 `SERVER_OVERLOADED` with `Retry-After` |
 | `trellis.web.concurrency.retry-after` | PT1S | the `Retry-After` of a shed request |
+| `spring.datasource.hikari.maximum-pool-size` (`TRELLIS_DB_POOL_SIZE`) | 20 | set 10 on a small host that PostgreSQL shares with the application |
 | `spring.datasource.hikari.connection-timeout` | 2000 ms | a saturated pool fails fast |
+| `trellis.identity.password-hash.max-concurrent` | 0 (processors - 1, from 1 to 8) | bcrypt runs at once; further requests wait. The ceiling protects a shared many-core host |
+| `trellis.identity.password-hash.wait-timeout` | PT5S | a longer wait is answered 503 `SERVER_OVERLOADED` with `Retry-After` |
 | `trellis.persistence.statement-timeout` | 15s | PostgreSQL `statement_timeout` on every pooled connection |
 
 Virtual threads give no backpressure, so the in-flight cap is what keeps latency bounded under a

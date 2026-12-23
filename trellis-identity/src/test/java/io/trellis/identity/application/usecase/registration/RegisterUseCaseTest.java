@@ -54,12 +54,10 @@ class RegisterUseCaseTest {
     when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
     registerUseCase =
         new RegisterUseCase(
-            userRepository,
-            userMailSender,
             passwordHasher,
-            actionTokens,
-            PROPERTIES,
-            authMethodSettings);
+            authMethodSettings,
+            new CreatePendingAccountUseCase(
+                userRepository, userMailSender, actionTokens, PROPERTIES));
   }
 
   @Test

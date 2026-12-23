@@ -46,4 +46,10 @@ public interface UserRepository {
   void verifyEmail(Long userId, Instant verifiedAt);
 
   void changePassword(Long userId, String passwordHash, Instant changedAt);
+
+  /**
+   * Stores a new hash of the same password, only while {@code currentHash} is still the stored one,
+   * so a concurrent password change wins. The password change time is left alone.
+   */
+  void upgradePasswordHash(Long userId, String currentHash, String upgradedHash);
 }

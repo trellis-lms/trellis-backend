@@ -54,6 +54,8 @@ public final class SensitiveProperties {
           "trellis.identity.verify-email-token-ttl",
           "trellis.identity.reset-password-code-ttl",
           "trellis.identity.bcrypt-strength",
+          "trellis.identity.password-hash.max-concurrent",
+          "trellis.identity.password-hash.wait-timeout",
           "trellis.identity.default-roles",
           "trellis.identity.verify-email-uri",
           "trellis.identity.mail-from",
