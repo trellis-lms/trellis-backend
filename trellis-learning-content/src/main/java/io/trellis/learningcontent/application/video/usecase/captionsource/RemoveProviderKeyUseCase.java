@@ -35,10 +35,13 @@ public class RemoveProviderKeyUseCase {
   @Transactional
   @Observed(name = "video.caption.source.key.remove")
   public CaptionSourcesView execute(final RequestContext ctx, final CaptionProvider provider) {
+    // The policy row before the key row, the order every writer takes.
+    repository.lockPolicy();
     if (providerKeys.remove(provider)) {
       final Instant now = ctx.requestTime();
       final Long author = ActorIds.userIdOf(ctx.actor()).orElse(null);
       repository.touch(now, author);
+      repository.clearRests(provider);
       repository.recordChanges(
           List.of(new CaptionChangeView(CaptionChangeKind.KEY_REMOVED, null, provider)),
           now,

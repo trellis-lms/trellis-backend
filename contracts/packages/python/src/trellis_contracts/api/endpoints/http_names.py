@@ -32,6 +32,7 @@ class QueryParam(StrEnum):
     AUDIENCE = "audience"
     BANK_ID = "bankId"
     CORRELATION_ID = "correlationId"
+    DAYS = "days"
     DIFFICULTY = "difficulty"
     ERROR_CODE = "errorCode"
     FIRST = "first"

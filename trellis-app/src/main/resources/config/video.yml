@@ -9,6 +9,10 @@ trellis:
       # Comma-separated <key id>:<Base64 of 32 random bytes>. Keep a retired key listed while any
       # stored provider key was sealed with it. No default: startup fails without keys.
       encryption-keys: ${TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS:}
+      purge:
+        # Deletes call reservations older than 30 days.
+        worker-enabled: ${TRELLIS_CAPTION_PURGE_WORKER_ENABLED:true}
+        interval: ${TRELLIS_CAPTION_PURGE_INTERVAL:PT1H}
     transcript:
       # How long a transcript that failed for a transient upstream reason (blocked or erroring) stays
       # failed before the next request for the same video and language queues a new attempt.

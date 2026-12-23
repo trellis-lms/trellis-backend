@@ -68,4 +68,22 @@ public final class VideoErrors {
         Map.of(CURRENT_PROPERTY, current),
         null);
   }
+
+  public static NotFoundException reservationNotFound(final String key) {
+    return new NotFoundException(
+        VideoErrorCode.CAPTION_RESERVATION_NOT_FOUND,
+        LearningContentMessages.CAPTION_RESERVATION_NOT_FOUND.formatted(key));
+  }
+
+  public static TrellisException reservationKeyReused(final String key) {
+    return new TrellisException(
+        VideoErrorCode.CAPTION_RESERVATION_KEY_REUSED,
+        LearningContentMessages.CAPTION_RESERVATION_KEY_REUSED.formatted(key));
+  }
+
+  public static TrellisException unsupportedUsagePeriod() {
+    return new TrellisException(
+        VideoErrorCode.CAPTION_USAGE_PERIOD_UNSUPPORTED,
+        LearningContentMessages.CAPTION_USAGE_PERIOD_UNSUPPORTED);
+  }
 }

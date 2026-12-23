@@ -773,6 +773,43 @@ A paying account's key, sealed with AES-256-GCM and bound to the key ring id, th
 '''
 }
 
+Table caption_source_usage {
+  id bigint [pk, not null, default: `nextval('caption_source_usage_id_seq')`]
+  source varchar(16) [not null]
+  usage_day date [not null]
+  calls integer [not null]
+  successes integer [not null]
+  cost_micros bigint [not null]
+  indexes {
+    (source, usage_day) [unique, name: 'uq_caption_source_usage']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
+Calls and cost of one source on one UTC day; the caps are checked against this row in the statement that adds to it. Kept.
+'''
+}
+
+Table caption_source_reservation {
+  id bigint [pk, not null, default: `nextval('caption_source_reservation_id_seq')`]
+  reservation_key varchar(128) [not null]
+  source varchar(16) [not null]
+  usage_day date [not null]
+  state varchar(16) [not null]
+  cost_micros bigint [not null]
+  outcome varchar(16) [null]
+  duration_ms bigint [null]
+  created_at timestamptz [not null]
+  indexes {
+    (reservation_key) [unique, name: 'uq_caption_source_reservation_key']
+    (created_at) [name: 'ix_caption_source_reservation_created']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
+One call: the worker's key makes a repeated reserve or settle count once. Deleted after 30 days.
+CONSTRAINT ck_caption_source_reservation_state CHECK (state IN ('RESERVED', 'SETTLED'))
+'''
+}
+
 Table video_transcript {
   id bigint [pk, not null, default: `nextval('video_transcript_id_seq')`]
   video_source_id bigint [not null]
@@ -999,6 +1036,8 @@ TableGroup learning_content {
   caption_source_setting
   caption_source_change
   caption_provider_key
+  caption_source_usage
+  caption_source_reservation
 }
 
 // LOGICAL ONLY: no FK enforcement (ADR 0004, 0013); the application validates every id. Accounts are disabled,

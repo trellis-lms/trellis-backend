@@ -61,6 +61,35 @@ CREATE TABLE caption_provider_key (
 );
 ALTER SEQUENCE caption_provider_key_id_seq OWNED BY caption_provider_key.id;
 
+CREATE SEQUENCE caption_source_usage_id_seq INCREMENT BY 1;
+CREATE TABLE caption_source_usage (
+    id          BIGINT      DEFAULT nextval('caption_source_usage_id_seq') PRIMARY KEY,
+    source      VARCHAR(16) NOT NULL,
+    usage_day   DATE        NOT NULL,
+    calls       INTEGER     NOT NULL,
+    successes   INTEGER     NOT NULL,
+    cost_micros BIGINT      NOT NULL,
+    CONSTRAINT uq_caption_source_usage UNIQUE (source, usage_day)
+);
+ALTER SEQUENCE caption_source_usage_id_seq OWNED BY caption_source_usage.id;
+
+CREATE SEQUENCE caption_source_reservation_id_seq INCREMENT BY 1;
+CREATE TABLE caption_source_reservation (
+    id              BIGINT       DEFAULT nextval('caption_source_reservation_id_seq') PRIMARY KEY,
+    reservation_key VARCHAR(128) NOT NULL,
+    source          VARCHAR(16)  NOT NULL,
+    usage_day       DATE         NOT NULL,
+    state           VARCHAR(16)  NOT NULL,
+    cost_micros     BIGINT       NOT NULL,
+    outcome         VARCHAR(16),
+    duration_ms     BIGINT,
+    created_at      TIMESTAMPTZ  NOT NULL,
+    CONSTRAINT uq_caption_source_reservation_key UNIQUE (reservation_key),
+    CONSTRAINT ck_caption_source_reservation_state CHECK (state IN ('RESERVED', 'SETTLED'))
+);
+ALTER SEQUENCE caption_source_reservation_id_seq OWNED BY caption_source_reservation.id;
+CREATE INDEX ix_caption_source_reservation_created ON caption_source_reservation (created_at);
+
 INSERT INTO caption_source_policy (id, version, updated_at) VALUES (1, 1, TIMESTAMPTZ '2026-12-23 00:00:00+00');
 
 -- YouTube first, then Dami, which costs nothing until a key is saved. Supadata's free plan allows 3
@@ -71,6 +100,8 @@ INSERT INTO caption_source_setting (source, position, enabled, daily_cost_cap_mi
   ('SUPADATA', 3, TRUE, NULL, 3),
   ('STREAMERS', 4, FALSE, 160000, NULL),
   ('DEAPI', 5, FALSE, 160000, NULL);
+--rollback DROP TABLE caption_source_reservation;
+--rollback DROP TABLE caption_source_usage;
 --rollback DROP TABLE caption_provider_key;
 --rollback DROP TABLE caption_source_change;
 --rollback DROP TABLE caption_source_setting;

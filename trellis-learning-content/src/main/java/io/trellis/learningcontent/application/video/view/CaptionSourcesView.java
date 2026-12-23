@@ -7,4 +7,5 @@ import java.util.List;
 public record CaptionSourcesView(
     @NotNull long version,
     @NotNull List<CaptionSourceView> sources,
-    @NotNull List<CaptionProviderKeyView> keys) {}
+    @NotNull List<CaptionProviderKeyView> keys,
+    @NotNull List<CaptionSourceActivityView> today) {}

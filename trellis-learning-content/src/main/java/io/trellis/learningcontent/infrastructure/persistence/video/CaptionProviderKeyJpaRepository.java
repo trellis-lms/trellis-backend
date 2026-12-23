@@ -18,6 +18,20 @@ public interface CaptionProviderKeyJpaRepository
   long nextId();
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE caption_provider_key
+             SET rejected_at = :at
+           WHERE provider = :provider
+             AND id = :id
+             AND rejected_at IS NULL
+          """,
+      nativeQuery = true)
+  int markRejected(
+      @Param("provider") String provider, @Param("id") long id, @Param("at") Instant at);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(value = "DELETE FROM caption_provider_key WHERE provider = :provider", nativeQuery = true)
   int deleteByProvider(@Param("provider") String provider);
 

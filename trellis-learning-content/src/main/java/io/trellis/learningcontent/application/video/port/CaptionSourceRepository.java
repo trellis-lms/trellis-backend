@@ -1,5 +1,7 @@
 package io.trellis.learningcontent.application.video.port;
 
+import io.trellis.learningcontent.api.dto.CaptionProvider;
+import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.application.video.view.CaptionChangeView;
 import io.trellis.learningcontent.application.video.view.CaptionSourceView;
 import io.trellis.learningcontent.domain.video.value.CaptionSourceSetting;
@@ -9,6 +11,12 @@ import java.util.List;
 public interface CaptionSourceRepository {
   /** The version of the policy row. */
   long version();
+
+  /**
+   * Locks the policy until the transaction ends. Writers take their locks in one order, so they
+   * cannot deadlock: the policy row, then key rows by provider, then setting rows by source name.
+   */
+  void lockPolicy();
 
   /** In the order of use. */
   List<CaptionSourceView> sources();
@@ -25,6 +33,15 @@ public interface CaptionSourceRepository {
 
   /** Notes that something the worker depends on changed, without a new policy version. */
   void touch(Instant at, Long by);
+
+  /**
+   * Lets the source rest until {@code until}; a rest only ever extends. For a source with an
+   * account it counts only while {@code keyRevision} is still the saved key.
+   */
+  void rest(CaptionSource source, Instant until, Long keyRevision);
+
+  /** Ends the rests of every source read through this account, whose key has changed. */
+  void clearRests(CaptionProvider provider);
 
   /** Records one save and its changes. */
   void recordChanges(List<CaptionChangeView> changes, Instant at, Long by);

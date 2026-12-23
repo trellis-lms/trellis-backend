@@ -8,6 +8,10 @@ public final class LearningContentMessages {
       "The caption sources were saved by someone else; load their version and try again";
   public static final String PROVIDER_KEY_UNSEALABLE = "The provider key cannot be encrypted";
   public static final String PROVIDER_KEY_UNREADABLE = "A stored provider key cannot be decrypted";
+  public static final String CAPTION_RESERVATION_NOT_FOUND = "No reservation %s";
+  public static final String CAPTION_RESERVATION_KEY_REUSED =
+      "Reservation %s already stands for another call";
+  public static final String CAPTION_USAGE_PERIOD_UNSUPPORTED = "days must be 7 or 30";
   public static final String CAPTION_POLICY_MISSING = "The caption source policy row is missing";
 
   public static final String COURSE_CODE_INVALID = "Not a course code: %s";

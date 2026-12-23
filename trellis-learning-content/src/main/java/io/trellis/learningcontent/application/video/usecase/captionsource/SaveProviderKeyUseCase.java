@@ -63,6 +63,8 @@ public class SaveProviderKeyUseCase {
             null,
             author,
             now));
+    // A rest was earned by the key that is gone.
+    repository.clearRests(command.provider());
     repository.recordChanges(
         List.of(new CaptionChangeView(CaptionChangeKind.KEY_SAVED, null, command.provider())),
         now,

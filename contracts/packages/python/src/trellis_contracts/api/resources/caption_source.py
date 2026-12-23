@@ -12,13 +12,21 @@ from trellis_contracts.api.endpoints.paths import CaptionSourcePaths
 from trellis_contracts.api.models.caption_source import (
     CaptionChangePage,
     CaptionPolicyView,
+    CaptionProviderUsageView,
+    CaptionReservationView,
     CaptionSourcesView,
+    ReportCaptionStatusRequest,
+    ReserveCaptionCallRequest,
     SaveCaptionPolicyRequest,
     SaveProviderKeyRequest,
+    SettleCaptionCallRequest,
     WorkerProviderKeyView,
 )
 from trellis_contracts.transport import HttpTransport
 
+_GET_CAPTION_USAGE_RESPONSE: Final[TypeAdapter[list[CaptionProviderUsageView]]] = TypeAdapter(
+    list[CaptionProviderUsageView]
+)
 _READ_PROVIDER_KEYS_RESPONSE: Final[TypeAdapter[list[WorkerProviderKeyView]]] = TypeAdapter(
     list[WorkerProviderKeyView]
 )
@@ -91,3 +99,42 @@ class CaptionSourceResource:
             CaptionSourcePaths.REMOVE_PROVIDER_KEY.format(provider=quote(str(provider), safe="")),
         )
         return CaptionSourcesView.model_validate_json(response.content)
+
+    def settle_caption_call(self, key: str, body: SettleCaptionCallRequest) -> None:
+        """``PUT /api/video-caption-sources/reservations/{key}/result``."""
+        self._http.request(
+            HttpMethod.PUT,
+            CaptionSourcePaths.SETTLE_CAPTION_CALL.format(key=quote(str(key), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+
+    def report_caption_status(self, body: ReportCaptionStatusRequest) -> None:
+        """``PUT /api/video-caption-sources/status``."""
+        self._http.request(
+            HttpMethod.PUT,
+            CaptionSourcePaths.REPORT_CAPTION_STATUS,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+
+    def get_caption_usage(self, *, days: int | None = None) -> list[CaptionProviderUsageView]:
+        """``GET /api/video-caption-sources/usage``."""
+        params: dict[str, str] = {}
+        if days is not None:
+            params[QueryParam.DAYS] = str(days)
+        response = self._http.request(
+            HttpMethod.GET, CaptionSourcePaths.GET_CAPTION_USAGE, params=params
+        )
+        return _GET_CAPTION_USAGE_RESPONSE.validate_json(response.content)
+
+    def reserve_caption_call(
+        self,
+        source: Literal["YOUTUBE", "DAMI", "SUPADATA", "STREAMERS", "DEAPI"],
+        body: ReserveCaptionCallRequest,
+    ) -> CaptionReservationView:
+        """``POST /api/video-caption-sources/{source}/reservations``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            CaptionSourcePaths.RESERVE_CAPTION_CALL.format(source=quote(str(source), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return CaptionReservationView.model_validate_json(response.content)

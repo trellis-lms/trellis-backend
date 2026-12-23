@@ -943,6 +943,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-caption-sources/{source}/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reserveCaptionCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-caption-sources/changes": {
         parameters: {
             query?: never;
@@ -1002,6 +1018,54 @@ export interface paths {
         put: operations["saveProviderKey"];
         post?: never;
         delete: operations["removeProviderKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-caption-sources/reservations/{key}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["settleCaptionCall"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-caption-sources/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reportCaptionStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-caption-sources/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCaptionUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1467,6 +1531,34 @@ export interface components {
             savedAt?: string;
             savedBy?: string;
         };
+        CaptionProviderUsageView: {
+            days: components["schemas"]["CaptionUsageDayView"][];
+            /** @enum {string} */
+            provider: "APIFY" | "SUPADATA";
+        };
+        CaptionReservationView: {
+            granted: boolean;
+            /** @enum {string} */
+            refusal?: "DISABLED" | "CALL_CAP" | "COST_CAP";
+        };
+        CaptionRestItem: {
+            /** Format: int64 */
+            keyRevision?: number;
+            /** @enum {string} */
+            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            /** Format: date-time */
+            until: string;
+        };
+        CaptionSourceActivityView: {
+            /** Format: int32 */
+            calls: number;
+            /** Format: int64 */
+            costMicros: number;
+            /** @enum {string} */
+            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            /** Format: int32 */
+            successes: number;
+        };
         CaptionSourceItem: {
             /** Format: int32 */
             dailyCallCap?: number;
@@ -1479,6 +1571,7 @@ export interface components {
         CaptionSourcesView: {
             keys: components["schemas"]["CaptionProviderKeyView"][];
             sources: components["schemas"]["CaptionSourceView"][];
+            today: components["schemas"]["CaptionSourceActivityView"][];
             /** Format: int64 */
             version: number;
         };
@@ -1493,6 +1586,16 @@ export interface components {
             restingUntil?: string;
             /** @enum {string} */
             source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+        };
+        CaptionUsageDayView: {
+            /** Format: int32 */
+            calls: number;
+            /** Format: int64 */
+            costMicros: number;
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            successes: number;
         };
         ContentEntry: {
             id?: string;
@@ -1980,10 +2083,20 @@ export interface components {
             email: string;
             password: string;
         };
+        RejectedKeyItem: {
+            /** @enum {string} */
+            provider: "APIFY" | "SUPADATA";
+            /** Format: int64 */
+            revision: number;
+        };
         ReplayResponse: {
             eventType?: string;
             /** Format: int32 */
             replayed?: number;
+        };
+        ReportCaptionStatusRequest: {
+            rejectedKeys?: components["schemas"]["RejectedKeyItem"][];
+            rests?: components["schemas"]["CaptionRestItem"][];
         };
         RequestTranscriptRequest: {
             language: string;
@@ -1993,6 +2106,11 @@ export interface components {
         };
         RequestTranslationRequest: {
             targetLanguage: string;
+        };
+        ReserveCaptionCallRequest: {
+            /** Format: int64 */
+            costMicros: number;
+            key: string;
         };
         ResetPasswordRequest: {
             code: string;
@@ -2078,6 +2196,14 @@ export interface components {
             /** Format: int64 */
             startMs: number;
             text: string;
+        };
+        SettleCaptionCallRequest: {
+            /** Format: int64 */
+            costMicros: number;
+            /** Format: int64 */
+            durationMs: number;
+            /** @enum {string} */
+            outcome: "SUCCEEDED" | "NO_CAPTIONS" | "BLOCKED" | "RATE_LIMITED" | "TIMEOUT" | "FAILED";
         };
         StartPreviewRequest: {
             /** @enum {string} */
@@ -4581,6 +4707,41 @@ export interface operations {
             };
         };
     };
+    reserveCaptionCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReserveCaptionCallRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaptionReservationView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listCaptionChanges: {
         parameters: {
             query?: {
@@ -4724,6 +4885,101 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CaptionSourcesView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    settleCaptionCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleCaptionCallRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportCaptionStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportCaptionStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCaptionUsage: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaptionProviderUsageView"][];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

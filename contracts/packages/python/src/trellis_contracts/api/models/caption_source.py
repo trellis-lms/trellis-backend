@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from enum import StrEnum
 from typing import Annotated
 
@@ -54,6 +55,42 @@ class CaptionProviderKeyView(BaseModel):
     saved_by: Annotated[str | None, Field(alias="savedBy")] = None
 
 
+class Refusal(StrEnum):
+    DISABLED = "DISABLED"
+    CALL_CAP = "CALL_CAP"
+    COST_CAP = "COST_CAP"
+
+
+class CaptionReservationView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    granted: bool
+    refusal: Refusal | None = None
+
+
+class CaptionRestItem(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    key_revision: Annotated[int | None, Field(alias="keyRevision")] = None
+    source: Source
+    until: AwareDatetime
+
+
+class CaptionSourceActivityView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    calls: int
+    cost_micros: Annotated[int, Field(alias="costMicros")]
+    source: Source
+    successes: int
+
+
 class CaptionSourceItem(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -85,7 +122,48 @@ class CaptionSourcesView(BaseModel):
     )
     keys: list[CaptionProviderKeyView]
     sources: list[CaptionSourceView]
+    today: list[CaptionSourceActivityView]
     version: int
+
+
+class CaptionUsageDayView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    calls: int
+    cost_micros: Annotated[int, Field(alias="costMicros")]
+    day: date
+    successes: int
+
+
+class RejectedKeyItem(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    provider: Provider
+    revision: int
+
+
+class ReportCaptionStatusRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    rejected_keys: Annotated[
+        list[RejectedKeyItem] | None, Field(alias="rejectedKeys", max_length=20, min_length=0)
+    ] = None
+    rests: Annotated[list[CaptionRestItem] | None, Field(max_length=20, min_length=0)] = None
+
+
+class ReserveCaptionCallRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    cost_micros: Annotated[int, Field(alias="costMicros")]
+    key: str
 
 
 class SaveCaptionPolicyRequest(BaseModel):
@@ -102,6 +180,25 @@ class SaveProviderKeyRequest(BaseModel):
         populate_by_name=True,
     )
     key: str
+
+
+class Outcome2(StrEnum):
+    SUCCEEDED = "SUCCEEDED"
+    NO_CAPTIONS = "NO_CAPTIONS"
+    BLOCKED = "BLOCKED"
+    RATE_LIMITED = "RATE_LIMITED"
+    TIMEOUT = "TIMEOUT"
+    FAILED = "FAILED"
+
+
+class SettleCaptionCallRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    cost_micros: Annotated[int, Field(alias="costMicros")]
+    duration_ms: Annotated[int, Field(alias="durationMs")]
+    outcome: Outcome2
 
 
 class WorkerProviderKeyView(BaseModel):
@@ -132,6 +229,15 @@ class CaptionPolicyView(BaseModel):
     )
     sources: list[CaptionSourceView]
     version: int
+
+
+class CaptionProviderUsageView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    days: list[CaptionUsageDayView]
+    provider: Provider
 
 
 class CaptionChangePage(BaseModel):

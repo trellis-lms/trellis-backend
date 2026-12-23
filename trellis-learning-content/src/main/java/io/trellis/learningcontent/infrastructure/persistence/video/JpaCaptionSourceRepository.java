@@ -1,5 +1,7 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.api.dto.CaptionProvider;
+import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.application.video.port.CaptionSourceRepository;
 import io.trellis.learningcontent.application.video.support.CaptionSourceAvailability;
@@ -7,6 +9,7 @@ import io.trellis.learningcontent.application.video.view.CaptionChangeView;
 import io.trellis.learningcontent.application.video.view.CaptionSourceView;
 import io.trellis.learningcontent.domain.video.value.CaptionSourceSetting;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -26,6 +29,14 @@ class JpaCaptionSourceRepository implements CaptionSourceRepository {
     return policies
         .findSingleton()
         .map(CaptionSourcePolicyEntity::getVersion)
+        .orElseThrow(
+            () -> new IllegalStateException(LearningContentMessages.CAPTION_POLICY_MISSING));
+  }
+
+  @Override
+  public void lockPolicy() {
+    policies
+        .lockSingleton()
         .orElseThrow(
             () -> new IllegalStateException(LearningContentMessages.CAPTION_POLICY_MISSING));
   }
@@ -57,6 +68,24 @@ class JpaCaptionSourceRepository implements CaptionSourceRepository {
   @Override
   public void touch(final Instant at, final Long by) {
     policies.touch(at, by);
+  }
+
+  @Override
+  public void rest(final CaptionSource source, final Instant until, final Long keyRevision) {
+    settingRows.rest(
+        source.name(),
+        until,
+        source.provider().map(CaptionProvider::name).orElse(null),
+        keyRevision);
+  }
+
+  @Override
+  public void clearRests(final CaptionProvider provider) {
+    Arrays.stream(CaptionSource.values())
+        .filter(source -> source.provider().filter(provider::equals).isPresent())
+        .map(CaptionSource::name)
+        .sorted()
+        .forEach(settingRows::clearRest);
   }
 
   @Override

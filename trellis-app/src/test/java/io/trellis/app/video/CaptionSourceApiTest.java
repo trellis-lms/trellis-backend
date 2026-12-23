@@ -5,6 +5,7 @@ import static io.trellis.app.support.TestJwtIssuer.serviceJwt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
@@ -18,14 +19,21 @@ import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
 import io.trellis.platform.security.authz.GrantSubjectType;
 import io.trellis.platform.security.authz.PermissionResolver;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.locks.LockSupport;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
@@ -222,6 +230,366 @@ class CaptionSourceApiTest {
     val actor = Actor.user(userId.toString(), Set.of(), Set.of());
     return permissions.permissionsOf(actor, ResourceScope.global()).stream()
         .anyMatch(held -> held.value().equals(CaptionSourcePermissions.READ_KEYS));
+  }
+
+  @Test
+  void theFirstPolicyTriesDamiBeforeSupadataWithItsCaps() throws Exception {
+    // Given
+    val admin = admin();
+
+    // When
+    val sources =
+        read(admin)
+            .path("sources")
+            .valueStream()
+            .map(
+                source ->
+                    String.join(
+                        " ",
+                        source.path("source").asString(),
+                        source.path("enabled").asString(),
+                        source.path("dailyCostCapMicros").asString("-"),
+                        source.path("dailyCallCap").asString("-")))
+            .toList();
+
+    // Then
+    assertEquals(
+        List.of(
+            "YOUTUBE true - -",
+            "DAMI true 160000 -",
+            "SUPADATA true - 3",
+            "STREAMERS false 160000 -",
+            "DEAPI false 160000 -"),
+        sources);
+  }
+
+  @Test
+  void aRestOnlyExtendsAndLastsAtMostADay() throws Exception {
+    // Given
+    val admin = admin();
+    val worker = worker();
+    val revision = saveApifyKey(admin);
+    val now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    val longer = now.plus(Duration.ofHours(2));
+
+    // When
+    val set = report(worker, rest("DAMI", longer, revision));
+    val shorter = report(worker, rest("DAMI", now.plus(Duration.ofHours(1)), revision));
+    val tooLong = report(worker, rest("DAMI", now.plus(Duration.ofHours(25)), revision));
+    val unnamed = report(worker, rest("DAMI", longer, null));
+    val endless = report(worker, rest("DAMI", null, revision));
+
+    // Then
+    assertEquals(HttpStatus.NO_CONTENT.value(), set.statusCode(), set.body());
+    assertEquals(HttpStatus.NO_CONTENT.value(), shorter.statusCode(), shorter.body());
+    assertEquals(HttpStatus.BAD_REQUEST.value(), tooLong.statusCode(), tooLong.body());
+    assertEquals(HttpStatus.BAD_REQUEST.value(), unnamed.statusCode(), unnamed.body());
+    assertEquals(HttpStatus.BAD_REQUEST.value(), endless.statusCode(), endless.body());
+    assertEquals(longer.toString(), restingUntil(admin, "DAMI"));
+
+    removeApifyKey(admin);
+  }
+
+  @Test
+  void aRestBelongsToTheKeyThatEarnedIt() throws Exception {
+    // Given: a rest under the first key.
+    val admin = admin();
+    val worker = worker();
+    val first = saveApifyKey(admin);
+    val until = Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(Duration.ofHours(1));
+    report(worker, rest("DAMI", until, first));
+    val underFirst = restingUntil(admin, "DAMI");
+
+    // When: the key is replaced, and a late report about the old one arrives.
+    val second = saveApifyKey(admin);
+    val afterSave = restingUntil(admin, "DAMI");
+    report(worker, rest("DAMI", until, first));
+    val afterLateReport = restingUntil(admin, "DAMI");
+    report(worker, rest("DAMI", until, second));
+    val underSecond = restingUntil(admin, "DAMI");
+    removeApifyKey(admin);
+    val afterRemoval = restingUntil(admin, "DAMI");
+
+    // Then
+    assertEquals(until.toString(), underFirst);
+    assertEquals("", afterSave);
+    assertEquals("", afterLateReport);
+    assertEquals(until.toString(), underSecond);
+    assertEquals("", afterRemoval);
+  }
+
+  @Test
+  void aRefusedKeyIsNotGivenToTheWorkerUntilItIsReplaced() throws Exception {
+    // Given
+    val admin = admin();
+    val worker = worker();
+    val revision = saveApifyKey(admin);
+
+    // When
+    val refused =
+        http.request(
+            port,
+            "PUT",
+            SOURCES + "/status",
+            worker,
+            Map.of("rejectedKeys", List.of(Map.of("provider", "APIFY", "revision", revision))));
+    val afterRefusal = apifyRevision(worker);
+    val replacement = saveApifyKey(admin);
+
+    // Then
+    assertEquals(HttpStatus.NO_CONTENT.value(), refused.statusCode(), refused.body());
+    assertEquals(Optional.empty(), afterRefusal);
+    assertEquals(Optional.of(replacement), apifyRevision(worker));
+
+    removeApifyKey(admin);
+  }
+
+  @Test
+  void removingAKeyTakesThePolicyBeforeTheKey() throws Exception {
+    // Given
+    val admin = admin();
+    saveApifyKey(admin);
+
+    // When & Then
+    assertWaitsWithoutHolding(
+        "SELECT id FROM caption_source_policy WHERE id = 1 FOR UPDATE",
+        "SELECT id FROM caption_provider_key WHERE provider = 'APIFY' FOR UPDATE NOWAIT",
+        () -> http.request(port, "DELETE", SOURCES + "/providers/APIFY/key", admin, null));
+  }
+
+  @Test
+  void aSaveWritesTheSourcesInNameOrder() throws Exception {
+    // Given: YOUTUBE leads the list and DAMI leads by name.
+    val admin = admin();
+    val opened = read(admin);
+    val capped =
+        items(opened).stream()
+            .map(
+                item -> {
+                  val changed = new HashMap<>(item);
+                  if (changed.get("source").equals("YOUTUBE")) {
+                    changed.put("dailyCallCap", 500L);
+                  }
+                  return (Map<String, Object>) changed;
+                })
+            .toList();
+
+    // When & Then
+    assertWaitsWithoutHolding(
+        lockSetting("DAMI", ""),
+        lockSetting("YOUTUBE", " NOWAIT"),
+        () -> save(admin, opened.path("version").asLong(), capped));
+
+    assertEquals(
+        HttpStatus.OK.value(),
+        save(admin, read(admin).path("version").asLong(), items(opened)).statusCode());
+  }
+
+  @Test
+  void aStatusReportWritesItsRestsInNameOrder() throws Exception {
+    // Given: the report names YOUTUBE before DAMI, whose rest counts only under the saved key.
+    val admin = admin();
+    val worker = worker();
+    val revision = saveApifyKey(admin);
+    val until = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    val rests =
+        Map.of("rests", List.of(rest("YOUTUBE", until, null), rest("DAMI", until, revision)));
+
+    // When & Then
+    assertWaitsWithoutHolding(
+        lockSetting("DAMI", ""),
+        lockSetting("YOUTUBE", " NOWAIT"),
+        () -> http.request(port, "PUT", SOURCES + "/status", worker, rests));
+
+    removeApifyKey(admin);
+  }
+
+  private static String lockSetting(final String source, final String option) {
+    return "SELECT id FROM caption_source_setting WHERE source = '"
+        + source
+        + "' FOR UPDATE"
+        + option;
+  }
+
+  /**
+   * Holds {@code heldLock}, lets the request run into it and proves that what comes later in the
+   * lock order is still free; a request that takes its locks the other way round fails here.
+   */
+  private void assertWaitsWithoutHolding(
+      final String heldLock, final String laterLock, final Callable<HttpResponse<String>> request)
+      throws Exception {
+    try (val executor = Executors.newSingleThreadExecutor()) {
+      val response =
+          identities
+              .tx()
+              .execute(
+                  tx -> {
+                    jdbc.sql(heldLock).query(Long.class).list();
+                    val pending = executor.submit(request);
+                    awaitBlockedByThisTransaction();
+                    jdbc.sql(laterLock).query(Long.class).list();
+                    return pending;
+                  });
+      val answered = response.get();
+      assertTrue(answered.statusCode() < 300, answered.body());
+    }
+  }
+
+  private void awaitBlockedByThisTransaction() {
+    val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    while (System.nanoTime() < deadline) {
+      // Activity statistics are otherwise frozen for the length of a transaction.
+      jdbc.sql("SELECT CAST(pg_stat_clear_snapshot() AS text)").query().listOfRows();
+      val blocked =
+          jdbc.sql(
+                  "SELECT count(*) FROM pg_stat_activity"
+                      + " WHERE pg_backend_pid() = ANY (pg_blocking_pids(pid))")
+              .query(Integer.class)
+              .single();
+      if (blocked > 0) {
+        return;
+      }
+      LockSupport.parkNanos(Duration.ofMillis(20).toNanos());
+    }
+    fail("The request never waited for the held lock");
+  }
+
+  private static Map<String, Object> rest(
+      final String source, final Instant until, final Long keyRevision) {
+    final Map<String, Object> item = new HashMap<>();
+    item.put("source", source);
+    item.put("until", until == null ? null : until.toString());
+    item.put("keyRevision", keyRevision);
+    return item;
+  }
+
+  private HttpResponse<String> report(final String worker, final Map<String, Object> rest)
+      throws Exception {
+    return http.request(port, "PUT", SOURCES + "/status", worker, Map.of("rests", List.of(rest)));
+  }
+
+  private Long saveApifyKey(final String admin) throws Exception {
+    val secret = "apify_api_" + UUID.randomUUID().toString().replace("-", "");
+    val saved =
+        http.request(port, "PUT", SOURCES + "/providers/APIFY/key", admin, Map.of("key", secret));
+    assertEquals(HttpStatus.OK.value(), saved.statusCode(), saved.body());
+    return apifyRevision(worker()).orElseThrow();
+  }
+
+  private void removeApifyKey(final String admin) throws Exception {
+    val removed = http.request(port, "DELETE", SOURCES + "/providers/APIFY/key", admin, null);
+    assertEquals(HttpStatus.OK.value(), removed.statusCode(), removed.body());
+  }
+
+  private Optional<Long> apifyRevision(final String worker) throws Exception {
+    return http.assertJsonBody(
+            http.request(port, "GET", SOURCES + "/provider-keys", worker, null),
+            HttpStatus.OK.value())
+        .valueStream()
+        .filter(key -> key.path("provider").asString().equals("APIFY"))
+        .map(key -> Long.valueOf(key.path("revision").asString()))
+        .findFirst();
+  }
+
+  private String restingUntil(final String admin, final String source) throws Exception {
+    return read(admin)
+        .path("sources")
+        .valueStream()
+        .filter(item -> item.path("source").asString().equals(source))
+        .findFirst()
+        .orElseThrow()
+        .path("restingUntil")
+        .asString("");
+  }
+
+  @Test
+  void parallelReservationsCannotPassTheCapAndRepeatsCountOnce() throws Exception {
+    // Given: DAMI on, with room for exactly three calls of 900.
+    val admin = admin();
+    val opened = read(admin);
+    val capped =
+        items(opened).stream()
+            .map(
+                item -> {
+                  val changed = new HashMap<>(item);
+                  if (changed.get("source").equals("DAMI")) {
+                    changed.put("enabled", true);
+                    changed.put("dailyCostCapMicros", 2_700L);
+                  }
+                  return (Map<String, Object>) changed;
+                })
+            .toList();
+    val saved =
+        http.assertJsonBody(
+            save(admin, opened.path("version").asLong(), capped), HttpStatus.OK.value());
+    val worker = worker();
+    val keys = Stream.generate(() -> UUID.randomUUID().toString()).limit(8).toList();
+
+    // When
+    final List<Boolean> granted;
+    try (val executor = Executors.newFixedThreadPool(keys.size())) {
+      val results =
+          executor.invokeAll(
+              keys.stream().<Callable<Boolean>>map(key -> () -> reserve(worker, key)).toList());
+      granted = new ArrayList<>();
+      for (val result : results) {
+        granted.add(result.get());
+      }
+    }
+    val first = keys.get(granted.indexOf(true));
+    val repeated = reserve(worker, first);
+    val settle = Map.of("outcome", "SUCCEEDED", "costMicros", 800, "durationMs", 1_200);
+    val result = SOURCES + "/reservations/" + first + "/result";
+    val settled = http.request(port, "PUT", result, worker, settle);
+    val settledAgain = http.request(port, "PUT", result, worker, settle);
+
+    // Then
+    assertEquals(3, granted.stream().filter(Boolean::booleanValue).count());
+    assertTrue(repeated);
+    assertEquals(HttpStatus.NO_CONTENT.value(), settled.statusCode(), settled.body());
+    assertEquals(HttpStatus.NO_CONTENT.value(), settledAgain.statusCode());
+    val today =
+        read(admin)
+            .path("today")
+            .valueStream()
+            .filter(item -> item.path("source").asString().equals("DAMI"))
+            .findFirst()
+            .orElseThrow();
+    assertEquals(3, today.path("calls").asInt());
+    assertEquals(1, today.path("successes").asInt());
+    assertEquals(2_600, today.path("costMicros").asLong());
+    // DAMI is the only Apify source used, so the account's day is its day.
+    val usage =
+        http.assertJsonBody(
+            http.request(port, "GET", SOURCES + "/usage?days=7", admin, null),
+            HttpStatus.OK.value());
+    val apify =
+        usage
+            .valueStream()
+            .filter(account -> account.path("provider").asString().equals("APIFY"))
+            .findFirst()
+            .orElseThrow();
+    assertEquals(7, apify.path("days").size());
+    val spent = apify.path("days").get(6);
+    assertEquals(3, spent.path("calls").asInt());
+    assertEquals(1, spent.path("successes").asInt());
+    assertEquals(2_600, spent.path("costMicros").asLong());
+    assertEquals(0, apify.path("days").get(0).path("calls").asInt());
+
+    assertEquals(
+        HttpStatus.OK.value(),
+        save(admin, saved.path("version").asLong(), items(opened)).statusCode());
+  }
+
+  private boolean reserve(final String worker, final String key) throws Exception {
+    val response =
+        http.request(
+            port,
+            "POST",
+            SOURCES + "/DAMI/reservations",
+            worker,
+            Map.of("key", key, "costMicros", 900));
+    return http.assertJsonBody(response, HttpStatus.OK.value()).path("granted").asBoolean();
   }
 
   private static String worker() {

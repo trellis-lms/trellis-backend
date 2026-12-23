@@ -14,6 +14,11 @@ public interface CaptionSourcePolicyJpaRepository
   @Query(value = "SELECT p.* FROM caption_source_policy p WHERE p.id = 1", nativeQuery = true)
   Optional<CaptionSourcePolicyEntity> findSingleton();
 
+  @Query(
+      value = "SELECT p.* FROM caption_source_policy p WHERE p.id = 1 FOR UPDATE",
+      nativeQuery = true)
+  Optional<CaptionSourcePolicyEntity> lockSingleton();
+
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value = "UPDATE caption_source_policy SET updated_at = :at, updated_by = :by WHERE id = 1",

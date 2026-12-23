@@ -34,6 +34,9 @@ public enum VideoErrorCode implements ErrorCode {
       ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
   /** Another admin saved first; the problem carries what is stored now. */
   CAPTION_POLICY_CONFLICT(ErrorCategory.CONFLICT, "Caption sources were changed by someone else"),
+  CAPTION_RESERVATION_KEY_REUSED(ErrorCategory.CONFLICT, "Caption call key was already used"),
+  CAPTION_RESERVATION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Caption call reservation not found"),
+  CAPTION_USAGE_PERIOD_UNSUPPORTED(ErrorCategory.VALIDATION, "Usage covers 7 or 30 days"),
   /** If-Match is not a policy ETag of this API. */
   CAPTION_INVALID_PRECONDITION(
       ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API");
