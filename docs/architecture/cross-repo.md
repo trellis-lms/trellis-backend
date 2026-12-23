@@ -17,7 +17,7 @@ Trellis là ba repo (quyết định T21). Tài liệu này nói chúng trao đ�
    trình duyệt
         │  chỉ gọi /api/* cùng origin, không bao giờ gọi thẳng backend
         ▼
-   ┌──────────┐   ①  REST + GraphQL (đồng bộ, có token)   ┌──────────────┐
+   ┌──────────┐   ①  REST (đồng bộ, có token)             ┌──────────────┐
    │   web    │ ───────────────────────────────────────▶  │   backend    │
    │  (BFF)   │                                           │              │
    └──────────┘                                           │  PostgreSQL  │
@@ -32,7 +32,7 @@ Trellis là ba repo (quyết định T21). Tài liệu này nói chúng trao đ�
         └──────────────────── web cũng nhận ────────────────────
 ```
 
-**① Web → backend.** REST cho thao tác ghi, GraphQL cho dữ liệu đọc của màn hình. Trình duyệt không
+**① Web → backend.** REST cho cả thao tác ghi lẫn đọc. Trình duyệt không
 gọi backend trực tiếp: nó gọi `/api/*` của chính Next.js, server đó mới chuyển tiếp. Nhờ vậy API
 token không bao giờ xuống trình duyệt, và đổi địa chỉ backend không cần build lại ảnh web.
 

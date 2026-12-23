@@ -1,0 +1,10 @@
+# Live inbox stream (GET /api/notification-inbox/stream).
+trellis:
+  notification-inbox:
+    stream:
+      # A comment line this often keeps proxies from closing a quiet stream.
+      heartbeat-interval: ${TRELLIS_NOTIFICATION_INBOX_STREAM_HEARTBEAT:PT25S}
+      # Open streams one person may hold on one instance; one per tab.
+      max-per-user: ${TRELLIS_NOTIFICATION_INBOX_STREAM_MAX_PER_USER:5}
+      # A stream closes when the access token expires, and never later than this.
+      max-lifetime: ${TRELLIS_NOTIFICATION_INBOX_STREAM_MAX_LIFETIME:PT15M}

@@ -8,6 +8,7 @@ import io.trellis.platform.error.PlatformMessages;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -18,14 +19,10 @@ import org.springframework.util.ReflectionUtils;
  * Fails startup when an {@link RequiresPermission} is empty or names a permission that no {@code
  * PermissionCatalog} declares. A typo would otherwise deny everyone forever, silently.
  */
+@RequiredArgsConstructor
 public final class PermissionUsageVerifier implements SmartInitializingSingleton {
   private final ListableBeanFactory beans;
   private final PermissionRegistry known;
-
-  public PermissionUsageVerifier(ListableBeanFactory beans, PermissionRegistry known) {
-    this.beans = beans;
-    this.known = known;
-  }
 
   @Override
   public void afterSingletonsInstantiated() {

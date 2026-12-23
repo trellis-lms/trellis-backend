@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ProblemDetail;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -14,14 +15,10 @@ import tools.jackson.databind.json.JsonMapper;
  * Writes a problem straight to the servlet response, for code that runs before Spring MVC (security
  * entry point, access-denied handler, filters). Same body as {@link GlobalExceptionHandler}.
  */
+@RequiredArgsConstructor
 public final class ProblemResponseWriter {
   private final ProblemFactory problems;
   private final JsonMapper json;
-
-  public ProblemResponseWriter(ProblemFactory problems, JsonMapper json) {
-    this.problems = problems;
-    this.json = json;
-  }
 
   public void write(HttpServletRequest request, HttpServletResponse response, Throwable error)
       throws IOException {

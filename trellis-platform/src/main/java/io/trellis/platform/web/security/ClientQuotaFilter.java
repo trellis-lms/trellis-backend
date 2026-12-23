@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -20,6 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * and whether or not it is authenticated. It fails open when the limiter store is down: the
  * route-specific policies of {@link HttpRateLimitFilter} still fail closed where abuse is costly.
  */
+@RequiredArgsConstructor
 public final class ClientQuotaFilter extends OncePerRequestFilter {
   /**
    * Request attribute set by the internal-key filter once the key and the delegated principal are
@@ -34,15 +36,6 @@ public final class ClientQuotaFilter extends OncePerRequestFilter {
   private final RateLimitEngine engine;
   private final ClientAddressResolver addresses;
   private final ProblemResponseWriter problems;
-
-  public ClientQuotaFilter(
-      final RateLimitEngine engine,
-      final ClientAddressResolver addresses,
-      final ProblemResponseWriter problems) {
-    this.engine = engine;
-    this.addresses = addresses;
-    this.problems = problems;
-  }
 
   @Override
   protected boolean shouldNotFilter(final HttpServletRequest request) {

@@ -11,12 +11,6 @@ spring:
   mail:
     host: ${TRELLIS_SMTP_HOST:localhost}
     port: ${TRELLIS_SMTP_PORT:11025}
-  graphql:
-    schema:
-      introspection:
-        enabled: true
-    graphiql:
-      enabled: true
 springdoc:
   api-docs:
     enabled: true
@@ -64,7 +58,7 @@ trellis:
   setup:
     # Kafka auto-create is off, so the dev-only ping round trip needs its topic (and .dlq) created
     # here too; the base list stays free of it so no other environment gets a dev.ping topic.
-    topics: notification.published,video.transcript.requested,video.transcript.translation.requested,identity.session.replaced,dev.ping
+    topics: notification.published,video.transcript.requested,video.transcript.translation.requested,identity.session.replaced,notification.inbox-delivery.requested,dev.ping
     s3:
       connect-timeout: ${TRELLIS_S3_CONNECT_TIMEOUT:5s}
       request-timeout: ${TRELLIS_S3_REQUEST_TIMEOUT:30s}

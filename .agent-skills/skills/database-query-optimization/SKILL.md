@@ -5,7 +5,7 @@ description: Analyze and improve Trellis PostgreSQL SQL, repository queries, B-t
 
 # Database query optimization
 
-Trace REST and GraphQL through the shared query use case. Inspect the actual SQL and bound scope in
+Trace the REST read through its query use case. Inspect the actual SQL and bound scope in
 the persistence adapter. Reuse KeysetQuery and the existing signed cursor contract. See [ADR
 0004](../../../docs/adr/0004-persistence-jpa.md).
 
@@ -30,8 +30,8 @@ key types; invalid client keys return INVALID_CURSOR rather than uncaught parse 
    conditions.
 
 4. Use explicit projections instead of unbounded SELECT * when practical. Avoid fetching collections
-   in loops; prefer bulk queries or justified ORM fetch strategies. GraphQL @BatchMapping/DataLoader
-   is for actual nested fan-out, not every GET; measure SQL count and total work. Do not bypass
+   in loops; prefer bulk queries or justified ORM fetch strategies. A value needed per list row
+   comes from one batched query; measure SQL count and total work. Do not bypass
    authorization via bulk queries.
 
 5. For deep lists, prefer deterministic keyset pagination. Include a stable unique tie-breaker and

@@ -9,6 +9,7 @@ import io.trellis.platform.aspect.support.SpelKeyEvaluator;
 import io.trellis.platform.error.PlatformMessages;
 import java.time.Clock;
 import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -17,16 +18,11 @@ import org.springframework.core.annotation.Order;
 /** Enforces {@link RateLimited}. Buckets are scoped by stable policy ID and canonical subject. */
 @Aspect
 @Order(AspectOrder.RATE_LIMITED)
+@RequiredArgsConstructor
 public class RateLimitedAspect {
   private final RateLimitEngine store;
   private final SpelKeyEvaluator spel;
   private final Clock clock;
-
-  public RateLimitedAspect(RateLimitEngine store, SpelKeyEvaluator spel, Clock clock) {
-    this.store = store;
-    this.spel = spel;
-    this.clock = clock;
-  }
 
   @Around("@annotation(limited)")
   public Object limit(ProceedingJoinPoint pjp, RateLimited limited) throws Throwable {

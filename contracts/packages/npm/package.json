@@ -1,7 +1,7 @@
 {
   "name": "@trellis-lms/contracts",
   "version": "0.0.0",
-  "description": "Generated Trellis contracts: OpenAPI types, a typed API client, and the GraphQL schema.",
+  "description": "Generated Trellis contracts: OpenAPI types and a typed API client.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -19,16 +19,10 @@
     "./openapi": {
       "types": "./dist/openapi.d.ts",
       "import": "./dist/openapi.js"
-    },
-    "./graphql": {
-      "types": "./dist/graphql.d.ts",
-      "import": "./dist/graphql.js"
-    },
-    "./schema.graphqls": "./schema.graphqls"
+    }
   },
   "files": [
     "dist",
-    "schema.graphqls",
     "README.md"
   ],
   "publishConfig": {

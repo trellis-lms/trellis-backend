@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -18,16 +19,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * MDC, as a request attribute and on the response. Malformed ids are replaced, not rejected: a
  * client bug must not break the call, and a hostile value must not reach the logs.
  */
+@RequiredArgsConstructor
 public final class CorrelationIdFilter extends OncePerRequestFilter {
   static final String ATTRIBUTE = CorrelationIdFilter.class.getName() + ".ID";
 
   private final Pattern accepted;
   private final Clock clock;
-
-  public CorrelationIdFilter(Pattern accepted, Clock clock) {
-    this.accepted = accepted;
-    this.clock = clock;
-  }
 
   /** Correlation id of the request; mints one if the filter did not run (e.g. in a slice test). */
   public static String correlationId(HttpServletRequest request) {

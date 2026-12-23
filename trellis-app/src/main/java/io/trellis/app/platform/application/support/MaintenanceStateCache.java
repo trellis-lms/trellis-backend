@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -31,6 +32,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * </ul>
  */
 @Component
+@RequiredArgsConstructor
 public class MaintenanceStateCache {
   private static final Logger LOG = LoggerFactory.getLogger(MaintenanceStateCache.class);
   private static final String UNREADABLE =
@@ -46,15 +48,6 @@ public class MaintenanceStateCache {
   private volatile Entry entry;
   private volatile MaintenanceStatus lastKnown;
   private volatile boolean degraded;
-
-  public MaintenanceStateCache(
-      final MaintenanceSettings settings,
-      final MaintenanceProperties properties,
-      final Clock clock) {
-    this.settings = settings;
-    this.properties = properties;
-    this.clock = clock;
-  }
 
   public MaintenanceStatus current() {
     final Entry cached = entry;

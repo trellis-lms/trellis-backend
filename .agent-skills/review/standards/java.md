@@ -62,7 +62,7 @@ hand-wraps a multi-argument call, then:
 If `web/` touches a repository, `EntityManager` or the outbox, or holds an `if` that is a business
 rule, or authorizes, or opens a transaction, then:
 
-- Blocking. Controllers (REST and GraphQL) read the request, call a use-case class and return.
+- Blocking. Controllers read the request, call a use-case class and return.
 - Title: "Controller is not thin"
 
 If `domain/` imports Spring, Jackson or SQL, or `application/` imports an adapter
@@ -86,7 +86,7 @@ If a new file crosses the module/layer roots or ignores the existing capability 
 
 - Name its home using AGENTS.md's layout: `api/{dto,event,security,error}`,
   `application/{usecase,support,port,view,validation}`, domain types grouped by actual feature,
-  `infrastructure/{persistence,messaging,client}`, `web/{rest,graphql}`. Persistence may group
+  `infrastructure/{persistence,messaging,client}`, `web/rest`. Persistence may group
   adapters/entities by capability; do not require empty `policy` folders.
 - Title: "Module sub-package layout"
 
@@ -329,8 +329,7 @@ If test SQL/probes duplicate an existing equivalent repository operation, then:
 
 ## Contracts and migrations
 
-If an endpoint, DTO or GraphQL schema changed without `contracts/openapi/openapi.json` /
-`contracts/graphql/schema.graphqls` being re-exported and committed, then:
+If an endpoint or DTO changed without `contracts/openapi/openapi.json` being re-exported and committed, then:
 
 - Flag it: `checkApiContracts` runs in `check` and will fail. Then the clients need regenerating
   in `trellis-web` and `trellis-ai` (decision T22).
@@ -357,23 +356,6 @@ after the type, then:
 
 - Flag it. The entry is written for someone who does not read code.
 - Title: "Follow-through gap"
-
----
-
-## GraphQL
-
-If a GraphQL resolver authorizes, or holds logic, or does not take
-`@ContextValue(GraphQlContextKeys.REQUEST_CONTEXT) RequestContext ctx`, then:
-
-- Flag it: resolvers call the same application services as REST, so authorization lives in one
-  place.
-- Title: "Authorization only in a resolver"
-- Severity: blocking.
-
-If a field resolves per parent with `@SchemaMapping` where `@BatchMapping` would do, then:
-
-- Flag it: that is an N+1 per request.
-- Title: "N+1 in GraphQL"
 
 ---
 

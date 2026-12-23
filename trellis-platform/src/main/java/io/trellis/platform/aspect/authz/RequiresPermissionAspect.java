@@ -7,6 +7,7 @@ import io.trellis.common.security.ResourceScope;
 import io.trellis.platform.aspect.AspectOrder;
 import io.trellis.platform.aspect.support.AspectContexts;
 import java.time.Clock;
+import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -15,14 +16,10 @@ import org.springframework.core.annotation.Order;
 /** Enforces {@link RequiresPermission}. */
 @Aspect
 @Order(AspectOrder.REQUIRES_PERMISSION)
+@RequiredArgsConstructor
 public class RequiresPermissionAspect {
   private final AuthorizationService authorization;
   private final Clock clock;
-
-  public RequiresPermissionAspect(AuthorizationService authorization, Clock clock) {
-    this.authorization = authorization;
-    this.clock = clock;
-  }
 
   @Around("@annotation(requires)")
   public Object check(ProceedingJoinPoint pjp, RequiresPermission requires) throws Throwable {

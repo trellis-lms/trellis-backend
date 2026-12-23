@@ -3,6 +3,7 @@ package io.trellis.platform.web.error;
 import io.trellis.common.error.PlatformErrorCode;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -16,12 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
  * JSON shape.
  */
 @RestController
+@RequiredArgsConstructor
 public class ProblemErrorController implements ErrorController {
   private final ProblemFactory problems;
-
-  public ProblemErrorController(ProblemFactory problems) {
-    this.problems = problems;
-  }
 
   @RequestMapping("/error")
   public ResponseEntity<ProblemDetail> error(HttpServletRequest request) {

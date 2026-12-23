@@ -10,12 +10,14 @@ import io.trellis.notification.application.usecase.authoring.CreateNotificationU
 import io.trellis.notification.application.usecase.authoring.UpdateNotificationUseCase;
 import io.trellis.notification.application.usecase.publishing.ArchiveNotificationUseCase;
 import io.trellis.notification.application.usecase.publishing.PublishNotificationUseCase;
+import io.trellis.notification.application.usecase.reading.GetNotificationStatsUseCase;
 import io.trellis.notification.application.usecase.reading.GetNotificationUseCase;
 import io.trellis.notification.application.usecase.reading.ListNotificationsQuery;
 import io.trellis.notification.application.usecase.reading.ListNotificationsUseCase;
 import io.trellis.notification.application.view.NotificationView;
 import io.trellis.notification.web.rest.dto.authoring.NotificationContentRequest;
 import io.trellis.notification.web.rest.dto.reading.NotificationPage;
+import io.trellis.notification.web.rest.dto.reading.NotificationStatsResponse;
 import io.trellis.notification.web.rest.mapper.NotificationResponseMapper;
 import io.trellis.platform.web.rest.VersionETags;
 import jakarta.validation.Valid;
@@ -51,6 +53,7 @@ class NotificationController {
   private final ArchiveNotificationUseCase archiveNotification;
   private final GetNotificationUseCase getNotification;
   private final ListNotificationsUseCase listNotifications;
+  private final GetNotificationStatsUseCase getNotificationStats;
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
@@ -77,6 +80,12 @@ class NotificationController {
   @GetMapping("/{code}")
   ResponseEntity<NotificationView> getNotification(RequestContext ctx, @PathVariable String code) {
     return withETag(getNotification.execute(ctx, code));
+  }
+
+  @GetMapping("/{code}/stats")
+  NotificationStatsResponse getNotificationStats(RequestContext ctx, @PathVariable String code) {
+    return NotificationResponseMapper.toNotificationStatsResponse(
+        getNotificationStats.execute(ctx, code));
   }
 
   @PutMapping("/{code}")

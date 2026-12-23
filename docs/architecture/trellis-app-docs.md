@@ -14,8 +14,8 @@ Phân biệt ba loại module:
 
 | Loại | Ví dụ | Trách nhiệm |
 | --- | --- | --- |
-| **Platform libraries** | `trellis-platform` | Database, security, AOP, observability, Kafka/outbox, HTTP/GraphQL infrastructure |
-| **Business modules** | `trellis-notification`, `trellis-course` | Entity, chính sách nghiệp vụ, application use cases, domain-specific REST/GraphQL |
+| **Platform libraries** | `trellis-platform` | Database, security, AOP, observability, Kafka/outbox, HTTP infrastructure |
+| **Business modules** | `trellis-notification`, `trellis-course` | Entity, chính sách nghiệp vụ, application use cases, domain-specific REST |
 | **Application assembly** | **`trellis-app`** | Khởi động Spring, chọn dependencies/configuration, cung cấp startup/setup và operational entry points |
 
 **Quy tắc cốt lõi:** `trellis-app` **không phải** nơi chứa toàn bộ `CourseService`, `LessonRepository`, `QuizGrader`, ...; các lớp nghiệp vụ đó thuộc module sở hữu domain.
@@ -95,7 +95,7 @@ trellis-app/
 
 - Cấu hình OpenAPI/springdoc ở cấp ứng dụng: server URL, bearer auth, default error schema và tags theo tài liệu hiện tại.
 - **Không** viết business endpoint ở đây; controller của Course nằm trong `trellis-course`.
-- `:trellis-app:exportApiContracts` khởi động assembly phục vụ export thành `contracts/openapi/openapi.json` và `contracts/graphql/schema.graphqls`.
+- `:trellis-app:exportApiContracts` khởi động assembly phục vụ export thành `contracts/openapi/openapi.json`.
 - `:trellis-app:checkApiContracts` đối chiếu bản committed với bản export, nhằm phát hiện contract drift.
 
 ### 3.3. `config/` — cấu hình cấp ứng dụng
@@ -182,7 +182,7 @@ Nó cho biết:
 
 | Khía cạnh | **Setup (one-shot)** | **App (long-running)** |
 | --- | --- | --- |
-| Mục đích | Chuẩn bị hạ tầng/schema | Phục vụ REST/GraphQL và business use cases |
+| Mục đích | Chuẩn bị hạ tầng/schema | Phục vụ REST và business use cases |
 | Kích hoạt | Cấu hình setup/mode do deployment truyền vào | Cấu hình app bình thường |
 | Tác vụ điển hình | Liquibase, tạo Kafka topic, S3 bucket | HTTP server, event relay/consumers theo config |
 | Vòng đời | Thực hiện và thoát với status code | Giữ process chạy để phục vụ request |
@@ -249,7 +249,7 @@ sequenceDiagram
 
 **Phân vai chính xác:**
 
-- `trellis-platform` cung cấp HTTP/GraphQL infrastructure, không chứa rule "khi nào được publish".
+- `trellis-platform` cung cấp HTTP infrastructure, không chứa rule "khi nào được publish".
 - `trellis-course` sở hữu business invariants và use cases.
 - `trellis-platform` cung cấp persistence/transaction/security/AOP infrastructure.
 - `trellis-platform` vận chuyển sự kiện qua outbox/Kafka; việc phát event là quyết định của business use case.
@@ -261,7 +261,7 @@ sequenceDiagram
 | Nếu cần... | Nơi đặt code phù hợp | Không nên đặt ở... |
 | --- | --- | --- |
 | Thêm business rule publish khóa học | `trellis-course/domain` hoặc `trellis-course/application` | `trellis-app/setup`, `trellis-platform` |
-| Thêm Course REST controller/GraphQL resolver | `trellis-course/web` | `trellis-app/api/OpenApiConfiguration` |
+| Thêm Course REST controller | `trellis-course/web` | `trellis-app/api/OpenApiConfiguration` |
 | Thêm validation của một quiz | Module assessment sở hữu quiz | `trellis-app/config` |
 | Thêm outbox/retry/DLQ infrastructure dùng chung | `trellis-platform` | Business module |
 | Thêm permission checking infrastructure dùng chung | `trellis-platform` | `trellis-app/ops` |
@@ -275,13 +275,12 @@ Một business module có thể có `domain/`, `application/`, `infrastructure/`
 ## 7. `trellis-app` liên quan gì đến `contracts/` và ba repositories?
 
 ```text
-Java controller / GraphQL schema trong business modules
+Java controller trong business modules
         |
         v
 :trellis-app:exportApiContracts
         |
         +--> contracts/openapi/openapi.json
-        +--> contracts/graphql/schema.graphqls
         |
         v
 Build package artifacts; tag contracts-vX.Y.Z publishes them (ADR 0008, contracts.md)
@@ -294,7 +293,7 @@ Domain event JSON Schema: contracts/events/*.schema.json
         +--> generated Python event models --> trellis-ai Kafka worker
 ```
 
-- `trellis-app` export **toàn bộ REST/GraphQL surface** được lắp ráp, chứ không chỉ API trong package `io.trellis.app`.
+- `trellis-app` export **toàn bộ REST surface** được lắp ráp, chứ không chỉ API trong package `io.trellis.app`.
 - `contracts/` thuộc backend repository; hai repo còn lại **consume package phiên bản cố định**, không copy schema thủ công.
 - Event schema trong `contracts/events` là hợp đồng truyền tin; không có nghĩa mọi event đều do `trellis-app` tự xử lý.
 
@@ -353,7 +352,7 @@ Không nên hoàn thiện tài liệu bằng cách đoán các implementation de
 ## 10. Tài liệu liên quan
 
 - [`backend.md`](./backend.md) — kiến trúc modular monolith, request lifecycle, AOP, events và API.
-- [`contracts.md`](./contracts.md) — OpenAPI, GraphQL, event schemas và contract publication.
+- [`contracts.md`](./contracts.md) — OpenAPI, event schemas và contract publication.
 - [`delivery.md`](./delivery.md) — Docker Compose profiles, setup job, Docker images và CI/CD.
 - `backend/AGENTS.md` — quy tắc code cụ thể (đường dẫn có thể phụ thuộc cách checkout).
 - `plan/decisions.md` — quyết định kiến trúc nếu có trong checkout.

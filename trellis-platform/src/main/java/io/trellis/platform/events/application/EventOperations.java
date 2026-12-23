@@ -11,6 +11,7 @@ import io.trellis.platform.events.error.EventsMessages;
 import io.trellis.platform.events.replay.DeadLetterReplayer;
 import io.trellis.platform.events.replay.ReadModelRebuilder;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * annotations: log, authorise, lock per target, transaction, audit row in the transaction.
  */
 @Service
+@RequiredArgsConstructor
 public class EventOperations {
   static final String ACTION_DLQ_REPLAYED = "events.dlq_replayed";
   static final String ACTION_READ_MODEL_REBUILT = "read_model.rebuilt";
@@ -27,11 +29,6 @@ public class EventOperations {
 
   private final DeadLetterReplayer replayer;
   private final List<ReadModelRebuilder> rebuilders;
-
-  public EventOperations(DeadLetterReplayer replayer, List<ReadModelRebuilder> rebuilders) {
-    this.replayer = replayer;
-    this.rebuilders = rebuilders;
-  }
 
   /** Re-publishes up to {@code max} dead letters of {@code eventType}. */
   @LogExecution(logArgs = true)

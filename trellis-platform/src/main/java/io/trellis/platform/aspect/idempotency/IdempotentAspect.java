@@ -9,6 +9,7 @@ import io.trellis.platform.aspect.support.SpelKeyEvaluator;
 import io.trellis.platform.error.PlatformMessages;
 import java.lang.reflect.Method;
 import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -22,22 +23,12 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Aspect
 @Order(AspectOrder.IDEMPOTENT)
+@RequiredArgsConstructor
 public class IdempotentAspect {
   private final IdempotencyStore store;
   private final SpelKeyEvaluator spel;
   private final JsonMapper json;
   private final IdempotencyProperties properties;
-
-  public IdempotentAspect(
-      IdempotencyStore store,
-      SpelKeyEvaluator spel,
-      JsonMapper json,
-      IdempotencyProperties properties) {
-    this.store = store;
-    this.spel = spel;
-    this.json = json;
-    this.properties = properties;
-  }
 
   @Around("@annotation(idempotent)")
   public Object idempotent(ProceedingJoinPoint pjp, Idempotent idempotent) throws Throwable {

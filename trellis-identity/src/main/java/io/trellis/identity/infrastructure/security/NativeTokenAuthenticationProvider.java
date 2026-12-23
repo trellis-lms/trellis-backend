@@ -60,8 +60,9 @@ public class NativeTokenAuthenticationProvider implements AuthenticationProvider
       throw new NativeTokenRejectedException();
     }
 
+    final ActiveAccessSession session = activeSession.orElseThrow();
     return new ActorBearerAuthenticationToken(
-        nativeActors.of(user, activeSession.orElseThrow().sessionId()));
+        nativeActors.of(user, session.sessionId()), session.accessExpiresAt());
   }
 
   /**

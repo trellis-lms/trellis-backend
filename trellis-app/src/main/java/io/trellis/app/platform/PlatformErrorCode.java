@@ -2,8 +2,10 @@ package io.trellis.app.platform;
 
 import io.trellis.common.error.ErrorCategory;
 import io.trellis.common.error.ErrorCode;
+import lombok.RequiredArgsConstructor;
 
 /** Stable wire codes for the operator APIs of this deployable. */
+@RequiredArgsConstructor
 public enum PlatformErrorCode implements ErrorCode {
   AUDIT_EXPORT_TOO_LARGE(ErrorCategory.UNPROCESSABLE_ENTITY, "Audit export exceeds the row limit"),
   INVALID_TIME_RANGE(ErrorCategory.VALIDATION, "Invalid time range"),
@@ -12,11 +14,6 @@ public enum PlatformErrorCode implements ErrorCode {
 
   private final ErrorCategory category;
   private final String title;
-
-  PlatformErrorCode(ErrorCategory category, String title) {
-    this.category = category;
-    this.title = title;
-  }
 
   @Override
   public String code() {

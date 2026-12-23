@@ -5,10 +5,15 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.trellis.common.page.CursorCodec;
 import io.trellis.platform.error.PlatformMessages;
 import io.trellis.platform.persistence.keyset.PaginationProperties;
+import io.trellis.platform.persistence.listen.ChannelListenerProperties;
+import io.trellis.platform.persistence.listen.ChannelSubscriber;
+import io.trellis.platform.persistence.listen.PostgresChannelListener;
 import io.trellis.platform.persistence.transaction.RetryingTransactions;
 import io.trellis.platform.persistence.transaction.TransactionRetryProperties;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.List;
+import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -25,7 +30,7 @@ import org.springframework.transaction.PlatformTransactionManager;
  * on.
  */
 @AutoConfiguration(after = DataSourceTransactionManagerAutoConfiguration.class)
-@Import(PaginationProperties.class)
+@Import({PaginationProperties.class, ChannelListenerProperties.class})
 public class PersistenceAutoConfiguration {
   private static final Logger log = LoggerFactory.getLogger(PersistenceAutoConfiguration.class);
 
@@ -64,5 +69,19 @@ public class PersistenceAutoConfiguration {
       TransactionRetryProperties properties) {
     return new RetryingTransactions(
         transactionManager, meterRegistry.getIfAvailable(SimpleMeterRegistry::new), properties);
+  }
+
+  /** Idle unless a module registers a {@link ChannelSubscriber}. */
+  @Bean
+  @ConditionalOnServingApp
+  PostgresChannelListener postgresChannelListener(
+      final ObjectProvider<DataSource> dataSource,
+      final ObjectProvider<ChannelSubscriber> subscribers,
+      final ChannelListenerProperties properties) {
+    final DataSource available = dataSource.getIfAvailable();
+    return new PostgresChannelListener(
+        available,
+        available == null ? List.of() : subscribers.orderedStream().toList(),
+        properties);
   }
 }

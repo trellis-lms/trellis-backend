@@ -5,6 +5,7 @@ import io.trellis.common.id.UuidV7;
 import io.trellis.platform.events.outbox.OutboxMessage;
 import io.trellis.platform.events.outbox.OutboxWriter;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,12 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 /** Writes a {@code dev.ping} outbox row in a transaction, exactly like a business service would. */
 @Service
 @Profile("dev")
+@RequiredArgsConstructor
 public class DevPingService {
   private final OutboxWriter outbox;
-
-  public DevPingService(OutboxWriter outbox) {
-    this.outbox = outbox;
-  }
 
   @Transactional
   public UUID ping(final RequestContext ctx, final String message) {

@@ -55,6 +55,16 @@ class CoursePaths:
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
 
 
+class InboxPaths:
+    """Paths of the ``inbox`` operations."""
+
+    LIST_INBOX_ITEMS: Final = "/api/notification-inbox/items"
+    MARK_INBOX_ITEM_READ: Final = "/api/notification-inbox/items/{itemId}/read"
+    MARK_INBOX_READ_UNTIL: Final = "/api/notification-inbox/read-until"
+    STREAM_INBOX: Final = "/api/notification-inbox/stream"
+    GET_UNREAD_COUNT: Final = "/api/notification-inbox/unread-count"
+
+
 class LearnerCoursePaths:
     """Paths of the ``learner-course`` operations."""
 
@@ -83,6 +93,7 @@ class NotificationPaths:
     UPDATE_NOTIFICATION: Final = "/api/notifications/{code}"
     ARCHIVE_NOTIFICATION: Final = "/api/notifications/{code}/archive"
     PUBLISH_NOTIFICATION: Final = "/api/notifications/{code}/publish"
+    GET_NOTIFICATION_STATS: Final = "/api/notifications/{code}/stats"
 
 
 class OpsPaths:

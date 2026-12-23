@@ -96,7 +96,6 @@ class SingleActiveSessionNativeTest {
   private static final int PARTICIPANTS = 2;
   private static final int TIMEOUT_SECONDS = 20;
   private static final String REPLACEMENT_PASSWORD = "Replacement-password-99!";
-  private static final Map<String, String> GRAPHQL_PING = Map.of("query", "{ ping }");
 
   @LocalServerPort private int port;
 
@@ -116,8 +115,7 @@ class SingleActiveSessionNativeTest {
   private final MailWorkerFixture workers;
 
   @Test
-  void laterLoginReplacesPreviousSessionAcrossRestAndGraphQlAndRecordsReplacementChain()
-      throws Exception {
+  void laterLoginReplacesPreviousSessionAndRecordsReplacementChain() throws Exception {
     // Given
     val userId = fixtures.nativeUser(UserStatus.ACTIVE);
     val email = fixtures.email(userId);
@@ -139,9 +137,6 @@ class SingleActiveSessionNativeTest {
         Outcome.REJECTED,
         IdentityErrorCode.SESSION_REPLACED.code());
 
-    val rejectedGraphQl = graphQlPing(firstLogin.accessToken());
-    assertProblemCode(rejectedGraphQl, HttpStatus.UNAUTHORIZED, IdentityErrorCode.SESSION_REPLACED);
-
     val rejectedRefresh = api.refresh(port, firstLogin.refreshToken());
     assertProblemCode(rejectedRefresh, HttpStatus.UNAUTHORIZED, IdentityErrorCode.SESSION_REPLACED);
     assertSecurityEvent(
@@ -152,7 +147,6 @@ class SingleActiveSessionNativeTest {
         IdentityErrorCode.SESSION_REPLACED.code());
 
     assertEquals(HttpStatus.OK.value(), api.profile(port, secondLogin.accessToken()).statusCode());
-    assertEquals(HttpStatus.OK.value(), graphQlPing(secondLogin.accessToken()).statusCode());
 
     // When: A signs back in and displaces B
     val thirdLogin = api.tokens(assertStatus(api.login(port, email, PASSWORD), HttpStatus.OK));
@@ -569,10 +563,6 @@ class SingleActiveSessionNativeTest {
       Outcome outcome,
       String errorCode,
       boolean insideTransaction) {}
-
-  private HttpResponse<String> graphQlPing(final String bearer) throws Exception {
-    return http.request(port, "POST", "/api/graphql", bearer, GRAPHQL_PING);
-  }
 
   private HttpResponse<String> assertStatus(
       final HttpResponse<String> response, final HttpStatus expected) {

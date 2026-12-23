@@ -2,8 +2,10 @@ package io.trellis.identity.api.error;
 
 import io.trellis.common.error.ErrorCategory;
 import io.trellis.common.error.ErrorCode;
+import lombok.RequiredArgsConstructor;
 
 /** Stable wire codes for native user and session failures. */
+@RequiredArgsConstructor
 public enum IdentityErrorCode implements ErrorCode {
   INVALID_CREDENTIALS(ErrorCategory.UNAUTHENTICATED, "Invalid credentials"),
   EMAIL_NOT_VERIFIED(ErrorCategory.FORBIDDEN, "Email verification required"),
@@ -35,11 +37,6 @@ public enum IdentityErrorCode implements ErrorCode {
 
   private final ErrorCategory category;
   private final String title;
-
-  IdentityErrorCode(ErrorCategory category, String title) {
-    this.category = category;
-    this.title = title;
-  }
 
   @Override
   public String code() {

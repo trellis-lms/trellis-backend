@@ -2,8 +2,10 @@ package io.trellis.learningcontent.api.error;
 
 import io.trellis.common.error.ErrorCategory;
 import io.trellis.common.error.ErrorCode;
+import lombok.RequiredArgsConstructor;
 
 /** Error codes of the video feature; part of the API contract (clients branch on them). */
+@RequiredArgsConstructor
 public enum VideoErrorCode implements ErrorCode {
   /** Video study requires a signed-in user account (service or anonymous actors cannot study). */
   VIDEO_LEARNER_REQUIRED(
@@ -33,11 +35,6 @@ public enum VideoErrorCode implements ErrorCode {
 
   private final ErrorCategory category;
   private final String title;
-
-  VideoErrorCode(final ErrorCategory category, final String title) {
-    this.category = category;
-    this.title = title;
-  }
 
   @Override
   public String code() {

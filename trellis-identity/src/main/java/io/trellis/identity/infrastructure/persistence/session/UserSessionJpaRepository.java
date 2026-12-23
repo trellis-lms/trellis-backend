@@ -29,7 +29,7 @@ public interface UserSessionJpaRepository extends JpaRepository<UserSessionEntit
   @NativeQuery(
       value =
           """
-        SELECT u.*, s.id AS session_id
+        SELECT u.*, s.id AS session_id, s.access_expires_at
           FROM user_session s
           JOIN users u ON u.id = s.user_id
          WHERE s.access_token_hash = :tokenHash

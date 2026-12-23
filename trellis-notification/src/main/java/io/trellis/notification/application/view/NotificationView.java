@@ -7,9 +7,9 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 
 /**
- * A notification as clients see it (REST detail, GraphQL {@code Notification}). {@code version} is
- * also the ETag. {@code @NotNull} marks the fields that are always present: the OpenAPI document
- * (and the clients generated from it) declares them required; the others may be null.
+ * A notification as clients see it (REST detail). {@code version} is also the ETag.
+ * {@code @NotNull} marks the fields that are always present: the OpenAPI document (and the clients
+ * generated from it) declares them required; the others may be null.
  *
  * @param code public identifier, {@code NT-XXXX-XXXX-XXXX}
  * @param publishedAt last publication time; null while a draft

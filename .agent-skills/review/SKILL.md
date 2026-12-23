@@ -46,7 +46,7 @@ git diff --stat --cached           # staged
 In scope: everything under `trellis-*/src/`, `build-logic/`, `contracts/`, `gradle/`.
 
 Out of scope, unless the change touches them: `docs/` (prose, reviewed as prose), and anything
-with a generated header — `contracts/openapi/openapi.json`, `contracts/graphql/schema.graphqls`.
+with a generated header — `contracts/openapi/openapi.json`.
 A hand edit to a generated file **is** a finding ("Generated file edited by hand").
 
 ---

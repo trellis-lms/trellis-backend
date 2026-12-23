@@ -5,6 +5,8 @@ import io.trellis.notification.api.event.NotificationPublishedV1;
 import io.trellis.notification.application.port.NotificationStatsRepository;
 import io.trellis.platform.events.consumer.EventHandler;
 import io.trellis.platform.events.consumer.InboundEvent;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,15 +16,12 @@ import org.springframework.stereotype.Component;
  * event under its own consumer name and inbox key.
  */
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class NotificationStatsProjection implements EventHandler<NotificationPublishedV1> {
   /** Inbox key and Kafka group suffix; renaming it re-counts the whole topic. */
   static final String CONSUMER_NAME = "notification-stats-projection";
 
   private final NotificationStatsRepository stats;
-
-  NotificationStatsProjection(NotificationStatsRepository stats) {
-    this.stats = stats;
-  }
 
   @Override
   public String consumerName() {

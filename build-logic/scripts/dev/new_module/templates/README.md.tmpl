@@ -36,9 +36,7 @@ io.trellis.__PKG__
     client/       -                                        (none yet: no external service)
   web/
     rest/         __AGG__Controller, __AGG__DetailsRequest, __AGG__Page
-    graphql/      __AGG__GraphQlController                 @QueryMapping
 resources/
-  graphql/__SLUG__/__NAME__.graphqls        this module's part of the GraphQL schema
   META-INF/spring/...AutoConfiguration.imports   registers __MOD__Module
 ```
 
@@ -60,9 +58,7 @@ the live example.
 | `POST /api/__PLURAL__/{code}/activate` | DRAFT or ARCHIVED -> ACTIVE |
 | `POST /api/__PLURAL__/{code}/archive` | soft delete: the platform keeps the row |
 
-GraphQL (`POST /api/graphql`): `__NAME__(code)`, `__PLURAL__(first, after, status, query)`.
-
-Both APIs are part of the committed contracts, so after any change to an endpoint or the schema run
+The API is part of the committed contracts, so after any change to an endpoint run
 `./gradlew :trellis-app:exportApiContracts` and commit `contracts/`.
 
 ## The five places to edit for the real use case
@@ -76,7 +72,7 @@ Both APIs are part of the committed contracts, so after any change to an endpoin
 4. `trellis-app/src/main/resources/db/changelog/schema/__SLUG__/001-__NAME__.sql` - while nothing has been deployed you may
    still edit this changeset; once it has run in a deployed environment it is immutable, so add the next
    numbered file instead (ADR 0010).
-5. `web/rest/__AGG__Controller.java` and `resources/graphql/__NAME__/__NAME__.graphqls` - the shape clients see.
+5. `web/rest/__AGG__Controller.java` - the shape clients see.
    Controllers stay thin: no rules, no authorization, no transactions (ArchUnit enforces it).
 
 Then: an event (`api/event` + outbox, write the JSON Schema first), a read model

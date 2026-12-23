@@ -1,11 +1,6 @@
-# Shared HTTP and API behavior. Profiles own GraphiQL, introspection and OpenAPI exposure.
-# The platform error handler owns problem responses. GraphQL schemas are loaded from every module.
+# Shared HTTP and API behavior. Profiles own OpenAPI exposure.
+# The platform error handler owns problem responses.
 spring:
-  graphql:
-    http:
-      path: /api/graphql
-    schema:
-      locations: classpath*:graphql/**/
   mvc:
     problemdetails:
       enabled: false
@@ -46,6 +41,3 @@ trellis:
     concurrency:
       max-in-flight: ${TRELLIS_WEB_MAX_IN_FLIGHT:200}
       retry-after: ${TRELLIS_WEB_SHED_RETRY_AFTER:PT1S}
-  graphql:
-    max-depth: ${TRELLIS_GRAPHQL_MAX_DEPTH:15}
-    max-complexity: ${TRELLIS_GRAPHQL_MAX_COMPLEXITY:200}

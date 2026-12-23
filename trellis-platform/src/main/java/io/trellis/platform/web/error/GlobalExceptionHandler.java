@@ -1,10 +1,12 @@
 package io.trellis.platform.web.error;
 
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 /**
  * The single exception handler of the application. Catches everything thrown below a controller
@@ -13,12 +15,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * ProblemMapper} instead.
  */
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
   private final ProblemFactory problems;
-
-  public GlobalExceptionHandler(ProblemFactory problems) {
-    this.problems = problems;
-  }
 
   @ExceptionHandler(Throwable.class)
   public ResponseEntity<ProblemDetail> handle(Throwable error, HttpServletRequest request) {
@@ -26,4 +25,11 @@ public class GlobalExceptionHandler {
     ProblemDetail body = problems.create(mapped, request, error);
     return ResponseEntity.status(body.getStatus()).headers(mapped.headers()).body(body);
   }
+
+  /**
+   * The client of a streaming response went away, which every closed browser tab does. Nobody is
+   * left to answer, and it is not a failure of the request.
+   */
+  @ExceptionHandler(AsyncRequestNotUsableException.class)
+  public void clientGone() {}
 }

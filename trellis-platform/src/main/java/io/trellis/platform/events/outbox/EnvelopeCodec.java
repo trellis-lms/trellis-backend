@@ -7,22 +7,20 @@ import io.trellis.platform.events.envelope.OriginatorType;
 import io.trellis.platform.events.transport.OutboundEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Outbox row to wire format: envelope JSON body plus the headers consumers read without parsing it.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class EnvelopeCodec {
   private static final TypeReference<Map<String, String>> STRING_MAP = new TypeReference<>() {};
 
   private final JsonMapper json;
   private final String producer;
-
-  EnvelopeCodec(JsonMapper json, String producer) {
-    this.json = json;
-    this.producer = producer;
-  }
 
   OutboundEvent toOutbound(PendingRow row) {
     Map<String, String> stored = json.readValue(row.headers(), STRING_MAP);

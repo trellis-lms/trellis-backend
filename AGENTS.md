@@ -11,7 +11,7 @@ module (`notification`) that shows every layer end to end. Products are generate
 `trellis` / `io.trellis` / `TRELLIS_` is what the future `init` script renames.
 
 It also owns the pieces the other two repos depend on: the **contracts** (event JSON Schemas, the
-exported OpenAPI document and GraphQL schema, published as client packages) and the **local stack**
+exported OpenAPI document, published as client packages) and the **local stack**
 (compose, dev CLI).
 
 ## Sibling repos (decision T21)
@@ -32,7 +32,7 @@ exported OpenAPI document and GraphQL schema, published as client packages) and 
 | `trellis-learning-content/` | `course`, `lesson`, `authoring`, `publishing` (decision T26) |
 | `trellis-assessment/` | question sets, attempts, grading (skeleton; [ADR 0015](docs/adr/0015-assessment-module.md)) |
 | `trellis-app/` | the deployable: assembly, configuration, every Liquibase changeset |
-| `contracts/` | event schemas, OpenAPI, GraphQL schema (`docs/architecture/contracts.md`) |
+| `contracts/` | event schemas, OpenAPI (`docs/architecture/contracts.md`) |
 | `build-logic/`, `.github/workflows/` | images, local stack, CI (`docs/architecture/delivery.md`) |
 | `docs/`, `.agent-skills/`, `.claude/` | ADRs, guides, `docs/how/breaking-changes.md`; skills; Claude settings |
 
@@ -56,10 +56,9 @@ Combine skills when the task crosses boundaries.
 | Concurrent writes, stale revisions, transaction retries, idempotency or outbox/inbox delivery | [Database consistency](.agent-skills/skills/database-consistency/SKILL.md) |
 | Measured contention, retention, partitioning, projections or selective Redis caching | [Database scalability](.agent-skills/skills/database-scalability/SKILL.md) |
 
-PostgreSQL owns durable state. Use REST for commands, integrations, and ordinary list/detail reads. Use selective GraphQL
-for composed product reads such as notification detail with publication statistics. Both transports
-call the same authorized application services. Follow the [transport policy](docs/architecture/backend.md), the persistence
-ADR and the testing policy below when applying these skills.
+PostgreSQL owns durable state. REST is the only API transport ([ADR 0017](docs/adr/0017-rest-only.md)):
+controllers call authorized application services. Follow the [transport policy](docs/architecture/backend.md), the
+persistence ADR and the testing policy below when applying these skills.
 
 ## Essential commands
 
@@ -163,7 +162,7 @@ Design rationale, diagrams and the pattern catalogue: `docs/architecture/backend
 Java 21 (toolchain), Spring Boot 4.0.9 (Spring Framework 7, Jackson 3, Spring Security 7), Gradle 9.9.1 Kotlin
 DSL with convention plugins in `build-logic/` and versions in `gradle/libs.versions.toml`, PostgreSQL 17 through Spring Data JPA entities, one per table, with native SQL
 (ADR 0004), Liquibase, Kafka (Spring Kafka 4), Micrometer + Prometheus, OpenTelemetry through the
-Micrometer bridge, Bucket4j, ArchUnit, Testcontainers, Spring for GraphQL 2.0 (graphql-java 25), springdoc-openapi
+Micrometer bridge, Bucket4j, ArchUnit, Testcontainers, springdoc-openapi
 3.0.3 (the 3.0 line is the one built on Boot 4.0), Lombok (compile-time only).
 
 ## Commands
@@ -231,7 +230,7 @@ query class for it. It still must not touch their `infrastructure`, use cases or
 Rules: `web -> application -> domain`; `infrastructure` implements ports declared in `application/port`; nobody
 depends on `web`; `web` never touches repositories, `EntityManager` or the outbox (ArchUnit:
 `businessDomainIsFrameworkFree`, `businessApplicationDoesNotDependOnAdapters`, `businessWebStaysThin`,
-`nothingDependsOnBusinessWeb`). Controllers (REST and GraphQL) never hold logic, never authorize, never open
+`nothingDependsOnBusinessWeb`). Controllers never hold logic, never authorize, never open
 transactions. Validation of business rules runs in the application layer through `ValidationPipeline`; Bean
 Validation on request DTOs is only for shape (and `@NotNull` on view records marks required OpenAPI fields).
 Module configuration assembles typed validation pipelines from registered validators. Use cases inject
@@ -266,17 +265,16 @@ still go through the domain.
 - No catch-all `catch (Exception)` that hides errors; throw a `TrellisException` with an `ErrorCode`. No
   magic numbers or strings (see "No magic strings").
 
-## REST, GraphQL and generated clients (decision T12)
+## REST and generated clients (decision T12, [ADR 0017](docs/adr/0017-rest-only.md))
 
-REST (`web/rest`) is for ordinary reads, commands, integrations, workers and ops; GraphQL
-(`web/graphql`) is for composed UI read models. Both call the same application services: authorization
-stays there, never only in a resolver. Fields that would query per parent use `@BatchMapping`. Before
-writing an endpoint, resolver or schema, read
-[conventions for each transport](docs/architecture/backend.md#conventions-for-each-transport).
+REST (`web/rest`) serves every read, command, integration, worker and ops call. There is no second API
+transport; do not add one without a new ADR. A screen that needs composed data gets a small REST read, and a
+list that needs a value per row gets it from one batched query. Before writing an endpoint, read
+[conventions for REST](docs/architecture/backend.md#conventions-for-rest).
 
 - **Contracts** are generated, committed and drift-checked: `./gradlew :trellis-app:exportApiContracts` writes
-  `contracts/openapi/openapi.json` and `contracts/graphql/schema.graphqls`; `checkApiContracts` runs in `check`.
-  After changing an endpoint or schema: export, run `build-logic/scripts/contracts/generate.sh`, then
+  `contracts/openapi/openapi.json`; `checkApiContracts` runs in `check`.
+  After changing an endpoint: export, run `build-logic/scripts/contracts/generate.sh`, then
   `pnpm build` in `contracts/packages/npm`, and commit sources and generated output together. web and AI
   then update their snapshot or pin ([updating contracts](docs/architecture/contracts.md#updating-contracts)).
 
@@ -403,7 +401,7 @@ decision; `AspectOrderingTest` pins it.
 
 ## How to add...
 
-Recipes for a feature, module, endpoint, GraphQL field, event, migration, config property or feature
+Recipes for a feature, module, endpoint, event, migration, config property or feature
 flag, with every edit point: [how to add](docs/guide/new-module.md#12-how-to-add). Read the matching one
 first. Rules that always apply:
 

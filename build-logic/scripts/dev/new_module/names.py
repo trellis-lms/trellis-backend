@@ -25,7 +25,7 @@ class Names:
     A module is a group of business features with one lifecycle, not one aggregate (decision T26), so the
     module's name and the aggregate's name are two different things:
 
-    * ``slug`` is the module: the directory, the Gradle project (minus the prefix), the changelog and GraphQL
+    * ``slug`` is the module: the directory, the Gradle project (minus the prefix), the changelog and schema
       resource folders. It may contain hyphens (``learning-content``).
     * ``pkg`` is the same module as a Java package segment, hyphens removed (``learningcontent``). Nested
       packages are deliberately not used: ArchUnit tells modules apart by this one segment, so
@@ -46,8 +46,8 @@ class Names:
         features: list[str] | None = None,
     ) -> None:
         self.name = name  # course     table, permission prefix, audit actions, prose
-        self.agg = aggregate  # Course     class-name prefix, GraphQL type, aggregate type
-        self.plural = plural  # courses    REST path, GraphQL list field
+        self.agg = aggregate  # Course     class-name prefix, aggregate type
+        self.plural = plural  # courses    REST path
         self.prefix = prefix  # CO         reference-code prefix
         self.slug = slug or name  # learning-content   directory, Gradle project, resource folders
         self.pkg = self.slug.replace("-", "")  # learningcontent   the Java package segment

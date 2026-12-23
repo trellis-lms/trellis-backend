@@ -8,6 +8,7 @@ import io.trellis.platform.aspect.support.AspectContexts;
 import io.trellis.platform.error.PlatformMessages;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -17,12 +18,9 @@ import org.springframework.util.ReflectionUtils;
 /** Enforces {@link RequiresFeature}. */
 @Aspect
 @Order(AspectOrder.FEATURE_TOGGLE)
+@RequiredArgsConstructor
 public class RequiresFeatureAspect {
   private final FeatureFlagSource flags;
-
-  public RequiresFeatureAspect(FeatureFlagSource flags) {
-    this.flags = flags;
-  }
 
   @Around("@annotation(toggle)")
   public Object toggle(ProceedingJoinPoint pjp, RequiresFeature toggle) throws Throwable {

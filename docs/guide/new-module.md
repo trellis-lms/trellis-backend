@@ -126,7 +126,6 @@ trellis-learning-content/
     │       └── rest/CourseController.java, CourseDetailsRequest.java, CoursePage.java
     └── resources/
         ├── META-INF/spring/...AutoConfiguration.imports
-        └── graphql/learning-content/course.graphqls
 ```
 
 Lệnh tự nối module vào `settings.gradle.kts`, `trellis-app/build.gradle.kts` và master changelog (một
@@ -250,7 +249,7 @@ Năm chỗ cần sửa, theo thứ tự này:
 
 1. **`domain/course/model/Course.java`** — thêm dữ liệu và **luật** thật: `language`, `cefrLevel`,
    `lessonCount`, và các quy tắc kiểu "khoá đã ACTIVE thì không đổi ngôn ngữ". Luật nghiệp vụ thuộc về
-   domain, không phải controller, vì mọi đường vào (REST, GraphQL, consumer) đều phải chịu cùng một luật.
+   domain, không phải controller, vì mọi đường vào (REST, consumer) đều phải chịu cùng một luật.
 2. **`domain/course/value/`** — thứ có quy tắc riêng thì tách thành value object: `CefrLevel` chỉ nhận
    A1…C2, `LanguageCode` chuẩn hoá chữ thường. Đừng để chúng là `String`.
 3. **`application/course/validation/CourseValidator.java`** — kiểm tra đầu vào, gom hết lỗi rồi trả một
@@ -278,7 +277,7 @@ Ví dụ thêm `lesson` vào `trellis-learning-content`. Lệnh sinh đã tạo 
 4. **`api/error/`** — thêm hằng số vào `CourseErrorCode`, hoặc tạo `LessonErrorCode` nếu đã nhiều.
 5. **`infrastructure/persistence/JdbcLessonRepository.java`** — cùng thư mục với repository của course,
    không tạo `persistence/lesson/`.
-6. **`web/rest/LessonController.java`** và **`web/graphql/`** — cùng thư mục, không chia theo feature.
+6. **`web/rest/LessonController.java`** — cùng thư mục, không chia theo feature.
 7. **Changeset mới**: `trellis-app/src/main/resources/db/changelog/schema/learning-content/006-lesson.sql` (số tiếp theo của module,
    id `learning-content-006-lesson`), rồi **tự thêm** dòng include vào cuối section của module trong
    `trellis-app/src/main/resources/db/changelog/db.changelog-schema.yaml`. Lệnh sinh chỉ làm việc này cho
@@ -298,7 +297,7 @@ là lúc nó có dữ liệu riêng mà module hiện tại không nên đọc, 
 | Cần | Làm ở đâu | Xem mẫu |
 | --- | --- | --- |
 | Báo cho hệ thống khác biết (gửi mail, cập nhật thống kê) | `api/event/` khai payload, use case gọi outbox trong cùng transaction | `trellis-notification` với `notification.published` |
-| Màn hình cần dữ liệu tổng hợp nhiều nguồn | `web/graphql/` + schema của module, dùng `@BatchMapping` để tránh N+1 | `NotificationGraphQlController` |
+| Màn hình cần dữ liệu tổng hợp nhiều nguồn | thêm một read REST nhỏ trong `web/rest/`; dữ liệu theo từng dòng thì lấy bằng một query gộp để tránh N+1 | `GET /api/notifications/{code}/stats` |
 | Số liệu đọc nhiều, tính nặng | read model riêng: `infrastructure/messaging/` cập nhật theo event, kèm `ReadModelRebuilder` để dựng lại | `NotificationStatsProjection` |
 | Phản ứng với event của module khác | `infrastructure/messaging/` với một `EventHandler` | `NotificationStatsProjection` |
 | Gọi API bên ngoài | `infrastructure/client/` | chưa có mẫu |
@@ -315,7 +314,7 @@ Nguyên tắc: `api/` là thứ **module khác được import**; mọi thứ c�
 | Bảng không tồn tại | quên dòng include trong master changelog (lệnh sinh làm sẵn cho changeset đầu, các changeset sau bạn tự thêm) |
 | ArchUnit đỏ | đặt class sai tầng, ví dụ gọi repository hoặc `EntityManager` từ `application/` |
 | ArchUnit không nhận ra module là module nghiệp vụ | package bị lồng (`io.trellis.learning.content`) — phải là một segment |
-| Logic nghiệp vụ không chạy khi gọi từ GraphQL | luật nằm trong controller REST thay vì trong domain hoặc application |
+| Logic nghiệp vụ không chạy khi gọi từ consumer | luật nằm trong controller REST thay vì trong domain hoặc application |
 | `@Transactional` không có tác dụng | đặt trên method private, hoặc gọi nội bộ qua `this` nên proxy không chạy |
 | `@Idempotent` không chặn request lặp | key SpEL trỏ sai field, nên mỗi lần gọi ra một key khác |
 
@@ -355,8 +354,6 @@ Chạy `./gradlew build` để xác nhận.
 - **An endpoint**: a thin controller in `web/rest` taking `RequestContext ctx` and calling an application
   use-case class. Unauthenticated only with `@PublicEndpoint` (rare). Errors are exceptions with an `ErrorCode`.
   Then export the contracts and regenerate the clients ([updating contracts](../architecture/contracts.md#updating-contracts)).
-- **A GraphQL field**: add it to the module's `.graphqls`, map it in `web/graphql` (`@BatchMapping` for anything
-  loaded per parent), export the contracts, `npm run contracts:generate` in trellis-web.
 - **An event**: write `contracts/events/<type>/v1.schema.json` first; add a payload record and the event-type
   constant; call `outbox.append(ctx, OutboxMessage.of(TYPE, "Aggregate", id, payload))` inside the
   transaction; add the type to `trellis.setup.topics`. Consumers implement `EventHandler<T>` with a unique,

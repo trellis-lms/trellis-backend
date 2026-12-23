@@ -17,9 +17,11 @@
 set -euo pipefail
 
 # ---- checkouts (override with env vars) ---------------------------------------------------------
-BACKEND_DIR="${TRELLIS_VIDEO_BACKEND_DIR:-/Users/tam/Documents/projects/trellis-backend}"
-AI_DIR="${TRELLIS_VIDEO_AI_DIR:-/Users/tam/Documents/projects/trellis-ai}"
-WEB_DIR="${TRELLIS_VIDEO_WEB_DIR:-/Users/tam/Documents/projects/trellis-web}"
+# The three repos are siblings (decision T21), so they are found from this script's own checkout.
+SCRIPT_BACKEND_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+BACKEND_DIR="${TRELLIS_VIDEO_BACKEND_DIR:-$SCRIPT_BACKEND_DIR}"
+AI_DIR="${TRELLIS_VIDEO_AI_DIR:-$SCRIPT_BACKEND_DIR/../trellis-ai}"
+WEB_DIR="${TRELLIS_VIDEO_WEB_DIR:-$SCRIPT_BACKEND_DIR/../trellis-web}"
 
 # ---- ports ----------------------------------------------------------------------------------------
 BACKEND_PORT=8080

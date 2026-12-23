@@ -9,8 +9,10 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
+import lombok.RequiredArgsConstructor;
 
 /** Generates bearer secrets and exposes only their deterministic SHA-256 storage hash. */
+@RequiredArgsConstructor
 public final class SecureTokenCodec implements TokenCodec {
   private static final String ACCESS_PREFIX = "tr_at_";
   private static final String REFRESH_PREFIX = "tr_rt_";
@@ -19,10 +21,6 @@ public final class SecureTokenCodec implements TokenCodec {
   private static final int TOKEN_BYTES = 32;
 
   private final SecureRandom random;
-
-  public SecureTokenCodec(SecureRandom random) {
-    this.random = random;
-  }
 
   @Override
   public SecretToken issue(TokenType type) {

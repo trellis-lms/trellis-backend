@@ -77,14 +77,12 @@ class ArchitectureTest {
   }
 
   /** Packages of the modules dissolved by decisions T18 and T19; nothing may recreate them. */
-  private static final List<String> DISSOLVED_MODULE_PACKAGES =
-      List.of("io.trellis.aop..", "io.trellis.platform.graphql..");
+  private static final List<String> DISSOLVED_MODULE_PACKAGES = List.of("io.trellis.aop..");
 
   /** Removed Gradle projects; ADR 0014 retains the events/web Java packages, not their projects. */
   private static final List<String> DISSOLVED_MODULES =
       List.of(
           "trellis-aop",
-          "trellis-platform-graphql",
           "trellis-platform-security",
           "trellis-platform-persistence",
           "trellis-platform-observability",
@@ -128,9 +126,7 @@ class ArchitectureTest {
         .resideInAnyPackage(
             "io.trellis.platform.web..",
             "org.springframework.web..",
-            "org.springframework.graphql..",
             "org.springframework.security.web..",
-            "graphql..",
             "jakarta.servlet..")
         .because("platform infrastructure must remain usable in non-servlet runs (ADR 0014)")
         .check(classes);
@@ -476,8 +472,8 @@ class ArchitectureTest {
         .dependOnClassesThat()
         .resideInAnyPackage("org.springframework.jdbc..", "io.trellis.platform.events.outbox..")
         .because(
-            "REST and GraphQL controllers (resolvers included) go through application services, which"
-                + " own authorization and transactions; a resolver reading a repository bypasses both")
+            "controllers go through application services, which own authorization and transactions;"
+                + " a controller reading a repository bypasses both")
         .allowEmptyShould(true)
         .check(classes);
   }

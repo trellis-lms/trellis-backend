@@ -33,7 +33,10 @@ import lombok.Setter;
 @SqlResultSetMapping(
     name = UserSessionEntity.WITH_USER,
     entities = @EntityResult(entityClass = UserEntity.class),
-    columns = @ColumnResult(name = "session_id", type = Long.class))
+    columns = {
+      @ColumnResult(name = "session_id", type = Long.class),
+      @ColumnResult(name = "access_expires_at", type = Instant.class)
+    })
 public class UserSessionEntity {
   public static final String WITH_USER = "UserSessionWithUser";
 

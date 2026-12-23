@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -24,6 +25,7 @@ import org.apache.kafka.common.serialization.StringDeserializer;
  * topic, and commits the DLQ offset only after the re-send was acknowledged. A crash in between
  * re-sends again (consumers dedupe).
  */
+@RequiredArgsConstructor
 public final class KafkaDeadLetterReplayer implements DeadLetterReplayer {
   private static final Duration POLL = Duration.ofSeconds(2);
   private static final Duration SEND_TIMEOUT = Duration.ofSeconds(10);
@@ -33,17 +35,6 @@ public final class KafkaDeadLetterReplayer implements DeadLetterReplayer {
   private final EventTransport transport;
   private final TopicResolver topics;
   private final String groupPrefix;
-
-  public KafkaDeadLetterReplayer(
-      Map<String, Object> consumerConfig,
-      EventTransport transport,
-      TopicResolver topics,
-      String groupPrefix) {
-    this.consumerConfig = consumerConfig;
-    this.transport = transport;
-    this.topics = topics;
-    this.groupPrefix = groupPrefix;
-  }
 
   @Override
   public int replay(String eventType, int max) {

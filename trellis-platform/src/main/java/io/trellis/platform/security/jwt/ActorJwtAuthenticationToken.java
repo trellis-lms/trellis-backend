@@ -2,7 +2,9 @@ package io.trellis.platform.security.jwt;
 
 import io.trellis.common.context.Actor;
 import io.trellis.platform.security.ActorAuthentication;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
@@ -22,5 +24,10 @@ public final class ActorJwtAuthenticationToken extends JwtAuthenticationToken
   @Override
   public Actor actor() {
     return actor;
+  }
+
+  @Override
+  public Optional<Instant> expiresAt() {
+    return Optional.ofNullable(getToken().getExpiresAt());
   }
 }

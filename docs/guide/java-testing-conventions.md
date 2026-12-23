@@ -220,6 +220,6 @@ Platform/tooling guardrails include `ArchitectureTest` (ArchUnit rules),
 `ContextLoadTest`, `ConfigClassificationTest` (never disable), `AspectOrderingTest`, `EnvelopeContractTest`
 (serialised envelope vs `contracts/events/envelope.schema.json`), `SharedVectorsTest` (Java must match
 `contracts/testdata/*.json`, shared with Python), `NotificationFlowTest` (the template's reference flow: REST publish ->
-outbox -> in-memory relay -> projection exactly once, idempotent replay, STAFF 404, GraphQL stats; real RS256
+outbox -> in-memory relay -> projection exactly once, idempotent replay, STAFF 404, REST stats; real RS256
 tokens from a test key via `@TestBean JwtDecoder`) and `ApiContractsExport` (tooling, tag `api-contracts`,
 excluded from `test`; run by `exportApiContracts`/`checkApiContracts`).

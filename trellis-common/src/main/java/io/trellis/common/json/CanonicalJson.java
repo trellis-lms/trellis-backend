@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Canonical JSON writer and a small strict parser, with no dependencies.
@@ -155,13 +157,10 @@ public final class CanonicalJson {
     out.append('"');
   }
 
+  @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
   private static final class Parser {
     private final String text;
     private int pos;
-
-    Parser(String text) {
-      this.text = text;
-    }
 
     boolean atEnd() {
       return pos >= text.length();

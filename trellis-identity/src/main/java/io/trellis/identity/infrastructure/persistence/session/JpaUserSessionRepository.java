@@ -51,7 +51,8 @@ public class JpaUserSessionRepository implements UserSessionRepository {
         .findFirst()
         .map(
             row ->
-                new ActiveAccessSession(UserEntities.toDomain((UserEntity) row[0]), (Long) row[1]));
+                new ActiveAccessSession(
+                    UserEntities.toDomain((UserEntity) row[0]), (Long) row[1], (Instant) row[2]));
   }
 
   @Override

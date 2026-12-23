@@ -16,7 +16,7 @@ import java.lang.annotation.Target;
  *
  * <p><b>Do not use</b> for data-dependent rules ("only the author may edit this notification"):
  * load the data and call {@code AuthorizationService.require} explicitly. Do not put it on
- * controllers; GraphQL and consumers call the service directly and would bypass it.
+ * controllers; consumers call the service directly and would bypass it.
  *
  * <p>Values must be constants from a {@code @PermissionCatalog} class; unknown names fail startup.
  */

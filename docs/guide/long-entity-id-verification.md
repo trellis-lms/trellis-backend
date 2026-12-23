@@ -60,7 +60,7 @@ All passed after adding missing template imports. The smoke test booted the gene
 fresh PostgreSQL, created a row with repository save and verified the generated Long ID and reloaded
 aggregate. The generated module was confined to the disposable copy.
 
-Two tooling retries are not production failures: package GraphQL generation must run from its
+Two tooling retries are not production failures: package type generation must run from its
 codegen directory for plugin resolution; a compiler executable absent in that directory was replaced
 by the available pinned TypeScript 6 installation. The first concurrent Playwright runs shared the
 default artifact directory and one failed at teardown with ENOENT; the isolated-output rerun passed.

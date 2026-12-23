@@ -6,12 +6,6 @@ spring:
   mail:
     host: ${TRELLIS_SMTP_HOST:localhost}
     port: ${TRELLIS_SMTP_PORT:1025}
-  graphql:
-    schema:
-      introspection:
-        enabled: false
-    graphiql:
-      enabled: false
 springdoc:
   api-docs:
     enabled: true

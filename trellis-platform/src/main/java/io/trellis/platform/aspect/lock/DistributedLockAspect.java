@@ -10,6 +10,7 @@ import io.trellis.platform.aspect.support.SpelKeyEvaluator;
 import io.trellis.platform.error.PlatformMessages;
 import java.time.Duration;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -20,6 +21,7 @@ import org.springframework.core.annotation.Order;
 /** Enforces {@link DistributedLock}; ordered outside the transaction (see AspectOrder). */
 @Aspect
 @Order(AspectOrder.DISTRIBUTED_LOCK)
+@RequiredArgsConstructor
 public class DistributedLockAspect {
   private static final Logger log = LoggerFactory.getLogger(DistributedLockAspect.class);
   private static final String LEASE_OVERRUN_METRIC = "trellis.lock.lease.overrun";
@@ -27,12 +29,6 @@ public class DistributedLockAspect {
   private final LockProvider locks;
   private final SpelKeyEvaluator spel;
   private final MeterRegistry meters;
-
-  public DistributedLockAspect(LockProvider locks, SpelKeyEvaluator spel, MeterRegistry meters) {
-    this.locks = locks;
-    this.spel = spel;
-    this.meters = meters;
-  }
 
   @Around("@annotation(lock)")
   public Object lock(ProceedingJoinPoint pjp, DistributedLock lock) throws Throwable {

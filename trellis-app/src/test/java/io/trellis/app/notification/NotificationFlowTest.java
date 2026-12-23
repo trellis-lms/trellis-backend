@@ -47,22 +47,11 @@ import tools.jackson.databind.json.JsonMapper;
 class NotificationFlowTest {
   private static final Duration WAIT = Duration.ofSeconds(15);
   private static final String NOTIFICATIONS = "/api/notifications";
-  private static final String GRAPHQL = "/api/graphql";
   private static final String ADMIN_ROLE = "notification-admin";
   private static final String READER_ROLE = "notification-reader";
   private static final String STAFF_ROLE = "staff";
   private static final String PROJECTION = "notification-stats-projection";
   private static final String DUPLICATE_METRIC = "inbox.duplicate";
-  private static final String LIST_QUERY =
-      "{ notifications(first: 50) { items { code stats { publishCount } } } }";
-  private static final String SCOPED_QUERY =
-      """
-      query StaffVisibility($code: ID!) {
-        notification(code: $code) { code }
-        notifications(first: 50) { items { code } }
-      }
-      """;
-
   @TestBean private JwtDecoder jwtDecoder;
   @LocalServerPort private int port;
   private final TestApiClient http;
@@ -88,11 +77,10 @@ class NotificationFlowTest {
     assertEquals(HttpStatus.OK.value(), response.statusCode());
     assertEquals(1L, persistence.outboxRows(code));
     await(() -> publishCount(code) == 1, "notification publication projection");
-    val projected = graphQl(token(READER_ROLE), LIST_QUERY, Map.of());
-    assertEquals(HttpStatus.OK.value(), projected.statusCode());
-    val items = json.readTree(projected.body()).path("data").path("notifications").path("items");
-    val item = findByCode(items, code);
-    assertEquals(1, item.path("stats").path("publishCount").asInt());
+    val projected = stats(token(READER_ROLE), code);
+    val body = http.assertJsonBody(projected, HttpStatus.OK.value());
+    assertEquals(1, body.path("publishCount").asInt());
+    assertTrue(body.path("lastPublishedAt").isString());
   }
 
   @Test
@@ -155,20 +143,44 @@ class NotificationFlowTest {
   }
 
   @Test
-  void graphQlHidesStaffNotificationFromDetailAndList() throws Exception {
+  void statsOfADraftAreZero() throws Exception {
     // Given
-    val published = published(NotificationAudience.STAFF);
-    val reader = token(READER_ROLE);
+    val administrator = token(ADMIN_ROLE);
+    val code = createDraft(administrator, NotificationAudience.ALL);
 
     // When
-    val response = graphQl(reader, SCOPED_QUERY, Map.of("code", published.code()));
+    val response = stats(administrator, code);
 
     // Then
-    assertEquals(HttpStatus.OK.value(), response.statusCode());
-    val body = json.readTree(response.body());
-    val error = body.path("errors").path(0).path("extensions").path("code");
-    assertEquals("NOT_FOUND", error.asString());
-    val items = body.path("data").path("notifications").path("items");
+    val body = http.assertJsonBody(response, HttpStatus.OK.value());
+    assertEquals(0, body.path("publishCount").asInt());
+  }
+
+  @Test
+  void ordinaryReaderCannotRetrieveStaffNotificationStats() throws Exception {
+    // Given
+    val published = published(NotificationAudience.STAFF);
+
+    // When
+    val response = stats(token(READER_ROLE), published.code());
+
+    // Then
+    assertEquals(HttpStatus.NOT_FOUND.value(), response.statusCode());
+    assertEquals("NOTIFICATION_NOT_FOUND", json.readTree(response.body()).path("code").asString());
+  }
+
+  @Test
+  void ordinaryReaderDoesNotSeeStaffNotificationInTheList() throws Exception {
+    // Given
+    val published = published(NotificationAudience.STAFF);
+
+    // When
+    val response =
+        http.request(
+            port, HttpMethod.GET.name(), NOTIFICATIONS + "?first=50", token(READER_ROLE), null);
+
+    // Then
+    val items = http.assertJsonBody(response, HttpStatus.OK.value()).path("items");
     assertTrue(findByCode(items, published.code()).isMissingNode());
   }
 
@@ -198,11 +210,9 @@ class NotificationFlowTest {
         port, HttpMethod.POST.name(), notificationPath(code) + "/publish", actor, null, headers);
   }
 
-  private HttpResponse<String> graphQl(
-      final String actor, final String query, final Map<String, Object> variables)
-      throws Exception {
+  private HttpResponse<String> stats(final String actor, final String code) throws Exception {
     return http.request(
-        port, HttpMethod.POST.name(), GRAPHQL, actor, new GraphQlRequest(query, variables));
+        port, HttpMethod.GET.name(), notificationPath(code) + "/stats", actor, null);
   }
 
   private JsonNode findByCode(final JsonNode items, final String code) {
@@ -240,8 +250,6 @@ class NotificationFlowTest {
 
   private record NotificationRequest(
       String title, String body, NotificationSeverity severity, NotificationAudience audience) {}
-
-  private record GraphQlRequest(String query, Map<String, Object> variables) {}
 
   private record PublishedNotification(
       String code, String actor, String key, HttpResponse<String> response) {}

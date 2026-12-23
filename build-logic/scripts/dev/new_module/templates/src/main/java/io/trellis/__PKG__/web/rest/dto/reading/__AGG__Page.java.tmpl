@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 /**
- * One keyset page of __PLURAL__. Same shape as the GraphQL {@code __AGG__Page}: pass {@code nextCursor} as {@code
+ * One keyset page of __PLURAL__. Pass {@code nextCursor} as {@code
  * after} to get the next page; it is null exactly when {@code hasNext} is false.
  */
 public record __AGG__Page(@NotNull List<__AGG__Summary> items, String nextCursor, @NotNull boolean hasNext) {

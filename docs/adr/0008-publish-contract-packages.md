@@ -1,6 +1,6 @@
 # 0008. Publish the contract packages from release tags
 
-- Status: accepted
+- Status: accepted; the schema it says the npm package ships is removed by [0017](0017-rest-only.md)
 - Date: 2026-12-11
 - Supersedes: ADR 0007 only where it said no release or package publication is configured; build
   verification and the deferral of deployment stay as ADR 0007 decided
