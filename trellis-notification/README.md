@@ -102,7 +102,7 @@ Each signed-in person has one inbox (`notification-inbox:use`). It is a second f
 `GET /api/notification-inbox/stream` (`text/event-stream`) sends `event: inbox-changed` with
 `{unreadCount, hasMore}` when the stream opens and after every change, never an item: the client reads the
 list. A comment every 25 s keeps it alive, it closes when the access token expires, and one person holds at
-most 5 per instance (the sixth is 429). The writing transaction runs `pg_notify`, and each instance's
+most 5 per instance (opening a sixth closes the oldest). The writing transaction runs `pg_notify`, and each instance's
 `LISTEN` connection wakes its own streams ([ADR 0016](../docs/adr/0016-live-inbox-signals.md)). A lost
 signal is possible, so the client also re-reads the count on focus and every 60 s. Settings:
 `trellis.notification-inbox.stream.*`.

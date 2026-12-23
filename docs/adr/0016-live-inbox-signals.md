@@ -27,7 +27,8 @@ allows no table access outside a repository.
 - A transaction-mode connection pooler between the application and PostgreSQL breaks `LISTEN`; signals then
   stop while reads keep working.
 - Signals are not durable. A client re-reads the count on focus and on a timer.
-- The per-user stream cap is per instance.
+- The per-user stream cap is per instance. A stream over the cap closes the person's oldest one instead of
+  being refused, because a browser that left is only noticed when a write to it fails.
 - A proxy in front must not buffer `text/event-stream` responses.
 - A stream ends at token expiry, but ending a session earlier does not close it; until then it can learn only
   the unread count.

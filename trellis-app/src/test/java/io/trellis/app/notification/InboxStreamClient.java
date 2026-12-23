@@ -2,6 +2,7 @@ package io.trellis.app.notification;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import lombok.val;
@@ -26,6 +28,8 @@ final class InboxStreamClient implements AutoCloseable {
   private final HttpClient client;
   private final InputStream body;
   private final BlockingQueue<Integer> unreadCounts = new LinkedBlockingQueue<>();
+
+  private final CountDownLatch ended = new CountDownLatch(1);
 
   private InboxStreamClient(
       final HttpClient client, final InputStream body, final JsonMapper json) {
@@ -55,6 +59,10 @@ final class InboxStreamClient implements AutoCloseable {
     return count;
   }
 
+  void awaitEnd() throws InterruptedException {
+    assertTrue(ended.await(WAIT_SECONDS, TimeUnit.SECONDS), "the stream is still open");
+  }
+
   @Override
   public void close() throws IOException {
     body.close();
@@ -70,6 +78,8 @@ final class InboxStreamClient implements AutoCloseable {
           .forEach(signal -> unreadCounts.add(signal.path("unreadCount").asInt()));
     } catch (IOException | RuntimeException closed) {
       // Closing the stream ends the read.
+    } finally {
+      ended.countDown();
     }
   }
 }

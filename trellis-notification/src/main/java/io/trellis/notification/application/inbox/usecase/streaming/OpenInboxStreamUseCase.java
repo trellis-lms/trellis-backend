@@ -25,7 +25,8 @@ public class OpenInboxStreamUseCase {
   @SecurityAudited(value = SecurityAction.NOTIFICATION_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = NotificationPermissions.INBOX_USE)
   @Observed(name = "notification.inbox.stream")
-  public InboxSubscription execute(final RequestContext ctx, final Runnable onChange) {
-    return inboxStreamRegistry.subscribe(InboxOwner.idOf(ctx), onChange);
+  public InboxSubscription execute(
+      final RequestContext ctx, final Runnable onChange, final Runnable onEvict) {
+    return inboxStreamRegistry.subscribe(InboxOwner.idOf(ctx), onChange, onEvict);
   }
 }

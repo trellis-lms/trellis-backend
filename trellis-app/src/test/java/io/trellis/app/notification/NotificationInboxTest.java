@@ -15,6 +15,7 @@ import io.trellis.platform.events.transport.EventTransport;
 import io.trellis.platform.events.transport.OutboundEvent;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
@@ -48,6 +50,10 @@ class NotificationInboxTest {
   private static final AtomicLong NEXT_RECIPIENT = new AtomicLong(9_000_000_000L);
 
   @LocalServerPort private int port;
+
+  @Value("${trellis.notification-inbox.stream.max-per-user}")
+  private int maxStreamsPerUser;
+
   private final TestApiClient http;
   private final IdentityFixtures identities;
   private final EventTransport transport;
@@ -136,6 +142,39 @@ class NotificationInboxTest {
       deliver(delivery("round-" + UUID.randomUUID(), bystander.id()));
       assertEquals(1, bystanderStream.nextUnreadCount());
     }
+  }
+
+  @Test
+  void openingOneStreamOverTheLimitEndsOnlyTheOldest() throws Exception {
+    // Given
+    val person = person(LEARNER_ROLE);
+    val streams = new ArrayList<InboxStreamClient>();
+    try {
+      for (int i = 0; i < maxStreamsPerUser; i++) {
+        streams.add(openStream(person));
+      }
+
+      // When
+      streams.add(openStream(person));
+
+      // Then
+      streams.getFirst().awaitEnd();
+      deliver(delivery("round-" + UUID.randomUUID(), person.id()));
+      for (val stream : streams.subList(1, streams.size())) {
+        assertEquals(1, stream.nextUnreadCount());
+      }
+    } finally {
+      for (val stream : streams) {
+        stream.close();
+      }
+    }
+  }
+
+  /** Returns once the stream has sent its first count, so it is registered. */
+  private InboxStreamClient openStream(final Person person) throws Exception {
+    val stream = InboxStreamClient.open(port, person.token(), json);
+    assertEquals(0, stream.nextUnreadCount());
+    return stream;
   }
 
   /** A signed-in user holding one role. */
