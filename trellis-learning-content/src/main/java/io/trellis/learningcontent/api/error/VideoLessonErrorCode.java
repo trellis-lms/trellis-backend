@@ -34,6 +34,9 @@ public enum VideoLessonErrorCode implements ErrorCode {
   VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED(ErrorCategory.CONFLICT, "The step was not assigned"),
   /** Not a key sentence of the lesson. */
   VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Sentence not found"),
+  VIDEO_ASSIGNMENT_WORD_NOT_FOUND(ErrorCategory.NOT_FOUND, "Word not found"),
+  VIDEO_ASSIGNMENT_ALL_FINISHED(ErrorCategory.CONFLICT, "Every student has finished"),
+  VIDEO_ASSIGNMENT_STUDENT_FINISHED(ErrorCategory.CONFLICT, "The student has finished"),
   /** Unknown to this assignment: never assigned, or gone without work. */
   VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Student not found");
 

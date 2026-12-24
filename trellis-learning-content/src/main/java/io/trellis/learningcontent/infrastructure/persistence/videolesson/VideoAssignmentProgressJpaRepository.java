@@ -77,4 +77,30 @@ public interface VideoAssignmentProgressJpaRepository
       @Param("studentId") long studentId,
       @Param("completedAt") Instant completedAt,
       @Param("now") Instant now);
+
+  @Query(
+      value =
+          """
+          SELECT CAST(p.saved_word_ids AS text)
+            FROM video_assignment_progress p
+           WHERE p.assignment_id = :assignmentId AND p.student_id = :studentId
+          """,
+      nativeQuery = true)
+  Optional<String> findSavedWords(
+      @Param("assignmentId") long assignmentId, @Param("studentId") long studentId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE video_assignment_progress
+             SET saved_word_ids = CAST(:wordIds AS jsonb), updated_at = :now
+           WHERE assignment_id = :assignmentId AND student_id = :studentId
+          """,
+      nativeQuery = true)
+  int saveWords(
+      @Param("assignmentId") long assignmentId,
+      @Param("studentId") long studentId,
+      @Param("wordIds") String wordIds,
+      @Param("now") Instant now);
 }

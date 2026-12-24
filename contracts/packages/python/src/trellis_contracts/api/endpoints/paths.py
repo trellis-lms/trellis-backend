@@ -202,6 +202,8 @@ class MyVideoAssignmentPaths:
     GET_MY_VIDEO_ASSIGNMENT: Final = "/api/me/video-assignments/{id}"
     ANSWER_LESSON_SENTENCE: Final = "/api/me/video-assignments/{id}/sentences/{cueIndex}/answers"
     WATCH_LESSON_SENTENCE: Final = "/api/me/video-assignments/{id}/sentences/{cueIndex}/watched"
+    SAVE_LESSON_WORD: Final = "/api/me/video-assignments/{id}/words/{wordId}"
+    REMOVE_LESSON_WORD: Final = "/api/me/video-assignments/{id}/words/{wordId}"
 
 
 class NotificationPaths:
@@ -348,6 +350,7 @@ class VideoAssignmentPaths:
 
     LIST_CLASS_VIDEO_ASSIGNMENTS: Final = "/api/video-assignments"
     GET_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}"
+    REMIND_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}/reminders"
     GET_ASSIGNMENT_STUDENT: Final = "/api/video-assignments/{id}/students/{studentId}"
     LIST_LESSON_ASSIGNMENTS: Final = "/api/video-lessons/{id}/assignments"
     ASSIGN_VIDEO_LESSON: Final = "/api/video-lessons/{id}/assignments"

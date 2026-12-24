@@ -9,14 +9,18 @@ import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetA
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetVideoAssignmentUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListClassVideoAssignmentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListLessonAssignmentsUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.reviewing.RemindVideoAssignmentUseCase;
 import io.trellis.learningcontent.application.videolesson.view.AssignmentStudentView;
+import io.trellis.learningcontent.application.videolesson.view.CreatedAssignmentReminderView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentDetailView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentView;
 import io.trellis.learningcontent.web.rest.dto.videolesson.AssignVideoLessonRequest;
+import io.trellis.learningcontent.web.rest.dto.videolesson.RemindVideoAssignmentRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -41,6 +46,7 @@ class VideoAssignmentController {
   private final ListClassVideoAssignmentsUseCase listOfClass;
   private final GetVideoAssignmentUseCase getAssignment;
   private final GetAssignmentStudentUseCase getStudent;
+  private final RemindVideoAssignmentUseCase remind;
 
   @GetMapping(OF_LESSON)
   public List<VideoAssignmentView> listLessonAssignments(
@@ -79,5 +85,17 @@ class VideoAssignmentController {
       @PathVariable final String id,
       @PathVariable final String studentId) {
     return getStudent.execute(ctx, id, studentId);
+  }
+
+  @PostMapping(BASE_PATH + "/{id}/reminders")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RateLimited(policy = VideoRateLimitPolicies.ASSIGNMENT_REMINDER)
+  public CreatedAssignmentReminderView remindVideoAssignment(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestHeader(name = HttpHeaderNames.IDEMPOTENCY_KEY, required = false)
+          final String idempotencyKey,
+      @Valid @RequestBody final RemindVideoAssignmentRequest request) {
+    return remind.execute(ctx, id, request.studentIds(), request.text(), idempotencyKey);
   }
 }

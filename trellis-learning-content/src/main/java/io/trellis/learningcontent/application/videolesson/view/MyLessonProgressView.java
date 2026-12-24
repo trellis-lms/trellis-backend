@@ -11,6 +11,7 @@ import java.util.List;
  */
 public record MyLessonProgressView(
     @NotNull List<SentenceProgressView> sentences,
+    @NotNull List<String> savedWordIds,
     Instant completedAt,
     Instant finishedAt,
     @NotNull boolean late) {}

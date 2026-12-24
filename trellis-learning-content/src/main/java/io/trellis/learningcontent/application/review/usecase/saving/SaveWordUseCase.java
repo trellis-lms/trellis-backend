@@ -5,13 +5,11 @@ import io.trellis.common.aop.RequiresFeature;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
-import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
-import io.trellis.learningcontent.application.review.port.CardSourceRepository;
-import io.trellis.learningcontent.application.review.port.ReviewCardRepository;
 import io.trellis.learningcontent.application.review.support.ReviewCardViews;
 import io.trellis.learningcontent.application.review.support.TranscriptRefs;
+import io.trellis.learningcontent.application.review.support.WordCards;
 import io.trellis.learningcontent.application.review.view.SavedReviewCardView;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
@@ -27,7 +25,6 @@ import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,8 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SaveWordUseCase {
   private final VideoLearners learners;
-  private final ReviewCardRepository cards;
-  private final CardSourceRepository sources;
+  private final WordCards wordCards;
   private final TranscriptRefs transcripts;
   private final ReviewCardViews views;
   private final ValidationPipeline<SaveWordCommand> validationPipeline;
@@ -61,46 +57,25 @@ public class SaveWordUseCase {
     final Instant now = DatabaseInstants.now(clock);
     final String lemma = Lemmas.of(command.surface(), command.language());
 
-    final Optional<ReviewCard> existing = cards.lockWord(learner.id(), command.language(), lemma);
-    final boolean created;
-    ReviewCard card;
-    if (existing.isPresent()) {
-      created = false;
-      card = existing.get();
-    } else {
-      final Optional<ReviewCard> inserted =
-          cards.insertIfAbsent(draft(learner, command, lemma, now));
-      created = inserted.isPresent();
-      card =
-          inserted.orElseGet(
-              () ->
-                  cards
-                      .lockWord(learner.id(), command.language(), lemma)
-                      .orElseThrow(
-                          () ->
-                              new IllegalStateException(
-                                  LearningContentMessages.REVIEW_CARD_VANISHED_AFTER_INSERT)));
-    }
-
-    sources.addIfAbsent(
-        new CardSource(
-            null,
-            card.id(),
+    final WordCards.Saved saved =
+        wordCards.save(
             learner.id(),
-            source.sentence().strip(),
-            new YoutubeVideoId(source.videoId()),
-            transcriptId,
-            source.startMs(),
-            source.endMs(),
-            now));
-    if (!created) {
-      final ReviewCard withMeaning = card.withMeaningIfEmpty(command.meaning(), now);
-      if (withMeaning != card) {
-        cards.update(withMeaning);
-        card = withMeaning;
-      }
-    }
-    return new SavedReviewCardView(views.of(card), created);
+            command.language(),
+            lemma,
+            command.meaning(),
+            () -> draft(learner, command, lemma, now),
+            new CardSource(
+                null,
+                null,
+                learner.id(),
+                source.sentence().strip(),
+                new YoutubeVideoId(source.videoId()),
+                transcriptId,
+                source.startMs(),
+                source.endMs(),
+                now),
+            now);
+    return new SavedReviewCardView(views.of(saved.card()), saved.created());
   }
 
   private static ReviewCard draft(
@@ -122,6 +97,7 @@ public class SaveWordUseCase {
         null,
         TopicChoice.AUTOMATIC,
         DeckKind.OWN,
+        null,
         null,
         CardSchedule.fresh(now),
         null,

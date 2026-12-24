@@ -47,6 +47,7 @@ class MyLessonProgressView(BaseModel):
     completed_at: Annotated[AwareDatetime | None, Field(alias="completedAt")] = None
     finished_at: Annotated[AwareDatetime | None, Field(alias="finishedAt")] = None
     late: bool
+    saved_word_ids: Annotated[list[str], Field(alias="savedWordIds")]
     sentences: list[SentenceProgressView]
 
 

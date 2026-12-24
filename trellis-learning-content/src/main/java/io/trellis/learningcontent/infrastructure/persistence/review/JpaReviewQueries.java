@@ -9,6 +9,7 @@ import io.trellis.learningcontent.application.review.port.ReviewQueries;
 import io.trellis.learningcontent.application.review.view.ReviewCardStateView;
 import io.trellis.learningcontent.application.review.view.ReviewCardTotalsView;
 import io.trellis.learningcontent.application.review.view.VideoSavedView;
+import io.trellis.learningcontent.domain.review.model.DeckKind;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.model.ReviewLog;
 import io.trellis.learningcontent.domain.review.policy.ReviewLimits;
@@ -51,6 +52,7 @@ class JpaReviewQueries implements ReviewQueries {
   private static final String SUSPENDED = "c.suspended_at IS NOT NULL";
   private static final String IN_STATE = "c.suspended_at IS NULL AND c.state = :state";
   private static final String OF_TYPE = "c.card_type = :cardType";
+  private static final String OF_LESSON = "c.lesson_id = :lessonId";
   private static final String OF_DECK = "c.deck_kind = :deckKind";
   private static final String OF_VIDEO = "c.youtube_video_id = :videoId";
   private static final String NO_TOPIC = "c.card_type = 'WORD' AND c.topic IS NULL";
@@ -143,6 +145,9 @@ class JpaReviewQueries implements ReviewQueries {
     }
     if (filter.videoId() != null) {
       select = select.and(OF_VIDEO).bind("videoId", filter.videoId());
+    }
+    if (filter.lessonId() != null) {
+      select = select.and(OF_LESSON).bind("lessonId", filter.lessonId());
     }
     if (filter.noTopic()) {
       select = select.and(NO_TOPIC);
@@ -250,7 +255,8 @@ class JpaReviewQueries implements ReviewQueries {
         .map(
             row ->
                 new DeckCounts(
-                    row.getVideoId(),
+                    DeckKind.valueOf(row.getKind()),
+                    row.getKey(),
                     row.getTitle(),
                     row.getDue().intValue(),
                     row.getFresh().intValue(),

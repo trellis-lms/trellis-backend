@@ -57,6 +57,7 @@ public class ListReviewCardsUseCase {
             query.cardType(),
             deck.deckKind(),
             deck.videoId(),
+            deck.lessonId(),
             topic,
             noTopic,
             query.language(),

@@ -1212,6 +1212,8 @@ Table review_card {
   transcript_id bigint [null]
   segment_start_ms bigint [null]
   segment_end_ms bigint [null]
+  lesson_id bigint [null, note: 'set on a card of a lesson deck']
+  lesson_title varchar(160) [null]
   video_title varchar(300) [null]
   spoken_in_video boolean [null]
   state varchar(16) [not null]
@@ -1238,11 +1240,13 @@ Table review_card {
     (transcript_id) [name: 'ix_review_card_unread_sentence', note: 'WHERE card_type = SENTENCE AND pronunciation = []']
   }
   Note: '''
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/021-lesson-reminders-deck.sql (LESSON deck, lesson_id, lesson_title).
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/011-review-card.sql
 A review card of a video learner: a WORD card, one per learner, language and base form (card_key = the lemma), with the sentences it was met in as review_card_source rows; or a SENTENCE card, one per learner, video and normalized sentence. The FSRS columns are the schedule, owned by the server and pinned to ts-fsrs 6.0.1 (ADR 0022). suspended_at keeps the FSRS state. version bumps on every change and is what an answer (409) and an edit (If-Match, 412) compare. Automatic topic sorting updates topic only WHERE topic_choice = AUTOMATIC.
 CONSTRAINT ck_review_card_type CHECK (card_type IN ('WORD', 'SENTENCE'))
 CONSTRAINT ck_review_card_state CHECK (state IN ('NEW', 'LEARNING', 'REVIEW', 'RELEARNING'))
-CONSTRAINT ck_review_card_deck CHECK (deck_kind IN ('OWN', 'VIDEO'))
+CONSTRAINT ck_review_card_deck CHECK (deck_kind IN ('OWN', 'VIDEO', 'LESSON'))
+CONSTRAINT ck_review_card_lesson CHECK ((deck_kind = 'LESSON') = (lesson_id IS NOT NULL))
 CONSTRAINT ck_review_card_topic_choice CHECK (topic_choice IN ('AUTOMATIC', 'LEARNER'))
 CONSTRAINT ck_review_card_part_of_speech CHECK (part_of_speech IS NULL OR part_of_speech IN ('NOUN', 'VERB', 'ADJ', 'ADV'))
 CONSTRAINT ck_review_card_topic CHECK (card_type = 'WORD' OR topic IS NULL)
@@ -1524,6 +1528,23 @@ CONSTRAINT ck_video_assignment_progress_words CHECK (saved_word_ids is a JSON ar
 '''
 }
 
+Table video_assignment_reminder {
+  id bigint [pk, not null, default: `nextval('video_assignment_reminder_id_seq')`]
+  assignment_id bigint [not null]
+  text varchar(500) [not null]
+  sent_by bigint [not null]
+  sent_at timestamptz [not null]
+  recipient_ids jsonb [not null]
+  indexes {
+    (assignment_id, id) [name: 'ix_video_assignment_reminder']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/021-lesson-reminders-deck.sql
+A reminder a teacher sent about an assignment. sent_by and recipient_ids are users.id.
+CONSTRAINT ck_video_assignment_reminder_recipients CHECK (recipient_ids is a JSON array)
+'''
+}
+
 Table video_assignment_sentence {
   id bigint [pk, not null, default: `nextval('video_assignment_sentence_id_seq')`]
   assignment_id bigint [not null]
@@ -1704,6 +1725,7 @@ TableGroup learning_content {
   video_assignment_class
   video_assignment_progress
   video_assignment_sentence
+  video_assignment_reminder
   caption_source_policy
   caption_source_setting
   caption_source_change
@@ -1817,3 +1839,6 @@ Ref logical_83: video_assignment_progress.assignment_id > video_assignment.id
 Ref logical_84: video_assignment_progress.student_id > users.id
 Ref logical_85: video_assignment_sentence.assignment_id > video_assignment.id
 Ref logical_86: video_assignment_sentence.student_id > users.id
+Ref logical_87: video_assignment_reminder.assignment_id > video_assignment.id
+Ref logical_88: video_assignment_reminder.sent_by > users.id
+Ref logical_89: review_card.lesson_id > video_lesson.id

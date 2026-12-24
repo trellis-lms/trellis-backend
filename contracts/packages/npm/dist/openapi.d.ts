@@ -1007,6 +1007,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/video-assignments/{id}/words/{wordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveLessonWord"];
+        post?: never;
+        delete: operations["removeLessonWord"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/{id}/url": {
         parameters: {
             query?: never;
@@ -1983,6 +1999,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-assignments/{id}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remindVideoAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-assignments/{id}/students/{studentId}": {
         parameters: {
             query?: never;
@@ -2776,7 +2808,16 @@ export interface components {
         AssignmentList: {
             items: components["schemas"]["AssignmentItem"][];
         };
+        AssignmentReminderView: {
+            /** Format: int32 */
+            recipientCount: number;
+            /** Format: date-time */
+            sentAt: string;
+            text: string;
+        };
         AssignmentStudentView: {
+            /** Format: int32 */
+            savedWordCount: number;
             sentences: components["schemas"]["SentenceProgressView"][];
             student: components["schemas"]["RosterStudentView"];
         };
@@ -3173,6 +3214,13 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        CreatedAssignmentReminderView: {
+            id: string;
+            /** Format: int32 */
+            recipientCount: number;
+            /** Format: date-time */
+            sentAt: string;
+        };
         CreatedRoundReminderView: {
             id: string;
             /** Format: int32 */
@@ -3198,7 +3246,7 @@ export interface components {
         DeckRefView: {
             id: string;
             /** @enum {string} */
-            kind: "OWN" | "VIDEO";
+            kind: "OWN" | "VIDEO" | "LESSON";
             title?: string;
         };
         DeckView: {
@@ -3208,7 +3256,7 @@ export interface components {
             fresh: number;
             id: string;
             /** @enum {string} */
-            kind: "OWN" | "VIDEO";
+            kind: "OWN" | "VIDEO" | "LESSON";
             title?: string;
             /** Format: int32 */
             total: number;
@@ -3601,6 +3649,7 @@ export interface components {
             /** Format: date-time */
             finishedAt?: string;
             late: boolean;
+            savedWordIds: string[];
             sentences: components["schemas"]["SentenceProgressView"][];
         };
         MyVideoAssignmentView: {
@@ -4128,6 +4177,10 @@ export interface components {
         };
         ReleaseRequest: {
             papers: components["schemas"]["Paper"][];
+        };
+        RemindVideoAssignmentRequest: {
+            studentIds: string[];
+            text: string;
         };
         ReplayResponse: {
             eventType?: string;
@@ -4865,6 +4918,7 @@ export interface components {
         };
         VideoAssignmentDetailView: {
             content: components["schemas"]["LessonContentView"];
+            reminders: components["schemas"]["AssignmentReminderView"][];
             sentences: components["schemas"]["SentenceFiguresView"][];
             students: components["schemas"]["RosterStudentView"][];
             summary: components["schemas"]["VideoAssignmentView"];
@@ -7426,6 +7480,70 @@ export interface operations {
             };
         };
     };
+    saveLessonWord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                wordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyLessonProgressView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeLessonWord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                wordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyLessonProgressView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getMediaUrl: {
         parameters: {
             query?: never;
@@ -9761,6 +9879,43 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VideoAssignmentDetailView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remindVideoAssignment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemindVideoAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatedAssignmentReminderView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

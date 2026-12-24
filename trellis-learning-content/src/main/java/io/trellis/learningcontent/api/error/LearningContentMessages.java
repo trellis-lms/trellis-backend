@@ -97,6 +97,10 @@ public final class LearningContentMessages {
   public static final String VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED = "Step %s was not assigned";
   public static final String VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND = "Sentence %s not found";
   public static final String VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND = "Student %s not found";
+  public static final String VIDEO_ASSIGNMENT_WORD_NOT_FOUND = "Word %s not found";
+  public static final String VIDEO_ASSIGNMENT_ALL_FINISHED =
+      "Every student of video assignment %s has finished";
+  public static final String VIDEO_ASSIGNMENT_STUDENT_FINISHED = "Student %s has finished";
   public static final String VIDEO_ASSIGNMENT_CLASSES_ARCHIVED =
       "Every class of video assignment %s is archived";
   public static final String VIDEO_ASSIGNMENT_ALREADY_GIVEN = "%s already has this lesson until %s";

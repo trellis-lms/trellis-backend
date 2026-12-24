@@ -45,6 +45,7 @@ class JpaReviewCardRepository implements ReviewCardRepository {
   private static final String BY_AGE = " ORDER BY c.created_at, c.id LIMIT :limit";
   private static final String DECK_KIND = " AND c.deck_kind = :deckKind";
   private static final String VIDEO = " AND c.youtube_video_id = :videoId";
+  private static final String LESSON = " AND c.lesson_id = :lessonId";
   private static final String TOPIC = " AND c.topic = :topic";
   private static final String LANGUAGE = " AND c.language = :language";
   private static final String PRONUNCIATION_SEPARATOR = " ";
@@ -110,6 +111,8 @@ class JpaReviewCardRepository implements ReviewCardRepository {
             sentence == null ? null : sentence.endMs(),
             sentence == null ? null : sentence.videoTitle(),
             sentence == null ? null : sentence.spokenInVideo(),
+            draft.lesson() == null ? null : draft.lesson().lessonId(),
+            draft.lesson() == null ? null : draft.lesson().title(),
             schedule.state().name(),
             schedule.dueAt(),
             schedule.stability(),
@@ -231,6 +234,9 @@ class JpaReviewCardRepository implements ReviewCardRepository {
     if (filter.videoId() != null) {
       sql.append(VIDEO);
     }
+    if (filter.lessonId() != null) {
+      sql.append(LESSON);
+    }
     if (filter.topic() != null) {
       sql.append(TOPIC);
     }
@@ -248,6 +254,9 @@ class JpaReviewCardRepository implements ReviewCardRepository {
     }
     if (filter.videoId() != null) {
       query.setParameter("videoId", filter.videoId());
+    }
+    if (filter.lessonId() != null) {
+      query.setParameter("lessonId", filter.lessonId());
     }
     if (filter.topic() != null) {
       query.setParameter("topic", filter.topic().name());

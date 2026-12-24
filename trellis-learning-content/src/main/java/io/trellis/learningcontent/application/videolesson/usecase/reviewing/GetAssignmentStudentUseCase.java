@@ -55,6 +55,7 @@ public class GetAssignmentStudentUseCase {
         sheets
             .rows(assignment, lessons.contentOf(assignment).keyCueIndexes(), List.of(student))
             .getFirst(),
+        workRepository.savedWordsOf(assignment.id(), student.studentId()).size(),
         workRepository.sentencesOf(assignment.id(), student.studentId()).stream()
             .map(VideoAssignmentMapper::toSentenceProgressView)
             .toList());

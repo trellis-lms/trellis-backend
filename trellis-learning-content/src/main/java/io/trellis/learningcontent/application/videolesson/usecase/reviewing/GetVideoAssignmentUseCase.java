@@ -9,6 +9,7 @@ import io.trellis.learningcontent.api.security.VideoLessonPermissions;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.videolesson.mapper.VideoAssignmentMapper;
 import io.trellis.learningcontent.application.videolesson.mapper.VideoLessonMapper;
+import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentReminderRepository;
 import io.trellis.learningcontent.application.videolesson.port.VideoLessonRepository;
 import io.trellis.learningcontent.application.videolesson.support.AssignmentRoster;
 import io.trellis.learningcontent.application.videolesson.support.RosterSheets;
@@ -42,6 +43,7 @@ public class GetVideoAssignmentUseCase {
   private final AssignmentRoster roster;
   private final VideoAssignmentViews views;
   private final RosterSheets sheets;
+  private final VideoAssignmentReminderRepository reminderRepository;
   private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
@@ -65,6 +67,9 @@ public class GetVideoAssignmentUseCase {
         VideoLessonMapper.toLessonContentView(content),
         sheets.rows(assignment, content.keyCueIndexes(), roster),
         figures.stream().map(VideoAssignmentMapper::toSentenceFiguresView).toList(),
-        WeakSentences.of(figures));
+        WeakSentences.of(figures),
+        reminderRepository.of(assignment.id()).stream()
+            .map(VideoAssignmentMapper::toAssignmentReminderView)
+            .toList());
   }
 }

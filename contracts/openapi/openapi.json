@@ -717,8 +717,33 @@
         ],
         "type": "object"
       },
+      "AssignmentReminderView": {
+        "properties": {
+          "recipientCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipientCount",
+          "sentAt",
+          "text"
+        ],
+        "type": "object"
+      },
       "AssignmentStudentView": {
         "properties": {
+          "savedWordCount": {
+            "format": "int32",
+            "type": "integer"
+          },
           "sentences": {
             "items": {
               "$ref": "#/components/schemas/SentenceProgressView"
@@ -730,6 +755,7 @@
           }
         },
         "required": [
+          "savedWordCount",
           "sentences",
           "student"
         ],
@@ -2051,6 +2077,27 @@
         ],
         "type": "object"
       },
+      "CreatedAssignmentReminderView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "recipientCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "recipientCount",
+          "sentAt"
+        ],
+        "type": "object"
+      },
       "CreatedRoundReminderView": {
         "properties": {
           "id": {
@@ -2106,7 +2153,8 @@
           "kind": {
             "enum": [
               "OWN",
-              "VIDEO"
+              "VIDEO",
+              "LESSON"
             ],
             "type": "string"
           },
@@ -2136,7 +2184,8 @@
           "kind": {
             "enum": [
               "OWN",
-              "VIDEO"
+              "VIDEO",
+              "LESSON"
             ],
             "type": "string"
           },
@@ -3445,6 +3494,12 @@
           "late": {
             "type": "boolean"
           },
+          "savedWordIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "sentences": {
             "items": {
               "$ref": "#/components/schemas/SentenceProgressView"
@@ -3454,6 +3509,7 @@
         },
         "required": [
           "late",
+          "savedWordIds",
           "sentences"
         ],
         "type": "object"
@@ -5292,6 +5348,24 @@
         },
         "required": [
           "papers"
+        ],
+        "type": "object"
+      },
+      "RemindVideoAssignmentRequest": {
+        "properties": {
+          "studentIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentIds",
+          "text"
         ],
         "type": "object"
       },
@@ -7925,6 +7999,12 @@
           "content": {
             "$ref": "#/components/schemas/LessonContentView"
           },
+          "reminders": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentReminderView"
+            },
+            "type": "array"
+          },
           "sentences": {
             "items": {
               "$ref": "#/components/schemas/SentenceFiguresView"
@@ -7950,6 +8030,7 @@
         },
         "required": [
           "content",
+          "reminders",
           "sentences",
           "students",
           "summary",
@@ -12049,6 +12130,100 @@
         ]
       }
     },
+    "/api/me/video-assignments/{id}/words/{wordId}": {
+      "delete": {
+        "operationId": "removeLessonWord",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wordId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyLessonProgressView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-video-assignment"
+        ]
+      },
+      "put": {
+        "operationId": "saveLessonWord",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wordId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyLessonProgressView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-video-assignment"
+        ]
+      }
+    },
     "/api/media/uploads": {
       "post": {
         "operationId": "requestMediaUpload",
@@ -15617,6 +15792,64 @@
               }
             },
             "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
+        ]
+      }
+    },
+    "/api/video-assignments/{id}/reminders": {
+      "post": {
+        "operationId": "remindVideoAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemindVideoAssignmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAssignmentReminderView"
+                }
+              }
+            },
+            "description": "Created"
           },
           "default": {
             "content": {

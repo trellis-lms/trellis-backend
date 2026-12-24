@@ -3,6 +3,7 @@ package io.trellis.learningcontent.application.review.port;
 import io.trellis.common.page.CursorPage;
 import io.trellis.learningcontent.application.review.view.ReviewCardTotalsView;
 import io.trellis.learningcontent.application.review.view.VideoSavedView;
+import io.trellis.learningcontent.domain.review.model.DeckKind;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.model.ReviewLog;
 import java.time.Instant;
@@ -31,7 +32,7 @@ public interface ReviewQueries {
   List<TopicCounts> topicCounts(
       long learnerId, String language, Instant now, Instant learnAheadUntil, Instant nextDayStart);
 
-  /** The learner's own deck and one deck per video, in one {@code GROUP BY}. */
+  /** The own deck and one deck per video and per lesson, in one {@code GROUP BY}. */
   List<DeckCounts> deckCounts(long learnerId, Instant now, Instant nextDayStart);
 
   /**
@@ -83,9 +84,9 @@ public interface ReviewQueries {
       int fresh) {}
 
   /**
-   * @param videoId null for the learner's own deck
+   * @param key the video id or lesson id, null for the learner's own deck
    */
-  record DeckCounts(String videoId, String title, int due, int fresh, int total) {}
+  record DeckCounts(DeckKind kind, String key, String title, int due, int fresh, int total) {}
 
   record DayCount(LocalDate day, int count) {}
 

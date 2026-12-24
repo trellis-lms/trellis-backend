@@ -12,7 +12,6 @@ import io.trellis.learningcontent.domain.videolesson.policy.LessonProgress;
 import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import io.trellis.learningcontent.domain.videolesson.value.LessonStep;
 import java.time.Instant;
-import java.util.List;
 import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,6 +35,19 @@ public class LessonWork {
       LessonContent content,
       int cueIndex) {}
 
+  /** The caller's lesson, refused when nothing can be written to it now. */
+  public MyVideoAssignments.Mine writable(
+      final RequestContext ctx, final String id, final Instant now) {
+    final MyVideoAssignments.Mine mine = assignments.require(ctx, id);
+    if (mine.assignment().opensAt().isAfter(now)) {
+      throw VideoLessonErrors.notOpen(id, mine.assignment().opensAt());
+    }
+    if (!mine.writable()) {
+      throw VideoLessonErrors.classesArchived(id);
+    }
+    return mine;
+  }
+
   /** Refuses a write the rules do not allow, then holds the student's progress. */
   public Sentence hold(
       final RequestContext ctx,
@@ -43,14 +55,8 @@ public class LessonWork {
       final int cueIndex,
       final LessonStep step,
       final Instant now) {
-    final MyVideoAssignments.Mine mine = assignments.require(ctx, id);
+    final MyVideoAssignments.Mine mine = writable(ctx, id, now);
     final VideoAssignment assignment = mine.assignment();
-    if (assignment.opensAt().isAfter(now)) {
-      throw VideoLessonErrors.notOpen(id, assignment.opensAt());
-    }
-    if (!mine.writable()) {
-      throw VideoLessonErrors.classesArchived(id);
-    }
     if (!assignment.steps().contains(step)) {
       throw VideoLessonErrors.stepNotAssigned(step.name());
     }
@@ -78,22 +84,26 @@ public class LessonWork {
                 () -> SentenceProgress.none(assignmentId, studentId, sentence.cueIndex(), now));
     workRepository.save(change.apply(before));
 
-    final List<SentenceProgress> sentences = workRepository.sentencesOf(assignmentId, studentId);
     Instant completedAt = sentence.progress().completedAt();
     if (completedAt == null
         && LessonProgress.isComplete(
-            sentence.assignment().steps(), sentence.content().keyCueIndexes(), sentences)) {
+            sentence.assignment().steps(),
+            sentence.content().keyCueIndexes(),
+            workRepository.sentencesOf(assignmentId, studentId))) {
       completedAt = now;
     }
     workRepository.update(assignmentId, studentId, completedAt, now);
-    return VideoAssignmentMapper.toMyLessonProgressView(
-        sentences, completedAt, sentence.assignment().dueAt());
+    return progressOf(sentence.assignment(), studentId);
   }
 
-  public MyLessonProgressView progressOf(final Sentence sentence) {
+  public MyLessonProgressView progressOf(final VideoAssignment assignment, final long studentId) {
     return VideoAssignmentMapper.toMyLessonProgressView(
-        workRepository.sentencesOf(sentence.assignment().id(), sentence.progress().studentId()),
-        sentence.progress().completedAt(),
-        sentence.assignment().dueAt());
+        workRepository.sentencesOf(assignment.id(), studentId),
+        workRepository.savedWordsOf(assignment.id(), studentId),
+        workRepository
+            .find(assignment.id(), studentId)
+            .map(AssignmentProgress::completedAt)
+            .orElse(null),
+        assignment.dueAt());
   }
 }

@@ -7,13 +7,11 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
-import io.trellis.learningcontent.application.videolesson.mapper.VideoAssignmentMapper;
 import io.trellis.learningcontent.application.videolesson.mapper.VideoLessonMapper;
-import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentWorkRepository;
+import io.trellis.learningcontent.application.videolesson.support.LessonWork;
 import io.trellis.learningcontent.application.videolesson.support.MyVideoAssignments;
 import io.trellis.learningcontent.application.videolesson.view.LessonContentView;
 import io.trellis.learningcontent.application.videolesson.view.MyVideoAssignmentView;
-import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import java.time.Clock;
@@ -31,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class GetMyVideoAssignmentUseCase {
   private final MyVideoAssignments assignments;
-  private final VideoAssignmentWorkRepository workRepository;
+  private final LessonWork work;
   private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
@@ -57,12 +55,6 @@ public class GetMyVideoAssignmentUseCase {
         content.keySentenceCount(),
         contentView.words(),
         open ? contentView : null,
-        VideoAssignmentMapper.toMyLessonProgressView(
-            workRepository.sentencesOf(assignment.id(), mine.studentId()),
-            workRepository
-                .find(assignment.id(), mine.studentId())
-                .map(AssignmentProgress::completedAt)
-                .orElse(null),
-            assignment.dueAt()));
+        work.progressOf(assignment, mine.studentId()));
   }
 }

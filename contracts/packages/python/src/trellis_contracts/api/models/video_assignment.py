@@ -28,6 +28,35 @@ class AssignVideoLessonRequest(BaseModel):
     steps: list[Step]
 
 
+class AssignmentReminderView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    recipient_count: Annotated[int, Field(alias="recipientCount")]
+    sent_at: Annotated[AwareDatetime, Field(alias="sentAt")]
+    text: str
+
+
+class CreatedAssignmentReminderView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    id: str
+    recipient_count: Annotated[int, Field(alias="recipientCount")]
+    sent_at: Annotated[AwareDatetime, Field(alias="sentAt")]
+
+
+class RemindVideoAssignmentRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    student_ids: Annotated[list[str], Field(alias="studentIds")]
+    text: str
+
+
 class Status10(StrEnum):
     OVERDUE = "OVERDUE"
     NOT_STARTED = "NOT_STARTED"
@@ -85,6 +114,7 @@ class AssignmentStudentView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    saved_word_count: Annotated[int, Field(alias="savedWordCount")]
     sentences: list[SentenceProgressView]
     student: RosterStudentView
 
@@ -95,6 +125,7 @@ class VideoAssignmentDetailView(BaseModel):
         populate_by_name=True,
     )
     content: LessonContentView
+    reminders: list[AssignmentReminderView]
     sentences: list[SentenceFiguresView]
     students: list[RosterStudentView]
     summary: VideoAssignmentView

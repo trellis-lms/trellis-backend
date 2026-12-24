@@ -28,4 +28,9 @@ public enum RosterStatus {
   public boolean isCompleted() {
     return this == COMPLETED || this == COMPLETED_LATE;
   }
+
+  /** Nothing is left to remind the student about. */
+  public boolean isFinished() {
+    return isCompleted();
+  }
 }

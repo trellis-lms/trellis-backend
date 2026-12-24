@@ -15,12 +15,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
 
 @Repository
 @RequiredArgsConstructor
 class JpaVideoAssignmentWorkRepository implements VideoAssignmentWorkRepository {
   private final VideoAssignmentProgressJpaRepository progress;
   private final VideoAssignmentSentenceJpaRepository sentences;
+  private final JsonMapper json;
 
   @Override
   public Optional<AssignmentProgress> find(final long assignmentId, final long studentId) {
@@ -41,6 +43,23 @@ class JpaVideoAssignmentWorkRepository implements VideoAssignmentWorkRepository 
   public void update(
       final long assignmentId, final long studentId, final Instant completedAt, final Instant now) {
     progress.complete(assignmentId, studentId, completedAt, now);
+  }
+
+  @Override
+  public List<String> savedWordsOf(final long assignmentId, final long studentId) {
+    return progress
+        .findSavedWords(assignmentId, studentId)
+        .map(words -> List.of(json.readValue(words, String[].class)))
+        .orElse(List.of());
+  }
+
+  @Override
+  public void saveWords(
+      final long assignmentId,
+      final long studentId,
+      final List<String> wordIds,
+      final Instant now) {
+    progress.saveWords(assignmentId, studentId, json.writeValueAsString(wordIds), now);
   }
 
   @Override

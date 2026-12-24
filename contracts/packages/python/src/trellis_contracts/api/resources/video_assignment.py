@@ -12,6 +12,8 @@ from trellis_contracts.api.endpoints.paths import VideoAssignmentPaths
 from trellis_contracts.api.models.video_assignment import (
     AssignmentStudentView,
     AssignVideoLessonRequest,
+    CreatedAssignmentReminderView,
+    RemindVideoAssignmentRequest,
     VideoAssignmentDetailView,
     VideoAssignmentView,
 )
@@ -44,6 +46,21 @@ class VideoAssignmentResource:
             VideoAssignmentPaths.GET_VIDEO_ASSIGNMENT.format(id=quote(str(id), safe="")),
         )
         return VideoAssignmentDetailView.model_validate_json(response.content)
+
+    def remind_video_assignment(
+        self, id: str, body: RemindVideoAssignmentRequest, *, idempotency_key: str | None = None
+    ) -> CreatedAssignmentReminderView:
+        """``POST /api/video-assignments/{id}/reminders``."""
+        headers: dict[str, str] = {}
+        if idempotency_key is not None:
+            headers[HeaderName.IDEMPOTENCY_KEY] = idempotency_key
+        response = self._http.request(
+            HttpMethod.POST,
+            VideoAssignmentPaths.REMIND_VIDEO_ASSIGNMENT.format(id=quote(str(id), safe="")),
+            headers=headers,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return CreatedAssignmentReminderView.model_validate_json(response.content)
 
     def get_assignment_student(self, id: str, student_id: str) -> AssignmentStudentView:
         """``GET /api/video-assignments/{id}/students/{studentId}``."""

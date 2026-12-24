@@ -116,6 +116,8 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/019-video-assignment.sql
   - include:
       file: db/changelog/schema/learning-content/020-lesson-practice.sql
+  - include:
+      file: db/changelog/schema/learning-content/021-lesson-reminders-deck.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

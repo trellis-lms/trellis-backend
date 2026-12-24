@@ -23,6 +23,9 @@ public final class VideoRateLimitPolicies {
   /** A student's writes while working through an assigned lesson. */
   public static final String ASSIGNMENT_PROGRESS = "video-assignment-progress";
 
+  /** A teacher's reminders about a video assignment. */
+  public static final String ASSIGNMENT_REMINDER = "video-assignment-reminder";
+
   public static final String PRACTICE_ANSWER = "video-practice-answer";
 
   /** Library and note writes (open, remove, add, edit, delete), per signed-in actor. */

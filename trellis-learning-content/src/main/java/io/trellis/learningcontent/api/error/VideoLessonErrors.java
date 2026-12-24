@@ -98,4 +98,22 @@ public final class VideoLessonErrors {
         VideoLessonErrorCode.VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND,
         LearningContentMessages.VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND.formatted(studentId));
   }
+
+  public static NotFoundException wordNotFound(final String wordId) {
+    return new NotFoundException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_WORD_NOT_FOUND,
+        LearningContentMessages.VIDEO_ASSIGNMENT_WORD_NOT_FOUND.formatted(wordId));
+  }
+
+  public static TrellisException allFinished(final String id) {
+    return new TrellisException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_ALL_FINISHED,
+        LearningContentMessages.VIDEO_ASSIGNMENT_ALL_FINISHED.formatted(id));
+  }
+
+  public static TrellisException studentFinished(final String studentId) {
+    return new TrellisException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_STUDENT_FINISHED,
+        LearningContentMessages.VIDEO_ASSIGNMENT_STUDENT_FINISHED.formatted(studentId));
+  }
 }

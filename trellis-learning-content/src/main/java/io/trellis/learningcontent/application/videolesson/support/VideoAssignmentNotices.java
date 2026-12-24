@@ -27,6 +27,7 @@ public class VideoAssignmentNotices {
   private static final int MAX_LINE = 200;
   // Exam rounds use the bare round id for the same kind of notice.
   private static final String DEDUPE_PREFIX = "video-assignment-";
+  private static final String REMINDER_DEDUPE_PREFIX = "video-assignment-reminder-";
 
   private final OutboxWriter outboxWriter;
   private final AssignmentRoster roster;
@@ -40,6 +41,44 @@ public class VideoAssignmentNotices {
             .map(AssignedStudent::studentId)
             .map(String::valueOf)
             .toList();
+    send(
+        ctx,
+        assignment,
+        InboxItemKind.ROUND_OPENED,
+        recipients,
+        null,
+        DEDUPE_PREFIX + assignment.id(),
+        now);
+  }
+
+  /**
+   * @param studentIds those the teacher chose
+   */
+  public void reminded(
+      final RequestContext ctx,
+      final VideoAssignment assignment,
+      final List<Long> studentIds,
+      final String text,
+      final long reminderId,
+      final Instant now) {
+    send(
+        ctx,
+        assignment,
+        InboxItemKind.REMINDER,
+        studentIds.stream().map(String::valueOf).toList(),
+        text,
+        REMINDER_DEDUPE_PREFIX + reminderId,
+        now);
+  }
+
+  private void send(
+      final RequestContext ctx,
+      final VideoAssignment assignment,
+      final InboxItemKind kind,
+      final List<String> recipients,
+      final String note,
+      final String dedupeKey,
+      final Instant now) {
     if (recipients.isEmpty()) {
       return;
     }
@@ -48,14 +87,14 @@ public class VideoAssignmentNotices {
     for (int from = 0; from < recipients.size(); from += MAX_RECIPIENTS) {
       final InboxDeliveryRequestedV1 notice =
           new InboxDeliveryRequestedV1(
-              InboxItemKind.ROUND_OPENED,
+              kind,
               recipients.subList(from, Math.min(from + MAX_RECIPIENTS, recipients.size())),
               cut(heading.title()),
               heading.channelName().isBlank() ? null : cut(heading.channelName()),
-              null,
+              note,
               InboxTargetType.VIDEO_ASSIGNMENT,
               assignment.id().toString(),
-              DEDUPE_PREFIX + assignment.id(),
+              dedupeKey,
               now);
       outboxWriter.append(
           ctx,

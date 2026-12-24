@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.infrastructure.persistence.videolesson;
 
 import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
+import io.trellis.learningcontent.domain.videolesson.model.AssignmentReminder;
 import io.trellis.learningcontent.domain.videolesson.model.SentenceProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.value.LessonStep;
@@ -68,6 +69,16 @@ final class VideoAssignmentEntities {
         entity.getDictationBest(),
         entity.getDictationTries(),
         entity.getUpdatedAt());
+  }
+
+  static AssignmentReminder toAssignmentReminder(final VideoAssignmentReminderEntity entity) {
+    return new AssignmentReminder(
+        entity.getId(),
+        entity.getAssignmentId(),
+        entity.getText(),
+        entity.getSentBy(),
+        entity.getSentAt(),
+        entity.getRecipientIds());
   }
 
   static AssignmentProgress toAssignmentProgress(final VideoAssignmentProgressEntity entity) {

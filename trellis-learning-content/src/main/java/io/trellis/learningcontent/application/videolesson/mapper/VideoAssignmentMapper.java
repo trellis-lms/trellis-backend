@@ -3,12 +3,14 @@ package io.trellis.learningcontent.application.videolesson.mapper;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentHeading;
 import io.trellis.learningcontent.application.videolesson.view.AssignmentClassView;
+import io.trellis.learningcontent.application.videolesson.view.AssignmentReminderView;
 import io.trellis.learningcontent.application.videolesson.view.MyLessonProgressView;
 import io.trellis.learningcontent.application.videolesson.view.RosterStudentView;
 import io.trellis.learningcontent.application.videolesson.view.SentenceFiguresView;
 import io.trellis.learningcontent.application.videolesson.view.SentenceProgressView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentView;
 import io.trellis.learningcontent.domain.videolesson.model.AssignedStudent;
+import io.trellis.learningcontent.domain.videolesson.model.AssignmentReminder;
 import io.trellis.learningcontent.domain.videolesson.model.SentenceFigures;
 import io.trellis.learningcontent.domain.videolesson.model.SentenceProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
@@ -85,11 +87,20 @@ public final class VideoAssignmentMapper {
   }
 
   public static MyLessonProgressView toMyLessonProgressView(
-      final List<SentenceProgress> sentences, final Instant completedAt, final Instant dueAt) {
+      final List<SentenceProgress> sentences,
+      final List<String> savedWordIds,
+      final Instant completedAt,
+      final Instant dueAt) {
     return new MyLessonProgressView(
         sentences.stream().map(VideoAssignmentMapper::toSentenceProgressView).toList(),
+        savedWordIds,
         completedAt,
         completedAt,
         completedAt != null && completedAt.isAfter(dueAt));
+  }
+
+  public static AssignmentReminderView toAssignmentReminderView(final AssignmentReminder reminder) {
+    return new AssignmentReminderView(
+        reminder.text(), reminder.sentAt(), reminder.recipientIds().size());
   }
 }

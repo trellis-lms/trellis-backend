@@ -51,3 +51,23 @@ class MyVideoAssignmentResource:
             ),
         )
         return MyLessonProgressView.model_validate_json(response.content)
+
+    def save_lesson_word(self, id: str, word_id: str) -> MyLessonProgressView:
+        """``PUT /api/me/video-assignments/{id}/words/{wordId}``."""
+        response = self._http.request(
+            HttpMethod.PUT,
+            MyVideoAssignmentPaths.SAVE_LESSON_WORD.format(
+                id=quote(str(id), safe=""), wordId=quote(str(word_id), safe="")
+            ),
+        )
+        return MyLessonProgressView.model_validate_json(response.content)
+
+    def remove_lesson_word(self, id: str, word_id: str) -> MyLessonProgressView:
+        """``DELETE /api/me/video-assignments/{id}/words/{wordId}``."""
+        response = self._http.request(
+            HttpMethod.DELETE,
+            MyVideoAssignmentPaths.REMOVE_LESSON_WORD.format(
+                id=quote(str(id), safe=""), wordId=quote(str(word_id), safe="")
+            ),
+        )
+        return MyLessonProgressView.model_validate_json(response.content)

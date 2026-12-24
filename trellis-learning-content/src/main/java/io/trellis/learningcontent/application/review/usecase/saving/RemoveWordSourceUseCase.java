@@ -9,8 +9,8 @@ import io.trellis.learningcontent.api.error.ReviewErrors;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.review.port.CardSourceRepository;
-import io.trellis.learningcontent.application.review.port.ReviewCardRepository;
 import io.trellis.learningcontent.application.review.support.ReviewCardLoader;
+import io.trellis.learningcontent.application.review.support.WordCards;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.domain.review.model.CardType;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RemoveWordSourceUseCase {
   private final VideoLearners learners;
   private final ReviewCardLoader cardLoader;
-  private final ReviewCardRepository cards;
+  private final WordCards wordCards;
   private final CardSourceRepository sources;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
@@ -45,10 +45,7 @@ public class RemoveWordSourceUseCase {
     sources
         .findOwned(source, card.id(), learner.id())
         .orElseThrow(() -> ReviewErrors.sourceNotFound(cardId, sourceId));
-    sources.delete(source);
-    if (!card.isAnswered() && sources.countOfCard(card.id()) == 0) {
-      cards.delete(card.id(), learner.id());
-    }
+    wordCards.removeSentence(card, source);
   }
 
   private long parseSource(final String cardId, final String sourceId) {

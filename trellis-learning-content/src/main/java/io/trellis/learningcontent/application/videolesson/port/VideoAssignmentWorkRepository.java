@@ -23,6 +23,12 @@ public interface VideoAssignmentWorkRepository {
 
   void update(long assignmentId, long studentId, Instant completedAt, Instant now);
 
+  /** The ids of the lesson words the student saved, in the order saved. */
+  List<String> savedWordsOf(long assignmentId, long studentId);
+
+  /** The progress row must exist. */
+  void saveWords(long assignmentId, long studentId, List<String> wordIds, Instant now);
+
   List<SentenceProgress> sentencesOf(long assignmentId, long studentId);
 
   void save(SentenceProgress sentence);

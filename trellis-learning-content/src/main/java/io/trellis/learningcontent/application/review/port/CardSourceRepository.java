@@ -13,6 +13,9 @@ public interface CardSourceRepository {
 
   Optional<CardSource> findOwned(long sourceId, long cardId, long learnerId);
 
+  /** The card's sentence at this place of a video, if it has it. */
+  Optional<CardSource> findBySentence(long cardId, String videoId, long startMs);
+
   void delete(long sourceId);
 
   int countOfCard(long cardId);

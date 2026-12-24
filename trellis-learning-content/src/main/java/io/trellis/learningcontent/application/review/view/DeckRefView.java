@@ -5,8 +5,8 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * The deck a card sits in: {@code own} for words, {@code video-<videoId>} for a video's sentence
- * cards.
+ * cards, {@code lesson-<lessonId>} for words saved from a teacher's video lesson.
  *
- * @param title the video title of a video deck; null for the learner's own deck
+ * @param title the video or lesson title; null for the learner's own deck
  */
 public record DeckRefView(@NotNull String id, @NotNull DeckKind kind, String title) {}

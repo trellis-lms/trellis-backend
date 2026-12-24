@@ -41,16 +41,14 @@ public class ListDecksUseCase {
     final Instant nextDay = StudyDay.nextStart(now, ZoneId.of(learner.timeZone()));
     return queries.deckCounts(learner.id(), now, nextDay).stream()
         .map(
-            row -> {
-              final DeckKind kind = row.videoId() == null ? DeckKind.OWN : DeckKind.VIDEO;
-              return new DeckView(
-                  ReviewCardMapper.deckIdOf(kind, row.videoId()),
-                  kind,
-                  kind == DeckKind.OWN ? null : row.title(),
-                  row.due(),
-                  row.fresh(),
-                  row.total());
-            })
+            row ->
+                new DeckView(
+                    ReviewCardMapper.deckIdOf(row.kind(), row.key()),
+                    row.kind(),
+                    row.kind() == DeckKind.OWN ? null : row.title(),
+                    row.due(),
+                    row.fresh(),
+                    row.total()))
         .toList();
   }
 }

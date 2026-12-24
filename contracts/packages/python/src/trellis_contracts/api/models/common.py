@@ -91,6 +91,7 @@ class ContentEntry(BaseModel):
 class Kind4(StrEnum):
     OWN = "OWN"
     VIDEO = "VIDEO"
+    LESSON = "LESSON"
 
 
 class DeckRefView(BaseModel):

@@ -81,7 +81,8 @@ public class AnswerLessonSentenceUseCase {
     final Optional<PracticeAnswerLog.Logged> logged =
         answerLog.append(learner, answer, transcriptId, command.clientAnswerId(), now);
     if (logged.isEmpty()) {
-      return new LessonAnswerView(work.progressOf(sentence), false);
+      return new LessonAnswerView(
+          work.progressOf(sentence.assignment(), sentence.progress().studentId()), false);
     }
 
     return new LessonAnswerView(
