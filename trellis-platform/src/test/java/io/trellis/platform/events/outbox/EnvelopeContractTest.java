@@ -1,6 +1,7 @@
 package io.trellis.platform.events.outbox;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.networknt.schema.SchemaRegistry;
@@ -11,6 +12,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import lombok.val;
 import org.junit.jupiter.api.Test;
@@ -114,6 +117,44 @@ class EnvelopeContractTest {
     assertTrue(envelopeErrors.isEmpty(), () -> "Envelope violates the contract: " + envelopeErrors);
     assertTrue(payloadErrors.isEmpty(), () -> "Payload violates the contract: " + payloadErrors);
     assertEquals(exampleTree, roundTripped);
+  }
+
+  /** Every published example, so an event name or payload the schemas refuse cannot ship. */
+  @Test
+  void everySharedExampleValidatesAgainstItsSchemas() throws IOException {
+    // Given
+    val registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+    val envelopeSchema =
+        registry.getSchema(Files.readString(CONTRACTS.resolve("events/envelope.schema.json")));
+    final List<Path> examples;
+    try (val files = Files.list(CONTRACTS.resolve("examples"))) {
+      examples = files.filter(file -> file.toString().endsWith(".json")).toList();
+    }
+
+    // When
+    val violations = new ArrayList<String>();
+    for (val example : examples) {
+      val tree = JSON.readTree(Files.readString(example));
+      val payloadSchema =
+          registry.getSchema(
+              Files.readString(
+                  CONTRACTS.resolve(
+                      "events/%s/v%d.schema.json"
+                          .formatted(
+                              tree.get("eventType").asString(),
+                              tree.get("eventVersion").asInt()))));
+      envelopeSchema
+          .validate(tree, ctx -> ctx.executionConfig(c -> c.formatAssertionsEnabled(true)))
+          .forEach(error -> violations.add(example.getFileName() + " " + error));
+      payloadSchema
+          .validate(
+              tree.get("payload"), ctx -> ctx.executionConfig(c -> c.formatAssertionsEnabled(true)))
+          .forEach(error -> violations.add(example.getFileName() + " " + error));
+    }
+
+    // Then
+    assertFalse(examples.isEmpty());
+    assertTrue(violations.isEmpty(), () -> "Examples violate the contract: " + violations);
   }
 
   private static String payloadOf(final String exampleJson) {
