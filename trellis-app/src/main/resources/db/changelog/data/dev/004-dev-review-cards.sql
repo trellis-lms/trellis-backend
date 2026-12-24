@@ -1,12 +1,12 @@
 --liquibase formatted sql
 
 --changeset tam.nguyenthanh:dev-004-dev-review-cards
---comment: LOCAL ONLY. Review cards of member@example.test for the browser walkthroughs: words in every
+--comment: LOCAL ONLY. Review cards of reader@example.test for the browser walkthroughs: words in every
 --comment: state (new, learning, young, mature, relearning, suspended, buried), "passion" met in two
 --comment: sentences, "harbor" saved but never answered, one sentence card of a video, and a few answers
 --comment: today. Times follow the moment the stack starts, so some cards are always due.
 INSERT INTO video_learner (user_id, time_zone, current_streak, longest_streak, created_at, updated_at, version)
-SELECT u.id, 'Asia/Ho_Chi_Minh', 0, 0, now(), now(), 1 FROM users u WHERE u.email = 'member@example.test'
+SELECT u.id, 'Asia/Ho_Chi_Minh', 0, 0, now(), now(), 1 FROM users u WHERE u.email = 'reader@example.test'
 ON CONFLICT (user_id) DO NOTHING;
 
 INSERT INTO review_card
@@ -21,7 +21,7 @@ SELECT l.id, 'WORD', 'en', w.card_key, w.surface, w.meaning, '', w.pos, w.card_k
        now() + w.due, w.stability, w.difficulty, w.reps, w.lapses, w.step, w.days,
        CASE WHEN w.reps > 0 THEN now() - w.age / 2 END, now() - w.age, now(), w.reps
   FROM video_learner l
-  JOIN users u ON u.id = l.user_id AND u.email = 'member@example.test'
+  JOIN users u ON u.id = l.user_id AND u.email = 'reader@example.test'
  CROSS JOIN (VALUES
     ('harbor',   'harbor',   'bến cảng',      'NOUN', 'ben cang',       'TRAVEL',   'AUTOMATIC', 'NEW',        false, false, INTERVAL '0',         0.0,  0.0, 0, 0, 0, 0,  INTERVAL '1 day'),
     ('passion',  'passion',  'niềm đam mê',   'NOUN', 'niem dam me',    'FEELINGS', 'LEARNER',   'REVIEW',     false, false, INTERVAL '-2 hours',  8.2,  5.1, 4, 0, 0, 8,  INTERVAL '20 days'),
@@ -48,7 +48,7 @@ SELECT l.id, 'SENTENCE', 'en', 'the harbor was quiet at dawn', 'The harbor was q
        'VIDEO', 'M7lc1UVf-VE', 12000, 15500, 'A walk by the sea', true, 'NEW', now(), 0, 0, 0, 0, 0,
        0, now() - INTERVAL '1 hour', now(), 0
   FROM video_learner l
-  JOIN users u ON u.id = l.user_id AND u.email = 'member@example.test'
+  JOIN users u ON u.id = l.user_id AND u.email = 'reader@example.test'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO review_card_source
@@ -56,7 +56,7 @@ INSERT INTO review_card_source
 SELECT c.id, c.learner_id, s.sentence, 'M7lc1UVf-VE', s.start_ms, s.start_ms + 3000, c.created_at
   FROM review_card c
   JOIN video_learner l ON l.id = c.learner_id
-  JOIN users u ON u.id = l.user_id AND u.email = 'member@example.test'
+  JOIN users u ON u.id = l.user_id AND u.email = 'reader@example.test'
   JOIN (VALUES
     ('harbor',   'The harbor was quiet at dawn.',            12000),
     ('passion',  'Music has always been her passion.',       24000),
@@ -79,20 +79,20 @@ INSERT INTO review_log
         algorithm_version, schedule_before, version_after)
 SELECT c.learner_id, c.id, 'dev-seed-' || c.card_key, 'WORD', c.surface, a.rating, a.state_before,
        c.state, now() - INTERVAL '10 minutes',
-       ((now() - INTERVAL '10 minutes') AT TIME ZONE 'Asia/Ho_Chi_Minh' - INTERVAL '4 hours')::date,
+       (((now() - INTERVAL '10 minutes') AT TIME ZONE 'Asia/Ho_Chi_Minh') - INTERVAL '4 hours')::date,
        a.elapsed, c.scheduled_days, c.due_at, 6000, 'fsrs-6/ts-fsrs-6.0.1',
-       jsonb_build_object('state', a.state_before, 'dueAt', to_char(now() - INTERVAL '10 minutes' AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+       jsonb_build_object('state', a.state_before, 'dueAt', to_char((now() - INTERVAL '10 minutes') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
                           'stability', 0, 'difficulty', 0, 'reps', 0, 'lapses', 0, 'learningStep', 0,
                           'scheduledDays', 0, 'lastReviewedAt', NULL),
        c.version
   FROM review_card c
   JOIN video_learner l ON l.id = c.learner_id
-  JOIN users u ON u.id = l.user_id AND u.email = 'member@example.test'
+  JOIN users u ON u.id = l.user_id AND u.email = 'reader@example.test'
   JOIN (VALUES
     ('grateful', 'GOOD',  'NEW',    0.00),
     ('borrow',   'AGAIN', 'REVIEW', 12.00)
  ) AS a(card_key, rating, state_before, elapsed) ON a.card_key = c.card_key
 ON CONFLICT DO NOTHING;
 --rollback DELETE FROM review_log WHERE client_review_id LIKE 'dev-seed-%';
---rollback DELETE FROM review_card_source WHERE learner_id = (SELECT l.id FROM video_learner l JOIN users u ON u.id = l.user_id WHERE u.email = 'member@example.test');
---rollback DELETE FROM review_card WHERE learner_id = (SELECT l.id FROM video_learner l JOIN users u ON u.id = l.user_id WHERE u.email = 'member@example.test');
+--rollback DELETE FROM review_card_source WHERE learner_id = (SELECT l.id FROM video_learner l JOIN users u ON u.id = l.user_id WHERE u.email = 'reader@example.test');
+--rollback DELETE FROM review_card WHERE learner_id = (SELECT l.id FROM video_learner l JOIN users u ON u.id = l.user_id WHERE u.email = 'reader@example.test');

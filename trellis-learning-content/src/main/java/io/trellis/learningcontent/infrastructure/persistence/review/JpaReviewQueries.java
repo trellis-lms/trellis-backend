@@ -167,7 +167,10 @@ class JpaReviewQueries implements ReviewQueries {
                         String.valueOf(row.getSourceId()),
                         row.getSurface(),
                         row.getLemma(),
-                        row.getStartMs()))
+                        row.getStartMs(),
+                        row.getEndMs(),
+                        row.getSentence(),
+                        row.getMeaning()))
             .toList();
     final List<VideoSavedView.SavedSentenceView> sentences =
         cards.sentencesOfVideo(learnerId, videoId).stream()

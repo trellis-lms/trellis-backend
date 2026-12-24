@@ -250,6 +250,33 @@ class ReviewCardsTest {
   }
 
   @Test
+  void theVideosSavedWordsCarryTheirSentenceAndMeaningAndOnlyTheLearnersOwn() throws Exception {
+    // Given: the later word is saved first, so the order comes from the video.
+    val learner = learner();
+    val other = learner();
+    send("POST", WORDS, learner, word("meadow", "", "A wide meadow.", 5_000));
+    send("POST", WORDS, learner, word("harbor", "bến cảng", "The harbor.", 1_000));
+    send("POST", WORDS, other, word("ladder", "cái thang", "A ladder.", 3_000));
+
+    // When
+    val saved = body(send("GET", "/api/review/videos/" + VIDEO + "/saved", learner, null));
+
+    // Then
+    val words = saved.path("words");
+    assertEquals(2, words.size());
+    val first = words.get(0);
+    assertEquals("harbor", first.path("surface").asString());
+    assertEquals("The harbor.", first.path("sentence").asString());
+    assertEquals(2_500, first.path("endMs").asLong());
+    assertEquals("bến cảng", first.path("meaning").asString());
+    val second = words.get(1);
+    assertEquals("meadow", second.path("surface").asString());
+    assertEquals("A wide meadow.", second.path("sentence").asString());
+    assertEquals(6_500, second.path("endMs").asLong());
+    assertEquals("", second.path("meaning").asString());
+  }
+
+  @Test
   void theListFiltersWithoutAccentsAndPagesInTheChosenOrder() throws Exception {
     // Given
     val learner = learner();

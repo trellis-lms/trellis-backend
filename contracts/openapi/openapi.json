@@ -4206,7 +4206,17 @@
           "cardId": {
             "type": "string"
           },
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
           "lemma": {
+            "type": "string"
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "sentence": {
             "type": "string"
           },
           "sourceId": {
@@ -4222,7 +4232,10 @@
         },
         "required": [
           "cardId",
+          "endMs",
           "lemma",
+          "meaning",
+          "sentence",
           "sourceId",
           "startMs",
           "surface"

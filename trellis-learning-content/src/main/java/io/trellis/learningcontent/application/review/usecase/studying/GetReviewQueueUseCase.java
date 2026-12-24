@@ -79,13 +79,15 @@ public class GetReviewQueueUseCase {
     final List<ReviewCard> learning =
         cards.learningDue(
             learner.id(),
+            now,
             now.plus(ReviewLimits.LEARN_AHEAD),
             filter,
             ReviewLimits.LEARNING_READ_MAX);
     final List<ReviewCard> reviews =
         reviewsLeft == 0
             ? List.of()
-            : cards.reviewsDue(learner.id(), StudyDay.nextStart(now, zone), filter, reviewsLeft);
+            : cards.reviewsDue(
+                learner.id(), now, StudyDay.nextStart(now, zone), filter, reviewsLeft);
     final int sentenceCap = Math.min(newLeft, sentencesLeft);
     final List<ReviewCard> sentences =
         sentenceCap == 0

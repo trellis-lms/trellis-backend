@@ -3046,7 +3046,11 @@ export interface components {
         };
         SavedWordView: {
             cardId: string;
+            /** Format: int64 */
+            endMs: number;
             lemma: string;
+            meaning: string;
+            sentence: string;
             sourceId: string;
             /** Format: int64 */
             startMs: number;

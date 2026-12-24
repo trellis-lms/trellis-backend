@@ -39,6 +39,10 @@ import tools.jackson.databind.json.JsonMapper;
 class ReviewStudyTest {
   private static final String QUEUE = "/api/review/queue";
   private static final String ANSWERS = "/api/review/answers";
+  private static final String CARD_ACTIONS = "/api/review/cards/actions";
+  private static final String DECKS = "/api/review/decks";
+  private static final String TOPICS = "/api/review/topics";
+  private static final String FORECAST = "/api/review/forecast";
   private static final String SETTINGS = "/api/review/settings";
   private static final String ME_SETTINGS = "/api/video-study/me/settings";
   private static final String LEARNER_ROLE = "learner";
@@ -284,6 +288,66 @@ class ReviewStudyTest {
   }
 
   @Test
+  void aBuriedReviewOrLearningCardLeavesTodayEverywhereAndIsDueTomorrow() throws Exception {
+    // Given
+    val learner = Learner.create();
+    send("PUT", ME_SETTINGS, learner.bearer(), Map.of("timeZone", HO_CHI_MINH));
+    val learnerId = learnerIdOf(learner);
+    clock.set(LocalDateTime.of(2027, 1, 15, 12, 0).atZone(ZoneId.of(HO_CHI_MINH)).toInstant());
+    val review = insertCard(learnerId, WORD, "review", clock.instant());
+    val learning = insertCard(learnerId, WORD, "learning", clock.instant());
+    schedule(review, "REVIEW");
+    schedule(learning, "LEARNING");
+    jdbc.sql("UPDATE review_card SET topic = 'TRAVEL' WHERE learner_id = :learnerId")
+        .param("learnerId", learnerId)
+        .update();
+    val before = queue(learner, "").path("counts");
+    val deckBefore = ok(DECKS, learner).get(0).path("due").asInt();
+    val topicBefore = ok(TOPICS, learner).path("topics").get(0).path("today").asInt();
+
+    // When
+    bury(learner, review, learning);
+    val queue = queue(learner, "");
+
+    // Then
+    assertEquals(1, before.path("reviews").asInt());
+    assertEquals(1, before.path("learning").asInt());
+    assertEquals(2, deckBefore);
+    assertEquals(2, topicBefore);
+    assertTrue(queue.path("batch").isEmpty());
+    assertEquals(0, queue.path("counts").path("reviews").asInt());
+    assertEquals(0, queue.path("counts").path("learning").asInt());
+    assertEquals(0, ok(DECKS, learner).get(0).path("due").asInt());
+    assertEquals(0, ok(TOPICS, learner).path("topics").get(0).path("today").asInt());
+    val forecast = ok(FORECAST + "?days=2", learner);
+    assertEquals(0, forecast.get(0).path("count").asInt());
+    assertEquals(2, forecast.get(1).path("count").asInt());
+  }
+
+  @Test
+  void aLearningCardBuriedShortlyBefore4amIsNotAskedAheadOfTheNewDay() throws Exception {
+    // Given: the next study day starts inside the learn-ahead window.
+    val learner = Learner.create();
+    val zone = ZoneId.of(HO_CHI_MINH);
+    send("PUT", ME_SETTINGS, learner.bearer(), Map.of("timeZone", HO_CHI_MINH));
+    val learnerId = learnerIdOf(learner);
+    val day = LocalDate.of(2027, 1, 15);
+    clock.set(day.atTime(3, 55).atZone(zone).toInstant());
+    val learning = insertCard(learnerId, WORD, "learning", clock.instant());
+    schedule(learning, "LEARNING");
+    bury(learner, learning);
+
+    // When
+    val buried = queue(learner, "");
+    clock.set(day.atTime(4, 0).atZone(zone).toInstant());
+    val back = queue(learner, "");
+
+    // Then
+    assertTrue(buried.path("batch").isEmpty());
+    assertEquals(1, back.path("counts").path("learning").asInt());
+  }
+
+  @Test
   void anAnswerJustBefore4amCountsForThePreviousStudyDay() throws Exception {
     // Given
     val learner = Learner.create();
@@ -406,6 +470,30 @@ class ReviewStudyTest {
             .param("createdAt", Timestamp.from(createdAt))
             .query(Long.class)
             .single());
+  }
+
+  /** Moves a card inserted as new into a scheduled state, due when it was created. */
+  private void schedule(final String cardId, final String state) {
+    jdbc.sql("UPDATE review_card SET state = :state WHERE id = :id")
+        .param("state", state)
+        .param("id", Long.parseLong(cardId))
+        .update();
+  }
+
+  private void bury(final Learner learner, final String... cardIds) throws Exception {
+    val response =
+        send(
+            "POST",
+            CARD_ACTIONS,
+            learner.bearer(),
+            Map.of("cardIds", List.of(cardIds), "action", "BURY"));
+    assertEquals(HttpStatus.OK.value(), response.statusCode(), response.body());
+  }
+
+  private JsonNode ok(final String path, final Learner learner) throws Exception {
+    val response = send("GET", path, learner.bearer(), null);
+    assertEquals(HttpStatus.OK.value(), response.statusCode(), response.body());
+    return body(response);
   }
 
   private int logCount(final String cardId) {

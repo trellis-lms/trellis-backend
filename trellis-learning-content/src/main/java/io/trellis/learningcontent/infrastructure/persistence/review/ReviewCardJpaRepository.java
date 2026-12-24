@@ -311,7 +311,8 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       value =
           """
           SELECT c.id AS "cardId", s.id AS "sourceId", c.surface AS "surface",
-                 c.card_key AS "lemma", s.segment_start_ms AS "startMs"
+                 c.card_key AS "lemma", s.segment_start_ms AS "startMs",
+                 s.segment_end_ms AS "endMs", s.sentence AS "sentence", c.meaning AS "meaning"
             FROM review_card_source s
             JOIN review_card c ON c.id = s.card_id
            WHERE s.learner_id = :learnerId AND s.youtube_video_id = :videoId
@@ -383,5 +384,11 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
     String getLemma();
 
     Long getStartMs();
+
+    Long getEndMs();
+
+    String getSentence();
+
+    String getMeaning();
   }
 }

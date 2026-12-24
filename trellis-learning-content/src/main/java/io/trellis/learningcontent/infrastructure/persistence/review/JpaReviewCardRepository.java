@@ -172,16 +172,24 @@ class JpaReviewCardRepository implements ReviewCardRepository {
 
   @Override
   public List<ReviewCard> learningDue(
-      final long learnerId, final Instant until, final CardFilter filter, final int limit) {
-    final Query query = queueQuery(LEARNING_DUE, BY_DUE, learnerId, until, filter, limit);
+      final long learnerId,
+      final Instant now,
+      final Instant until,
+      final CardFilter filter,
+      final int limit) {
+    final Query query = queueQuery(LEARNING_DUE, BY_DUE, learnerId, now, filter, limit);
     query.setParameter("until", until);
     return rows(query);
   }
 
   @Override
   public List<ReviewCard> reviewsDue(
-      final long learnerId, final Instant before, final CardFilter filter, final int limit) {
-    final Query query = queueQuery(REVIEWS_DUE, BY_DUE, learnerId, before, filter, limit);
+      final long learnerId,
+      final Instant now,
+      final Instant before,
+      final CardFilter filter,
+      final int limit) {
+    final Query query = queueQuery(REVIEWS_DUE, BY_DUE, learnerId, now, filter, limit);
     query.setParameter("before", before);
     return rows(query);
   }

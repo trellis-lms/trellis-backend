@@ -46,7 +46,10 @@ class SavedWordView(BaseModel):
         populate_by_name=True,
     )
     card_id: Annotated[str, Field(alias="cardId")]
+    end_ms: Annotated[int, Field(alias="endMs")]
     lemma: str
+    meaning: str
+    sentence: str
     source_id: Annotated[str, Field(alias="sourceId")]
     start_ms: Annotated[int, Field(alias="startMs")]
     surface: str

@@ -34,11 +34,15 @@ public interface ReviewCardRepository {
   /** Deletes the card and its sentences; its answers stay. */
   void delete(long id, long learnerId);
 
-  /** Learning and relearning cards due by {@code until}, soonest first. */
-  List<ReviewCard> learningDue(long learnerId, Instant until, CardFilter filter, int limit);
+  /**
+   * Learning and relearning cards due by {@code until}, soonest first; buried as of {@code now}.
+   */
+  List<ReviewCard> learningDue(
+      long learnerId, Instant now, Instant until, CardFilter filter, int limit);
 
-  /** Review cards due before {@code before}, most overdue first. */
-  List<ReviewCard> reviewsDue(long learnerId, Instant before, CardFilter filter, int limit);
+  /** Review cards due before {@code before}, most overdue first; buried as of {@code now}. */
+  List<ReviewCard> reviewsDue(
+      long learnerId, Instant now, Instant before, CardFilter filter, int limit);
 
   /** New cards of one type, oldest first. Suspended and buried cards are left out of all three. */
   List<ReviewCard> newCards(

@@ -7,13 +7,20 @@ import java.util.List;
 public record VideoSavedView(
     @NotNull List<SavedWordView> words, @NotNull List<SavedSentenceView> sentences) {
 
-  /** One saved word, at the sentence it was saved from. */
+  /**
+   * One saved word, at the sentence it was saved from.
+   *
+   * @param meaning empty when the learner wrote none
+   */
   public record SavedWordView(
       @NotNull String cardId,
       @NotNull String sourceId,
       @NotNull String surface,
       @NotNull String lemma,
-      @NotNull long startMs) {}
+      @NotNull long startMs,
+      @NotNull long endMs,
+      @NotNull String sentence,
+      @NotNull String meaning) {}
 
   /**
    * One sentence card of the video.
