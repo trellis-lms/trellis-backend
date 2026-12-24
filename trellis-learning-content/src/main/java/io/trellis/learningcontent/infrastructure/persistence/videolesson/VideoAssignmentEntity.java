@@ -52,6 +52,9 @@ public class VideoAssignmentEntity {
   @Column(name = "step_dictation", nullable = false)
   private boolean stepDictation;
 
+  @Column(name = "quiz_round_id")
+  private Long quizRoundId;
+
   @Column(name = "opened_at")
   private Instant openedAt;
 

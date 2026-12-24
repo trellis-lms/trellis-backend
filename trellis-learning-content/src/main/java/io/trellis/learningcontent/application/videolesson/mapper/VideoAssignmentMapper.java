@@ -1,10 +1,13 @@
 package io.trellis.learningcontent.application.videolesson.mapper;
 
+import io.trellis.assessment.api.RoundHead;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentHeading;
 import io.trellis.learningcontent.application.videolesson.view.AssignmentClassView;
 import io.trellis.learningcontent.application.videolesson.view.AssignmentReminderView;
 import io.trellis.learningcontent.application.videolesson.view.MyLessonProgressView;
+import io.trellis.learningcontent.application.videolesson.view.MyQuizView;
+import io.trellis.learningcontent.application.videolesson.view.QuizView;
 import io.trellis.learningcontent.application.videolesson.view.RosterStudentView;
 import io.trellis.learningcontent.application.videolesson.view.SentenceFiguresView;
 import io.trellis.learningcontent.application.videolesson.view.SentenceProgressView;
@@ -15,6 +18,7 @@ import io.trellis.learningcontent.domain.videolesson.model.SentenceFigures;
 import io.trellis.learningcontent.domain.videolesson.model.SentenceProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.policy.AssignmentFigures;
+import io.trellis.learningcontent.domain.videolesson.value.QuizStanding;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +30,8 @@ public final class VideoAssignmentMapper {
       final VideoAssignment assignment,
       final VideoAssignmentHeading heading,
       final Map<Long, ClassHead> heads,
-      final AssignmentFigures figures) {
+      final AssignmentFigures figures,
+      final RoundHead exam) {
     return new VideoAssignmentView(
         String.valueOf(assignment.id()),
         String.valueOf(assignment.lessonId()),
@@ -35,6 +40,7 @@ public final class VideoAssignmentMapper {
         assignment.opensAt(),
         assignment.dueAt(),
         assignment.steps(),
+        exam == null ? null : new QuizView(String.valueOf(exam.roundId()), exam.name()),
         figures.students(),
         figures.completed(),
         figures.overdue(),
@@ -64,7 +70,8 @@ public final class VideoAssignmentMapper {
         student.formerMember(),
         student.status(),
         stepsDone,
-        student.completedAt());
+        student.quiz(),
+        student.finishedAt());
   }
 
   public static SentenceProgressView toSentenceProgressView(final SentenceProgress sentence) {
@@ -90,13 +97,19 @@ public final class VideoAssignmentMapper {
       final List<SentenceProgress> sentences,
       final List<String> savedWordIds,
       final Instant completedAt,
-      final Instant dueAt) {
+      final Instant dueAt,
+      final QuizStanding quiz,
+      final RoundHead exam) {
+    final Instant finishedAt = QuizStanding.finishedAt(completedAt, quiz);
     return new MyLessonProgressView(
         sentences.stream().map(VideoAssignmentMapper::toSentenceProgressView).toList(),
         savedWordIds,
         completedAt,
-        completedAt,
-        completedAt != null && completedAt.isAfter(dueAt));
+        finishedAt,
+        finishedAt != null && finishedAt.isAfter(dueAt),
+        quiz == null || exam == null
+            ? null
+            : new MyQuizView(String.valueOf(exam.roundId()), exam.name(), quiz.state()));
   }
 
   public static AssignmentReminderView toAssignmentReminderView(final AssignmentReminder reminder) {

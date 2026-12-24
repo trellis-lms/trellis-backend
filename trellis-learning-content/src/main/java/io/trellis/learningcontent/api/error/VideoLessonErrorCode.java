@@ -37,6 +37,9 @@ public enum VideoLessonErrorCode implements ErrorCode {
   VIDEO_ASSIGNMENT_WORD_NOT_FOUND(ErrorCategory.NOT_FOUND, "Word not found"),
   VIDEO_ASSIGNMENT_ALL_FINISHED(ErrorCategory.CONFLICT, "Every student has finished"),
   VIDEO_ASSIGNMENT_STUDENT_FINISHED(ErrorCategory.CONFLICT, "The student has finished"),
+  VIDEO_ASSIGNMENT_QUIZ_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam round not found"),
+  /** Not given to every class of the assignment, or no longer to be taken. */
+  VIDEO_ASSIGNMENT_QUIZ_NOT_USABLE(ErrorCategory.CONFLICT, "The exam cannot end this lesson"),
   /** Unknown to this assignment: never assigned, or gone without work. */
   VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Student not found");
 

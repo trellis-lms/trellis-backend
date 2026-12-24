@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.application.videolesson.support;
 
+import io.trellis.assessment.api.RoundHead;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassRoster;
 import io.trellis.learningcontent.application.videolesson.mapper.VideoAssignmentMapper;
@@ -22,6 +23,7 @@ public class VideoAssignmentViews {
   private final ClassRoster classRoster;
   private final VideoAssignmentRepository assignmentRepository;
   private final AssignmentRoster roster;
+  private final LessonQuizzes quizzes;
 
   public List<VideoAssignmentView> of(final List<VideoAssignment> assignments, final Instant now) {
     return of(assignments, roster.studentsOf(assignments, now));
@@ -37,6 +39,7 @@ public class VideoAssignmentViews {
                 .toList());
     final Map<Long, VideoAssignmentHeading> headings =
         assignmentRepository.headingsOf(assignments.stream().map(VideoAssignment::id).toList());
+    final Map<Long, RoundHead> exams = quizzes.headsOf(assignments);
     return assignments.stream()
         .map(
             assignment ->
@@ -44,7 +47,8 @@ public class VideoAssignmentViews {
                     assignment,
                     headings.get(assignment.id()),
                     heads,
-                    AssignmentFigures.of(students.get(assignment.id()))))
+                    AssignmentFigures.of(students.get(assignment.id())),
+                    assignment.quizRoundId() == null ? null : exams.get(assignment.quizRoundId())))
         .toList();
   }
 }

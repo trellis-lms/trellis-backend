@@ -101,6 +101,9 @@ public final class LearningContentMessages {
   public static final String VIDEO_ASSIGNMENT_ALL_FINISHED =
       "Every student of video assignment %s has finished";
   public static final String VIDEO_ASSIGNMENT_STUDENT_FINISHED = "Student %s has finished";
+  public static final String VIDEO_ASSIGNMENT_QUIZ_NOT_FOUND = "Exam round %s not found";
+  public static final String VIDEO_ASSIGNMENT_QUIZ_NOT_USABLE =
+      "Exam round %s is not for these classes or takes no more work";
   public static final String VIDEO_ASSIGNMENT_CLASSES_ARCHIVED =
       "Every class of video assignment %s is archived";
   public static final String VIDEO_ASSIGNMENT_ALREADY_GIVEN = "%s already has this lesson until %s";

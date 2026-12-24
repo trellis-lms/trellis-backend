@@ -7,6 +7,8 @@ import io.trellis.learningcontent.domain.videolesson.model.AssignedStudent;
 import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.value.LessonStep;
+import io.trellis.learningcontent.domain.videolesson.value.QuizStanding;
+import io.trellis.learningcontent.domain.videolesson.value.QuizState;
 import io.trellis.learningcontent.domain.videolesson.value.RosterStatus;
 import java.time.Instant;
 import java.util.List;
@@ -60,6 +62,29 @@ class AssignmentRostersTest {
   }
 
   @Test
+  void anExamHoldsBackTheFinishAndDatesItByTheLaterOfStepsAndFirstHandIn() {
+    // Given
+    val handedLate = new QuizStanding(QuizState.HANDED_IN, AFTER);
+    val handedEarly = new QuizStanding(QuizState.HANDED_IN, BEFORE);
+    val waiting = new QuizStanding(QuizState.WAITING, null);
+    val missed = new QuizStanding(QuizState.MISSED, null);
+    val cancelled = new QuizStanding(QuizState.NONE, null);
+
+    // When & Then
+    assertEquals(AFTER, QuizStanding.finishedAt(BEFORE, handedLate));
+    assertEquals(DUE, QuizStanding.finishedAt(DUE, handedEarly));
+    assertNull(QuizStanding.finishedAt(BEFORE, waiting));
+    assertNull(QuizStanding.finishedAt(null, handedEarly));
+    assertEquals(BEFORE, QuizStanding.finishedAt(BEFORE, cancelled));
+    assertEquals(
+        RosterStatus.COMPLETED_LATE, RosterStatus.of(true, BEFORE, handedLate, DUE, AFTER));
+    assertEquals(RosterStatus.STARTED, RosterStatus.of(true, BEFORE, waiting, DUE, DUE));
+    assertEquals(RosterStatus.OVERDUE, RosterStatus.of(true, BEFORE, waiting, DUE, AFTER));
+    assertEquals(RosterStatus.QUIZ_MISSED, RosterStatus.of(true, BEFORE, missed, DUE, BEFORE));
+    assertEquals(RosterStatus.OVERDUE, RosterStatus.of(true, null, missed, DUE, AFTER));
+  }
+
+  @Test
   void theCompletionRateIsAWholePercentOfTheAssigned() {
     // When & Then
     assertNull(AssignmentFigures.NONE.completionRate());
@@ -68,6 +93,6 @@ class AssignmentRostersTest {
 
   private static VideoAssignment assignment() {
     return new VideoAssignment(
-        5L, 1L, 2L, 1, List.of(1L, 2L), BEFORE, DUE, List.of(LessonStep.WATCH), null, BEFORE);
+        5L, 1L, 2L, 1, List.of(1L, 2L), BEFORE, DUE, List.of(LessonStep.WATCH), null, null, BEFORE);
   }
 }

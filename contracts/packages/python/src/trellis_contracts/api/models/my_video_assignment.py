@@ -39,6 +39,23 @@ class AnswerLessonSentenceRequest(BaseModel):
     typed: str | None = None
 
 
+class State2(StrEnum):
+    NONE = "NONE"
+    HANDED_IN = "HANDED_IN"
+    MISSED = "MISSED"
+    WAITING = "WAITING"
+
+
+class MyQuizView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    name: str
+    round_id: Annotated[str, Field(alias="roundId")]
+    state: State2
+
+
 class MyLessonProgressView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -47,6 +64,7 @@ class MyLessonProgressView(BaseModel):
     completed_at: Annotated[AwareDatetime | None, Field(alias="completedAt")] = None
     finished_at: Annotated[AwareDatetime | None, Field(alias="finishedAt")] = None
     late: bool
+    quiz: MyQuizView | None = None
     saved_word_ids: Annotated[list[str], Field(alias="savedWordIds")]
     sentences: list[SentenceProgressView]
 

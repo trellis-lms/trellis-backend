@@ -25,6 +25,7 @@ class AssignVideoLessonRequest(BaseModel):
     class_ids: Annotated[list[str], Field(alias="classIds")]
     due_at: Annotated[AwareDatetime, Field(alias="dueAt")]
     opens_at: Annotated[AwareDatetime, Field(alias="opensAt")]
+    quiz_round_id: Annotated[str | None, Field(alias="quizRoundId")] = None
     steps: list[Step]
 
 
@@ -48,6 +49,15 @@ class CreatedAssignmentReminderView(BaseModel):
     sent_at: Annotated[AwareDatetime, Field(alias="sentAt")]
 
 
+class QuizView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    name: str
+    round_id: Annotated[str, Field(alias="roundId")]
+
+
 class RemindVideoAssignmentRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -57,10 +67,18 @@ class RemindVideoAssignmentRequest(BaseModel):
     text: str
 
 
+class Quiz(StrEnum):
+    NONE = "NONE"
+    HANDED_IN = "HANDED_IN"
+    MISSED = "MISSED"
+    WAITING = "WAITING"
+
+
 class Status10(StrEnum):
     OVERDUE = "OVERDUE"
     NOT_STARTED = "NOT_STARTED"
     STARTED = "STARTED"
+    QUIZ_MISSED = "QUIZ_MISSED"
     COMPLETED_LATE = "COMPLETED_LATE"
     COMPLETED = "COMPLETED"
 
@@ -74,6 +92,7 @@ class RosterStudentView(BaseModel):
     finished_at: Annotated[AwareDatetime | None, Field(alias="finishedAt")] = None
     former_member: Annotated[bool, Field(alias="formerMember")]
     name: str | None = None
+    quiz: Quiz | None = None
     status: Status10
     steps_done: Annotated[int, Field(alias="stepsDone")]
     student_id: Annotated[str, Field(alias="studentId")]
@@ -104,6 +123,7 @@ class VideoAssignmentView(BaseModel):
     lesson_id: Annotated[str, Field(alias="lessonId")]
     opens_at: Annotated[AwareDatetime, Field(alias="opensAt")]
     overdue: int
+    quiz: QuizView | None = None
     steps: list[Step]
     students: int
     title: str

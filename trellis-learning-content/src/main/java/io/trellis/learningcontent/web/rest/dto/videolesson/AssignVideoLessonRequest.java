@@ -10,9 +10,10 @@ public record AssignVideoLessonRequest(
     @NotNull List<@NotNull String> classIds,
     @NotNull Instant opensAt,
     @NotNull Instant dueAt,
-    @NotNull List<@NotNull LessonStep> steps) {
+    @NotNull List<@NotNull LessonStep> steps,
+    String quizRoundId) {
 
   public AssignmentTerms toTerms() {
-    return new AssignmentTerms(classIds, opensAt, dueAt, steps);
+    return new AssignmentTerms(classIds, opensAt, dueAt, steps, quizRoundId);
   }
 }

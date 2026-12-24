@@ -552,6 +552,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "quizRoundId": {
+            "type": "string"
+          },
           "steps": {
             "items": {
               "enum": [
@@ -3494,6 +3497,9 @@
           "late": {
             "type": "boolean"
           },
+          "quiz": {
+            "$ref": "#/components/schemas/MyQuizView"
+          },
           "savedWordIds": {
             "items": {
               "type": "string"
@@ -3511,6 +3517,31 @@
           "late",
           "savedWordIds",
           "sentences"
+        ],
+        "type": "object"
+      },
+      "MyQuizView": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "NONE",
+              "HANDED_IN",
+              "MISSED",
+              "WAITING"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "roundId",
+          "state"
         ],
         "type": "object"
       },
@@ -4902,6 +4933,21 @@
         ],
         "type": "object"
       },
+      "QuizView": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roundId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "roundId"
+        ],
+        "type": "object"
+      },
       "RatingPreviewView": {
         "properties": {
           "dueAt": {
@@ -6279,11 +6325,21 @@
           "name": {
             "type": "string"
           },
+          "quiz": {
+            "enum": [
+              "NONE",
+              "HANDED_IN",
+              "MISSED",
+              "WAITING"
+            ],
+            "type": "string"
+          },
           "status": {
             "enum": [
               "OVERDUE",
               "NOT_STARTED",
               "STARTED",
+              "QUIZ_MISSED",
               "COMPLETED_LATE",
               "COMPLETED"
             ],
@@ -8071,6 +8127,9 @@
           "overdue": {
             "format": "int32",
             "type": "integer"
+          },
+          "quiz": {
+            "$ref": "#/components/schemas/QuizView"
           },
           "steps": {
             "items": {

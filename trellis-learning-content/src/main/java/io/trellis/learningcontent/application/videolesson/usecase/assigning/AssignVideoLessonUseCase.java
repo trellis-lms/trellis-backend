@@ -1,6 +1,8 @@
 package io.trellis.learningcontent.application.videolesson.usecase.assigning;
 
 import io.micrometer.observation.annotation.Observed;
+import io.trellis.assessment.api.RoundHead;
+import io.trellis.assessment.api.RoundStandings;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassRoster;
 import io.trellis.common.aop.Audited;
@@ -51,6 +53,7 @@ public class AssignVideoLessonUseCase {
   private final VideoAssignmentRepository assignmentRepository;
   private final VideoAssignmentNotices notices;
   private final VideoAssignmentViews views;
+  private final RoundStandings roundStandings;
   private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
@@ -85,6 +88,7 @@ public class AssignVideoLessonUseCase {
         throw VideoLessonErrors.classArchived(classId.toString());
       }
     }
+    final Long quizRoundId = requireUsableQuiz(terms.quizRoundId(), lesson.ownerId(), classIds);
     final Instant now = DatabaseInstants.now(clock);
     requireNotGiven(lesson, classIds, heads, now);
 
@@ -99,12 +103,34 @@ public class AssignVideoLessonUseCase {
                 terms.opensAt(),
                 terms.dueAt(),
                 terms.steps(),
+                quizRoundId,
                 null,
                 now));
     if (created.isDueToOpen(now)) {
       notices.open(ctx, created, now);
     }
     return views.of(List.of(created), now).getFirst();
+  }
+
+  /** The teacher's own exam round, given to all these classes and still to be taken. */
+  private Long requireUsableQuiz(final String id, final Long ownerId, final List<Long> classIds) {
+    if (id == null) {
+      return null;
+    }
+    final Long roundId;
+    try {
+      roundId = EntityIds.parse(id);
+    } catch (IllegalArgumentException malformed) {
+      throw VideoLessonErrors.quizNotFound(id);
+    }
+    final RoundHead head = roundStandings.heads(List.of(roundId)).get(roundId);
+    if (head == null || !head.ownerId().equals(ownerId)) {
+      throw VideoLessonErrors.quizNotFound(id);
+    }
+    if (!head.forClasses() || !head.takesWork() || !head.classIds().containsAll(classIds)) {
+      throw VideoLessonErrors.quizNotUsable(id);
+    }
+    return roundId;
   }
 
   private Long classId(final String id) {

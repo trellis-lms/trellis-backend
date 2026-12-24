@@ -9,7 +9,11 @@ import java.util.List;
  * working order, and times at the precision the database stores.
  */
 public record AssignmentTerms(
-    List<String> classIds, Instant opensAt, Instant dueAt, List<LessonStep> steps) {
+    List<String> classIds,
+    Instant opensAt,
+    Instant dueAt,
+    List<LessonStep> steps,
+    String quizRoundId) {
   public AssignmentTerms {
     classIds = classIds.stream().distinct().toList();
     steps = steps.stream().distinct().sorted().toList();

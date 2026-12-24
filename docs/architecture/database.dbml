@@ -1476,6 +1476,7 @@ Table video_assignment {
   step_watch boolean [not null]
   step_shadow boolean [not null]
   step_dictation boolean [not null]
+  quiz_round_id bigint [null, note: 'the exam round that ends the lesson']
   opened_at timestamptz [null]
   created_at timestamptz [not null]
   indexes {
@@ -1484,6 +1485,7 @@ Table video_assignment {
     opens_at [name: 'ix_video_assignment_unopened']
   }
   Note: '''
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/022-video-assignment-quiz.sql (quiz_round_id).
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/019-video-assignment.sql
 A saved lesson given to classes, pinning one revision. opened_at is null until the opening notice is queued.
 CONSTRAINT ck_video_assignment_window CHECK (due_at > opens_at)
@@ -1828,17 +1830,15 @@ Ref logical_72: exam_release.released_by > users.id
 Ref logical_73: video_lesson.owner_id > users.id
 Ref logical_74: video_lesson_revision.lesson_id > video_lesson.id
 Ref logical_75: video_lesson_revision.transcript_id > video_transcript.id
-Ref logical_76: video_lesson.owner_id > users.id
-Ref logical_77: video_lesson_revision.lesson_id > video_lesson.id
-Ref logical_78: video_lesson_revision.transcript_id > video_transcript.id
-Ref logical_79: video_assignment.owner_id > users.id
-Ref logical_80: video_assignment.lesson_id > video_lesson.id
-Ref logical_81: video_assignment_class.assignment_id > video_assignment.id
-Ref logical_82: video_assignment_class.class_id > teaching_class.id
-Ref logical_83: video_assignment_progress.assignment_id > video_assignment.id
-Ref logical_84: video_assignment_progress.student_id > users.id
-Ref logical_85: video_assignment_sentence.assignment_id > video_assignment.id
-Ref logical_86: video_assignment_sentence.student_id > users.id
-Ref logical_87: video_assignment_reminder.assignment_id > video_assignment.id
-Ref logical_88: video_assignment_reminder.sent_by > users.id
-Ref logical_89: review_card.lesson_id > video_lesson.id
+Ref logical_76: video_assignment.owner_id > users.id
+Ref logical_77: video_assignment.lesson_id > video_lesson.id
+Ref logical_78: video_assignment_class.assignment_id > video_assignment.id
+Ref logical_79: video_assignment_class.class_id > teaching_class.id
+Ref logical_80: video_assignment_progress.assignment_id > video_assignment.id
+Ref logical_81: video_assignment_progress.student_id > users.id
+Ref logical_82: video_assignment_sentence.assignment_id > video_assignment.id
+Ref logical_83: video_assignment_sentence.student_id > users.id
+Ref logical_84: video_assignment_reminder.assignment_id > video_assignment.id
+Ref logical_85: video_assignment_reminder.sent_by > users.id
+Ref logical_86: review_card.lesson_id > video_lesson.id
+Ref logical_87: video_assignment.quiz_round_id > exam_round.id

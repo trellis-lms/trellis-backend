@@ -32,6 +32,7 @@ final class VideoAssignmentEntities {
         entity.getOpensAt(),
         entity.getDueAt(),
         steps,
+        entity.getQuizRoundId(),
         entity.getOpenedAt(),
         entity.getCreatedAt());
   }
@@ -46,6 +47,7 @@ final class VideoAssignmentEntities {
     entity.setStepWatch(assignment.steps().contains(LessonStep.WATCH));
     entity.setStepShadow(assignment.steps().contains(LessonStep.SHADOW));
     entity.setStepDictation(assignment.steps().contains(LessonStep.DICTATION));
+    entity.setQuizRoundId(assignment.quizRoundId());
     entity.setOpenedAt(assignment.openedAt());
     entity.setCreatedAt(assignment.createdAt());
     return entity;

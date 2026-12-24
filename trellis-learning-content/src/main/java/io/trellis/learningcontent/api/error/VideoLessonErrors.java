@@ -116,4 +116,16 @@ public final class VideoLessonErrors {
         VideoLessonErrorCode.VIDEO_ASSIGNMENT_STUDENT_FINISHED,
         LearningContentMessages.VIDEO_ASSIGNMENT_STUDENT_FINISHED.formatted(studentId));
   }
+
+  public static NotFoundException quizNotFound(final String roundId) {
+    return new NotFoundException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_QUIZ_NOT_FOUND,
+        LearningContentMessages.VIDEO_ASSIGNMENT_QUIZ_NOT_FOUND.formatted(roundId));
+  }
+
+  public static TrellisException quizNotUsable(final String roundId) {
+    return new TrellisException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_QUIZ_NOT_USABLE,
+        LearningContentMessages.VIDEO_ASSIGNMENT_QUIZ_NOT_USABLE.formatted(roundId));
+  }
 }

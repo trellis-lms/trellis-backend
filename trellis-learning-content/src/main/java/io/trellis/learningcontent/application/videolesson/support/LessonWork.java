@@ -11,7 +11,10 @@ import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.policy.LessonProgress;
 import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import io.trellis.learningcontent.domain.videolesson.value.LessonStep;
+import io.trellis.learningcontent.domain.videolesson.value.QuizStanding;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +28,7 @@ import org.springframework.stereotype.Service;
 public class LessonWork {
   private final MyVideoAssignments assignments;
   private final VideoAssignmentWorkRepository workRepository;
+  private final LessonQuizzes quizzes;
 
   /**
    * @param progress held until the transaction ends
@@ -97,6 +101,11 @@ public class LessonWork {
   }
 
   public MyLessonProgressView progressOf(final VideoAssignment assignment, final long studentId) {
+    final QuizStanding quiz =
+        quizzes
+            .standingsOf(List.of(assignment), List.of(studentId))
+            .getOrDefault(assignment.id(), Map.of())
+            .get(studentId);
     return VideoAssignmentMapper.toMyLessonProgressView(
         workRepository.sentencesOf(assignment.id(), studentId),
         workRepository.savedWordsOf(assignment.id(), studentId),
@@ -104,6 +113,8 @@ public class LessonWork {
             .find(assignment.id(), studentId)
             .map(AssignmentProgress::completedAt)
             .orElse(null),
-        assignment.dueAt());
+        assignment.dueAt(),
+        quiz,
+        quiz == null ? null : quizzes.headsOf(List.of(assignment)).get(assignment.quizRoundId()));
   }
 }

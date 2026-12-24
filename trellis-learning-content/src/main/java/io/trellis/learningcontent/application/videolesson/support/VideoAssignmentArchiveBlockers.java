@@ -7,7 +7,7 @@ import io.trellis.classroom.api.ClassRoster;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentHeading;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentRepository;
-import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
+import io.trellis.learningcontent.domain.videolesson.model.AssignedStudent;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import java.time.Clock;
 import java.time.Instant;
@@ -29,6 +29,7 @@ public class VideoAssignmentArchiveBlockers implements ClassArchiveBlockers {
 
   private final VideoAssignmentRepository assignmentRepository;
   private final ClassRoster classRoster;
+  private final AssignmentRoster roster;
   private final Clock clock;
 
   @Override
@@ -47,12 +48,15 @@ public class VideoAssignmentArchiveBlockers implements ClassArchiveBlockers {
             .collect(Collectors.toSet());
     final List<Long> ids = live.stream().map(VideoAssignment::id).toList();
     final Map<Long, Set<Long>> finished =
-        assignmentRepository.progressOf(ids).stream()
-            .filter(progress -> progress.completedAt() != null)
+        roster.studentsOf(live, now).entrySet().stream()
             .collect(
-                Collectors.groupingBy(
-                    AssignmentProgress::assignmentId,
-                    Collectors.mapping(AssignmentProgress::studentId, Collectors.toSet())));
+                Collectors.toMap(
+                    Map.Entry::getKey,
+                    entry ->
+                        entry.getValue().stream()
+                            .filter(student -> student.status().isFinished())
+                            .map(AssignedStudent::studentId)
+                            .collect(Collectors.toSet())));
     final Map<Long, VideoAssignmentHeading> headings = assignmentRepository.headingsOf(ids);
     return live.stream()
         .filter(

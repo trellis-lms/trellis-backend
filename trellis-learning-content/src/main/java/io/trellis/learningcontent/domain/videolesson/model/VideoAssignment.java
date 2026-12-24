@@ -10,6 +10,7 @@ import java.util.List;
  *
  * @param ownerId {@code users.id} of the teacher
  * @param steps in working order
+ * @param quizRoundId the exam round that ends the lesson, or null
  * @param openedAt when the opening notice was queued, or null while it is still to come
  */
 public record VideoAssignment(
@@ -21,6 +22,7 @@ public record VideoAssignment(
     Instant opensAt,
     Instant dueAt,
     List<LessonStep> steps,
+    Long quizRoundId,
     Instant openedAt,
     Instant createdAt) {
   public static final String AGGREGATE_TYPE = "VideoAssignment";

@@ -2829,6 +2829,7 @@ export interface components {
             dueAt: string;
             /** Format: date-time */
             opensAt: string;
+            quizRoundId?: string;
             steps: ("WATCH" | "SHADOW" | "DICTATION")[];
         };
         AttemptQuestionView: {
@@ -3651,8 +3652,15 @@ export interface components {
             /** Format: date-time */
             finishedAt?: string;
             late: boolean;
+            quiz?: components["schemas"]["MyQuizView"];
             savedWordIds: string[];
             sentences: components["schemas"]["SentenceProgressView"][];
+        };
+        MyQuizView: {
+            name: string;
+            roundId: string;
+            /** @enum {string} */
+            state: "NONE" | "HANDED_IN" | "MISSED" | "WAITING";
         };
         MyVideoAssignmentView: {
             className: string;
@@ -4057,6 +4065,10 @@ export interface components {
             /** Format: int32 */
             sentences: number;
         };
+        QuizView: {
+            name: string;
+            roundId: string;
+        };
         RatingPreviewView: {
             /** Format: date-time */
             dueAt: string;
@@ -4439,7 +4451,9 @@ export interface components {
             formerMember: boolean;
             name?: string;
             /** @enum {string} */
-            status: "OVERDUE" | "NOT_STARTED" | "STARTED" | "COMPLETED_LATE" | "COMPLETED";
+            quiz?: "NONE" | "HANDED_IN" | "MISSED" | "WAITING";
+            /** @enum {string} */
+            status: "OVERDUE" | "NOT_STARTED" | "STARTED" | "QUIZ_MISSED" | "COMPLETED_LATE" | "COMPLETED";
             /** Format: int32 */
             stepsDone: number;
             studentId: string;
@@ -4940,6 +4954,7 @@ export interface components {
             opensAt: string;
             /** Format: int32 */
             overdue: number;
+            quiz?: components["schemas"]["QuizView"];
             steps: ("WATCH" | "SHADOW" | "DICTATION")[];
             /** Format: int32 */
             students: number;

@@ -16,6 +16,8 @@ import io.trellis.learningcontent.domain.videolesson.model.AssignedStudent;
 import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.policy.AssignmentRosters;
+import io.trellis.learningcontent.domain.videolesson.value.QuizStanding;
+import io.trellis.learningcontent.domain.videolesson.value.RosterStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -28,14 +30,15 @@ import org.springframework.stereotype.Service;
 
 /**
  * The video lessons on a student's to-do list, in a fixed number of queries. Work is still taken
- * after the due date, so a lesson stays to do; it is missed only when every class of the student
- * that has it is archived.
+ * after the due date, so a lesson stays to do; it is missed when its exam was missed, or when every
+ * class of the student that has it is archived.
  */
 @Service
 @RequiredArgsConstructor
 public class VideoAssignmentFeed implements AssignmentFeed {
   private final VideoAssignmentRepository assignmentRepository;
   private final ClassRoster classRoster;
+  private final LessonQuizzes quizzes;
   private final Clock clock;
 
   @Override
@@ -65,13 +68,19 @@ public class VideoAssignmentFeed implements AssignmentFeed {
                         membership.classId(), studentId, membership.joinedAt()))
             .toList();
     final Instant now = DatabaseInstants.now(clock);
+    final Map<Long, Map<Long, QuizStanding>> standings =
+        quizzes.standingsOf(assignments, List.of(studentId));
 
     return assignments.stream()
         .map(
             assignment -> {
               final AssignmentProgress row = progress.get(assignment.id());
               return AssignmentRosters.of(
-                      assignment, members, row == null ? List.of() : List.of(row), now)
+                      assignment,
+                      members,
+                      row == null ? List.of() : List.of(row),
+                      standings.getOrDefault(assignment.id(), Map.of()),
+                      now)
                   .stream()
                   .filter(student -> !student.formerMember())
                   .findFirst()
@@ -118,12 +127,13 @@ public class VideoAssignmentFeed implements AssignmentFeed {
       final ClassHead shown,
       final VideoAssignmentHeading heading,
       final Instant now) {
-    final boolean completed = student.completedAt() != null;
+    final boolean completed = student.finishedAt() != null;
+    final boolean examMissed = student.status() == RosterStatus.QUIZ_MISSED;
     final boolean open = !assignment.opensAt().isAfter(now);
     final AssignmentStatus status;
     if (completed) {
       status = AssignmentStatus.HANDED_IN;
-    } else if (shown.archived()) {
+    } else if (examMissed || shown.archived()) {
       status = AssignmentStatus.MISSED;
     } else if (!open) {
       status = AssignmentStatus.UPCOMING;
@@ -147,10 +157,10 @@ public class VideoAssignmentFeed implements AssignmentFeed {
         false,
         0,
         null,
-        open && !completed && !shown.archived(),
-        student.completedAt(),
+        open && !completed && !examMissed && !shown.archived(),
+        student.finishedAt(),
         null,
-        completed && student.completedAt().isAfter(assignment.dueAt()),
+        completed && student.finishedAt().isAfter(assignment.dueAt()),
         null,
         null,
         null,

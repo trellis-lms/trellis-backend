@@ -3,6 +3,7 @@ package io.trellis.learningcontent.domain.videolesson.policy;
 import io.trellis.learningcontent.domain.videolesson.model.AssignedStudent;
 import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
+import io.trellis.learningcontent.domain.videolesson.value.QuizStanding;
 import io.trellis.learningcontent.domain.videolesson.value.RosterStatus;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -22,7 +23,17 @@ public final class AssignmentRosters {
   /** An active place in a class. */
   public record Member(Long classId, Long studentId, Instant joinedAt) {}
 
+  /** The roster of a lesson that ends without an exam. */
+  public static List<AssignedStudent> of(
+      final VideoAssignment assignment,
+      final List<Member> members,
+      final List<AssignmentProgress> progress,
+      final Instant now) {
+    return of(assignment, members, progress, Map.of(), now);
+  }
+
   /**
+   * @param quizzes where each student stands with the exam, by student id; empty without one
    * @param members active members, at least those of the assignment's classes
    * @param progress the progress rows of this assignment
    * @return assigned students and then former members, each once, in no particular order otherwise
@@ -31,6 +42,7 @@ public final class AssignmentRosters {
       final VideoAssignment assignment,
       final List<Member> members,
       final List<AssignmentProgress> progress,
+      final Map<Long, QuizStanding> quizzes,
       final Instant now) {
     final Map<Long, AssignmentProgress> rows =
         progress.stream().collect(Collectors.toMap(AssignmentProgress::studentId, row -> row));
@@ -46,7 +58,7 @@ public final class AssignmentRosters {
         if (row != null || !member.joinedAt().isAfter(assignment.dueAt())) {
           students.putIfAbsent(
               member.studentId(),
-              student(assignment, member.studentId(), classId, false, row, now));
+              student(assignment, member.studentId(), classId, false, row, quizzes, now));
         }
       }
     }
@@ -54,7 +66,8 @@ public final class AssignmentRosters {
     final List<AssignedStudent> roster = new ArrayList<>(students.values());
     rows.values().stream()
         .filter(row -> !present.containsKey(row.studentId()))
-        .forEach(row -> roster.add(student(assignment, row.studentId(), null, true, row, now)));
+        .forEach(
+            row -> roster.add(student(assignment, row.studentId(), null, true, row, quizzes, now)));
     return roster;
   }
 
@@ -64,13 +77,16 @@ public final class AssignmentRosters {
       final Long classId,
       final boolean former,
       final AssignmentProgress row,
+      final Map<Long, QuizStanding> quizzes,
       final Instant now) {
     final Instant completedAt = row == null ? null : row.completedAt();
+    final QuizStanding quiz = quizzes.get(studentId);
     return new AssignedStudent(
         studentId,
         classId,
         former,
-        RosterStatus.of(row != null, completedAt, assignment.dueAt(), now),
-        completedAt);
+        RosterStatus.of(row != null, completedAt, quiz, assignment.dueAt(), now),
+        QuizStanding.finishedAt(completedAt, quiz),
+        quiz == null ? null : quiz.state());
   }
 }
