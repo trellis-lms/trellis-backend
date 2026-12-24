@@ -13,4 +13,6 @@ public final class AssessmentViolationCodes {
   public static final String DUPLICATE = "DUPLICATE";
   public static final String UNKNOWN_ID = "UNKNOWN_ID";
   public static final String ANSWER_KEY = "ANSWER_KEY";
+  public static final String RANGE = "RANGE";
+  public static final String WINDOW = "WINDOW";
 }

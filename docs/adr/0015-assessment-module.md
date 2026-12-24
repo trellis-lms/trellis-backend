@@ -89,3 +89,16 @@ skeleton: no table, endpoint, permission or use case.
 
 A `Question` is a reusable unit of learner content with a separate answer key. A `QuestionSet`
 groups questions into ordered sections.
+
+## Amendment: exam rounds (2026-12-24)
+
+A round is an exam given to classes or students. It lives in this module (feature `round`), because a
+round pins an exam revision and attempts will pin the round. It needs two things from outside, so the
+"common and platform only" rule of the decision now reads:
+
+- `trellis-classroom`'s `api/`: `ClassRoster` to know who is in a round, and `ClassArchiveBlockers`,
+  which assessment implements so a class with a scheduled or open round cannot be archived.
+- `trellis-notification`'s `api/`: the inbox event, appended to the outbox when a round opens and when
+  the teacher sends a reminder.
+
+Both are one-way: neither classroom nor notification depends on assessment.

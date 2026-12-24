@@ -479,6 +479,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exam-rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listExamRounds"];
+        put?: never;
+        post: operations["createExamRound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exam-rounds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getExamRound"];
+        put: operations["updateExamRound"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learn/courses/{code}": {
         parameters: {
             query?: never;
@@ -2378,6 +2410,10 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        CreateRoundRequest: {
+            questionSetId: string;
+            settings: components["schemas"]["RoundSettingsRequest"];
+        };
         DayRatingsView: {
             /** Format: int32 */
             again: number;
@@ -3179,6 +3215,26 @@ export interface components {
             /** Format: int32 */
             revokedCount: number;
         };
+        RichDocument: {
+            content: components["schemas"]["RichNode"][];
+            type: string;
+        };
+        RichMark: {
+            attrs?: {
+                [key: string]: components["schemas"]["RichValue"];
+            };
+            type: string;
+        };
+        RichNode: {
+            attrs?: {
+                [key: string]: components["schemas"]["RichValue"];
+            };
+            content?: components["schemas"]["RichNode"][];
+            marks?: components["schemas"]["RichMark"][];
+            text?: string;
+            type: string;
+        };
+        RichValue: string | number | boolean | number[];
         RoleGrantPage: {
             hasNext: boolean;
             items: components["schemas"]["RoleGrantView"][];
@@ -3208,6 +3264,146 @@ export interface components {
             subjectId: string;
             /** @enum {string} */
             subjectType: "USER" | "SERVICE";
+        };
+        RoundClassView: {
+            archived?: boolean;
+            id: string;
+            name: string;
+        };
+        RoundExamView: {
+            /** Format: int32 */
+            questionCount?: number;
+            questionSetId: string;
+            /** Format: int32 */
+            revision?: number;
+            title: string;
+            totalPoints: number;
+        };
+        RoundListItemView: {
+            /** @enum {string} */
+            audience: "CLASSES" | "STUDENTS";
+            classes: components["schemas"]["RoundClassView"][];
+            /** Format: date-time */
+            closesAt?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            dueAt?: string;
+            exam: components["schemas"]["RoundExamView"];
+            id: string;
+            /** @enum {string} */
+            mode: "EXAM" | "PRACTICE" | "HOMEWORK";
+            name: string;
+            /** Format: date-time */
+            opensAt?: string;
+            /** Format: int32 */
+            participantCount?: number;
+            /** Format: date-time */
+            publishedAt?: string;
+            /** @enum {string} */
+            state: "DRAFT" | "SCHEDULED" | "OPEN" | "CLOSED" | "CANCELLED" | "ARCHIVED";
+            /** Format: int64 */
+            version?: number;
+        };
+        RoundPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["RoundListItemView"][];
+            nextCursor?: string;
+        };
+        RoundReleaseRules: {
+            /** @enum {string} */
+            answers?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
+            /** @enum {string} */
+            explanations?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
+            /** @enum {string} */
+            responses?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
+            /** @enum {string} */
+            score?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
+        };
+        RoundSettingsRequest: {
+            /** @enum {string} */
+            audience: "CLASSES" | "STUDENTS";
+            classIds?: string[];
+            /** Format: date-time */
+            closesAt?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            durationMinutes?: number;
+            hideIncorrectAnswers?: boolean;
+            instructions?: components["schemas"]["RichDocument"];
+            /** @enum {string} */
+            latePolicy: "REJECT" | "UNTIL_CLOSE";
+            leaveLimit?: number;
+            maxAttempts?: number;
+            /** @enum {string} */
+            mode: "EXAM" | "PRACTICE" | "HOMEWORK";
+            name: string;
+            notice?: components["schemas"]["RichDocument"];
+            /** Format: date-time */
+            opensAt?: string;
+            paperHeader?: string;
+            release: components["schemas"]["RoundReleaseRules"];
+            requireFullScreen?: boolean;
+            shuffleOptions?: boolean;
+            shuffleQuestions?: boolean;
+            studentIds?: string[];
+            threshold?: number;
+        };
+        RoundSettingsView: {
+            /** @enum {string} */
+            audience: "CLASSES" | "STUDENTS";
+            classIds: string[];
+            /** Format: date-time */
+            closesAt?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            /** Format: int32 */
+            durationMinutes?: number;
+            hideIncorrectAnswers?: boolean;
+            instructions: components["schemas"]["RichDocument"];
+            /** @enum {string} */
+            latePolicy: "REJECT" | "UNTIL_CLOSE";
+            /** Format: int32 */
+            leaveLimit?: number;
+            /** Format: int32 */
+            maxAttempts?: number;
+            /** @enum {string} */
+            mode: "EXAM" | "PRACTICE" | "HOMEWORK";
+            name: string;
+            notice: components["schemas"]["RichDocument"];
+            /** Format: date-time */
+            opensAt?: string;
+            paperHeader?: string;
+            release: components["schemas"]["RoundReleaseRules"];
+            requireFullScreen?: boolean;
+            shuffleOptions?: boolean;
+            shuffleQuestions?: boolean;
+            studentIds: string[];
+            threshold: number;
+        };
+        RoundView: {
+            classes: components["schemas"]["RoundClassView"][];
+            /** Format: date-time */
+            closedAt?: string;
+            /** Format: date-time */
+            createdAt: string;
+            exam: components["schemas"]["RoundExamView"];
+            id: string;
+            /** Format: int32 */
+            participantCount?: number;
+            /** Format: date-time */
+            publishedAt?: string;
+            settings: components["schemas"]["RoundSettingsView"];
+            /** Format: int32 */
+            startedCount?: number;
+            /** @enum {string} */
+            state: "DRAFT" | "SCHEDULED" | "OPEN" | "CLOSED" | "CANCELLED" | "ARCHIVED";
+            /** Format: int32 */
+            takingCount?: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version?: number;
         };
         SaveCaptionPolicyRequest: {
             sources: components["schemas"]["CaptionSourceItem"][];
@@ -3434,6 +3630,10 @@ export interface components {
             sentenceCardsAutomatic: boolean;
             /** Format: int32 */
             sentenceCardsPerDay: number;
+        };
+        UpdateRoundRequest: {
+            reason?: string;
+            settings: components["schemas"]["RoundSettingsRequest"];
         };
         UpdateVideoLearnerSettingsRequest: {
             timeZone: string;
@@ -4672,6 +4872,145 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CourseView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listExamRounds: {
+        parameters: {
+            query?: {
+                after?: string;
+                classId?: string;
+                first?: number;
+                q?: string;
+                questionSetId?: string;
+                state?: "DRAFT" | "SCHEDULED" | "OPEN" | "CLOSED" | "CANCELLED" | "ARCHIVED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createExamRound: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoundRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getExamRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateExamRound: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoundRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

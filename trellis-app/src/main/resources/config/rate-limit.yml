@@ -18,6 +18,8 @@ trellis:
       notification-create: 30/PT1M
       # Every write of a question bank, question or exam, per signed-in actor.
       assessment-write: ${TRELLIS_RATE_LIMIT_ASSESSMENT_WRITE:60/PT1M}
+      # Every teacher write of an exam round, per signed-in actor.
+      assessment-round-write: ${TRELLIS_RATE_LIMIT_ASSESSMENT_ROUND_WRITE:60/PT1M}
       # Picture upload requests, per signed-in actor.
       media-upload: ${TRELLIS_RATE_LIMIT_MEDIA_UPLOAD:20/PT1M}
       # Every teacher write of a class, invite code or removal, per signed-in actor. No hourly cap:

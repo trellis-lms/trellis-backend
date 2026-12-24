@@ -43,7 +43,44 @@ public final class AssessmentMessages {
       "%s must match every left and right entry exactly once";
   public static final String ORDER_MISMATCH = "%s must list every item exactly once";
 
+  public static final String EXAM_ROUND_NOT_FOUND = "Exam round %s not found";
+  public static final String ROUND_CLASS_NOT_FOUND = "Class %s not found";
+  public static final String ROUND_CLASS_ARCHIVED = "Class %s is archived";
+  public static final String ROUND_WITHOUT_STUDENTS = "The chosen classes have no student";
+  public static final String ROUND_STUDENT_UNKNOWN =
+      "Every chosen student must be an active member of one of your classes";
+  public static final String ROUND_STATE = "Exam round %s is %s";
+  public static final String ROUND_LOCKED = "Part of exam round %s can no longer be changed";
+  public static final String REASON_REQUIRED = "A reason of at most %s characters is required";
+  public static final String WINDOW_HALF = "Give both the opening and the closing time, or neither";
+  public static final String WINDOW_ORDER = "Closing must be after opening";
+  public static final String DUE_OUTSIDE_WINDOW =
+      "The due date needs a closing time and must lie between opening and closing";
+  public static final String WINDOW_PASSED = "The closing time has passed";
+  public static final String NUMBER_OUT_OF_RANGE = "%s must be between %s and %s";
+  public static final String THRESHOLD_OUT_OF_RANGE =
+      "%s must be between 0 and the exam's points with at most two decimal places";
+  public static final String DOCUMENT_NOT_ALLOWED = "%s must be a text document without files";
+
   public static final class Fields {
+    public static final String AUDIENCE = "audience";
+    public static final String CLASS_IDS = "classIds";
+    public static final String STUDENT_IDS = "studentIds";
+    public static final String MODE = "mode";
+    public static final String OPENS_AT = "opensAt";
+    public static final String CLOSES_AT = "closesAt";
+    public static final String DUE_AT = "dueAt";
+    public static final String LATE_POLICY = "latePolicy";
+    public static final String DURATION_MINUTES = "durationMinutes";
+    public static final String MAX_ATTEMPTS = "maxAttempts";
+    public static final String LEAVE_LIMIT = "leaveLimit";
+    public static final String REQUIRE_FULL_SCREEN = "requireFullScreen";
+    public static final String THRESHOLD = "threshold";
+    public static final String INSTRUCTIONS = "instructions";
+    public static final String NOTICE = "notice";
+    public static final String PAPER_HEADER = "paperHeader";
+    public static final String REASON = "reason";
+
     public static final String NAME = "name";
     public static final String SUBJECT = "subject";
     public static final String TOPIC = "topic";

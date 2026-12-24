@@ -93,6 +93,15 @@ class CoursePaths:
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
 
 
+class ExamRoundPaths:
+    """Paths of the ``exam-round`` operations."""
+
+    LIST_EXAM_ROUNDS: Final = "/api/exam-rounds"
+    CREATE_EXAM_ROUND: Final = "/api/exam-rounds"
+    GET_EXAM_ROUND: Final = "/api/exam-rounds/{id}"
+    UPDATE_EXAM_ROUND: Final = "/api/exam-rounds/{id}"
+
+
 class InboxPaths:
     """Paths of the ``inbox`` operations."""
 

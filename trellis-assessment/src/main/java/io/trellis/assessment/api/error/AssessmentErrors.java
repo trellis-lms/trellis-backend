@@ -1,14 +1,18 @@
 package io.trellis.assessment.api.error;
 
+import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.common.error.ConflictException;
 import io.trellis.common.error.NotFoundException;
 import io.trellis.common.error.TrellisException;
 import io.trellis.common.error.ValidationException;
 import io.trellis.common.validation.Violation;
 import java.util.List;
+import java.util.Map;
 
 /** Exceptions of the Assessment module, so every entry point reports the same code and wording. */
 public final class AssessmentErrors {
+  private static final String FIELDS_PROPERTY = "fields";
+
   private AssessmentErrors() {}
 
   public static NotFoundException bankNotFound(final String id) {
@@ -33,6 +37,85 @@ public final class AssessmentErrors {
     return new NotFoundException(
         AssessmentErrorCode.QUESTION_SET_REVISION_NOT_FOUND,
         AssessmentMessages.QUESTION_SET_REVISION_NOT_FOUND.formatted(number, id));
+  }
+
+  public static NotFoundException roundNotFound(final String id) {
+    return new NotFoundException(
+        AssessmentErrorCode.EXAM_ROUND_NOT_FOUND,
+        AssessmentMessages.EXAM_ROUND_NOT_FOUND.formatted(id));
+  }
+
+  public static NotFoundException roundClassNotFound(final String classId) {
+    return new NotFoundException(
+        AssessmentErrorCode.EXAM_ROUND_CLASS_NOT_FOUND,
+        AssessmentMessages.ROUND_CLASS_NOT_FOUND.formatted(classId));
+  }
+
+  public static ConflictException roundClassArchived(final String classId) {
+    return new ConflictException(
+        AssessmentErrorCode.EXAM_ROUND_CLASS_ARCHIVED,
+        AssessmentMessages.ROUND_CLASS_ARCHIVED.formatted(classId));
+  }
+
+  public static ValidationException roundWithoutStudents() {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_NO_STUDENTS,
+        AssessmentMessages.Fields.CLASS_IDS,
+        AssessmentViolationCodes.COUNT,
+        AssessmentMessages.ROUND_WITHOUT_STUDENTS);
+  }
+
+  public static ValidationException roundStudentUnknown() {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_STUDENT_UNKNOWN,
+        AssessmentMessages.Fields.STUDENT_IDS,
+        AssessmentViolationCodes.UNKNOWN_ID,
+        AssessmentMessages.ROUND_STUDENT_UNKNOWN);
+  }
+
+  public static ConflictException roundState(final String id, final RoundState state) {
+    return new ConflictException(
+        AssessmentErrorCode.EXAM_ROUND_STATE, AssessmentMessages.ROUND_STATE.formatted(id, state));
+  }
+
+  public static TrellisException roundLocked(final String id, final List<String> fields) {
+    return new TrellisException(
+        AssessmentErrorCode.EXAM_ROUND_LOCKED,
+        AssessmentMessages.ROUND_LOCKED.formatted(id),
+        Map.of(FIELDS_PROPERTY, List.copyOf(fields)),
+        null);
+  }
+
+  public static ValidationException roundReasonRequired(final int max) {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_REASON_REQUIRED,
+        AssessmentMessages.Fields.REASON,
+        AssessmentViolationCodes.REQUIRED,
+        AssessmentMessages.REASON_REQUIRED.formatted(max));
+  }
+
+  public static ValidationException roundScheduleRequired() {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_WINDOW_INVALID,
+        AssessmentMessages.Fields.OPENS_AT,
+        AssessmentViolationCodes.REQUIRED,
+        AssessmentMessages.FIELD_REQUIRED.formatted(AssessmentMessages.Fields.OPENS_AT));
+  }
+
+  public static ValidationException roundWindowPassed() {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_WINDOW_INVALID,
+        AssessmentMessages.Fields.CLOSES_AT,
+        AssessmentViolationCodes.WINDOW,
+        AssessmentMessages.WINDOW_PASSED);
+  }
+
+  private static ValidationException invalidRound(
+      final AssessmentErrorCode code,
+      final String field,
+      final String violation,
+      final String message) {
+    return new ValidationException(code, List.of(new Violation(field, violation, message)));
   }
 
   public static ValidationException nothingToCopy() {

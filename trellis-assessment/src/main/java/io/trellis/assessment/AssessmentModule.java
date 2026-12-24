@@ -1,6 +1,7 @@
 package io.trellis.assessment;
 
 import io.trellis.assessment.application.bank.validation.BankDetails;
+import io.trellis.assessment.application.round.validation.RoundCandidate;
 import io.trellis.assessment.domain.question.model.QuestionBody;
 import io.trellis.assessment.domain.questionset.model.ExamContent;
 import io.trellis.common.validation.CommandValidator;
@@ -33,6 +34,12 @@ public class AssessmentModule {
   @Bean
   ValidationPipeline<BankDetails> bankValidationPipeline(
       final List<CommandValidator<BankDetails>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<RoundCandidate> roundValidationPipeline(
+      final List<CommandValidator<RoundCandidate>> validators) {
     return new ValidationPipeline<>(validators);
   }
 
