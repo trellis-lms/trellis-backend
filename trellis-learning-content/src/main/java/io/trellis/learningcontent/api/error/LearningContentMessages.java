@@ -93,6 +93,12 @@ public final class LearningContentMessages {
   public static final String VIDEO_ASSIGNMENT_NOT_SAVED = "Video lesson %s has not been saved yet";
   public static final String VIDEO_ASSIGNMENT_EMBED_REFUSED =
       "The video of lesson %s cannot be played outside YouTube";
+  public static final String VIDEO_ASSIGNMENT_NOT_OPEN = "Video assignment %s opens at %s";
+  public static final String VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED = "Step %s was not assigned";
+  public static final String VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND = "Sentence %s not found";
+  public static final String VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND = "Student %s not found";
+  public static final String VIDEO_ASSIGNMENT_CLASSES_ARCHIVED =
+      "Every class of video assignment %s is archived";
   public static final String VIDEO_ASSIGNMENT_ALREADY_GIVEN = "%s already has this lesson until %s";
 
   public static final class Fields {

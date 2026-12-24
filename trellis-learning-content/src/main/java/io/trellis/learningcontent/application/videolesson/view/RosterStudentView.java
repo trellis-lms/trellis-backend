@@ -7,6 +7,7 @@ import java.time.Instant;
 /**
  * @param name null when the account is gone
  * @param className null for a former member
+ * @param stepsDone assigned steps in which every key sentence is done
  * @param finishedAt null while not finished
  */
 public record RosterStudentView(
@@ -15,4 +16,5 @@ public record RosterStudentView(
     String className,
     @NotNull boolean formerMember,
     @NotNull RosterStatus status,
+    @NotNull int stepsDone,
     Instant finishedAt) {}

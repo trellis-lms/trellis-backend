@@ -13,13 +13,13 @@ from trellis_contracts.api.models.common import (
     AnswerKey,
     AnswerResponse,
     HandInKind,
-    Kind6,
+    Kind7,
     QuestionContent,
     Type2,
 )
 
 
-class Kind1(StrEnum):
+class Kind2(StrEnum):
     STUDENT = "STUDENT"
     CLOCK = "CLOCK"
     LEAVE_LIMIT = "LEAVE_LIMIT"
@@ -34,7 +34,7 @@ class AttemptReceiptView(BaseModel):
     answered_count: Annotated[int | None, Field(alias="answeredCount")] = None
     attempt_id: Annotated[str, Field(alias="attemptId")]
     handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
-    kind: Kind1
+    kind: Kind2
 
 
 class Status3(StrEnum):
@@ -53,7 +53,7 @@ class LeaveRequest(BaseModel):
         populate_by_name=True,
     )
     client_event_id: Annotated[str | None, Field(alias="clientEventId")] = None
-    kind: Kind6 | None = None
+    kind: Kind7 | None = None
     left_at: Annotated[AwareDatetime | None, Field(alias="leftAt")] = None
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 

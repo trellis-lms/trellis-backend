@@ -1,12 +1,9 @@
 package io.trellis.learningcontent.application.videolesson.usecase.reviewing;
 
 import io.micrometer.observation.annotation.Observed;
-import io.trellis.classroom.api.ClassHead;
-import io.trellis.classroom.api.ClassRoster;
 import io.trellis.common.aop.RequiresFeature;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
-import io.trellis.identity.api.UserDisplayNames;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoLessonPermissions;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
@@ -14,17 +11,18 @@ import io.trellis.learningcontent.application.videolesson.mapper.VideoAssignment
 import io.trellis.learningcontent.application.videolesson.mapper.VideoLessonMapper;
 import io.trellis.learningcontent.application.videolesson.port.VideoLessonRepository;
 import io.trellis.learningcontent.application.videolesson.support.AssignmentRoster;
+import io.trellis.learningcontent.application.videolesson.support.RosterSheets;
 import io.trellis.learningcontent.application.videolesson.support.VideoAssignmentLoader;
 import io.trellis.learningcontent.application.videolesson.support.VideoAssignmentViews;
-import io.trellis.learningcontent.application.videolesson.view.RosterStudentView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentDetailView;
-import io.trellis.learningcontent.domain.review.policy.SearchText;
 import io.trellis.learningcontent.domain.videolesson.model.AssignedStudent;
+import io.trellis.learningcontent.domain.videolesson.model.SentenceFigures;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.model.VideoLesson;
+import io.trellis.learningcontent.domain.videolesson.policy.WeakSentences;
+import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +30,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** One assignment as its teacher follows it: the pinned lesson and where each student stands. */
+/**
+ * One assignment as its teacher follows it: the pinned lesson, where each student stands and how
+ * the class did on each key sentence.
+ */
 @Service
 @RequiredArgsConstructor
 public class GetVideoAssignmentUseCase {
@@ -40,8 +41,7 @@ public class GetVideoAssignmentUseCase {
   private final VideoLessonRepository lessonRepository;
   private final AssignmentRoster roster;
   private final VideoAssignmentViews views;
-  private final ClassRoster classRoster;
-  private final UserDisplayNames displayNames;
+  private final RosterSheets sheets;
   private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
@@ -54,32 +54,17 @@ public class GetVideoAssignmentUseCase {
     final Map<Long, List<AssignedStudent>> students = roster.studentsOf(List.of(assignment), now);
     final VideoLesson lesson = lessonRepository.findById(assignment.lessonId()).orElseThrow();
 
+    final LessonContent content =
+        lessonRepository.findRevision(lesson, assignment.lessonRevision()).orElseThrow();
+    final List<AssignedStudent> roster = students.get(assignment.id());
+    final List<SentenceFigures> figures =
+        sheets.figuresOf(assignment, content.keyCueIndexes(), roster);
+
     return new VideoAssignmentDetailView(
         views.of(List.of(assignment), students).getFirst(),
-        VideoLessonMapper.toLessonContentView(
-            lessonRepository.findRevision(lesson, assignment.lessonRevision()).orElseThrow()),
-        rows(assignment, students.get(assignment.id())));
-  }
-
-  private List<RosterStudentView> rows(
-      final VideoAssignment assignment, final List<AssignedStudent> students) {
-    final Map<Long, String> names =
-        displayNames.namesOf(students.stream().map(AssignedStudent::studentId).toList());
-    final Map<Long, ClassHead> heads = classRoster.classes(assignment.classIds());
-    // Those to chase first, then by name; former members after everyone.
-    final Comparator<AssignedStudent> order =
-        Comparator.comparing(AssignedStudent::formerMember)
-            .thenComparing(AssignedStudent::status)
-            .thenComparing(student -> SearchText.of(names.getOrDefault(student.studentId(), "")))
-            .thenComparing(AssignedStudent::studentId);
-    return students.stream()
-        .sorted(order)
-        .map(
-            student ->
-                VideoAssignmentMapper.toRosterStudentView(
-                    student,
-                    names.get(student.studentId()),
-                    student.classId() == null ? null : heads.get(student.classId()).name()))
-        .toList();
+        VideoLessonMapper.toLessonContentView(content),
+        sheets.rows(assignment, content.keyCueIndexes(), roster),
+        figures.stream().map(VideoAssignmentMapper::toSentenceFiguresView).toList(),
+        WeakSentences.of(figures));
   }
 }

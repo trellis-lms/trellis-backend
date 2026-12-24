@@ -10,11 +10,23 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
 
 
+class SelfRating(StrEnum):
+    HARD = "HARD"
+    OK = "OK"
+    GOOD = "GOOD"
+
+
 class Rating(StrEnum):
     AGAIN = "AGAIN"
     HARD = "HARD"
     GOOD = "GOOD"
     EASY = "EASY"
+
+
+class Step(StrEnum):
+    WATCH = "WATCH"
+    SHADOW = "SHADOW"
+    DICTATION = "DICTATION"
 
 
 class AssignmentClassView(BaseModel):
@@ -76,7 +88,7 @@ class ContentEntry(BaseModel):
     text: str | None = None
 
 
-class Kind3(StrEnum):
+class Kind4(StrEnum):
     OWN = "OWN"
     VIDEO = "VIDEO"
 
@@ -87,7 +99,7 @@ class DeckRefView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    kind: Kind3
+    kind: Kind4
     title: str | None = None
 
 
@@ -102,7 +114,7 @@ class Mode(StrEnum):
     HOMEWORK = "HOMEWORK"
 
 
-class Kind6(StrEnum):
+class Kind7(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
 
@@ -167,7 +179,7 @@ class PaperStatus(StrEnum):
     CHANGED = "CHANGED"
 
 
-class Kind8(StrEnum):
+class Kind9(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -270,6 +282,19 @@ class TopicChoice(StrEnum):
 
 class RichValue(RootModel[str | float | bool | list[int]]):
     root: str | float | bool | list[int]
+
+
+class SentenceProgressView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    cue_index: Annotated[int, Field(alias="cueIndex")]
+    dictation_best: Annotated[int | None, Field(alias="dictationBest")] = None
+    dictation_tries: Annotated[int, Field(alias="dictationTries")]
+    self_rating: Annotated[SelfRating | None, Field(alias="selfRating")] = None
+    shadow_tries: Annotated[int, Field(alias="shadowTries")]
+    watched: bool
 
 
 class StatementAnswer(BaseModel):

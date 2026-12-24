@@ -196,6 +196,14 @@ class MyClassPaths:
     GET_MY_CLASS: Final = "/api/me/classes/{id}"
 
 
+class MyVideoAssignmentPaths:
+    """Paths of the ``my-video-assignment`` operations."""
+
+    GET_MY_VIDEO_ASSIGNMENT: Final = "/api/me/video-assignments/{id}"
+    ANSWER_LESSON_SENTENCE: Final = "/api/me/video-assignments/{id}/sentences/{cueIndex}/answers"
+    WATCH_LESSON_SENTENCE: Final = "/api/me/video-assignments/{id}/sentences/{cueIndex}/watched"
+
+
 class NotificationPaths:
     """Paths of the ``notification`` operations."""
 
@@ -340,6 +348,7 @@ class VideoAssignmentPaths:
 
     LIST_CLASS_VIDEO_ASSIGNMENTS: Final = "/api/video-assignments"
     GET_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}"
+    GET_ASSIGNMENT_STUDENT: Final = "/api/video-assignments/{id}/students/{studentId}"
     LIST_LESSON_ASSIGNMENTS: Final = "/api/video-lessons/{id}/assignments"
     ASSIGN_VIDEO_LESSON: Final = "/api/video-lessons/{id}/assignments"
 

@@ -25,6 +25,7 @@ from trellis_contracts.api.resources.my_assignment import MyAssignmentResource
 from trellis_contracts.api.resources.my_attempt import MyAttemptResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
 from trellis_contracts.api.resources.my_class import MyClassResource
+from trellis_contracts.api.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
 from trellis_contracts.api.resources.permission import PermissionResource
@@ -138,6 +139,10 @@ class GeneratedResources:
     @cached_property
     def my_class(self) -> MyClassResource:
         return MyClassResource(self.http)
+
+    @cached_property
+    def my_video_assignment(self) -> MyVideoAssignmentResource:
+        return MyVideoAssignmentResource(self.http)
 
     @cached_property
     def notification(self) -> NotificationResource:

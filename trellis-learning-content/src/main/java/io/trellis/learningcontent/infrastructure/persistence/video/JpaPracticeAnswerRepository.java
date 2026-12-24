@@ -4,6 +4,7 @@ import io.trellis.learningcontent.application.video.port.PracticeAnswerRepositor
 import io.trellis.learningcontent.domain.video.model.PracticeAnswer;
 import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -16,7 +17,7 @@ class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
   private final JsonMapper json;
 
   @Override
-  public PracticeAnswer append(final PracticeAnswer answer) {
+  public Optional<PracticeAnswer> append(final PracticeAnswer answer) {
     final Long id =
         answers.append(
             answer.learnerId(),
@@ -36,27 +37,33 @@ class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
             answer.outcome().name(),
             answer.selfRating() == null ? null : answer.selfRating().name(),
             answer.context().name(),
-            answer.sentenceKey());
-    return new PracticeAnswer(
-        id,
-        answer.learnerId(),
-        answer.videoId(),
-        answer.transcriptId(),
-        answer.language(),
-        answer.kind(),
-        answer.segmentStartMs(),
-        answer.segmentEndMs(),
-        answer.sentence(),
-        answer.answers(),
-        answer.correctCount(),
-        answer.totalCount(),
-        answer.score(),
-        answer.answeredAt(),
-        answer.studyDate(),
-        answer.outcome(),
-        answer.selfRating(),
-        answer.context(),
-        answer.sentenceKey());
+            answer.sentenceKey(),
+            answer.clientAnswerId());
+    if (id == null) {
+      return Optional.empty();
+    }
+    return Optional.of(
+        new PracticeAnswer(
+            id,
+            answer.learnerId(),
+            answer.videoId(),
+            answer.transcriptId(),
+            answer.language(),
+            answer.kind(),
+            answer.segmentStartMs(),
+            answer.segmentEndMs(),
+            answer.sentence(),
+            answer.answers(),
+            answer.correctCount(),
+            answer.totalCount(),
+            answer.score(),
+            answer.answeredAt(),
+            answer.studyDate(),
+            answer.outcome(),
+            answer.selfRating(),
+            answer.context(),
+            answer.sentenceKey(),
+            answer.clientAnswerId()));
   }
 
   @Override

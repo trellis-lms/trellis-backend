@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.infrastructure.persistence.videolesson;
 
 import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
+import io.trellis.learningcontent.domain.videolesson.model.SentenceProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.value.LessonStep;
 import java.util.ArrayList;
@@ -54,6 +55,19 @@ final class VideoAssignmentEntities {
     entity.setAssignmentId(assignmentId);
     entity.setClassId(classId);
     return entity;
+  }
+
+  static SentenceProgress toSentenceProgress(final VideoAssignmentSentenceEntity entity) {
+    return new SentenceProgress(
+        entity.getAssignmentId(),
+        entity.getStudentId(),
+        entity.getCueIndex(),
+        entity.getWatchedAt(),
+        entity.getSelfRating(),
+        entity.getShadowTries(),
+        entity.getDictationBest(),
+        entity.getDictationTries(),
+        entity.getUpdatedAt());
   }
 
   static AssignmentProgress toAssignmentProgress(final VideoAssignmentProgressEntity entity) {

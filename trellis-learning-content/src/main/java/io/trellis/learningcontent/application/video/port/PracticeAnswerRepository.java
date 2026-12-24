@@ -3,11 +3,12 @@ package io.trellis.learningcontent.application.video.port;
 import io.trellis.learningcontent.domain.video.model.PracticeAnswer;
 import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
 import java.util.List;
+import java.util.Optional;
 
 /** Port to {@code video_practice_answer}. Runs inside the caller's transaction. */
 public interface PracticeAnswerRepository {
-  /** Appends the answer and returns it with its id. */
-  PracticeAnswer append(PracticeAnswer answer);
+  /** Empty when the learner already has an answer with this client id: nothing is added. */
+  Optional<PracticeAnswer> append(PracticeAnswer answer);
 
   /** Outcomes of the learner's newest answers to one sentence of one video, newest first. */
   List<PracticeOutcome> newestOutcomes(

@@ -1328,11 +1328,13 @@ Table video_practice_answer {
   self_rating varchar(8) [null, note: 'HARD, OK or GOOD for the self-rated kinds']
   context varchar(16) [not null, default: 'SELF_STUDY']
   sentence_key varchar(1000) [null, note: 'normalized sentence, the sentence card key; null on rows before 013']
+  client_answer_id varchar(64) [null, note: 'the browser id of a lesson answer, so a resend counts once']
   indexes {
     (learner_id, answered_at, id) [name: 'ix_video_practice_answer_learner']
     (learner_id, youtube_video_id, answered_at) [name: 'ix_video_practice_answer_learner_video']
     (learner_id, youtube_video_id, `md5(sentence_key)`, answered_at, id) [name: 'ix_video_practice_answer_sentence']
     (learner_id, study_date) [name: 'ix_video_practice_answer_learner_day']
+    (learner_id, client_answer_id) [unique, name: 'ux_video_practice_answer_client']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/004-video-practice-answer.sql
@@ -1349,6 +1351,7 @@ INDEX ix_video_practice_answer_learner: (learner_id, answered_at DESC, id DESC)
 INDEX ix_video_practice_answer_learner_video: (learner_id, youtube_video_id, answered_at DESC)
 INDEX ix_video_practice_answer_sentence: (learner_id, youtube_video_id, md5(sentence_key), answered_at DESC, id DESC) WHERE sentence_key IS NOT NULL
 Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/014-study-day-at-four.sql (study_date recomputed to the 04:00 day; index (learner_id, study_date) for the streak's distinct days).
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/020-lesson-practice.sql (client_answer_id; its unique index is partial, WHERE client_answer_id IS NOT NULL).
 '''
 }
 
@@ -1521,6 +1524,31 @@ CONSTRAINT ck_video_assignment_progress_words CHECK (saved_word_ids is a JSON ar
 '''
 }
 
+Table video_assignment_sentence {
+  id bigint [pk, not null, default: `nextval('video_assignment_sentence_id_seq')`]
+  assignment_id bigint [not null]
+  student_id bigint [not null]
+  cue_index integer [not null]
+  watched_at timestamptz [null]
+  self_rating varchar(8) [null, note: 'HARD, OK or GOOD; the latest']
+  shadow_tries integer [not null, default: 0]
+  dictation_best integer [null]
+  dictation_tries integer [not null, default: 0]
+  updated_at timestamptz [not null]
+  indexes {
+    (assignment_id, student_id, cue_index) [unique, name: 'ux_video_assignment_sentence']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/020-lesson-practice.sql
+One student's figures for one key sentence of an assignment. No audio, recording or typed text. student_id is users.id.
+CONSTRAINT ck_video_assignment_sentence_cue CHECK (cue_index >= 0)
+CONSTRAINT ck_video_assignment_sentence_rating CHECK (self_rating IN ('HARD', 'OK', 'GOOD'))
+CONSTRAINT ck_video_assignment_sentence_score CHECK (dictation_best BETWEEN 0 AND 100)
+CONSTRAINT ck_video_assignment_sentence_shadow CHECK (shadow_tries >= 0 AND (self_rating IS NULL) = (shadow_tries = 0))
+CONSTRAINT ck_video_assignment_sentence_dictation CHECK (dictation_tries >= 0 AND (dictation_best IS NULL) = (dictation_tries = 0))
+'''
+}
+
 Table teaching_class {
   id bigint [pk, not null, default: `nextval('teaching_class_id_seq')`]
   owner_id bigint [not null]
@@ -1675,6 +1703,7 @@ TableGroup learning_content {
   video_assignment
   video_assignment_class
   video_assignment_progress
+  video_assignment_sentence
   caption_source_policy
   caption_source_setting
   caption_source_change
@@ -1786,3 +1815,5 @@ Ref logical_81: video_assignment_class.assignment_id > video_assignment.id
 Ref logical_82: video_assignment_class.class_id > teaching_class.id
 Ref logical_83: video_assignment_progress.assignment_id > video_assignment.id
 Ref logical_84: video_assignment_progress.student_id > users.id
+Ref logical_85: video_assignment_sentence.assignment_id > video_assignment.id
+Ref logical_86: video_assignment_sentence.student_id > users.id

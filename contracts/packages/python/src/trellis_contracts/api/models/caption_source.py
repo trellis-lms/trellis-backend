@@ -13,7 +13,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from trellis_contracts.api.models.common import Source
 
 
-class Kind2(StrEnum):
+class Kind3(StrEnum):
     ENABLED = "ENABLED"
     DISABLED = "DISABLED"
     MOVED = "MOVED"
@@ -32,7 +32,7 @@ class CaptionChangeView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind2
+    kind: Kind3
     provider: Provider | None = None
     source: Source | None = None
 

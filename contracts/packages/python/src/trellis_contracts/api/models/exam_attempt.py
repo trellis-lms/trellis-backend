@@ -12,7 +12,7 @@ from trellis_contracts.api.models.common import (
     AnswerKey,
     AnswerResponse,
     HandInKind,
-    Kind6,
+    Kind7,
     PaperStatus,
     QuestionContent,
     Type2,
@@ -67,7 +67,7 @@ class PaperLeaveView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind6
+    kind: Kind7
     left_at: Annotated[AwareDatetime, Field(alias="leftAt")]
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 

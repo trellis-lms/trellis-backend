@@ -10,6 +10,7 @@ from pydantic import TypeAdapter
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import VideoAssignmentPaths
 from trellis_contracts.api.models.video_assignment import (
+    AssignmentStudentView,
     AssignVideoLessonRequest,
     VideoAssignmentDetailView,
     VideoAssignmentView,
@@ -43,6 +44,16 @@ class VideoAssignmentResource:
             VideoAssignmentPaths.GET_VIDEO_ASSIGNMENT.format(id=quote(str(id), safe="")),
         )
         return VideoAssignmentDetailView.model_validate_json(response.content)
+
+    def get_assignment_student(self, id: str, student_id: str) -> AssignmentStudentView:
+        """``GET /api/video-assignments/{id}/students/{studentId}``."""
+        response = self._http.request(
+            HttpMethod.GET,
+            VideoAssignmentPaths.GET_ASSIGNMENT_STUDENT.format(
+                id=quote(str(id), safe=""), studentId=quote(str(student_id), safe="")
+            ),
+        )
+        return AssignmentStudentView.model_validate_json(response.content)
 
     def list_lesson_assignments(self, id: str) -> list[VideoAssignmentView]:
         """``GET /api/video-lessons/{id}/assignments``."""

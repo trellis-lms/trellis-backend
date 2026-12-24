@@ -281,6 +281,50 @@
         },
         "type": "object"
       },
+      "AnswerLessonSentenceRequest": {
+        "properties": {
+          "clientAnswerId": {
+            "type": "string"
+          },
+          "correctCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "FILL_BLANK",
+              "DICTATION",
+              "SHADOWING",
+              "LISTEN_REPEAT"
+            ],
+            "type": "string"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "selfRating": {
+            "enum": [
+              "HARD",
+              "OK",
+              "GOOD"
+            ],
+            "type": "string"
+          },
+          "totalCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "typed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientAnswerId",
+          "kind"
+        ],
+        "type": "object"
+      },
       "AnswerRequest": {
         "properties": {
           "baseVersion": {
@@ -670,6 +714,24 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "AssignmentStudentView": {
+        "properties": {
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SentenceProgressView"
+            },
+            "type": "array"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentView"
+          }
+        },
+        "required": [
+          "sentences",
+          "student"
         ],
         "type": "object"
       },
@@ -2747,6 +2809,21 @@
         ],
         "type": "object"
       },
+      "LessonAnswerView": {
+        "properties": {
+          "progress": {
+            "$ref": "#/components/schemas/MyLessonProgressView"
+          },
+          "sentenceCardCreated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "progress",
+          "sentenceCardCreated"
+        ],
+        "type": "object"
+      },
       "LessonContentRequest": {
         "properties": {
           "channelName": {
@@ -3352,6 +3429,96 @@
           "joinedAt",
           "name",
           "teacherName"
+        ],
+        "type": "object"
+      },
+      "MyLessonProgressView": {
+        "properties": {
+          "completedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SentenceProgressView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "late",
+          "sentences"
+        ],
+        "type": "object"
+      },
+      "MyVideoAssignmentView": {
+        "properties": {
+          "className": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/LessonContentView"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "keySentenceCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "opensAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/MyLessonProgressView"
+          },
+          "steps": {
+            "items": {
+              "enum": [
+                "WATCH",
+                "SHADOW",
+                "DICTATION"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/LessonWordView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "className",
+          "dueAt",
+          "id",
+          "keySentenceCount",
+          "open",
+          "opensAt",
+          "progress",
+          "steps",
+          "title",
+          "words"
         ],
         "type": "object"
       },
@@ -6048,6 +6215,10 @@
             ],
             "type": "string"
           },
+          "stepsDone": {
+            "format": "int32",
+            "type": "integer"
+          },
           "studentId": {
             "type": "string"
           }
@@ -6055,6 +6226,7 @@
         "required": [
           "formerMember",
           "status",
+          "stepsDone",
           "studentId"
         ],
         "type": "object"
@@ -7082,6 +7254,75 @@
         ],
         "type": "object"
       },
+      "SentenceFiguresView": {
+        "properties": {
+          "cueIndex": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dictationAverage": {
+            "format": "double",
+            "type": "number"
+          },
+          "hard": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "practised": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weak": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cueIndex",
+          "hard",
+          "practised",
+          "weak"
+        ],
+        "type": "object"
+      },
+      "SentenceProgressView": {
+        "properties": {
+          "cueIndex": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dictationBest": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dictationTries": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "selfRating": {
+            "enum": [
+              "HARD",
+              "OK",
+              "GOOD"
+            ],
+            "type": "string"
+          },
+          "shadowTries": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "watched": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cueIndex",
+          "dictationTries",
+          "shadowTries",
+          "watched"
+        ],
+        "type": "object"
+      },
       "SetCardTopicRequest": {
         "properties": {
           "cardIds": {
@@ -7684,6 +7925,12 @@
           "content": {
             "$ref": "#/components/schemas/LessonContentView"
           },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SentenceFiguresView"
+            },
+            "type": "array"
+          },
           "students": {
             "items": {
               "$ref": "#/components/schemas/RosterStudentView"
@@ -7692,12 +7939,21 @@
           },
           "summary": {
             "$ref": "#/components/schemas/VideoAssignmentView"
+          },
+          "weakCueIndexes": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
           }
         },
         "required": [
           "content",
+          "sentences",
           "students",
-          "summary"
+          "summary",
+          "weakCueIndexes"
         ],
         "type": "object"
       },
@@ -11645,6 +11901,154 @@
         ]
       }
     },
+    "/api/me/video-assignments/{id}": {
+      "get": {
+        "operationId": "getMyVideoAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyVideoAssignmentView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-video-assignment"
+        ]
+      }
+    },
+    "/api/me/video-assignments/{id}/sentences/{cueIndex}/answers": {
+      "post": {
+        "operationId": "answerLessonSentence",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cueIndex",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerLessonSentenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonAnswerView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-video-assignment"
+        ]
+      }
+    },
+    "/api/me/video-assignments/{id}/sentences/{cueIndex}/watched": {
+      "put": {
+        "operationId": "watchLessonSentence",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cueIndex",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyLessonProgressView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-video-assignment"
+        ]
+      }
+    },
     "/api/media/uploads": {
       "post": {
         "operationId": "requestMediaUpload",
@@ -15209,6 +15613,54 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/VideoAssignmentDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
+        ]
+      }
+    },
+    "/api/video-assignments/{id}/students/{studentId}": {
+      "get": {
+        "operationId": "getAssignmentStudent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentStudentView"
                 }
               }
             },

@@ -38,8 +38,20 @@ public class VideoRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.video-lesson-write:120/PT1M}")
   private String lessonWrite;
 
+  @Value("${trellis.rate-limit.policies.video-assignment-progress:120/PT1M}")
+  private String assignmentProgress;
+
   @Value("${trellis.rate-limit.policies.video-caption-admin:30/PT1M}")
   private String captionAdmin;
+
+  @Bean
+  RateLimitPolicy videoAssignmentProgressPolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.ASSIGNMENT_PROGRESS,
+        SUBJECT_ACTOR,
+        value -> value,
+        assignmentProgress);
+  }
 
   @Bean
   RateLimitPolicy videoLessonWritePolicy() {

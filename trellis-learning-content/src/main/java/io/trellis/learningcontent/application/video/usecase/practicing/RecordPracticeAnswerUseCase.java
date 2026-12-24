@@ -11,28 +11,15 @@ import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.review.support.SentenceCards;
 import io.trellis.learningcontent.application.video.mapper.PracticeAnswerMapper;
-import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
+import io.trellis.learningcontent.application.video.support.PracticeAnswerLog;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
 import io.trellis.learningcontent.application.video.validation.VideoValidationCodes;
 import io.trellis.learningcontent.application.video.view.PracticeAnswerView;
-import io.trellis.learningcontent.domain.review.model.CardSentence;
-import io.trellis.learningcontent.domain.review.policy.SentenceCardRule;
-import io.trellis.learningcontent.domain.review.policy.SentenceKeys;
-import io.trellis.learningcontent.domain.video.model.PracticeAnswer;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
-import io.trellis.learningcontent.domain.video.policy.PracticeOutcomes;
-import io.trellis.learningcontent.domain.video.value.LanguageCode;
-import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
-import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,11 +38,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecordPracticeAnswerUseCase {
   private static final String FIELD_TRANSCRIPT_ID = "transcriptId";
 
-  private final PracticeAnswerRepository answerRepository;
+  private final PracticeAnswerLog answerLog;
   private final VideoLearners learners;
   private final VideoTranscriptLoader transcriptLoader;
   private final ValidationPipeline<RecordPracticeAnswerCommand> validationPipeline;
-  private final SentenceCards sentenceCards;
   private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
@@ -71,77 +57,16 @@ public class RecordPracticeAnswerUseCase {
     validationPipeline.validate(ctx, command);
 
     final VideoLearner learner = learners.resolve(ctx);
-    final Instant now = DatabaseInstants.now(clock);
-    final LocalDate studyDate = StudyDay.of(now, ZoneId.of(learner.timeZone()));
-    final Long transcriptId = transcriptIdOf(command);
-    final String sentenceKey = SentenceKeys.of(command.sentence());
-    final PracticeOutcome outcome =
-        PracticeOutcomes.of(command.kind(), command.score(), command.selfRating());
+    // Without a client answer id the append cannot be refused.
+    final PracticeAnswerLog.Logged logged =
+        answerLog
+            .append(learner, command, transcriptIdOf(command), null, DatabaseInstants.now(clock))
+            .orElseThrow();
 
-    final PracticeAnswer saved =
-        answerRepository.append(
-            new PracticeAnswer(
-                null,
-                learner.id(),
-                new YoutubeVideoId(command.videoId()),
-                transcriptId,
-                new LanguageCode(command.language()),
-                command.kind(),
-                command.segmentStartMs(),
-                command.segmentEndMs(),
-                command.sentence(),
-                command.answers(),
-                command.correctCount(),
-                command.totalCount(),
-                command.score(),
-                now,
-                studyDate,
-                outcome,
-                command.selfRating(),
-                command.context(),
-                sentenceKey));
-
-    final SentenceCards.Saved card = sentenceCardIfDue(learner, command, transcriptId, now);
+    final SentenceCards.Saved card = logged.card();
     return card == null
-        ? PracticeAnswerMapper.toPracticeAnswerView(saved, null, false)
-        : PracticeAnswerMapper.toPracticeAnswerView(saved, card.card(), card.created());
-  }
-
-  /**
-   * A miss, or two shaky answers in a row, puts the sentence into review: once, whatever the number
-   * of misses. Read after the append, so the answer just stored is the newest.
-   */
-  private SentenceCards.Saved sentenceCardIfDue(
-      final VideoLearner learner,
-      final RecordPracticeAnswerCommand command,
-      final Long transcriptId,
-      final Instant now) {
-    if (!learner.sentenceCardsAutomatic()) {
-      return null;
-    }
-    final List<PracticeOutcome> newest =
-        answerRepository.newestOutcomes(
-            learner.id(),
-            command.videoId(),
-            SentenceKeys.of(command.sentence()),
-            SentenceCardRule.ANSWERS_READ);
-    if (!SentenceCardRule.needsCard(newest)) {
-      return null;
-    }
-    return sentenceCards.saveIfAbsent(
-        learner.id(),
-        new LanguageCode(command.language()),
-        command.sentence(),
-        command.translation(),
-        new CardSentence(
-            new YoutubeVideoId(command.videoId()),
-            transcriptId,
-            command.segmentStartMs(),
-            command.segmentEndMs(),
-            command.videoTitle(),
-            true,
-            null),
-        now);
+        ? PracticeAnswerMapper.toPracticeAnswerView(logged.answer(), null, false)
+        : PracticeAnswerMapper.toPracticeAnswerView(logged.answer(), card.card(), card.created());
   }
 
   /**

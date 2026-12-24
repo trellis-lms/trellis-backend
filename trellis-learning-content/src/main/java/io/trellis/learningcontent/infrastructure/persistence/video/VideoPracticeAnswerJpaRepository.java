@@ -11,17 +11,24 @@ import org.springframework.data.repository.query.Param;
 public interface VideoPracticeAnswerJpaRepository
     extends JpaRepository<VideoPracticeAnswerEntity, Long> {
 
-  /** Appends an answer; the JSONB column needs a native cast, so this is not {@code save}. */
+  /**
+   * Appends an answer, or returns null for a client id the learner already used; the JSONB column
+   * needs a native cast, so this is not {@code save}.
+   */
   @Query(
       value =
           """
           INSERT INTO video_practice_answer
                  (learner_id, youtube_video_id, transcript_id, language, exercise_kind,
                   segment_start_ms, segment_end_ms, sentence, answers, correct_count, total_count,
-                  score, answered_at, study_date, outcome, self_rating, context, sentence_key)
+                  score, answered_at, study_date, outcome, self_rating, context, sentence_key,
+                  client_answer_id)
           VALUES (:learnerId, :videoId, :transcriptId, :language, :kind,
                   :startMs, :endMs, :sentence, CAST(:answers AS jsonb), :correctCount, :totalCount,
-                  :score, :answeredAt, :studyDate, :outcome, :selfRating, :context, :sentenceKey)
+                  :score, :answeredAt, :studyDate, :outcome, :selfRating, :context, :sentenceKey,
+                  :clientAnswerId)
+          ON CONFLICT (learner_id, client_answer_id) WHERE client_answer_id IS NOT NULL
+          DO NOTHING
           RETURNING id
           """,
       nativeQuery = true)
@@ -43,7 +50,8 @@ public interface VideoPracticeAnswerJpaRepository
       @Param("outcome") String outcome,
       @Param("selfRating") String selfRating,
       @Param("context") String context,
-      @Param("sentenceKey") String sentenceKey);
+      @Param("sentenceKey") String sentenceKey,
+      @Param("clientAnswerId") String clientAnswerId);
 
   /**
    * The newest answers of one sentence of one video, newest first, served by {@code

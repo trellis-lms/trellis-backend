@@ -5,9 +5,11 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
 import io.trellis.learningcontent.application.videolesson.usecase.assigning.AssignVideoLessonUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetAssignmentStudentUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetVideoAssignmentUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListClassVideoAssignmentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListLessonAssignmentsUseCase;
+import io.trellis.learningcontent.application.videolesson.view.AssignmentStudentView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentDetailView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentView;
 import io.trellis.learningcontent.web.rest.dto.videolesson.AssignVideoLessonRequest;
@@ -38,6 +40,7 @@ class VideoAssignmentController {
   private final ListLessonAssignmentsUseCase listOfLesson;
   private final ListClassVideoAssignmentsUseCase listOfClass;
   private final GetVideoAssignmentUseCase getAssignment;
+  private final GetAssignmentStudentUseCase getStudent;
 
   @GetMapping(OF_LESSON)
   public List<VideoAssignmentView> listLessonAssignments(
@@ -68,5 +71,13 @@ class VideoAssignmentController {
   public VideoAssignmentDetailView getVideoAssignment(
       final RequestContext ctx, @PathVariable final String id) {
     return getAssignment.execute(ctx, id);
+  }
+
+  @GetMapping(BASE_PATH + "/{id}/students/{studentId}")
+  public AssignmentStudentView getAssignmentStudent(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @PathVariable final String studentId) {
+    return getStudent.execute(ctx, id, studentId);
   }
 }

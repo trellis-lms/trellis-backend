@@ -9,13 +9,12 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import AssignmentClassView, LessonContentView
-
-
-class Step(StrEnum):
-    WATCH = "WATCH"
-    SHADOW = "SHADOW"
-    DICTATION = "DICTATION"
+from trellis_contracts.api.models.common import (
+    AssignmentClassView,
+    LessonContentView,
+    SentenceProgressView,
+    Step,
+)
 
 
 class AssignVideoLessonRequest(BaseModel):
@@ -47,7 +46,20 @@ class RosterStudentView(BaseModel):
     former_member: Annotated[bool, Field(alias="formerMember")]
     name: str | None = None
     status: Status10
+    steps_done: Annotated[int, Field(alias="stepsDone")]
     student_id: Annotated[str, Field(alias="studentId")]
+
+
+class SentenceFiguresView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    cue_index: Annotated[int, Field(alias="cueIndex")]
+    dictation_average: Annotated[float | None, Field(alias="dictationAverage")] = None
+    hard: int
+    practised: int
+    weak: int
 
 
 class VideoAssignmentView(BaseModel):
@@ -68,11 +80,22 @@ class VideoAssignmentView(BaseModel):
     title: str
 
 
+class AssignmentStudentView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    sentences: list[SentenceProgressView]
+    student: RosterStudentView
+
+
 class VideoAssignmentDetailView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
     content: LessonContentView
+    sentences: list[SentenceFiguresView]
     students: list[RosterStudentView]
     summary: VideoAssignmentView
+    weak_cue_indexes: Annotated[list[int], Field(alias="weakCueIndexes")]

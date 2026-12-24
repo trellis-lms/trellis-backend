@@ -20,6 +20,9 @@ public final class VideoRateLimitPolicies {
   public static final String READINGS_REQUEST = "video-transcript-readings-request";
 
   /** Practice answers, per signed-in actor. */
+  /** A student's writes while working through an assigned lesson. */
+  public static final String ASSIGNMENT_PROGRESS = "video-assignment-progress";
+
   public static final String PRACTICE_ANSWER = "video-practice-answer";
 
   /** Library and note writes (open, remove, add, edit, delete), per signed-in actor. */

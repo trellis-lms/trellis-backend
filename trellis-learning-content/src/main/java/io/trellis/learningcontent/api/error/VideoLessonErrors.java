@@ -67,4 +67,35 @@ public final class VideoLessonErrors {
         Map.of("classNames", classNames, "dueAt", dueAt.toString()),
         null);
   }
+
+  public static TrellisException notOpen(final String id, final Instant opensAt) {
+    return new TrellisException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_NOT_OPEN,
+        LearningContentMessages.VIDEO_ASSIGNMENT_NOT_OPEN.formatted(id, opensAt));
+  }
+
+  /** The student still reads the lesson, but writes nothing. */
+  public static TrellisException classesArchived(final String id) {
+    return new TrellisException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_CLASS_ARCHIVED,
+        LearningContentMessages.VIDEO_ASSIGNMENT_CLASSES_ARCHIVED.formatted(id));
+  }
+
+  public static TrellisException stepNotAssigned(final String step) {
+    return new TrellisException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED,
+        LearningContentMessages.VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED.formatted(step));
+  }
+
+  public static NotFoundException sentenceNotFound(final int cueIndex) {
+    return new NotFoundException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND,
+        LearningContentMessages.VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND.formatted(cueIndex));
+  }
+
+  public static NotFoundException studentNotFound(final String studentId) {
+    return new NotFoundException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND,
+        LearningContentMessages.VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND.formatted(studentId));
+  }
 }
