@@ -5,9 +5,10 @@ import io.trellis.common.security.PermissionCatalog;
 
 /**
  * Permissions of the Assessment module, seeded to {@code instructor} by {@code
- * schema/assessment/002-question-permissions.sql} and {@code 005-exam-round-permissions.sql}.
- * Holding one is not enough to reach a bank, question, exam or round: only its owner may, or for
- * {@link #ASSIGNMENT_READ} a student the work was given to.
+ * schema/assessment/002-question-permissions.sql} and {@code 005-exam-round-permissions.sql};
+ * {@link #ATTEMPT_TAKE} to {@code learner} by {@code 007-exam-attempt-permissions.sql}. Holding one
+ * is not enough to reach a bank, question, exam or round: only its owner may, or for {@link
+ * #ASSIGNMENT_READ} a student the work was given to.
  */
 @PermissionCatalog(module = AssessmentModule.NAME)
 public final class AssessmentPermissions {
@@ -25,6 +26,9 @@ public final class AssessmentPermissions {
 
   /** Read the work given to the caller as a student. */
   public static final String ASSIGNMENT_READ = "assignment:read";
+
+  /** Start, answer and hand in the exams given to the caller. */
+  public static final String ATTEMPT_TAKE = "attempt:take";
 
   private AssessmentPermissions() {}
 }

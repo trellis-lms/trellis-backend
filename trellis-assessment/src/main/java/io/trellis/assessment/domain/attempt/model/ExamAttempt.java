@@ -1,0 +1,103 @@
+package io.trellis.assessment.domain.attempt.model;
+
+import io.trellis.assessment.api.dto.AttemptState;
+import io.trellis.assessment.api.dto.HandInKind;
+import java.time.Duration;
+import java.time.Instant;
+
+/**
+ * One paper of a student in a round. It pins the round's exam revision.
+ *
+ * @param number 1 for the first attempt of the student in the round
+ * @param deadlineAt when the clock hands it in, or null
+ */
+public record ExamAttempt(
+    Long id,
+    Long roundId,
+    Long studentId,
+    int number,
+    AttemptState state,
+    int revision,
+    Instant startedAt,
+    Instant deadlineAt,
+    Instant handedInAt,
+    HandInKind handInKind,
+    AttemptOrder order,
+    int leaveCount,
+    long version,
+    Instant createdAt,
+    Instant updatedAt) {
+  public static final String AGGREGATE_TYPE = "ExamAttempt";
+
+  /** How long after the deadline a save sent in time may still arrive. */
+  public static final Duration GRACE = Duration.ofSeconds(30);
+
+  public static ExamAttempt started(
+      final Long roundId,
+      final Long studentId,
+      final int number,
+      final int revision,
+      final Instant deadlineAt,
+      final Instant now) {
+    return new ExamAttempt(
+        null,
+        roundId,
+        studentId,
+        number,
+        AttemptState.RUNNING,
+        revision,
+        now,
+        deadlineAt,
+        null,
+        null,
+        AttemptOrder.AS_WRITTEN,
+        0,
+        1L,
+        now,
+        now);
+  }
+
+  public boolean running() {
+    return state == AttemptState.RUNNING;
+  }
+
+  /** Running although its deadline and the grace after it have passed. */
+  public boolean overdue(final Instant now) {
+    return running() && deadlineAt != null && now.isAfter(deadlineAt.plus(GRACE));
+  }
+
+  public ExamAttempt ordered(final AttemptOrder chosen) {
+    return changed(state, handedInAt, handInKind, chosen, leaveCount, updatedAt);
+  }
+
+  /** Handed in at {@code at}, but never later than the deadline. */
+  public ExamAttempt handedIn(final HandInKind kind, final Instant at, final Instant now) {
+    final Instant when = deadlineAt != null && deadlineAt.isBefore(at) ? deadlineAt : at;
+    return changed(AttemptState.HANDED_IN, when, kind, order, leaveCount, now);
+  }
+
+  private ExamAttempt changed(
+      final AttemptState nextState,
+      final Instant handedAt,
+      final HandInKind kind,
+      final AttemptOrder nextOrder,
+      final int leaves,
+      final Instant now) {
+    return new ExamAttempt(
+        id,
+        roundId,
+        studentId,
+        number,
+        nextState,
+        revision,
+        startedAt,
+        deadlineAt,
+        handedAt,
+        kind,
+        nextOrder,
+        leaves,
+        version + 1,
+        createdAt,
+        now);
+  }
+}

@@ -19,6 +19,15 @@ public class AssessmentRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.assessment-round-reminder:10/PT1M}")
   private String roundReminder;
 
+  @Value("${trellis.rate-limit.policies.assessment-attempt-write:120/PT1M}")
+  private String attemptWrite;
+
+  @Bean
+  RateLimitPolicy assessmentAttemptWritePolicy() {
+    return RateLimitPolicies.parse(
+        AssessmentRateLimitPolicies.ATTEMPT_WRITE, "actor", value -> value, attemptWrite);
+  }
+
   @Bean
   RateLimitPolicy assessmentRoundReminderPolicy() {
     return RateLimitPolicies.parse(

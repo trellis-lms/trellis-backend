@@ -80,6 +80,25 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
             });
   }
 
+  /** The round and what it keeps about the student, when the student may see it. */
+  public Optional<SeenRound> find(final Long studentId, final Long roundId) {
+    final Seen seen = seenBy(studentId);
+    return seen.rounds().stream()
+        .filter(round -> round.id().equals(roundId))
+        .findFirst()
+        .map(round -> new SeenRound(round, seen.rows().get(roundId)));
+  }
+
+  /**
+   * @param participant null when the round keeps nothing about the student
+   */
+  public record SeenRound(ExamRound round, RoundParticipant participant) {
+    public boolean barred() {
+      return participant != null
+          && (participant.restrictedAt() != null || participant.invalidatedAt() != null);
+    }
+  }
+
   private Seen seenBy(final Long studentId) {
     final Map<Long, Instant> joinedAt =
         classRoster.activeClassesOf(List.of(studentId)).stream()

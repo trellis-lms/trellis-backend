@@ -38,6 +38,45 @@ public interface ExamRoundParticipantJpaRepository
       @Param("restrictedAt") Instant restrictedAt,
       @Param("now") Instant now);
 
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          INSERT INTO exam_round_participant (round_id, student_id, created_at)
+          VALUES (:roundId, :studentId, :now)
+          ON CONFLICT (round_id, student_id) DO NOTHING
+          """,
+      nativeQuery = true)
+  void insertIfAbsent(
+      @Param("roundId") Long roundId,
+      @Param("studentId") Long studentId,
+      @Param("now") Instant now);
+
+  @Query(
+      value =
+          """
+          SELECT p.* FROM exam_round_participant p
+           WHERE p.round_id = :roundId AND p.student_id = :studentId
+             FOR UPDATE
+          """,
+      nativeQuery = true)
+  ExamRoundParticipantEntity lock(
+      @Param("roundId") Long roundId, @Param("studentId") Long studentId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE exam_round_participant
+             SET started_at = :startedAt
+           WHERE round_id = :roundId AND student_id = :studentId AND started_at IS NULL
+          """,
+      nativeQuery = true)
+  void markStarted(
+      @Param("roundId") Long roundId,
+      @Param("studentId") Long studentId,
+      @Param("startedAt") Instant startedAt);
+
   @Query(
       value = "SELECT p.* FROM exam_round_participant p WHERE p.round_id = :roundId ORDER BY p.id",
       nativeQuery = true)

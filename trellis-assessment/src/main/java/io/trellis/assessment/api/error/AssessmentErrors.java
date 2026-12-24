@@ -180,6 +180,29 @@ public final class AssessmentErrors {
     return new ValidationException(code, List.of(new Violation(field, violation, message)));
   }
 
+  public static NotFoundException attemptNotFound(final String id) {
+    return new NotFoundException(
+        AssessmentErrorCode.ATTEMPT_NOT_FOUND, AssessmentMessages.ATTEMPT_NOT_FOUND.formatted(id));
+  }
+
+  public static AttemptRefusedException attemptNotAllowed(final String roundId) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_NOT_ALLOWED,
+        AssessmentMessages.ATTEMPT_NOT_ALLOWED.formatted(roundId));
+  }
+
+  public static AttemptRefusedException attemptLimitReached(final String roundId) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_LIMIT_REACHED,
+        AssessmentMessages.ATTEMPT_LIMIT_REACHED.formatted(roundId));
+  }
+
+  public static AttemptRefusedException attemptWindowOver(final String roundId) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_WINDOW_OVER,
+        AssessmentMessages.ATTEMPT_WINDOW_OVER.formatted(roundId));
+  }
+
   public static ValidationException nothingToCopy() {
     return new ValidationException(
         AssessmentErrorCode.QUESTION_SET_NOTHING_TO_COPY,

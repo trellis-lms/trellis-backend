@@ -13,6 +13,9 @@ public interface ExamRoundJpaRepository extends JpaRepository<ExamRoundEntity, L
   @Query(value = "SELECT r.* FROM exam_round r WHERE r.id = :id FOR UPDATE", nativeQuery = true)
   Optional<ExamRoundEntity> lockById(@Param("id") Long id);
 
+  @Query(value = "SELECT r.* FROM exam_round r WHERE r.id = :id FOR SHARE", nativeQuery = true)
+  Optional<ExamRoundEntity> shareById(@Param("id") Long id);
+
   @Query(
       value =
           """

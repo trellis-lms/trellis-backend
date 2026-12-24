@@ -68,6 +68,11 @@ public final class AssessmentMessages {
       "%s must be between 0 and the exam's points with at most two decimal places";
   public static final String DOCUMENT_NOT_ALLOWED = "%s must be a text document without files";
 
+  public static final String ATTEMPT_NOT_FOUND = "Attempt %s not found";
+  public static final String ATTEMPT_NOT_ALLOWED = "You may not take exam round %s";
+  public static final String ATTEMPT_LIMIT_REACHED = "No attempt is left for exam round %s";
+  public static final String ATTEMPT_WINDOW_OVER = "The time for exam round %s has passed";
+
   public static final class Fields {
     public static final String AUDIENCE = "audience";
     public static final String CLASS_IDS = "classIds";

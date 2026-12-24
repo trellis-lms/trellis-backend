@@ -17,6 +17,17 @@ class Rating(StrEnum):
     EASY = "EASY"
 
 
+class Type2(StrEnum):
+    SINGLE_CHOICE = "SINGLE_CHOICE"
+    MULTIPLE_CHOICE = "MULTIPLE_CHOICE"
+    TRUE_FALSE = "TRUE_FALSE"
+    TRUE_FALSE_GROUP = "TRUE_FALSE_GROUP"
+    SHORT_ANSWER = "SHORT_ANSWER"
+    PAIR = "PAIR"
+    ORDERING = "ORDERING"
+    ESSAY = "ESSAY"
+
+
 class Source(StrEnum):
     YOUTUBE = "YOUTUBE"
     DAMI = "DAMI"
@@ -122,17 +133,6 @@ class Difficulty(StrEnum):
     HARD = "HARD"
 
 
-class Type2(StrEnum):
-    SINGLE_CHOICE = "SINGLE_CHOICE"
-    MULTIPLE_CHOICE = "MULTIPLE_CHOICE"
-    TRUE_FALSE = "TRUE_FALSE"
-    TRUE_FALSE_GROUP = "TRUE_FALSE_GROUP"
-    SHORT_ANSWER = "SHORT_ANSWER"
-    PAIR = "PAIR"
-    ORDERING = "ORDERING"
-    ESSAY = "ESSAY"
-
-
 class RatingPreviewView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -165,7 +165,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State(StrEnum):
+class State1(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -367,7 +367,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State
+    state: State1
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]

@@ -764,6 +764,71 @@ Reminders the teacher sent, with who received each.
 '''
 }
 
+Table exam_attempt {
+  id bigint [pk, not null, default: `nextval('exam_attempt_id_seq')`]
+  round_id bigint [not null]
+  student_id bigint [not null]
+  number integer [not null]
+  state varchar(16) [not null]
+  question_set_revision integer [not null]
+  started_at timestamptz [not null]
+  deadline_at timestamptz
+  handed_in_at timestamptz
+  hand_in_kind varchar(16)
+  question_order jsonb
+  option_order jsonb
+  leave_count integer [not null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (round_id, student_id, number) [unique, name: 'ux_exam_attempt_number']
+    (round_id, student_id) [unique, name: 'ux_exam_attempt_running', note: 'where state = RUNNING']
+    (student_id, round_id) [name: 'ix_exam_attempt_student']
+    (deadline_at) [name: 'ix_exam_attempt_deadline', note: 'where state = RUNNING and deadline_at is not null']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/006-exam-attempt.sql
+One paper of one student in a round; it pins the exam revision and keeps the order chosen at start.
+'''
+}
+
+Table exam_attempt_answer {
+  id bigint [pk, not null, default: `nextval('exam_attempt_answer_id_seq')`]
+  attempt_id bigint [not null]
+  question_revision_id bigint [not null]
+  response jsonb [not null]
+  version bigint [not null]
+  saved_at timestamptz [not null]
+  indexes {
+    (attempt_id, question_revision_id) [unique, name: 'ux_exam_attempt_answer']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/006-exam-attempt.sql
+One row per answered question; version guards a save against a newer one.
+'''
+}
+
+Table exam_attempt_event {
+  id bigint [pk, not null, default: `nextval('exam_attempt_event_id_seq')`]
+  attempt_id bigint [not null]
+  kind varchar(24) [not null]
+  client_event_id varchar(64)
+  left_at timestamptz
+  returned_at timestamptz
+  client_address inet
+  user_agent varchar(512)
+  created_at timestamptz [not null]
+  indexes {
+    (attempt_id, id) [name: 'ix_exam_attempt_event_attempt']
+    (attempt_id, client_event_id) [unique, name: 'ux_exam_attempt_event_client', note: 'where client_event_id is not null']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/006-exam-attempt.sql
+Starts, resumes, leaves and the hand-in; the address and user agent are cleared 12 months after the round closed.
+'''
+}
+
 Table notification_stats {
   notification_code varchar(17) [pk, not null]
   publish_count integer [not null]

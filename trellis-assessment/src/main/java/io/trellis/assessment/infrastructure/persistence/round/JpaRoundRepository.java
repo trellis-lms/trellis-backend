@@ -52,6 +52,23 @@ class JpaRoundRepository implements RoundRepository {
   }
 
   @Override
+  public Optional<ExamRound> shareById(final Long id) {
+    return rounds.shareById(id).map(row -> rows.toRounds(List.of(row)).getFirst());
+  }
+
+  @Override
+  public RoundParticipant lockParticipant(
+      final Long roundId, final Long studentId, final Instant now) {
+    participants.insertIfAbsent(roundId, studentId, now);
+    return RoundEntityMapper.toParticipant(participants.lock(roundId, studentId));
+  }
+
+  @Override
+  public void markStarted(final Long roundId, final Long studentId, final Instant at) {
+    participants.markStarted(roundId, studentId, at);
+  }
+
+  @Override
   public List<ExamRound> findAllById(final Collection<Long> ids) {
     final Map<Long, ExamRoundEntity> found =
         rounds.findAllById(ids).stream()

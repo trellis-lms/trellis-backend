@@ -33,6 +33,10 @@ final class RoundApi {
     return api.teacher();
   }
 
+  Person teacherWhoAlsoLearns() {
+    return api.teacherWhoAlsoLearns();
+  }
+
   Person student() {
     return api.person(AssessmentApi.LEARNER_ROLE);
   }

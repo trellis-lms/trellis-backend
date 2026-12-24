@@ -154,6 +154,13 @@ class MyAssignmentPaths:
     GET_MY_EXAM_ASSIGNMENT: Final = "/api/me/assignments/{roundId}"
 
 
+class MyAttemptPaths:
+    """Paths of the ``my-attempt`` operations."""
+
+    START_MY_ATTEMPT: Final = "/api/me/assignments/{roundId}/attempts"
+    GET_MY_ATTEMPT: Final = "/api/me/attempts/{attemptId}"
+
+
 class MyCapabilitiesPaths:
     """Paths of the ``my-capabilities`` operations."""
 
