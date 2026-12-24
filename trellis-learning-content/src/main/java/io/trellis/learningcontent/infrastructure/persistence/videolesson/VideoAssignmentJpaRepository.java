@@ -79,6 +79,16 @@ public interface VideoAssignmentJpaRepository extends JpaRepository<VideoAssignm
       nativeQuery = true)
   List<Heading> findHeadings(@Param("ids") Long[] ids);
 
+  @Query(
+      value =
+          """
+          SELECT a.* FROM video_assignment a
+           WHERE EXISTS (SELECT 1 FROM video_assignment_class c
+                          WHERE c.assignment_id = a.id AND c.class_id = ANY(:classIds))
+          """,
+      nativeQuery = true)
+  List<VideoAssignmentEntity> findOfClasses(@Param("classIds") Long[] classIds);
+
   interface Heading {
     Long getAssignmentId();
 

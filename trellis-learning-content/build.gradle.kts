@@ -5,6 +5,7 @@ plugins {
 }
 
 dependencies {
+  implementation(project(":trellis-assessment"))
   implementation(project(":trellis-classroom"))
   implementation(project(":trellis-common"))
   implementation(project(":trellis-identity"))

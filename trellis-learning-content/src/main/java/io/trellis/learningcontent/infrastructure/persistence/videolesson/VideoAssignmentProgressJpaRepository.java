@@ -28,6 +28,17 @@ public interface VideoAssignmentProgressJpaRepository
           """
           SELECT p.id, p.assignment_id, p.student_id, p.completed_at, p.created_at, p.updated_at
             FROM video_assignment_progress p
+           WHERE p.student_id = :studentId AND p.assignment_id = ANY(:assignmentIds)
+          """,
+      nativeQuery = true)
+  List<VideoAssignmentProgressEntity> findOfStudentAmong(
+      @Param("studentId") long studentId, @Param("assignmentIds") Long[] assignmentIds);
+
+  @Query(
+      value =
+          """
+          SELECT p.id, p.assignment_id, p.student_id, p.completed_at, p.created_at, p.updated_at
+            FROM video_assignment_progress p
            WHERE p.assignment_id = :assignmentId AND p.student_id = :studentId
           """,
       nativeQuery = true)

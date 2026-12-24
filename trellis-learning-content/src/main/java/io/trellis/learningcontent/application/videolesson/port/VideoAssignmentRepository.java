@@ -29,6 +29,9 @@ public interface VideoAssignmentRepository {
 
   List<VideoAssignment> ofClass(long classId);
 
+  /** Every assignment of any of these classes, each once. */
+  List<VideoAssignment> ofClasses(Collection<Long> classIds);
+
   /**
    * Assignments whose opening time has come and whose notice is not queued, held until the
    * transaction ends; one another transaction holds is skipped.
@@ -38,6 +41,9 @@ public interface VideoAssignmentRepository {
   void markOpened(long id, Instant now);
 
   List<AssignmentProgress> progressOf(Collection<Long> assignmentIds);
+
+  /** The student's progress rows among these assignments. */
+  List<AssignmentProgress> progressOfStudent(long studentId, Collection<Long> assignmentIds);
 
   /** What the pinned revision of each assignment calls the lesson. */
   Map<Long, VideoAssignmentHeading> headingsOf(Collection<Long> assignmentIds);

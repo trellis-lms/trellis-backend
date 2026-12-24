@@ -18,7 +18,7 @@ import tools.jackson.databind.JsonNode;
 
 /** HTTP driver for the lesson tests: users and wire payloads; assertions stay in the tests. */
 @RequiredArgsConstructor
-final class LessonApi {
+public final class LessonApi {
   static final String LESSONS = "/api/video-lessons";
   static final String CLASSES = "/api/classes";
   static final String VIDEO = "aaaaaaaaaaa";
@@ -175,7 +175,7 @@ final class LessonApi {
   }
 
   /** Content that can be saved: two captions, one key sentence, one word. */
-  static Map<String, Object> content(final String title) {
+  public static Map<String, Object> content(final String title) {
     val cues = new ArrayList<Map<String, Object>>(List.of(cue(0, "Hello"), cue(1, "Goodbye")));
     cues.getFirst().put("translation", "Xin chào");
     cues.getFirst().put("flag", "UNCLEAR");

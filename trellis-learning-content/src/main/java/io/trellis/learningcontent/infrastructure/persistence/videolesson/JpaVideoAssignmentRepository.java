@@ -70,6 +70,14 @@ class JpaVideoAssignmentRepository implements VideoAssignmentRepository {
   }
 
   @Override
+  public List<VideoAssignment> ofClasses(final Collection<Long> classIds) {
+    if (classIds.isEmpty()) {
+      return List.of();
+    }
+    return withClasses(assignments.findOfClasses(classIds.toArray(Long[]::new)));
+  }
+
+  @Override
   public List<VideoAssignment> lockUnopened(final Instant now, final int limit) {
     return withClasses(assignments.lockUnopened(now, limit));
   }
@@ -85,6 +93,17 @@ class JpaVideoAssignmentRepository implements VideoAssignmentRepository {
       return List.of();
     }
     return progress.findOfAssignments(assignmentIds.toArray(Long[]::new)).stream()
+        .map(VideoAssignmentEntities::toAssignmentProgress)
+        .toList();
+  }
+
+  @Override
+  public List<AssignmentProgress> progressOfStudent(
+      final long studentId, final Collection<Long> assignmentIds) {
+    if (assignmentIds.isEmpty()) {
+      return List.of();
+    }
+    return progress.findOfStudentAmong(studentId, assignmentIds.toArray(Long[]::new)).stream()
         .map(VideoAssignmentEntities::toAssignmentProgress)
         .toList();
   }
