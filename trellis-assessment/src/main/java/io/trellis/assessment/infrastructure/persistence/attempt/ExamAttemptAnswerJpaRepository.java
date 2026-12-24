@@ -33,4 +33,14 @@ public interface ExamAttemptAnswerJpaRepository
       value = "SELECT a.* FROM exam_attempt_answer a WHERE a.attempt_id = :attemptId ORDER BY a.id",
       nativeQuery = true)
   List<ExamAttemptAnswerEntity> ofAttempt(@Param("attemptId") Long attemptId);
+
+  @Query(
+      value =
+          """
+          SELECT a.* FROM exam_attempt_answer a
+           WHERE a.attempt_id = ANY(CAST(:attemptIds AS bigint[]))
+           ORDER BY a.id
+          """,
+      nativeQuery = true)
+  List<ExamAttemptAnswerEntity> ofAttempts(@Param("attemptIds") Long[] attemptIds);
 }

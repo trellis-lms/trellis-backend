@@ -60,7 +60,7 @@ public class CloseRoundUseCase {
       throw AssessmentErrors.roundAttemptsRunning(id, taking);
     }
     final ExamRound closed = transitions.close(ctx, round, why);
-    attemptClosing.handInRunning(closed.id(), closed.closedAt());
+    attemptClosing.handInRunning(ctx, closed, closed.closedAt());
     return views.viewOf(closed);
   }
 }

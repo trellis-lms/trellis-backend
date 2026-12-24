@@ -201,7 +201,8 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
           running == null ? null : running.id().toString(),
           state == RoundState.OPEN && startable && !new SeenRound(round, row).barred(),
           lastHandedIn.map(ExamAttempt::handedInAt).orElse(null),
-          lastHandedIn.map(ExamAttempt::handInKind).orElse(null));
+          lastHandedIn.map(ExamAttempt::handInKind).orElse(null),
+          lastHandedIn.map(attempt -> settings.late(attempt.handedInAt())).orElse(false));
     }
 
     private static AssignmentStatus statusOf(

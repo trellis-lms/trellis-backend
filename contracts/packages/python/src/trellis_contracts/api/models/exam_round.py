@@ -147,6 +147,11 @@ class RoundReminderView(BaseModel):
     text: str
 
 
+class StatementScoring(StrEnum):
+    ALL_OR_NOTHING = "ALL_OR_NOTHING"
+    PARTIAL = "PARTIAL"
+
+
 class RoundSettingsRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -168,9 +173,11 @@ class RoundSettingsRequest(BaseModel):
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     paper_header: Annotated[str | None, Field(alias="paperHeader")] = None
     release: RoundReleaseRules
+    release_at_hand_in: Annotated[bool | None, Field(alias="releaseAtHandIn")] = None
     require_full_screen: Annotated[bool | None, Field(alias="requireFullScreen")] = None
     shuffle_options: Annotated[bool | None, Field(alias="shuffleOptions")] = None
     shuffle_questions: Annotated[bool | None, Field(alias="shuffleQuestions")] = None
+    statement_scoring: Annotated[StatementScoring | None, Field(alias="statementScoring")] = None
     student_ids: Annotated[list[str] | None, Field(alias="studentIds")] = None
     threshold: float | None = None
 
@@ -196,9 +203,11 @@ class RoundSettingsView(BaseModel):
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     paper_header: Annotated[str | None, Field(alias="paperHeader")] = None
     release: RoundReleaseRules
+    release_at_hand_in: Annotated[bool | None, Field(alias="releaseAtHandIn")] = None
     require_full_screen: Annotated[bool | None, Field(alias="requireFullScreen")] = None
     shuffle_options: Annotated[bool | None, Field(alias="shuffleOptions")] = None
     shuffle_questions: Annotated[bool | None, Field(alias="shuffleQuestions")] = None
+    statement_scoring: Annotated[StatementScoring, Field(alias="statementScoring")]
     student_ids: Annotated[list[str], Field(alias="studentIds")]
     threshold: float
 

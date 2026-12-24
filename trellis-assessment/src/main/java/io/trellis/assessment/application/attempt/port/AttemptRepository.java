@@ -1,5 +1,6 @@
 package io.trellis.assessment.application.attempt.port;
 
+import io.trellis.assessment.application.attempt.view.MarkingAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptEvent;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
@@ -34,6 +35,9 @@ public interface AttemptRepository {
 
   List<AttemptAnswer> answersOf(Long attemptId);
 
+  /** The answers of all these papers; one that cannot be read comes back without a response. */
+  List<MarkingAnswer> answersForMarking(Collection<Long> attemptIds);
+
   /** Adds or replaces the answer to one question. */
   void saveAnswer(Long attemptId, AttemptAnswer answer);
 
@@ -44,6 +48,12 @@ public interface AttemptRepository {
   List<ExamAttempt> lockOverdue(Instant cutoff, int limit);
 
   List<ExamAttempt> lockRunningOfRound(Long roundId);
+
+  /**
+   * Locks up to {@code limit} handed-in attempts that have no grade, skipping those another
+   * transaction holds.
+   */
+  List<ExamAttempt> lockUnscored(int limit);
 
   List<ExamAttempt> ofRound(Long roundId);
 

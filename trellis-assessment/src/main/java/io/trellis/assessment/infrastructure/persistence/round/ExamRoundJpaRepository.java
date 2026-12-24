@@ -90,6 +90,8 @@ public interface ExamRoundJpaRepository extends JpaRepository<ExamRoundEntity, L
                  instructions = CAST(:instructions AS jsonb),
                  notice = CAST(:notice AS jsonb),
                  paper_header = :#{#row.paperHeader},
+                 statement_scoring = :#{#row.statementScoring.name()},
+                 release_at_hand_in = :#{#row.releaseAtHandIn},
                  published_at = :#{#row.publishedAt},
                  closed_at = :#{#row.closedAt},
                  version = :#{#row.version},

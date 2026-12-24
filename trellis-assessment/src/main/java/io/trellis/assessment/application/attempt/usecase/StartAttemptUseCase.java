@@ -73,7 +73,9 @@ public class StartAttemptUseCase {
     final RoundParticipant participant =
         roundRepository.lockParticipant(round.id(), studentId, now);
     final Optional<ExamAttempt> running =
-        attemptRepository.lockRunning(round.id(), studentId).map(settling::settle);
+        attemptRepository
+            .lockRunning(round.id(), studentId)
+            .map(attempt -> settling.settle(ctx, round, attempt));
     if (participant.restrictedAt() != null || participant.invalidatedAt() != null) {
       throw AssessmentErrors.attemptNotAllowed(roundId);
     }

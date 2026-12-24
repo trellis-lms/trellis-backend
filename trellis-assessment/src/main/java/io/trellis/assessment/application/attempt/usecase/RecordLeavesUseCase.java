@@ -17,6 +17,7 @@ import io.trellis.assessment.domain.attempt.model.AttemptEvent;
 import io.trellis.assessment.domain.attempt.model.AttemptEventKind;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.attempt.model.LeaveReport;
+import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundSettings;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
@@ -50,7 +51,7 @@ public class RecordLeavesUseCase {
       final List<LeaveReport> leaves,
       final AttemptClient client) {
     final PaperAccess.OwnAttempt own = paperAccess.requireOwn(ctx, id);
-    ExamAttempt attempt = settling.settle(own.attempt());
+    ExamAttempt attempt = settling.settle(ctx, own.seen().round(), own.attempt());
     require(leaves);
 
     final RoundSettings settings = own.seen().round().settings();
@@ -59,7 +60,7 @@ public class RecordLeavesUseCase {
       final boolean fresh = attemptRepository.record(eventOf(attempt, leave, client, now));
       final boolean counted = leave.kind() == LeaveKind.LEFT || settings.requireFullScreen();
       if (fresh && counted && attempt.running()) {
-        attempt = count(attempt, settings.leaveLimit(), now);
+        attempt = count(ctx, own.seen().round(), attempt, now);
       }
     }
     return new LeaveStateView(
@@ -70,13 +71,18 @@ public class RecordLeavesUseCase {
         attempt.handInKind());
   }
 
-  private ExamAttempt count(final ExamAttempt attempt, final Integer limit, final Instant now) {
+  private ExamAttempt count(
+      final RequestContext ctx,
+      final ExamRound round,
+      final ExamAttempt attempt,
+      final Instant now) {
+    final Integer limit = round.settings().leaveLimit();
     final ExamAttempt next = attempt.left(now);
     attemptRepository.update(next);
     if (limit == null || next.leaveCount() < limit) {
       return next;
     }
-    return settling.handIn(next, HandInKind.LEAVE_LIMIT, now, AttemptClient.NONE);
+    return settling.handIn(ctx, round, next, HandInKind.LEAVE_LIMIT, now, AttemptClient.NONE);
   }
 
   /** The device's times, kept between the start of the attempt and the moment received. */

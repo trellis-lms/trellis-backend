@@ -48,6 +48,7 @@ class AssignmentItem(BaseModel):
     kind: Kind
     last_hand_in_kind: Annotated[LastHandInKind | None, Field(alias="lastHandInKind")] = None
     last_handed_in_at: Annotated[AwareDatetime | None, Field(alias="lastHandedInAt")] = None
+    late: bool | None = None
     name: str
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None

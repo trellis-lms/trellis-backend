@@ -2402,6 +2402,7 @@ export interface components {
             lastHandedInAt?: string;
             /** @enum {string} */
             lastHandInKind?: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
+            late?: boolean;
             name: string;
             /** Format: date-time */
             opensAt?: string;
@@ -3746,6 +3747,11 @@ export interface components {
         RoundParticipantView: {
             alias?: string;
             classIds: string[];
+            /** Format: date-time */
+            handedInAt?: string;
+            /** @enum {string} */
+            handInKind?: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
+            late?: boolean;
             name: string;
             reachable?: boolean;
             /** @enum {string} */
@@ -3804,9 +3810,12 @@ export interface components {
             opensAt?: string;
             paperHeader?: string;
             release: components["schemas"]["RoundReleaseRules"];
+            releaseAtHandIn?: boolean;
             requireFullScreen?: boolean;
             shuffleOptions?: boolean;
             shuffleQuestions?: boolean;
+            /** @enum {string} */
+            statementScoring?: "ALL_OR_NOTHING" | "PARTIAL";
             studentIds?: string[];
             threshold?: number;
         };
@@ -3836,9 +3845,12 @@ export interface components {
             opensAt?: string;
             paperHeader?: string;
             release: components["schemas"]["RoundReleaseRules"];
+            releaseAtHandIn?: boolean;
             requireFullScreen?: boolean;
             shuffleOptions?: boolean;
             shuffleQuestions?: boolean;
+            /** @enum {string} */
+            statementScoring: "ALL_OR_NOTHING" | "PARTIAL";
             studentIds: string[];
             threshold: number;
         };

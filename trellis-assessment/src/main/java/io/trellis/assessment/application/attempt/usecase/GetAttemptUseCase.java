@@ -6,6 +6,7 @@ import io.trellis.assessment.application.attempt.support.AttemptSettling;
 import io.trellis.assessment.application.attempt.support.AttemptViews;
 import io.trellis.assessment.application.attempt.support.PaperAccess;
 import io.trellis.assessment.application.attempt.view.AttemptView;
+import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class GetAttemptUseCase {
   @Observed(name = "attempt.get")
   public AttemptView execute(final RequestContext ctx, final String id) {
     final PaperAccess.OwnAttempt own = paperAccess.requireOwn(ctx, id);
-    return views.viewOf(settling.settle(own.attempt()), own.seen().round());
+    final ExamRound round = own.seen().round();
+    return views.viewOf(settling.settle(ctx, round, own.attempt()), round);
   }
 }

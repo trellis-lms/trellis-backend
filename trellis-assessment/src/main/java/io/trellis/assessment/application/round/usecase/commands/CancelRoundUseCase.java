@@ -56,7 +56,7 @@ public class CancelRoundUseCase {
     }
     final ExamRound cancelled = transitions.cancel(ctx, round, why);
     // Only barred students can still have a running paper here; nothing else would end theirs.
-    attemptClosing.handInRunning(cancelled.id(), cancelled.updatedAt());
+    attemptClosing.handInRunning(ctx, cancelled, cancelled.updatedAt());
     return views.viewOf(cancelled);
   }
 }

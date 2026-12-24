@@ -20,6 +20,7 @@ import java.time.Instant;
  * @param canStart open, an attempt left, time left and not barred
  * @param lastHandedInAt when the latest handed-in paper was handed in, or null
  * @param lastHandInKind who or what handed that paper in, or null
+ * @param late that paper was handed in after the due date
  */
 public record AssignmentItem(
     @NotNull AssignmentKind kind,
@@ -39,4 +40,5 @@ public record AssignmentItem(
     String runningAttemptId,
     boolean canStart,
     Instant lastHandedInAt,
-    HandInKind lastHandInKind) {}
+    HandInKind lastHandInKind,
+    boolean late) {}

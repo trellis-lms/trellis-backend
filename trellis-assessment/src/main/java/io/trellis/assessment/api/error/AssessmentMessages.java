@@ -101,6 +101,7 @@ public final class AssessmentMessages {
     public static final String MAX_ATTEMPTS = "maxAttempts";
     public static final String LEAVE_LIMIT = "leaveLimit";
     public static final String REQUIRE_FULL_SCREEN = "requireFullScreen";
+    public static final String STATEMENT_SCORING = "statementScoring";
     public static final String THRESHOLD = "threshold";
     public static final String INSTRUCTIONS = "instructions";
     public static final String NOTICE = "notice";

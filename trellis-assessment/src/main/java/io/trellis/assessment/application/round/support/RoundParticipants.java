@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -64,13 +65,18 @@ public class RoundParticipants {
             .map(
                 studentId -> {
                   final RoundParticipant row = rows.get(studentId);
+                  final List<ExamAttempt> own = attempts.getOrDefault(studentId, List.of());
+                  final Optional<ExamAttempt> paper = lastHandedIn(own, now);
                   return new RoundParticipantView(
                       studentId.toString(),
                       names.getOrDefault(studentId, UNKNOWN_NAME),
                       row == null ? null : row.alias(),
-                      statusOf(row, state, attempts.getOrDefault(studentId, List.of()), now),
+                      statusOf(row, state, own, now),
                       classIds.getOrDefault(studentId, List.of()),
-                      reachable.contains(studentId));
+                      reachable.contains(studentId),
+                      paper.map(ExamAttempt::handedInAt).orElse(null),
+                      paper.map(ExamAttempt::handInKind).orElse(null),
+                      paper.map(last -> round.settings().late(last.handedInAt())).orElse(false));
                 })
             .sorted(
                 Comparator.comparing(RoundParticipantView::name, String.CASE_INSENSITIVE_ORDER)
@@ -113,6 +119,15 @@ public class RoundParticipants {
           rows.getOrDefault(studentId, new RoundParticipant(studentId, null, null, null, null)));
     }
     return chosen;
+  }
+
+  /** The newest paper that counts as handed in, from attempts given oldest first. */
+  private static Optional<ExamAttempt> lastHandedIn(
+      final List<ExamAttempt> attempts, final Instant now) {
+    return attempts.stream()
+        .map(attempt -> attempt.asOf(now))
+        .filter(attempt -> !attempt.running())
+        .reduce((earlier, later) -> later);
   }
 
   private static RoundParticipantStatus statusOf(

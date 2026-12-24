@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import QuestionContent, Type2
+from trellis_contracts.api.models.common import HandInKind, QuestionContent, Type2
 
 
 class Kind1(StrEnum):
@@ -28,13 +28,6 @@ class AttemptReceiptView(BaseModel):
     attempt_id: Annotated[str, Field(alias="attemptId")]
     handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
     kind: Kind1
-
-
-class HandInKind(StrEnum):
-    STUDENT = "STUDENT"
-    CLOCK = "CLOCK"
-    LEAVE_LIMIT = "LEAVE_LIMIT"
-    TEACHER_CLOSED = "TEACHER_CLOSED"
 
 
 class State(StrEnum):

@@ -33,7 +33,7 @@ public class SaveAnswersUseCase {
   public AnswerResultsView execute(
       final RequestContext ctx, final String id, final List<AnswerChange> answers) {
     final PaperAccess.OwnAttempt own = paperAccess.requireOwn(ctx, id);
-    final ExamAttempt attempt = settling.settle(own.attempt());
+    final ExamAttempt attempt = settling.settle(ctx, own.seen().round(), own.attempt());
     if (!attempt.running()) {
       throw AssessmentErrors.attemptOver(id);
     }

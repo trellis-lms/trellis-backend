@@ -4,6 +4,7 @@ import io.trellis.assessment.api.dto.RichDocument;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundLatePolicy;
 import io.trellis.assessment.api.dto.RoundMode;
+import io.trellis.assessment.api.dto.StatementScoring;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -15,6 +16,9 @@ import java.util.List;
  *
  * @param classIds the classes, when the audience is whole classes
  * @param studentIds the chosen students, otherwise
+ * @param statementScoring how a true/false group is marked; null only in settings a teacher sent
+ *     without it, before they are completed
+ * @param releaseAtHandIn whether results open as a paper is handed in; null as above
  */
 public record RoundSettings(
     String name,
@@ -37,7 +41,9 @@ public record RoundSettings(
     boolean hideIncorrectAnswers,
     RichDocument instructions,
     RichDocument notice,
-    String paperHeader) {
+    String paperHeader,
+    StatementScoring statementScoring,
+    Boolean releaseAtHandIn) {
   public RoundSettings {
     name = name == null ? "" : name.strip();
     paperHeader = paperHeader == null || paperHeader.isBlank() ? null : paperHeader.strip();
@@ -73,7 +79,52 @@ public record RoundSettings(
         hideIncorrectAnswers,
         instructions,
         notice,
-        paperHeader);
+        paperHeader,
+        statementScoring,
+        releaseAtHandIn);
+  }
+
+  /** A new round's choices where the teacher made none: practice opens its results at once. */
+  public RoundSettings withDefaultScoring() {
+    return withScoring(StatementScoring.ALL_OR_NOTHING, mode == RoundMode.PRACTICE);
+  }
+
+  /** An edit that leaves a choice out keeps the round's current one. */
+  public RoundSettings withScoringOf(final RoundSettings current) {
+    return withScoring(current.statementScoring, current.releaseAtHandIn);
+  }
+
+  /** Whether a paper handed in at that moment missed the due date. */
+  public boolean late(final Instant handedInAt) {
+    return dueAt != null && handedInAt != null && handedInAt.isAfter(dueAt);
+  }
+
+  private RoundSettings withScoring(
+      final StatementScoring scoringIfNone, final Boolean releaseIfNone) {
+    return new RoundSettings(
+        name,
+        mode,
+        audience,
+        classIds,
+        studentIds,
+        opensAt,
+        closesAt,
+        dueAt,
+        latePolicy,
+        durationMinutes,
+        maxAttempts,
+        shuffleQuestions,
+        shuffleOptions,
+        requireFullScreen,
+        leaveLimit,
+        release,
+        threshold,
+        hideIncorrectAnswers,
+        instructions,
+        notice,
+        paperHeader,
+        statementScoring == null ? scoringIfNone : statementScoring,
+        releaseAtHandIn == null ? releaseIfNone : releaseAtHandIn);
   }
 
   public boolean sameAudience(final RoundSettings other) {

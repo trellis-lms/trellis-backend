@@ -9,6 +9,8 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from trellis_contracts.api.models.common import HandInKind
+
 
 class CreatedRoundReminderView(BaseModel):
     model_config = ConfigDict(
@@ -44,6 +46,9 @@ class RoundParticipantView(BaseModel):
     )
     alias: str | None = None
     class_ids: Annotated[list[str], Field(alias="classIds")]
+    hand_in_kind: Annotated[HandInKind | None, Field(alias="handInKind")] = None
+    handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
+    late: bool | None = None
     name: str
     reachable: bool | None = None
     status: Status8

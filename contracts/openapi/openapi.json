@@ -542,6 +542,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "late": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -5130,6 +5133,22 @@
             },
             "type": "array"
           },
+          "handInKind": {
+            "enum": [
+              "STUDENT",
+              "CLOCK",
+              "LEAVE_LIMIT",
+              "TEACHER_CLOSED"
+            ],
+            "type": "string"
+          },
+          "handedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -5352,6 +5371,9 @@
           "release": {
             "$ref": "#/components/schemas/RoundReleaseRules"
           },
+          "releaseAtHandIn": {
+            "type": "boolean"
+          },
           "requireFullScreen": {
             "type": "boolean"
           },
@@ -5360,6 +5382,13 @@
           },
           "shuffleQuestions": {
             "type": "boolean"
+          },
+          "statementScoring": {
+            "enum": [
+              "ALL_OR_NOTHING",
+              "PARTIAL"
+            ],
+            "type": "string"
           },
           "studentIds": {
             "items": {
@@ -5452,6 +5481,9 @@
           "release": {
             "$ref": "#/components/schemas/RoundReleaseRules"
           },
+          "releaseAtHandIn": {
+            "type": "boolean"
+          },
           "requireFullScreen": {
             "type": "boolean"
           },
@@ -5460,6 +5492,13 @@
           },
           "shuffleQuestions": {
             "type": "boolean"
+          },
+          "statementScoring": {
+            "enum": [
+              "ALL_OR_NOTHING",
+              "PARTIAL"
+            ],
+            "type": "string"
           },
           "studentIds": {
             "items": {
@@ -5480,6 +5519,7 @@
           "name",
           "notice",
           "release",
+          "statementScoring",
           "studentIds",
           "threshold"
         ],
