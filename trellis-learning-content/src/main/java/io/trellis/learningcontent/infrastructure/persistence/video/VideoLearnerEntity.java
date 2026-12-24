@@ -39,11 +39,11 @@ public class VideoLearnerEntity {
   @Column(name = "time_zone", nullable = false, length = 64)
   private String timeZone;
 
-  @Column(name = "daily_new_limit", nullable = false)
-  private int dailyNewLimit;
+  @Column(name = "sentence_cards_automatic", nullable = false)
+  private boolean sentenceCardsAutomatic;
 
-  @Column(name = "daily_review_limit", nullable = false)
-  private int dailyReviewLimit;
+  @Column(name = "sentence_cards_per_day", nullable = false)
+  private int sentenceCardsPerDay;
 
   @Column(name = "current_streak", nullable = false)
   private int currentStreak;

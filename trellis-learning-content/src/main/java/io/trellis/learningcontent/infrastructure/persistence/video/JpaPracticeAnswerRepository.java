@@ -2,6 +2,8 @@ package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
 import io.trellis.learningcontent.domain.video.model.PracticeAnswer;
+import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -30,7 +32,11 @@ class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
             answer.totalCount(),
             answer.score(),
             answer.answeredAt(),
-            answer.studyDate());
+            answer.studyDate(),
+            answer.outcome().name(),
+            answer.selfRating() == null ? null : answer.selfRating().name(),
+            answer.context().name(),
+            answer.sentenceKey());
     return new PracticeAnswer(
         id,
         answer.learnerId(),
@@ -46,6 +52,18 @@ class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
         answer.totalCount(),
         answer.score(),
         answer.answeredAt(),
-        answer.studyDate());
+        answer.studyDate(),
+        answer.outcome(),
+        answer.selfRating(),
+        answer.context(),
+        answer.sentenceKey());
+  }
+
+  @Override
+  public List<PracticeOutcome> newestOutcomes(
+      final long learnerId, final String videoId, final String sentenceKey, final int limit) {
+    return answers.newestOfSentence(learnerId, videoId, sentenceKey, limit).stream()
+        .map(VideoPracticeAnswerEntity::getOutcome)
+        .toList();
   }
 }

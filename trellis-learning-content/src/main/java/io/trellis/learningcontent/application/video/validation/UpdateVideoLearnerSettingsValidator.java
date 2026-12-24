@@ -4,12 +4,11 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.Violations;
 import io.trellis.learningcontent.application.video.usecase.identifying.UpdateVideoLearnerSettingsCommand;
-import io.trellis.learningcontent.domain.video.model.VideoLearner;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import org.springframework.stereotype.Component;
 
-/** Validates IANA time zone and daily SRS card limits for a video learner. */
+/** Validates the IANA time zone of a video learner. */
 @Component
 public class UpdateVideoLearnerSettingsValidator
     implements CommandValidator<UpdateVideoLearnerSettingsCommand> {
@@ -25,22 +24,6 @@ public class UpdateVideoLearnerSettingsValidator
         "timeZone",
         VideoValidationCodes.INVALID,
         "timeZone must be a valid IANA time zone");
-
-    final Integer dailyNew = command.dailyNewLimit();
-    violations.check(
-        dailyNew != null && dailyNew >= 0 && dailyNew <= VideoLearner.MAX_DAILY_NEW_LIMIT,
-        "dailyNewLimit",
-        VideoValidationCodes.OUT_OF_RANGE,
-        "dailyNewLimit must be between 0 and " + VideoLearner.MAX_DAILY_NEW_LIMIT);
-
-    final Integer dailyReview = command.dailyReviewLimit();
-    violations.check(
-        dailyReview != null
-            && dailyReview >= 0
-            && dailyReview <= VideoLearner.MAX_DAILY_REVIEW_LIMIT,
-        "dailyReviewLimit",
-        VideoValidationCodes.OUT_OF_RANGE,
-        "dailyReviewLimit must be between 0 and " + VideoLearner.MAX_DAILY_REVIEW_LIMIT);
   }
 
   // ZoneId.of is called only to see whether it throws, so its result is not needed.

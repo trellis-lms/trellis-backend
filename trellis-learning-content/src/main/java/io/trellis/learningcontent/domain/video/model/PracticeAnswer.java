@@ -1,9 +1,12 @@
 package io.trellis.learningcontent.domain.video.model;
 
 import io.trellis.common.validation.Checks;
+import io.trellis.learningcontent.api.dto.PracticeContext;
 import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
+import io.trellis.learningcontent.api.dto.SelfRating;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
+import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -20,6 +23,9 @@ import java.util.List;
  * @param transcriptId null for a transcript that lives only in the browser (listening mode)
  * @param answers what the learner gave: typed words, the typed sentence, or the self-rating
  * @param score 0..100
+ * @param outcome decided by the server from the score or the self-rating
+ * @param selfRating set for the self-rated kinds only
+ * @param sentenceKey the normalized sentence, the key of its sentence card
  */
 public record PracticeAnswer(
     Long id,
@@ -36,7 +42,11 @@ public record PracticeAnswer(
     int totalCount,
     int score,
     Instant answeredAt,
-    LocalDate studyDate) {
+    LocalDate studyDate,
+    PracticeOutcome outcome,
+    SelfRating selfRating,
+    PracticeContext context,
+    String sentenceKey) {
 
   public PracticeAnswer {
     Checks.notNull(videoId, LearningContentMessages.Fields.VIDEO_ID);
@@ -45,6 +55,9 @@ public record PracticeAnswer(
     Checks.notNull(sentence, LearningContentMessages.Fields.SENTENCE);
     Checks.notNull(answeredAt, LearningContentMessages.Fields.ANSWERED_AT);
     Checks.notNull(studyDate, LearningContentMessages.Fields.STUDY_DATE);
+    Checks.notNull(outcome, LearningContentMessages.Fields.OUTCOME);
+    Checks.notNull(context, LearningContentMessages.Fields.CONTEXT);
+    Checks.notNull(sentenceKey, LearningContentMessages.Fields.SENTENCE_KEY);
     answers = List.copyOf(answers);
   }
 }

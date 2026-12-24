@@ -1,6 +1,8 @@
 package io.trellis.learningcontent.web.rest.dto.practicing;
 
+import io.trellis.learningcontent.api.dto.PracticeContext;
 import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
+import io.trellis.learningcontent.api.dto.SelfRating;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -17,7 +19,11 @@ public record RecordPracticeAnswerRequest(
     @NotNull List<String> answers,
     @NotNull Integer correctCount,
     @NotNull Integer totalCount,
-    @NotNull Integer score) {
+    @NotNull Integer score,
+    SelfRating selfRating,
+    PracticeContext context,
+    String videoTitle,
+    String translation) {
 
   public RecordPracticeAnswerCommand toCommand() {
     return new RecordPracticeAnswerCommand(
@@ -31,6 +37,10 @@ public record RecordPracticeAnswerRequest(
         answers,
         correctCount,
         totalCount,
-        score);
+        score,
+        selfRating,
+        context,
+        videoTitle,
+        translation);
   }
 }

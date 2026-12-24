@@ -32,6 +32,29 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### The daily card limits are fixed
+
+- **What changed:** a student no longer chooses how many new cards and reviews a day they get:
+  everyone gets 10 new cards and 100 reviews. `dailyNewLimit` and `dailyReviewLimit` left
+  `/api/video-study/me` and its settings. A student now chooses only whether practice makes sentence
+  cards by itself, and how many a day (0 to 20), at `/api/review/settings`. Review answers are now
+  scheduled by the server.
+- **Who is affected:** the web app and the Python SDK (`trellis-ai`, model `video_study_me`), and any
+  script that read or sent the two fields.
+- **What to do:** stop sending the two fields (a request that still sends them is accepted and they are
+  ignored) and stop reading them. Regenerate clients from the new contract.
+
+### A shadowing answer must say how it went
+
+- **What changed:** the server now decides whether a practice answer was missed, shaky or fine, and a
+  missed sentence becomes a review card by itself. For that, an answer of a shadowing exercise (and of
+  the new listen-and-repeat exercise) must carry `selfRating` (`HARD`, `OK` or `GOOD`) at
+  `POST /api/video-practice/answers`; a dictation or fill-in answer must not carry one. The answer's
+  reply now also says `outcome` and, when a card was made or found, `sentenceCard`.
+- **Who is affected:** the web app's video player, and any script that records shadowing answers.
+- **What to do:** send `selfRating` with every shadowing answer. An answer without it is refused with
+  a validation error instead of being stored.
+
 ### The server needs two secret keys: exam answers and caption provider keys
 
 - **What changed:** the correct answers of questions, and the keys of the paying caption accounts that

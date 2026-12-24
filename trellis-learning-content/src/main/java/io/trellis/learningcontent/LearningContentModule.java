@@ -5,6 +5,13 @@ import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.api.security.ServiceOnlyPermissions;
 import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
 import io.trellis.learningcontent.api.security.CourseRoles;
+import io.trellis.learningcontent.application.review.usecase.managing.ApplyCardActionCommand;
+import io.trellis.learningcontent.application.review.usecase.managing.SetCardTopicCommand;
+import io.trellis.learningcontent.application.review.usecase.managing.UpdateReviewCardCommand;
+import io.trellis.learningcontent.application.review.usecase.saving.SaveSentenceCommand;
+import io.trellis.learningcontent.application.review.usecase.saving.SaveWordCommand;
+import io.trellis.learningcontent.application.review.usecase.settings.UpdateReviewSettingsCommand;
+import io.trellis.learningcontent.application.review.usecase.studying.AnswerReviewCardCommand;
 import io.trellis.learningcontent.application.video.usecase.captionsource.ReportCaptionStatusCommand;
 import io.trellis.learningcontent.application.video.usecase.captionsource.ReserveCaptionCallCommand;
 import io.trellis.learningcontent.application.video.usecase.captionsource.SaveCaptionPolicyCommand;
@@ -163,6 +170,48 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<VideoNoteCommand> videoNoteValidationPipeline(
       final List<CommandValidator<VideoNoteCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<AnswerReviewCardCommand> answerReviewCardValidationPipeline(
+      final List<CommandValidator<AnswerReviewCardCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<UpdateReviewSettingsCommand> updateReviewSettingsValidationPipeline(
+      final List<CommandValidator<UpdateReviewSettingsCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SaveWordCommand> saveWordValidationPipeline(
+      final List<CommandValidator<SaveWordCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SaveSentenceCommand> saveSentenceValidationPipeline(
+      final List<CommandValidator<SaveSentenceCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<UpdateReviewCardCommand> updateReviewCardValidationPipeline(
+      final List<CommandValidator<UpdateReviewCardCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<ApplyCardActionCommand> applyCardActionValidationPipeline(
+      final List<CommandValidator<ApplyCardActionCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SetCardTopicCommand> setCardTopicValidationPipeline(
+      final List<CommandValidator<SetCardTopicCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 }

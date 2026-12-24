@@ -26,6 +26,11 @@ from trellis_contracts.api.resources.preview import PreviewResource
 from trellis_contracts.api.resources.question import QuestionResource
 from trellis_contracts.api.resources.question_bank import QuestionBankResource
 from trellis_contracts.api.resources.question_set import QuestionSetResource
+from trellis_contracts.api.resources.review_card import ReviewCardResource
+from trellis_contracts.api.resources.review_overview import ReviewOverviewResource
+from trellis_contracts.api.resources.review_saving import ReviewSavingResource
+from trellis_contracts.api.resources.review_settings import ReviewSettingsResource
+from trellis_contracts.api.resources.review_study import ReviewStudyResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
 from trellis_contracts.api.resources.security_event import SecurityEventResource
 from trellis_contracts.api.resources.user_admin import UserAdminResource
@@ -129,6 +134,26 @@ class GeneratedResources:
     @cached_property
     def question_set(self) -> QuestionSetResource:
         return QuestionSetResource(self.http)
+
+    @cached_property
+    def review_card(self) -> ReviewCardResource:
+        return ReviewCardResource(self.http)
+
+    @cached_property
+    def review_overview(self) -> ReviewOverviewResource:
+        return ReviewOverviewResource(self.http)
+
+    @cached_property
+    def review_saving(self) -> ReviewSavingResource:
+        return ReviewSavingResource(self.http)
+
+    @cached_property
+    def review_settings(self) -> ReviewSettingsResource:
+        return ReviewSettingsResource(self.http)
+
+    @cached_property
+    def review_study(self) -> ReviewStudyResource:
+        return ReviewStudyResource(self.http)
 
     @cached_property
     def role_grant(self) -> RoleGrantResource:

@@ -1,0 +1,394 @@
+package io.trellis.learningcontent.infrastructure.persistence.review;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/** Native SQL over {@code review_card} (ADR 0004). Every statement is scoped to the learner. */
+public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity, Long> {
+
+  @Query(
+      value = "SELECT c.* FROM review_card c WHERE c.id = :id AND c.learner_id = :learnerId",
+      nativeQuery = true)
+  Optional<ReviewCardEntity> findOwned(@Param("id") long id, @Param("learnerId") long learnerId);
+
+  @Query(
+      value =
+          """
+          SELECT c.* FROM review_card c
+           WHERE c.id = :id AND c.learner_id = :learnerId
+             FOR UPDATE
+          """,
+      nativeQuery = true)
+  Optional<ReviewCardEntity> lockOwned(@Param("id") long id, @Param("learnerId") long learnerId);
+
+  @Query(
+      value =
+          """
+          SELECT c.* FROM review_card c
+           WHERE c.id IN (:ids) AND c.learner_id = :learnerId
+           ORDER BY c.id
+             FOR UPDATE
+          """,
+      nativeQuery = true)
+  List<ReviewCardEntity> lockOwnedAll(
+      @Param("ids") Collection<Long> ids, @Param("learnerId") long learnerId);
+
+  /** Served by {@code uq_review_card_word}. */
+  @Query(
+      value =
+          """
+          SELECT c.* FROM review_card c
+           WHERE c.learner_id = :learnerId AND c.card_type = 'WORD'
+             AND c.language = :language AND c.card_key = :lemma
+             FOR UPDATE
+          """,
+      nativeQuery = true)
+  Optional<ReviewCardEntity> lockWord(
+      @Param("learnerId") long learnerId,
+      @Param("language") String language,
+      @Param("lemma") String lemma);
+
+  /** Served by {@code uq_review_card_sentence}: the md5 is what the index holds. */
+  @Query(
+      value =
+          """
+          SELECT c.* FROM review_card c
+           WHERE c.learner_id = :learnerId AND c.card_type = 'SENTENCE'
+             AND c.youtube_video_id = :videoId AND md5(c.card_key) = md5(:sentenceKey)
+             AND c.card_key = :sentenceKey
+             FOR UPDATE
+          """,
+      nativeQuery = true)
+  Optional<ReviewCardEntity> lockSentence(
+      @Param("learnerId") long learnerId,
+      @Param("videoId") String videoId,
+      @Param("sentenceKey") String sentenceKey);
+
+  /**
+   * One statement, so two first saves of one word (or one sentence) race on the unique index and
+   * exactly one row lands; the loser gets no id back and reads the winner.
+   */
+  @Query(
+      value =
+          """
+          INSERT INTO review_card
+                 (learner_id, card_type, language, card_key, surface, meaning, note,
+                  part_of_speech, pronunciation, search_text, topic, topic_choice, deck_kind,
+                  youtube_video_id, transcript_id, segment_start_ms, segment_end_ms, video_title,
+                  spoken_in_video, state, suspended_at, buried_until, due_at, stability,
+                  difficulty, reps, lapses, learning_step, scheduled_days, last_reviewed_at,
+                  created_at, updated_at, version)
+          VALUES (:learnerId, :cardType, :language, :cardKey, :surface, :meaning, :note,
+                  :partOfSpeech, CAST(:pronunciation AS jsonb), :searchText, :topic, :topicChoice,
+                  :deckKind, :videoId, :transcriptId, :startMs, :endMs, :videoTitle,
+                  :spokenInVideo, :state, NULL, NULL, :dueAt, :stability,
+                  :difficulty, :reps, :lapses, :learningStep, :scheduledDays, :lastReviewedAt,
+                  :now, :now, :version)
+          ON CONFLICT DO NOTHING
+          RETURNING id
+          """,
+      nativeQuery = true)
+  List<Long> insertIfAbsent(
+      @Param("learnerId") long learnerId,
+      @Param("cardType") String cardType,
+      @Param("language") String language,
+      @Param("cardKey") String cardKey,
+      @Param("surface") String surface,
+      @Param("meaning") String meaning,
+      @Param("note") String note,
+      @Param("partOfSpeech") String partOfSpeech,
+      @Param("pronunciation") String pronunciation,
+      @Param("searchText") String searchText,
+      @Param("topic") String topic,
+      @Param("topicChoice") String topicChoice,
+      @Param("deckKind") String deckKind,
+      @Param("videoId") String videoId,
+      @Param("transcriptId") Long transcriptId,
+      @Param("startMs") Long startMs,
+      @Param("endMs") Long endMs,
+      @Param("videoTitle") String videoTitle,
+      @Param("spokenInVideo") Boolean spokenInVideo,
+      @Param("state") String state,
+      @Param("dueAt") Instant dueAt,
+      @Param("stability") double stability,
+      @Param("difficulty") double difficulty,
+      @Param("reps") int reps,
+      @Param("lapses") int lapses,
+      @Param("learningStep") int learningStep,
+      @Param("scheduledDays") int scheduledDays,
+      @Param("lastReviewedAt") Instant lastReviewedAt,
+      @Param("now") Instant now,
+      @Param("version") long version);
+
+  /** Everything a card change may touch; the key, type and video never change. */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE review_card
+             SET surface = :surface,
+                 meaning = :meaning,
+                 note = :note,
+                 search_text = :searchText,
+                 topic = :topic,
+                 topic_choice = :topicChoice,
+                 state = :state,
+                 suspended_at = :suspendedAt,
+                 buried_until = :buriedUntil,
+                 due_at = :dueAt,
+                 stability = :stability,
+                 difficulty = :difficulty,
+                 reps = :reps,
+                 lapses = :lapses,
+                 learning_step = :learningStep,
+                 scheduled_days = :scheduledDays,
+                 last_reviewed_at = :lastReviewedAt,
+                 updated_at = :updatedAt,
+                 version = :version
+           WHERE id = :id AND learner_id = :learnerId AND version = :expectedVersion
+          """,
+      nativeQuery = true)
+  int updateIfVersionMatches(
+      @Param("id") long id,
+      @Param("learnerId") long learnerId,
+      @Param("surface") String surface,
+      @Param("meaning") String meaning,
+      @Param("note") String note,
+      @Param("searchText") String searchText,
+      @Param("topic") String topic,
+      @Param("topicChoice") String topicChoice,
+      @Param("state") String state,
+      @Param("suspendedAt") Instant suspendedAt,
+      @Param("buriedUntil") Instant buriedUntil,
+      @Param("dueAt") Instant dueAt,
+      @Param("stability") double stability,
+      @Param("difficulty") double difficulty,
+      @Param("reps") int reps,
+      @Param("lapses") int lapses,
+      @Param("learningStep") int learningStep,
+      @Param("scheduledDays") int scheduledDays,
+      @Param("lastReviewedAt") Instant lastReviewedAt,
+      @Param("updatedAt") Instant updatedAt,
+      @Param("version") long version,
+      @Param("expectedVersion") long expectedVersion);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value = "DELETE FROM review_card WHERE id = :id AND learner_id = :learnerId",
+      nativeQuery = true)
+  int deleteOwned(@Param("id") long id, @Param("learnerId") long learnerId);
+
+  /** The home's buckets in one row; young and mature split at {@code :mature} days. */
+  @Query(
+      value =
+          """
+          SELECT count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'NEW') AS "newCards",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL
+                                    AND c.state IN ('LEARNING', 'RELEARNING')) AS "learning",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'REVIEW'
+                                    AND c.scheduled_days < :mature) AS "young",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'REVIEW'
+                                    AND c.scheduled_days >= :mature) AS "mature",
+                 count(*) FILTER (WHERE c.suspended_at IS NOT NULL) AS "suspended",
+                 count(*) FILTER (WHERE c.lapses >= :forgetful) AS "forgetful",
+                 count(*) AS "total"
+            FROM review_card c
+           WHERE c.learner_id = :learnerId
+          """,
+      nativeQuery = true)
+  TotalsRow totals(
+      @Param("learnerId") long learnerId,
+      @Param("mature") int mature,
+      @Param("forgetful") int forgetful);
+
+  @Query(
+      value =
+          "SELECT DISTINCT c.language FROM review_card c WHERE c.learner_id = :learnerId"
+              + " ORDER BY c.language",
+      nativeQuery = true)
+  List<String> languages(@Param("learnerId") long learnerId);
+
+  /** Words by topic; an empty {@code :language} matches every language. */
+  @Query(
+      value =
+          """
+          SELECT c.topic AS "topic",
+                 count(*) AS "words",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'REVIEW'
+                                    AND c.scheduled_days >= :mature) AS "known",
+                 max(c.created_at) AS "latestAt",
+                 string_agg(DISTINCT c.language, ',') AS "languages",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL
+                                    AND (c.buried_until IS NULL OR c.buried_until <= :now)
+                                    AND c.state IN ('LEARNING', 'RELEARNING')
+                                    AND c.due_at <= :learnAhead) AS "learningDue",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL
+                                    AND (c.buried_until IS NULL OR c.buried_until <= :now)
+                                    AND c.state = 'REVIEW' AND c.due_at < :nextDay) AS "reviewsDue",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL
+                                    AND (c.buried_until IS NULL OR c.buried_until <= :now)
+                                    AND c.state = 'NEW') AS "fresh"
+            FROM review_card c
+           WHERE c.learner_id = :learnerId AND c.card_type = 'WORD'
+             AND (:language = '' OR c.language = :language)
+           GROUP BY c.topic
+          """,
+      nativeQuery = true)
+  List<TopicRow> topicCounts(
+      @Param("learnerId") long learnerId,
+      @Param("language") String language,
+      @Param("mature") int mature,
+      @Param("now") Instant now,
+      @Param("learnAhead") Instant learnAhead,
+      @Param("nextDay") Instant nextDay);
+
+  /** The own deck (null video) and one row per video deck. */
+  @Query(
+      value =
+          """
+          SELECT CASE WHEN c.deck_kind = 'OWN' THEN NULL ELSE c.youtube_video_id END AS "videoId",
+                 max(c.video_title) AS "title",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state <> 'NEW'
+                                    AND GREATEST(c.due_at, c.buried_until) < :nextDay) AS "due",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'NEW'
+                                    AND (c.buried_until IS NULL OR c.buried_until <= :now))
+                     AS "fresh",
+                 count(*) AS "total"
+            FROM review_card c
+           WHERE c.learner_id = :learnerId
+           GROUP BY 1
+           ORDER BY 1 NULLS FIRST
+          """,
+      nativeQuery = true)
+  List<DeckRow> deckCounts(
+      @Param("learnerId") long learnerId,
+      @Param("now") Instant now,
+      @Param("nextDay") Instant nextDay);
+
+  /**
+   * Active cards by the study day of their effective due (the later of due and bury) in the
+   * learner's zone, a day that starts at 04:00; overdue cards count on {@code :today}.
+   */
+  @Query(
+      value =
+          """
+          SELECT GREATEST(
+                     ((GREATEST(c.due_at, c.buried_until) AT TIME ZONE :zone)
+                         - INTERVAL '4 hours')::date,
+                     :today) AS "day",
+                 count(*) AS "count"
+            FROM review_card c
+           WHERE c.learner_id = :learnerId AND c.suspended_at IS NULL AND c.state <> 'NEW'
+           GROUP BY 1
+           ORDER BY 1
+          """,
+      nativeQuery = true)
+  List<DayRow> forecast(
+      @Param("learnerId") long learnerId,
+      @Param("zone") String zone,
+      @Param("today") LocalDate today);
+
+  @Query(
+      value =
+          """
+          SELECT c.* FROM review_card c
+           WHERE c.learner_id = :learnerId AND c.card_type = 'SENTENCE'
+             AND c.youtube_video_id = :videoId
+           ORDER BY c.segment_start_ms, c.id
+          """,
+      nativeQuery = true)
+  List<ReviewCardEntity> sentencesOfVideo(
+      @Param("learnerId") long learnerId, @Param("videoId") String videoId);
+
+  @Query(
+      value =
+          """
+          SELECT c.id AS "cardId", s.id AS "sourceId", c.surface AS "surface",
+                 c.card_key AS "lemma", s.segment_start_ms AS "startMs",
+                 s.segment_end_ms AS "endMs", s.sentence AS "sentence", c.meaning AS "meaning"
+            FROM review_card_source s
+            JOIN review_card c ON c.id = s.card_id
+           WHERE s.learner_id = :learnerId AND s.youtube_video_id = :videoId
+           ORDER BY s.segment_start_ms, s.id
+          """,
+      nativeQuery = true)
+  List<SavedWordRow> wordsOfVideo(
+      @Param("learnerId") long learnerId, @Param("videoId") String videoId);
+
+  interface TotalsRow {
+    Long getNewCards();
+
+    Long getLearning();
+
+    Long getYoung();
+
+    Long getMature();
+
+    Long getSuspended();
+
+    Long getForgetful();
+
+    Long getTotal();
+  }
+
+  interface TopicRow {
+    String getTopic();
+
+    Long getWords();
+
+    Long getKnown();
+
+    Instant getLatestAt();
+
+    String getLanguages();
+
+    Long getLearningDue();
+
+    Long getReviewsDue();
+
+    Long getFresh();
+  }
+
+  interface DeckRow {
+    String getVideoId();
+
+    String getTitle();
+
+    Long getDue();
+
+    Long getFresh();
+
+    Long getTotal();
+  }
+
+  interface DayRow {
+    LocalDate getDay();
+
+    Long getCount();
+  }
+
+  interface SavedWordRow {
+    Long getCardId();
+
+    Long getSourceId();
+
+    String getSurface();
+
+    String getLemma();
+
+    Long getStartMs();
+
+    Long getEndMs();
+
+    String getSentence();
+
+    String getMeaning();
+  }
+}

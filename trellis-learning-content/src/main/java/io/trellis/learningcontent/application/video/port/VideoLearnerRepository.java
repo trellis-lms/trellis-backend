@@ -10,8 +10,14 @@ public interface VideoLearnerRepository {
   /** Finds the learner for {@code draft.userId()}, creating the row atomically if absent. */
   VideoLearner findOrCreate(VideoLearner draft);
 
-  /** Overwrites time zone and daily limits; the last save wins (no version precondition). */
-  void updateSettings(VideoLearner next);
+  /** Overwrites the time zone; the last save wins (no version precondition). */
+  void updateTimeZone(VideoLearner next);
+
+  /**
+   * Writes the sentence card settings if the stored version is still {@code next.version() - 1}.
+   * Returns false when another write came first.
+   */
+  boolean updateSentenceCards(VideoLearner next);
 
   /**
    * Records study on {@code studyDate} (the learner's local day) in one guarded statement; a day
