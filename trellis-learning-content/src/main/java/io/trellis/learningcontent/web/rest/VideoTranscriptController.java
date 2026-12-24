@@ -4,17 +4,22 @@ import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.dto.TranscriptStatus;
 import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
+import io.trellis.learningcontent.application.video.usecase.reading.GetTranscriptReadingUseCase;
 import io.trellis.learningcontent.application.video.usecase.reading.GetTranscriptTranslationUseCase;
 import io.trellis.learningcontent.application.video.usecase.reading.GetTranslationRequestUseCase;
 import io.trellis.learningcontent.application.video.usecase.reading.GetVideoTranscriptUseCase;
+import io.trellis.learningcontent.application.video.usecase.recording.RecordReadingResultUseCase;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranslationResultUseCase;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordVideoTranscriptResultUseCase;
+import io.trellis.learningcontent.application.video.usecase.requesting.RequestTranscriptReadingUseCase;
 import io.trellis.learningcontent.application.video.usecase.requesting.RequestVideoTranscriptUseCase;
 import io.trellis.learningcontent.application.video.usecase.translating.RequestServerTranslationUseCase;
 import io.trellis.learningcontent.application.video.usecase.translating.SaveTranscriptTranslationUseCase;
+import io.trellis.learningcontent.application.video.view.TranscriptReadingView;
 import io.trellis.learningcontent.application.video.view.TranscriptView;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
 import io.trellis.learningcontent.application.video.view.TranslationView;
+import io.trellis.learningcontent.web.rest.dto.recording.RecordReadingResultRequest;
 import io.trellis.learningcontent.web.rest.dto.recording.RecordTranscriptResultRequest;
 import io.trellis.learningcontent.web.rest.dto.recording.RecordTranslationResultRequest;
 import io.trellis.learningcontent.web.rest.dto.requesting.RequestTranscriptRequest;
@@ -49,6 +54,9 @@ public class VideoTranscriptController {
   private final RequestServerTranslationUseCase requestTranslation;
   private final GetTranslationRequestUseCase getTranslationRequest;
   private final RecordTranslationResultUseCase recordTranslationResult;
+  private final RequestTranscriptReadingUseCase requestReadings;
+  private final GetTranscriptReadingUseCase getReadings;
+  private final RecordReadingResultUseCase recordReadingResult;
 
   /** 200 with the transcript when it is settled, 202 while the worker has not answered yet. */
   @PostMapping
@@ -128,5 +136,33 @@ public class VideoTranscriptController {
       @PathVariable final String language,
       @Valid @RequestBody final RecordTranslationResultRequest request) {
     return recordTranslationResult.execute(ctx, id, language, request.toCommand());
+  }
+
+  /**
+   * Asks for the readings of a ready Japanese or Simplified Chinese transcript. 200 when the
+   * request is settled, 202 while the worker computes them.
+   */
+  @PostMapping("/{id}/readings")
+  @RateLimited(policy = VideoRateLimitPolicies.READINGS_REQUEST)
+  public ResponseEntity<TranscriptReadingView> requestReadings(
+      final RequestContext ctx, @PathVariable final String id) {
+    final TranscriptReadingView view = requestReadings.execute(ctx, id);
+    final HttpStatus status =
+        view.status() == TranscriptStatus.PENDING ? HttpStatus.ACCEPTED : HttpStatus.OK;
+    return ResponseEntity.status(status).body(view);
+  }
+
+  @GetMapping("/{id}/readings")
+  TranscriptReadingView getReadings(final RequestContext ctx, @PathVariable final String id) {
+    return getReadings.execute(ctx, id);
+  }
+
+  /** The worker's answer; needs {@code video-transcript:record}, never public. */
+  @PutMapping("/{id}/readings/result")
+  TranscriptReadingView recordReadingResult(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @Valid @RequestBody final RecordReadingResultRequest request) {
+    return recordReadingResult.execute(ctx, id, request.toCommand());
   }
 }

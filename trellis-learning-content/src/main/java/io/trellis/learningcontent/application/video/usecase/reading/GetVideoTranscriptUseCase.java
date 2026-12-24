@@ -17,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Reads one transcript, which is shared content: any caller may see any transcript. The view lists
- * the languages of stored translations, so a browser without a translator can offer them.
+ * the languages of stored translations, so a browser without a translator can offer them. The
+ * worker reads it too: translation and readings events carry no text.
  */
 @Service
 @RequiredArgsConstructor
@@ -26,7 +27,7 @@ public class GetVideoTranscriptUseCase {
   private final TranscriptTranslationRepository translationRepository;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
-  @RequiresPermission(anyOf = VideoPermissions.STUDY)
+  @RequiresPermission(anyOf = {VideoPermissions.STUDY, VideoPermissions.RECORD})
   @Transactional(readOnly = true)
   @Observed(name = "video.transcript.get")
   public TranscriptView execute(final RequestContext ctx, final String id) {

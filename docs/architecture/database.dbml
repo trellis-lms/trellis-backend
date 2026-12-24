@@ -847,6 +847,33 @@ CONSTRAINT ck_video_transcript_attempt CHECK (attempt >= 1)
 '''
 }
 
+Table video_transcript_reading {
+  id bigint [pk, not null, default: `nextval('video_transcript_reading_id_seq')`]
+  transcript_id bigint [not null]
+  status varchar(16) [not null]
+  failure_code varchar(32) [null]
+  engine_version integer [null]
+  requested_engine_version integer [not null]
+  lines jsonb [not null, default: `'[]'::jsonb`]
+  requested_at timestamptz [not null]
+  completed_at timestamptz [null]
+  version bigint [not null]
+  indexes {
+    (transcript_id) [unique, name: 'uq_video_transcript_reading']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/015-video-transcript-reading.sql
+How each word of a Japanese or Simplified Chinese transcript is read (docs/tasks/TL-224). One row per transcript, shared by every learner, so concurrent asks become one worker job; it holds both the state of that job and the last good lines, which stay while a newer engine version recomputes them. The unique key is the only lookup, and the repository names it in ON CONFLICT ON CONSTRAINT. No foreign key (ADR 0004).
+CONSTRAINT uq_video_transcript_reading UNIQUE (transcript_id)
+CONSTRAINT ck_video_transcript_reading_status CHECK (status IN ('PENDING', 'READY', 'FAILED'))
+CONSTRAINT ck_video_transcript_reading_failure CHECK ( (status = 'FAILED') = (failure_code IS NOT NULL))
+CONSTRAINT ck_video_transcript_reading_failure_code CHECK ( failure_code IS NULL OR failure_code IN ('UNSUPPORTED_SCRIPT', 'OUTPUT_INVALID', 'ENGINE_ERROR'))
+CONSTRAINT ck_video_transcript_reading_lines CHECK ( jsonb_typeof(lines) = 'array' AND (engine_version IS NULL) = (lines = '[]'::jsonb) AND (status <> 'READY' OR engine_version IS NOT NULL))
+CONSTRAINT ck_video_transcript_reading_completed CHECK ((status = 'PENDING') = (completed_at IS NULL))
+CONSTRAINT ck_video_transcript_reading_version CHECK (version >= 1)
+'''
+}
+
 Table video_transcript_translation {
   id bigint [pk, not null, default: `nextval('video_transcript_translation_id_seq')`]
   transcript_id bigint [not null]
@@ -1266,6 +1293,7 @@ TableGroup learning_content {
   video_transcript
   video_transcript_translation
   video_translation_request
+  video_transcript_reading
   video_learner
   video_practice_answer
   video_library_entry
@@ -1304,6 +1332,7 @@ Ref logical_12: video_learner.user_id - users.id
 Ref logical_13: video_transcript.video_source_id > video_source.id
 Ref logical_14: video_transcript_translation.transcript_id > video_transcript.id
 Ref logical_15: video_translation_request.transcript_id > video_transcript.id
+Ref logical_52: video_transcript_reading.transcript_id - video_transcript.id
 Ref logical_16: video_transcript_translation.contributed_by_learner_id > video_learner.id
 Ref logical_17: video_practice_answer.learner_id > video_learner.id
 Ref logical_18: video_practice_answer.transcript_id > video_transcript.id

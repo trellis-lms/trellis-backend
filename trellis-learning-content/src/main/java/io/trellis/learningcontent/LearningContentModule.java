@@ -24,6 +24,7 @@ import io.trellis.learningcontent.application.video.usecase.library.OpenLibraryV
 import io.trellis.learningcontent.application.video.usecase.library.RecordVideoPositionCommand;
 import io.trellis.learningcontent.application.video.usecase.noting.VideoNoteCommand;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
+import io.trellis.learningcontent.application.video.usecase.recording.RecordReadingResultCommand;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranscriptResultCommand;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranslationResultCommand;
 import io.trellis.learningcontent.application.video.usecase.requesting.RequestVideoTranscriptCommand;
@@ -97,6 +98,12 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<RecordTranslationResultCommand> recordTranslationResultValidationPipeline(
       final List<CommandValidator<RecordTranslationResultCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<RecordReadingResultCommand> recordReadingResultValidationPipeline(
+      final List<CommandValidator<RecordReadingResultCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 

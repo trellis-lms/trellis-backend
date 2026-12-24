@@ -13,6 +13,10 @@ trellis:
         # Deletes call reservations older than 30 days.
         worker-enabled: ${TRELLIS_CAPTION_PURGE_WORKER_ENABLED:true}
         interval: ${TRELLIS_CAPTION_PURGE_INTERVAL:PT1H}
+    readings:
+      # The reading engine version the deployed worker reports. Stored readings of an older one are
+      # still served and are computed again when next asked for.
+      engine-version: ${TRELLIS_VIDEO_READINGS_ENGINE_VERSION:1}
     transcript:
       # How long a transcript that failed for a transient upstream reason (blocked or erroring) stays
       # failed before the next request for the same video and language queues a new attempt.

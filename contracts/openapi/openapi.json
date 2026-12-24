@@ -3182,6 +3182,97 @@
         ],
         "type": "object"
       },
+      "ReadingLineRequest": {
+        "properties": {
+          "pieces": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPieceRequest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "pieces"
+        ],
+        "type": "object"
+      },
+      "ReadingLineView": {
+        "properties": {
+          "pieces": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPieceView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "pieces"
+        ],
+        "type": "object"
+      },
+      "ReadingPieceRequest": {
+        "properties": {
+          "readings": {
+            "$ref": "#/components/schemas/ReadingsRequest"
+          },
+          "text": {
+            "type": "string"
+          },
+          "uncertain": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "ReadingPieceView": {
+        "properties": {
+          "readings": {
+            "$ref": "#/components/schemas/ReadingsView"
+          },
+          "text": {
+            "type": "string"
+          },
+          "uncertain": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "uncertain"
+        ],
+        "type": "object"
+      },
+      "ReadingsRequest": {
+        "properties": {
+          "kana": {
+            "type": "string"
+          },
+          "pinyin": {
+            "type": "string"
+          },
+          "zhuyin": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReadingsView": {
+        "properties": {
+          "kana": {
+            "type": "string"
+          },
+          "pinyin": {
+            "type": "string"
+          },
+          "zhuyin": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RebuildResponse": {
         "properties": {
           "processed": {
@@ -3277,6 +3368,39 @@
           "sentence",
           "totalCount",
           "videoId"
+        ],
+        "type": "object"
+      },
+      "RecordReadingResultRequest": {
+        "properties": {
+          "engineVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "failureCode": {
+            "enum": [
+              "UNSUPPORTED_SCRIPT",
+              "OUTPUT_INVALID",
+              "ENGINE_ERROR"
+            ],
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingLineRequest"
+            },
+            "type": "array"
+          },
+          "outcome": {
+            "enum": [
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
         ],
         "type": "object"
       },
@@ -4759,6 +4883,45 @@
         "required": [
           "kind",
           "sourceLanguage"
+        ],
+        "type": "object"
+      },
+      "TranscriptReadingView": {
+        "properties": {
+          "engineVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "failureCode": {
+            "enum": [
+              "UNSUPPORTED_SCRIPT",
+              "OUTPUT_INVALID",
+              "ENGINE_ERROR"
+            ],
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingLineView"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "transcriptId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "status",
+          "transcriptId"
         ],
         "type": "object"
       },
@@ -11726,6 +11889,134 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/readings": {
+      "get": {
+        "operationId": "getReadings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptReadingView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      },
+      "post": {
+        "operationId": "requestReadings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptReadingView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/readings/result": {
+      "put": {
+        "operationId": "recordReadingResult",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReadingResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptReadingView"
                 }
               }
             },
