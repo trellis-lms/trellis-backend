@@ -37,6 +37,9 @@ public interface VideoLessonJpaRepository extends JpaRepository<VideoLessonEntit
       @Param("searchText") String searchText,
       @Param("now") Instant now);
 
+  @Query(value = "SELECT l.* FROM video_lesson l WHERE l.id = :id FOR UPDATE", nativeQuery = true)
+  Optional<VideoLessonEntity> lockById(@Param("id") long id);
+
   @Query(
       value = "SELECT l.title FROM video_lesson l WHERE l.id = :id AND l.owner_id = :ownerId",
       nativeQuery = true)

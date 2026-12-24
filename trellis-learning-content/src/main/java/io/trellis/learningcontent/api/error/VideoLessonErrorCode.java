@@ -17,7 +17,18 @@ public enum VideoLessonErrorCode implements ErrorCode {
       ErrorCategory.PRECONDITION_FAILED, "Video lesson was changed elsewhere"),
   /** If-Match is not a version ETag of this API. */
   VIDEO_LESSON_INVALID_PRECONDITION(
-      ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API");
+      ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
+  /** Unknown, malformed or another teacher's assignment (all alike). */
+  VIDEO_ASSIGNMENT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Video assignment not found"),
+  /** Unknown, malformed or another teacher's class (all alike). */
+  VIDEO_ASSIGNMENT_CLASS_NOT_FOUND(ErrorCategory.NOT_FOUND, "Class not found"),
+  VIDEO_ASSIGNMENT_CLASS_ARCHIVED(ErrorCategory.CONFLICT, "The class is archived"),
+  /** The lesson exists only as a draft. */
+  VIDEO_ASSIGNMENT_NOT_SAVED(ErrorCategory.CONFLICT, "Save the lesson before giving it"),
+  VIDEO_ASSIGNMENT_EMBED_REFUSED(
+      ErrorCategory.CONFLICT, "The video cannot be played outside YouTube"),
+  /** A class still has this lesson with its due date ahead. */
+  VIDEO_ASSIGNMENT_ALREADY_GIVEN(ErrorCategory.CONFLICT, "The class already has this lesson");
 
   private final ErrorCategory category;
   private final String title;

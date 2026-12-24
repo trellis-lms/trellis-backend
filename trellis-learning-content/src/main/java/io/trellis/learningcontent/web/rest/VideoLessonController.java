@@ -18,7 +18,7 @@ import io.trellis.learningcontent.application.videolesson.view.LessonDraftView;
 import io.trellis.learningcontent.application.videolesson.view.VideoLessonTotalsView;
 import io.trellis.learningcontent.application.videolesson.view.VideoLessonView;
 import io.trellis.learningcontent.domain.videolesson.value.LessonSort;
-import io.trellis.learningcontent.domain.videolesson.value.LessonStatus;
+import io.trellis.learningcontent.domain.videolesson.value.LessonStatusFilter;
 import io.trellis.learningcontent.web.rest.dto.videolesson.LessonContentRequest;
 import io.trellis.learningcontent.web.rest.dto.videolesson.LessonEmbeddingRequest;
 import io.trellis.learningcontent.web.rest.dto.videolesson.VideoLessonPage;
@@ -67,7 +67,7 @@ class VideoLessonController {
   public VideoLessonPage listVideoLessons(
       final RequestContext ctx,
       @RequestParam(required = false) final String q,
-      @RequestParam(required = false) final LessonStatus status,
+      @RequestParam(required = false) final LessonStatusFilter status,
       @RequestParam(required = false) final String language,
       @RequestParam(required = false) final LessonSort sort,
       @RequestParam(defaultValue = "" + VideoLessonFilter.DEFAULT_FIRST) final int first,

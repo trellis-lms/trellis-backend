@@ -5,6 +5,7 @@ import io.trellis.app.support.TestApiClient;
 import io.trellis.app.support.TestJwtIssuer;
 import io.trellis.common.http.HttpHeaderNames;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,6 +20,7 @@ import tools.jackson.databind.JsonNode;
 @RequiredArgsConstructor
 final class LessonApi {
   static final String LESSONS = "/api/video-lessons";
+  static final String CLASSES = "/api/classes";
   static final String VIDEO = "aaaaaaaaaaa";
   static final String TEACHER_ROLE = "instructor";
   static final String LEARNER_ROLE = "learner";
@@ -104,6 +106,67 @@ final class LessonApi {
         person.token(),
         body,
         Map.of(HttpHeaders.IF_MATCH, "\"" + version + "\""));
+  }
+
+  String createClass(final Person teacher, final String name) throws Exception {
+    return json(post(teacher, CLASSES, Map.of("name", name)), 201).path("id").asString();
+  }
+
+  void join(final Person teacher, final String classId, final Person student) throws Exception {
+    val code =
+        json(post(teacher, CLASSES + "/" + classId + "/invites", null), 201)
+            .path("code")
+            .asString();
+    json(post(student, "/api/class-invites/accept", Map.of("code", code)), 200);
+  }
+
+  void remove(final Person teacher, final String classId, final Person student) throws Exception {
+    val path = CLASSES + "/" + classId + "/members/" + student.id();
+    val response = http.request(port, "DELETE", path, teacher.token(), null);
+    if (response.statusCode() >= 300) {
+      throw new IllegalStateException(response.body());
+    }
+  }
+
+  HttpResponse<String> archive(final Person teacher, final String classId) throws Exception {
+    val detail = json(get(teacher, CLASSES + "/" + classId), 200);
+    return conditional(
+        teacher,
+        "POST",
+        CLASSES + "/" + classId + "/archive",
+        detail.path("version").asLong(),
+        null);
+  }
+
+  /** A lesson saved once, ready to be given. */
+  String savedLesson(final Person teacher, final String title) throws Exception {
+    val id = created(teacher, content(title)).path("id").asString();
+    json(save(teacher, id, 1, content(title)), 201);
+    return id;
+  }
+
+  HttpResponse<String> assign(
+      final Person teacher, final String lessonId, final Map<String, Object> terms)
+      throws Exception {
+    return post(teacher, assignmentsOf(lessonId), terms);
+  }
+
+  static String assignmentsOf(final String lessonId) {
+    return LESSONS + "/" + lessonId + "/assignments";
+  }
+
+  static Map<String, Object> terms(
+      final Instant opensAt, final Instant dueAt, final String... classIds) {
+    return new HashMap<>(
+        Map.of(
+            "classIds",
+            List.of(classIds),
+            "opensAt",
+            opensAt.toString(),
+            "dueAt",
+            dueAt.toString(),
+            "steps",
+            List.of("WATCH", "DICTATION")));
   }
 
   static Map<String, Object> cue(final int index, final String text) {

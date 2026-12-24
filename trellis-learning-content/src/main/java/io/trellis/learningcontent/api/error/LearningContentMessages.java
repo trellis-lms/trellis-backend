@@ -87,6 +87,13 @@ public final class LearningContentMessages {
       "Video lesson %s was changed elsewhere since version %s";
   public static final String VIDEO_LESSON_OWNER_REQUIRED =
       "A signed-in user account is required to make video lessons";
+  public static final String VIDEO_ASSIGNMENT_NOT_FOUND = "Video assignment %s not found";
+  public static final String VIDEO_ASSIGNMENT_CLASS_NOT_FOUND = "Class %s not found";
+  public static final String VIDEO_ASSIGNMENT_CLASS_ARCHIVED = "Class %s is archived";
+  public static final String VIDEO_ASSIGNMENT_NOT_SAVED = "Video lesson %s has not been saved yet";
+  public static final String VIDEO_ASSIGNMENT_EMBED_REFUSED =
+      "The video of lesson %s cannot be played outside YouTube";
+  public static final String VIDEO_ASSIGNMENT_ALREADY_GIVEN = "%s already has this lesson until %s";
 
   public static final class Fields {
     public static final String ANSWERED_AT = "answeredAt";

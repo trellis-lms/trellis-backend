@@ -90,6 +90,7 @@ public final class SensitiveProperties {
           "trellis.rate-limit.http.**",
           "trellis.events.**",
           "trellis.features.**",
+          "trellis.video.assignments.**",
           "trellis.video.caption-sources.active-key-id",
           "trellis.video.caption-sources.available",
           "trellis.video.caption-sources.purge.**",

@@ -13,6 +13,11 @@ trellis:
         # Deletes call reservations older than 30 days.
         worker-enabled: ${TRELLIS_CAPTION_PURGE_WORKER_ENABLED:true}
         interval: ${TRELLIS_CAPTION_PURGE_INTERVAL:PT1H}
+    assignments:
+      # Announces lessons whose opening time has come.
+      worker-enabled: ${TRELLIS_VIDEO_ASSIGNMENTS_WORKER_ENABLED:true}
+      interval: ${TRELLIS_VIDEO_ASSIGNMENTS_INTERVAL:PT30S}
+      batch-size: ${TRELLIS_VIDEO_ASSIGNMENTS_BATCH_SIZE:50}
     readings:
       # The reading engine version the deployed worker reports. Stored readings of an older one are
       # still served and are computed again when next asked for.

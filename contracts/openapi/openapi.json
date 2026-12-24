@@ -492,6 +492,61 @@
         ],
         "type": "object"
       },
+      "AssignVideoLessonRequest": {
+        "properties": {
+          "classIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "opensAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "enum": [
+                "WATCH",
+                "SHADOW",
+                "DICTATION"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "classIds",
+          "dueAt",
+          "opensAt",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "AssignmentClassView": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "archived",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "AssignmentItem": {
         "properties": {
           "attemptsUsed": {
@@ -5968,6 +6023,42 @@
         ],
         "type": "object"
       },
+      "RosterStudentView": {
+        "properties": {
+          "className": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "formerMember": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OVERDUE",
+              "NOT_STARTED",
+              "STARTED",
+              "COMPLETED_LATE",
+              "COMPLETED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "formerMember",
+          "status",
+          "studentId"
+        ],
+        "type": "object"
+      },
       "RoundAliasRequest": {
         "properties": {
           "alias": {
@@ -7588,6 +7679,95 @@
         ],
         "type": "object"
       },
+      "VideoAssignmentDetailView": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/LessonContentView"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/RosterStudentView"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/VideoAssignmentView"
+          }
+        },
+        "required": [
+          "content",
+          "students",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "VideoAssignmentView": {
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentClassView"
+            },
+            "type": "array"
+          },
+          "completed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "completionRate": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "opensAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "overdue": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "steps": {
+            "items": {
+              "enum": [
+                "WATCH",
+                "SHADOW",
+                "DICTATION"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "students": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "classes",
+          "completed",
+          "dueAt",
+          "id",
+          "lessonId",
+          "opensAt",
+          "overdue",
+          "steps",
+          "students",
+          "title"
+        ],
+        "type": "object"
+      },
       "VideoInfo": {
         "properties": {
           "channelName": {
@@ -7630,12 +7810,18 @@
           "channelName": {
             "type": "string"
           },
+          "current": {
+            "$ref": "#/components/schemas/VideoLessonCurrentView"
+          },
           "durationSeconds": {
             "format": "int32",
             "type": "integer"
           },
           "embedRefused": {
             "type": "boolean"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/VideoLessonFiguresView"
           },
           "hasDraft": {
             "type": "boolean"
@@ -7650,10 +7836,16 @@
           "language": {
             "type": "string"
           },
+          "overdue": {
+            "format": "int32",
+            "type": "integer"
+          },
           "status": {
             "enum": [
               "DRAFT",
-              "UNASSIGNED"
+              "UNASSIGNED",
+              "ACTIVE",
+              "ENDED"
             ],
             "type": "string"
           },
@@ -7672,14 +7864,70 @@
           "channelName",
           "durationSeconds",
           "embedRefused",
+          "figures",
           "hasDraft",
           "id",
           "keySentenceCount",
           "language",
+          "overdue",
           "status",
           "title",
           "videoId",
           "wordCount"
+        ],
+        "type": "object"
+      },
+      "VideoLessonCurrentView": {
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentClassView"
+            },
+            "type": "array"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "opensAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "classes",
+          "dueAt",
+          "id",
+          "opensAt"
+        ],
+        "type": "object"
+      },
+      "VideoLessonFiguresView": {
+        "properties": {
+          "assignments": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "completed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "completionRate": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "students": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assignments",
+          "completed",
+          "students"
         ],
         "type": "object"
       },
@@ -7706,6 +7954,14 @@
       },
       "VideoLessonTotalsView": {
         "properties": {
+          "active": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "completionRate": {
+            "format": "int32",
+            "type": "integer"
+          },
           "languages": {
             "items": {
               "type": "string"
@@ -7715,11 +7971,17 @@
           "lessons": {
             "format": "int32",
             "type": "integer"
+          },
+          "overdue": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
+          "active",
           "languages",
-          "lessons"
+          "lessons",
+          "overdue"
         ],
         "type": "object"
       },
@@ -14885,6 +15147,89 @@
         ]
       }
     },
+    "/api/video-assignments": {
+      "get": {
+        "operationId": "listClassVideoAssignments",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VideoAssignmentView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
+        ]
+      }
+    },
+    "/api/video-assignments/{id}": {
+      "get": {
+        "operationId": "getVideoAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoAssignmentDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
+        ]
+      }
+    },
     "/api/video-caption-sources": {
       "get": {
         "operationId": "getCaptionSources",
@@ -15369,7 +15714,10 @@
             "schema": {
               "enum": [
                 "DRAFT",
-                "UNASSIGNED"
+                "UNASSIGNED",
+                "ACTIVE",
+                "ENDED",
+                "OVERDUE"
               ],
               "type": "string"
             }
@@ -15389,6 +15737,7 @@
             "schema": {
               "enum": [
                 "UPDATED",
+                "DUE",
                 "TITLE"
               ],
               "type": "string"
@@ -15555,6 +15904,105 @@
         },
         "tags": [
           "video-lesson"
+        ]
+      }
+    },
+    "/api/video-lessons/{id}/assignments": {
+      "get": {
+        "operationId": "listLessonAssignments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VideoAssignmentView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
+        ]
+      },
+      "post": {
+        "operationId": "assignVideoLesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignVideoLessonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoAssignmentView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
         ]
       }
     },

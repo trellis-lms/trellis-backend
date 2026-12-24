@@ -1,0 +1,72 @@
+package io.trellis.learningcontent.web.rest;
+
+import io.trellis.common.aop.RateLimited;
+import io.trellis.common.context.RequestContext;
+import io.trellis.common.http.HttpHeaderNames;
+import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
+import io.trellis.learningcontent.application.videolesson.usecase.assigning.AssignVideoLessonUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetVideoAssignmentUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListClassVideoAssignmentsUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListLessonAssignmentsUseCase;
+import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentDetailView;
+import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentView;
+import io.trellis.learningcontent.web.rest.dto.videolesson.AssignVideoLessonRequest;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Video lessons the signed-in teacher gave to classes. Another teacher's lesson, class or
+ * assignment answers 404 like an unknown id.
+ */
+@RestController
+@RequiredArgsConstructor
+class VideoAssignmentController {
+  static final String BASE_PATH = "/api/video-assignments";
+  private static final String OF_LESSON = VideoLessonController.BASE_PATH + "/{id}/assignments";
+
+  private final AssignVideoLessonUseCase assignLesson;
+  private final ListLessonAssignmentsUseCase listOfLesson;
+  private final ListClassVideoAssignmentsUseCase listOfClass;
+  private final GetVideoAssignmentUseCase getAssignment;
+
+  @GetMapping(OF_LESSON)
+  public List<VideoAssignmentView> listLessonAssignments(
+      final RequestContext ctx, @PathVariable final String id) {
+    return listOfLesson.execute(ctx, id);
+  }
+
+  @PostMapping(OF_LESSON)
+  @RateLimited(policy = VideoRateLimitPolicies.LESSON_WRITE)
+  public ResponseEntity<VideoAssignmentView> assignVideoLesson(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestHeader(name = HttpHeaderNames.IDEMPOTENCY_KEY, required = false)
+          final String idempotencyKey,
+      @Valid @RequestBody final AssignVideoLessonRequest request) {
+    final VideoAssignmentView created =
+        assignLesson.execute(ctx, id, request.toTerms(), idempotencyKey);
+    return ResponseEntity.created(URI.create(BASE_PATH + "/" + created.id())).body(created);
+  }
+
+  @GetMapping(BASE_PATH)
+  public List<VideoAssignmentView> listClassVideoAssignments(
+      final RequestContext ctx, @RequestParam final String classId) {
+    return listOfClass.execute(ctx, classId);
+  }
+
+  @GetMapping(BASE_PATH + "/{id}")
+  public VideoAssignmentDetailView getVideoAssignment(
+      final RequestContext ctx, @PathVariable final String id) {
+    return getAssignment.execute(ctx, id);
+  }
+}

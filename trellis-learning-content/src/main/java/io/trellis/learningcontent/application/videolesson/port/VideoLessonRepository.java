@@ -3,6 +3,7 @@ package io.trellis.learningcontent.application.videolesson.port;
 import io.trellis.learningcontent.domain.videolesson.model.VideoLesson;
 import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 
 public interface VideoLessonRepository {
@@ -11,9 +12,18 @@ public interface VideoLessonRepository {
 
   Optional<VideoLesson> findById(long id);
 
+  /** The same, holding the row until the transaction ends. */
+  Optional<VideoLesson> lockById(long id);
+
+  /** How many lessons the teacher has in each language, languages in order. */
+  Map<String, Integer> countByLanguage(long ownerId);
+
   Optional<LessonContent> findDraft(long id);
 
+  /** The last saved content. */
   Optional<LessonContent> findRevision(VideoLesson lesson);
+
+  Optional<LessonContent> findRevision(VideoLesson lesson, int number);
 
   /**
    * Writes the next state with its draft. False when the stored version is no longer the one before

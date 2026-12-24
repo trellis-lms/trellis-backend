@@ -1903,6 +1903,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listClassVideoAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-assignments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVideoAssignment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-caption-sources": {
         parameters: {
             query?: never;
@@ -2073,6 +2105,22 @@ export interface paths {
         get: operations["getVideoLesson"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-lessons/{id}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listLessonAssignments"];
+        put?: never;
+        post: operations["assignVideoLesson"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2605,6 +2653,11 @@ export interface components {
             action: "SUSPEND" | "RESUME" | "BURY" | "RESET" | "DELETE";
             cardIds: string[];
         };
+        AssignmentClassView: {
+            archived: boolean;
+            id: string;
+            name: string;
+        };
         AssignmentItem: {
             /** Format: int32 */
             attemptsUsed?: number;
@@ -2644,6 +2697,14 @@ export interface components {
         };
         AssignmentList: {
             items: components["schemas"]["AssignmentItem"][];
+        };
+        AssignVideoLessonRequest: {
+            classIds: string[];
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: date-time */
+            opensAt: string;
+            steps: ("WATCH" | "SHADOW" | "DICTATION")[];
         };
         AttemptQuestionView: {
             content: components["schemas"]["QuestionContent"];
@@ -4206,6 +4267,16 @@ export interface components {
             /** @enum {string} */
             subjectType: "USER" | "SERVICE";
         };
+        RosterStudentView: {
+            className?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            formerMember: boolean;
+            name?: string;
+            /** @enum {string} */
+            status: "OVERDUE" | "NOT_STARTED" | "STARTED" | "COMPLETED_LATE" | "COMPLETED";
+            studentId: string;
+        };
         RoundAliasRequest: {
             alias?: string;
             reason?: string;
@@ -4655,6 +4726,30 @@ export interface components {
         UserAdminReasonRequest: {
             reason: string;
         };
+        VideoAssignmentDetailView: {
+            content: components["schemas"]["LessonContentView"];
+            students: components["schemas"]["RosterStudentView"][];
+            summary: components["schemas"]["VideoAssignmentView"];
+        };
+        VideoAssignmentView: {
+            classes: components["schemas"]["AssignmentClassView"][];
+            /** Format: int32 */
+            completed: number;
+            /** Format: int32 */
+            completionRate?: number;
+            /** Format: date-time */
+            dueAt: string;
+            id: string;
+            lessonId: string;
+            /** Format: date-time */
+            opensAt: string;
+            /** Format: int32 */
+            overdue: number;
+            steps: ("WATCH" | "SHADOW" | "DICTATION")[];
+            /** Format: int32 */
+            students: number;
+            title: string;
+        };
         VideoInfo: {
             channelName?: string;
             title?: string;
@@ -4669,20 +4764,42 @@ export interface components {
         };
         VideoLessonCardView: {
             channelName: string;
+            current?: components["schemas"]["VideoLessonCurrentView"];
             /** Format: int32 */
             durationSeconds: number;
             embedRefused: boolean;
+            figures: components["schemas"]["VideoLessonFiguresView"];
             hasDraft: boolean;
             id: string;
             /** Format: int32 */
             keySentenceCount: number;
             language: string;
+            /** Format: int32 */
+            overdue: number;
             /** @enum {string} */
-            status: "DRAFT" | "UNASSIGNED";
+            status: "DRAFT" | "UNASSIGNED" | "ACTIVE" | "ENDED";
             title: string;
             videoId: string;
             /** Format: int32 */
             wordCount: number;
+        };
+        VideoLessonCurrentView: {
+            classes: components["schemas"]["AssignmentClassView"][];
+            /** Format: date-time */
+            dueAt: string;
+            id: string;
+            /** Format: date-time */
+            opensAt: string;
+        };
+        VideoLessonFiguresView: {
+            /** Format: int32 */
+            assignments: number;
+            /** Format: int32 */
+            completed: number;
+            /** Format: int32 */
+            completionRate?: number;
+            /** Format: int32 */
+            students: number;
         };
         VideoLessonPage: {
             hasNext: boolean;
@@ -4690,9 +4807,15 @@ export interface components {
             nextCursor?: string;
         };
         VideoLessonTotalsView: {
+            /** Format: int32 */
+            active: number;
+            /** Format: int32 */
+            completionRate?: number;
             languages: string[];
             /** Format: int32 */
             lessons: number;
+            /** Format: int32 */
+            overdue: number;
         };
         VideoLessonView: {
             /** Format: date-time */
@@ -9351,6 +9474,68 @@ export interface operations {
             };
         };
     };
+    listClassVideoAssignments: {
+        parameters: {
+            query: {
+                classId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoAssignmentView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getVideoAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoAssignmentDetailView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getCaptionSources: {
         parameters: {
             query?: never;
@@ -9708,8 +9893,8 @@ export interface operations {
                 first?: number;
                 language?: string;
                 q?: string;
-                sort?: "UPDATED" | "TITLE";
-                status?: "DRAFT" | "UNASSIGNED";
+                sort?: "UPDATED" | "DUE" | "TITLE";
+                status?: "DRAFT" | "UNASSIGNED" | "ACTIVE" | "ENDED" | "OVERDUE";
             };
             header?: never;
             path?: never;
@@ -9790,6 +9975,74 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VideoLessonView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listLessonAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoAssignmentView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    assignVideoLesson: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignVideoLessonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoAssignmentView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

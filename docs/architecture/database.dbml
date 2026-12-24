@@ -1459,6 +1459,68 @@ UNIQUE INDEX ux_video_lesson_revision: (lesson_id, number)
 '''
 }
 
+Table video_assignment {
+  id bigint [pk, not null, default: `nextval('video_assignment_id_seq')`]
+  owner_id bigint [not null]
+  lesson_id bigint [not null]
+  lesson_revision integer [not null]
+  opens_at timestamptz [not null]
+  due_at timestamptz [not null]
+  step_watch boolean [not null]
+  step_shadow boolean [not null]
+  step_dictation boolean [not null]
+  opened_at timestamptz [null]
+  created_at timestamptz [not null]
+  indexes {
+    (owner_id, id) [name: 'ix_video_assignment_owner']
+    (lesson_id, id) [name: 'ix_video_assignment_lesson']
+    opens_at [name: 'ix_video_assignment_unopened']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/019-video-assignment.sql
+A saved lesson given to classes, pinning one revision. opened_at is null until the opening notice is queued.
+CONSTRAINT ck_video_assignment_window CHECK (due_at > opens_at)
+CONSTRAINT ck_video_assignment_steps CHECK (step_watch OR step_shadow OR step_dictation)
+INDEX ix_video_assignment_owner: (owner_id, id DESC)
+INDEX ix_video_assignment_lesson: (lesson_id, id DESC)
+PARTIAL INDEX ix_video_assignment_unopened: (opens_at) WHERE opened_at IS NULL
+'''
+}
+
+Table video_assignment_class {
+  id bigint [pk, not null, default: `nextval('video_assignment_class_id_seq')`]
+  assignment_id bigint [not null]
+  class_id bigint [not null]
+  indexes {
+    (assignment_id, class_id) [unique, name: 'ux_video_assignment_class']
+    (class_id, assignment_id) [name: 'ix_video_assignment_class_class']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/019-video-assignment.sql
+The classes one assignment was given to.
+UNIQUE INDEX ux_video_assignment_class: (assignment_id, class_id)
+'''
+}
+
+Table video_assignment_progress {
+  id bigint [pk, not null, default: `nextval('video_assignment_progress_id_seq')`]
+  assignment_id bigint [not null]
+  student_id bigint [not null]
+  saved_word_ids jsonb [not null, default: `'[]'::jsonb`]
+  completed_at timestamptz [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (assignment_id, student_id) [unique, name: 'ux_video_assignment_progress']
+    (student_id, assignment_id) [name: 'ix_video_assignment_progress_student']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/019-video-assignment.sql
+A student's work on an assignment. completed_at is set once, when the last assigned step is done. student_id is users.id.
+CONSTRAINT ck_video_assignment_progress_words CHECK (saved_word_ids is a JSON array)
+'''
+}
+
 Table teaching_class {
   id bigint [pk, not null, default: `nextval('teaching_class_id_seq')`]
   owner_id bigint [not null]
@@ -1610,6 +1672,9 @@ TableGroup learning_content {
   video_note
   video_lesson
   video_lesson_revision
+  video_assignment
+  video_assignment_class
+  video_assignment_progress
   caption_source_policy
   caption_source_setting
   caption_source_change
@@ -1712,3 +1777,12 @@ Ref logical_72: exam_release.released_by > users.id
 Ref logical_73: video_lesson.owner_id > users.id
 Ref logical_74: video_lesson_revision.lesson_id > video_lesson.id
 Ref logical_75: video_lesson_revision.transcript_id > video_transcript.id
+Ref logical_76: video_lesson.owner_id > users.id
+Ref logical_77: video_lesson_revision.lesson_id > video_lesson.id
+Ref logical_78: video_lesson_revision.transcript_id > video_transcript.id
+Ref logical_79: video_assignment.owner_id > users.id
+Ref logical_80: video_assignment.lesson_id > video_lesson.id
+Ref logical_81: video_assignment_class.assignment_id > video_assignment.id
+Ref logical_82: video_assignment_class.class_id > teaching_class.id
+Ref logical_83: video_assignment_progress.assignment_id > video_assignment.id
+Ref logical_84: video_assignment_progress.student_id > users.id

@@ -28,9 +28,9 @@ class VideoLessonResource:
         self,
         *,
         q: str | None = None,
-        status: Literal["DRAFT", "UNASSIGNED"] | None = None,
+        status: Literal["DRAFT", "UNASSIGNED", "ACTIVE", "ENDED", "OVERDUE"] | None = None,
         language: str | None = None,
-        sort: Literal["UPDATED", "TITLE"] | None = None,
+        sort: Literal["UPDATED", "DUE", "TITLE"] | None = None,
         first: int | None = None,
         after: str | None = None,
     ) -> VideoLessonPage:

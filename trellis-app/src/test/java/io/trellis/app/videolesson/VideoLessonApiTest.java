@@ -5,6 +5,7 @@ import static io.trellis.app.videolesson.LessonApi.LESSONS;
 import static io.trellis.app.videolesson.LessonApi.VIDEO;
 import static io.trellis.app.videolesson.LessonApi.content;
 import static io.trellis.app.videolesson.LessonApi.cue;
+import static io.trellis.app.videolesson.LessonApi.terms;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,16 +14,22 @@ import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.SqlStatementCapture;
 import io.trellis.app.support.TestApiClient;
+import io.trellis.common.context.Actor;
+import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.Permission;
 import io.trellis.common.time.MutableClock;
+import io.trellis.learningcontent.api.security.VideoLessonPermissions;
 import io.trellis.learningcontent.application.videolesson.port.VideoLessonFilter;
-import io.trellis.learningcontent.application.videolesson.port.VideoLessonQueries;
+import io.trellis.learningcontent.application.videolesson.usecase.authoring.ListVideoLessonsUseCase;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
@@ -44,7 +51,7 @@ class VideoLessonApiTest {
   @LocalServerPort private int port;
   private final TestApiClient http;
   private final IdentityFixtures identities;
-  private final VideoLessonQueries queries;
+  private final ListVideoLessonsUseCase listLessons;
   private final MutableClock clock;
   private LessonApi api;
 
@@ -420,29 +427,47 @@ class VideoLessonApiTest {
   }
 
   @Test
-  void aPageOfTheListIsOneStatementHoweverManyLessonsItHolds() throws Exception {
+  void aPageOfTheListTakesTheSameStatementsHoweverMuchItHolds() throws Exception {
     // Given
     val one = api.teacher();
     val many = api.teacher();
-    api.created(one, content("Only"));
-    for (int index = 0; index < 4; index++) {
-      api.created(many, content("Lesson " + index));
-    }
+    lessonsGiven(one, 1);
+    lessonsGiven(many, 4);
 
     // When
     val forOne = statementsOfPage(one.id());
     val forMany = statementsOfPage(many.id());
 
     // Then
-    assertEquals(1, forOne.size(), forOne.toString());
-    assertEquals(1, forMany.size(), forMany.toString());
+    assertEquals(forOne.size(), forMany.size(), forMany.toString());
+  }
+
+  /** Each lesson has a class of its own with one student. */
+  private void lessonsGiven(final LessonApi.Person teacher, final int count) throws Exception {
+    for (int index = 0; index < count; index++) {
+      val classId = api.createClass(teacher, "Class " + index);
+      api.join(teacher, classId, api.person(LEARNER_ROLE));
+      val lesson = api.savedLesson(teacher, "Lesson " + index);
+      val now = clock.instant();
+      api.json(api.assign(teacher, lesson, terms(now, now.plus(Duration.ofDays(1)), classId)), 201);
+    }
   }
 
   private List<String> statementsOfPage(final long ownerId) {
+    val ctx =
+        RequestContext.builder()
+            .actor(
+                Actor.user(
+                    String.valueOf(ownerId),
+                    Set.of(),
+                    Set.of(new Permission(VideoLessonPermissions.READ))))
+            .correlationId("test")
+            .requestTime(clock.instant())
+            .build();
     val statements = new ArrayList<String>();
     SqlStatementCapture.start(statements);
     try {
-      queries.page(ownerId, new VideoLessonFilter(null, null, null, null, 20, null));
+      listLessons.execute(ctx, new VideoLessonFilter("class", null, null, null, 20, null));
     } finally {
       SqlStatementCapture.stop();
     }

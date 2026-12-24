@@ -9,17 +9,13 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import ReadingPieceRequest, ReadingPieceView
-
-
-class ReadingStyle(StrEnum):
-    PINYIN = "PINYIN"
-    ZHUYIN = "ZHUYIN"
-
-
-class Flag(StrEnum):
-    UNCLEAR = "UNCLEAR"
-    LONG = "LONG"
+from trellis_contracts.api.models.common import (
+    AssignmentClassView,
+    Flag,
+    LessonContentView,
+    ReadingPieceRequest,
+    ReadingStyle,
+)
 
 
 class LessonDraftView(BaseModel):
@@ -50,20 +46,45 @@ class LessonWordRequest(BaseModel):
     word: str
 
 
-class LessonWordView(BaseModel):
+class Status15(StrEnum):
+    DRAFT = "DRAFT"
+    UNASSIGNED = "UNASSIGNED"
+    ACTIVE = "ACTIVE"
+    ENDED = "ENDED"
+
+
+class VideoLessonCurrentView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    cue_index: Annotated[int, Field(alias="cueIndex")]
+    classes: list[AssignmentClassView]
+    due_at: Annotated[AwareDatetime, Field(alias="dueAt")]
     id: str
-    meaning: str
-    word: str
+    opens_at: Annotated[AwareDatetime, Field(alias="opensAt")]
 
 
-class Status14(StrEnum):
-    DRAFT = "DRAFT"
-    UNASSIGNED = "UNASSIGNED"
+class VideoLessonFiguresView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    assignments: int
+    completed: int
+    completion_rate: Annotated[int | None, Field(alias="completionRate")] = None
+    students: int
+
+
+class VideoLessonTotalsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    active: int
+    completion_rate: Annotated[int | None, Field(alias="completionRate")] = None
+    languages: list[str]
+    lessons: int
+    overdue: int
 
 
 class VideoLessonCardView(BaseModel):
@@ -72,13 +93,16 @@ class VideoLessonCardView(BaseModel):
         populate_by_name=True,
     )
     channel_name: Annotated[str, Field(alias="channelName")]
+    current: VideoLessonCurrentView | None = None
     duration_seconds: Annotated[int, Field(alias="durationSeconds")]
     embed_refused: Annotated[bool, Field(alias="embedRefused")]
+    figures: VideoLessonFiguresView
     has_draft: Annotated[bool, Field(alias="hasDraft")]
     id: str
     key_sentence_count: Annotated[int, Field(alias="keySentenceCount")]
     language: str
-    status: Status14
+    overdue: int
+    status: Status15
     title: str
     video_id: Annotated[str, Field(alias="videoId")]
     word_count: Annotated[int, Field(alias="wordCount")]
@@ -94,15 +118,6 @@ class VideoLessonPage(BaseModel):
     next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
 
 
-class VideoLessonTotalsView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    languages: list[str]
-    lessons: int
-
-
 class LessonCueRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -111,19 +126,6 @@ class LessonCueRequest(BaseModel):
     end_ms: Annotated[int, Field(alias="endMs")]
     flag: Flag | None = None
     reading_pieces: Annotated[list[ReadingPieceRequest] | None, Field(alias="readingPieces")] = None
-    start_ms: Annotated[int, Field(alias="startMs")]
-    text: str
-    translation: str | None = None
-
-
-class LessonCueView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    end_ms: Annotated[int, Field(alias="endMs")]
-    flag: Flag | None = None
-    reading_pieces: Annotated[list[ReadingPieceView], Field(alias="readingPieces")]
     start_ms: Annotated[int, Field(alias="startMs")]
     text: str
     translation: str | None = None
@@ -145,24 +147,6 @@ class LessonContentRequest(BaseModel):
     transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
     video_id: Annotated[str, Field(alias="videoId")]
     words: list[LessonWordRequest] | None = None
-
-
-class LessonContentView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    channel_name: Annotated[str, Field(alias="channelName")]
-    converted_from: Annotated[str | None, Field(alias="convertedFrom")] = None
-    cues: list[LessonCueView]
-    duration_seconds: Annotated[int, Field(alias="durationSeconds")]
-    key_cue_indexes: Annotated[list[int], Field(alias="keyCueIndexes")]
-    language: str
-    reading_style: Annotated[ReadingStyle | None, Field(alias="readingStyle")] = None
-    title: str
-    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
-    video_id: Annotated[str, Field(alias="videoId")]
-    words: list[LessonWordView]
 
 
 class VideoLessonView(BaseModel):

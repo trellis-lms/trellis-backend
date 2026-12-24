@@ -335,6 +335,15 @@ class UserAdminPaths:
     SUSPEND: Final = "/api/admin/users/{id}/suspend"
 
 
+class VideoAssignmentPaths:
+    """Paths of the ``video-assignment`` operations."""
+
+    LIST_CLASS_VIDEO_ASSIGNMENTS: Final = "/api/video-assignments"
+    GET_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}"
+    LIST_LESSON_ASSIGNMENTS: Final = "/api/video-lessons/{id}/assignments"
+    ASSIGN_VIDEO_LESSON: Final = "/api/video-lessons/{id}/assignments"
+
+
 class VideoLessonPaths:
     """Paths of the ``video-lesson`` operations."""
 

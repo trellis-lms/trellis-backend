@@ -5,6 +5,8 @@ import io.trellis.common.id.EntityIds;
 import io.trellis.learningcontent.api.error.VideoLessonErrors;
 import io.trellis.learningcontent.application.videolesson.port.VideoLessonRepository;
 import io.trellis.learningcontent.domain.videolesson.model.VideoLesson;
+import java.util.Optional;
+import java.util.function.LongFunction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +19,19 @@ public class VideoLessonLoader {
   private final VideoLessonRepository lessonRepository;
 
   public VideoLesson requireOwned(final RequestContext ctx, final String id) {
+    return requireOwned(ctx, id, lessonRepository::findById);
+  }
+
+  /**
+   * The same, holding the row until the transaction ends. It must be the transaction's first read
+   * of the lesson.
+   */
+  public VideoLesson requireOwnedForUpdate(final RequestContext ctx, final String id) {
+    return requireOwned(ctx, id, lessonRepository::lockById);
+  }
+
+  private VideoLesson requireOwned(
+      final RequestContext ctx, final String id, final LongFunction<Optional<VideoLesson>> find) {
     final Long ownerId = LessonOwners.ownerId(ctx);
     final long lessonId;
     try {
@@ -24,8 +39,7 @@ public class VideoLessonLoader {
     } catch (IllegalArgumentException malformed) {
       throw VideoLessonErrors.lessonNotFound(id);
     }
-    return lessonRepository
-        .findById(lessonId)
+    return find.apply(lessonId)
         .filter(lesson -> lesson.isOwnedBy(ownerId))
         .orElseThrow(() -> VideoLessonErrors.lessonNotFound(id));
   }

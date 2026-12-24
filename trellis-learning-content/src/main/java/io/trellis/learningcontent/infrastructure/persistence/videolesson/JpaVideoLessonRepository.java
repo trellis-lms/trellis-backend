@@ -6,7 +6,9 @@ import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import io.trellis.learningcontent.domain.videolesson.value.LessonCue;
 import io.trellis.learningcontent.domain.videolesson.value.LessonWord;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -48,14 +50,33 @@ class JpaVideoLessonRepository implements VideoLessonRepository {
   }
 
   @Override
+  public Optional<VideoLesson> lockById(final long id) {
+    return lessons.lockById(id).map(VideoLessonEntities::toDomain);
+  }
+
+  @Override
+  public Map<String, Integer> countByLanguage(final long ownerId) {
+    final Map<String, Integer> counts = new LinkedHashMap<>();
+    lessons
+        .countByLanguage(ownerId)
+        .forEach(count -> counts.put(count.getLanguage(), Math.toIntExact(count.getLessons())));
+    return counts;
+  }
+
+  @Override
   public Optional<LessonContent> findDraft(final long id) {
     return lessons.findDraft(id).map(draft -> json.readValue(draft, LessonContent.class));
   }
 
   @Override
   public Optional<LessonContent> findRevision(final VideoLesson lesson) {
+    return findRevision(lesson, lesson.latestRevision());
+  }
+
+  @Override
+  public Optional<LessonContent> findRevision(final VideoLesson lesson, final int number) {
     return revisions
-        .find(lesson.id(), lesson.latestRevision())
+        .find(lesson.id(), number)
         .map(revision -> toContent(lesson.videoId(), revision));
   }
 

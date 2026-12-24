@@ -56,14 +56,12 @@ Check: `latest_revision > 0 OR draft IS NOT NULL`. Index `(owner_id, updated_at 
 
 `video_assignment_progress`: `assignment_id`, `student_id`, `saved_word_ids` JSONB, `completed_at` null (all steps done, set once), `created_at`, `updated_at`. Unique `(assignment_id, student_id)`: roster; index `(student_id, assignment_id)`: the to-do list.
 
-`video_assignment_sentence`: `assignment_id`, `student_id`, `cue_index` INTEGER ≥ 0, `watched_at` null, `self_rating` VARCHAR(8) null (`HARD`, `OK`, `GOOD`; the latest), `shadow_tries`, `dictation_best` null (0–100), `dictation_tries`, `updated_at`. Unique `(assignment_id, student_id, cue_index)`: the upsert, one student's work and the weak-sentence query. Checks: `(self_rating IS NULL) = (shadow_tries = 0)` and `(dictation_best IS NULL) = (dictation_tries = 0)`.
-
-`video_assignment_reminder`: `assignment_id`, `text` VARCHAR(500), `sent_by`, `sent_at`, `recipient_ids` JSONB. Index `(assignment_id, id)`: history.
-
 Permissions, seeded for `instructor` like `assessment/005-exam-round-permissions.sql`, in `018`: `video-lesson:read`, `video-lesson:manage`, and the existing `video-study:use`.
 
 **`020-lesson-practice.sql` (commits 3 and 4, one changeset each)**
 - Commit 3: `video_practice_answer.client_answer_id` VARCHAR(64) null, unique `(learner_id, client_answer_id) WHERE client_answer_id IS NOT NULL`.
+- Commit 3 also: `video_assignment_sentence`: `assignment_id`, `student_id`, `cue_index` INTEGER ≥ 0, `watched_at` null, `self_rating` VARCHAR(8) null (`HARD`, `OK`, `GOOD`; the latest), `shadow_tries`, `dictation_best` null (0–100), `dictation_tries`, `updated_at`. Unique `(assignment_id, student_id, cue_index)`: the upsert, one student's work and the weak-sentence query. Checks: `(self_rating IS NULL) = (shadow_tries = 0)` and `(dictation_best IS NULL) = (dictation_tries = 0)`.
+- Commit 4 also: `video_assignment_reminder`: `assignment_id`, `text` VARCHAR(500), `sent_by`, `sent_at`, `recipient_ids` JSONB. Index `(assignment_id, id)`: history.
 - Commit 4: `ck_review_card_deck` allows `LESSON`; `review_card` gains `lesson_id` BIGINT null and `lesson_title` VARCHAR(160) null; check `(deck_kind = 'LESSON') = (lesson_id IS NOT NULL)`.
 
 **`021-video-assignment-quiz.sql` (commit 6)**: `video_assignment.quiz_round_id` BIGINT null. No index: nothing looks up by it.
@@ -143,11 +141,12 @@ All behind `VideoFeatureFlags.TRANSCRIPTS`. Ids are strings. Someone else's or a
 
 - **Content** (request and response): `videoId, title, channelName, durationSeconds, language, transcriptId, cues[], keyCueIndexes[], words[], convertedFrom, readingStyle`. The video cannot change after creation (400).
 - **As built in commit 1.** Cards have no `current`, `overdue`, `figures`; totals are only `lessons` and `languages[]`; `status` is `DRAFT` or `UNASSIGNED` (card and filter); `sort` is `UPDATED` or `TITLE`; `q` matches title and channel. Commit 2 adds the rest as new optional parts and new enum values. POST makes a draft (revision 0). `DELETE …/draft` returns the new `ETag` unless it deleted the lesson. A service actor gets 403 `VIDEO_LESSON_OWNER_REQUIRED`; an unknown `transcriptId` answers 404 `VIDEO_TRANSCRIPT_NOT_FOUND`.
+- **As built in commit 2.** `019` holds only the assignment, its classes and progress: every table needs an entity (`PersistenceGuardrailTest`), so the sentence and reminder tables come with the commits that use them. `GET /api/video-assignments/{id}` answers `{summary, content, students[]{studentId, name, className, formerMember, status, finishedAt}}`; `stepsDone`, `sentences[]`, `weakCueIndexes[]` and `reminders[]` come with commits 3 and 4, `quiz` and `QUIZ_MISSED` with commit 6. The summary also has `overdue`. Assigning errors are all `VIDEO_ASSIGNMENT_…`: `NOT_SAVED`, `EMBED_REFUSED`, `CLASS_NOT_FOUND`, `CLASS_ARCHIVED`, `ALREADY_GIVEN` (problem members `classNames[]`, `dueAt`); a lesson that is not the caller's stays `VIDEO_LESSON_NOT_FOUND`. At most 100 classes; dates between 2000 and 2200. A class without students can be given a lesson. A due date that has passed is 400 (`dueAt`, `WINDOW`). "Live" means now before `due_at` (`VideoAssignment.isLive`): rule 9, the archive blocker and `ACTIVE` all use it, which is where a cancelled state would go, with the opening query. The list is one keyset statement over the lesson and assignment tables. Classes whose name matches `q` and, only for the `OVERDUE` filter, the lessons with an overdue student are resolved first and passed in as ids; figures are read for the page only. In the `TITLE` order the cursor holds the last lesson id, because a draft title can be too long for a cursor.
 - **Limits beyond §3.** A draft: title 500, channel 300, 200 words of 1,000 characters each (the columns and what an autosave may hold). Always: `language` and `convertedFrom` from the transcript language list; word ids are chosen by the editor, at most 64 characters and unique; reading pieces are empty or spell the cue's text, 2,000,000 reading characters in all; no U+0000 or lone surrogate. Saving trims title, words and meanings, keeps each key cue once in order, and refuses a blank caption.
 - **Summary**: `id, lessonId, title, classes[]{id, name, archived}, opensAt, dueAt, steps[], quiz, students, completed, overdue, completionRate`.
 - `status`: `DRAFT, UNASSIGNED, ACTIVE` (some due date ahead)`, ENDED`; filter also `OVERDUE` (has an overdue student). `sort`: `UPDATED, DUE, TITLE`.
 - Error codes: new enum `VideoLessonErrorCode` + factory `VideoLessonErrors` in `api/error`, codes `VIDEO_LESSON_…` and `VIDEO_ASSIGNMENT_…` followed by the names above, plus `…_NOT_FOUND`, `VIDEO_LESSON_VERSION_MISMATCH` (412), `VIDEO_LESSON_INVALID_PRECONDITION`. ETags: `VersionETags` (platform), as in `VideoLibraryController`.
-- The list reads assignments, members, progress (and standings) of one teacher in one batch each, then filters; no query per card.
+- The database pages the list; assignments, members, progress (and standings) are read in one batch each for the lessons of the page; no query per card.
 
 ## 5. What existing things change
 

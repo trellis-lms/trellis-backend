@@ -17,6 +17,16 @@ class Rating(StrEnum):
     EASY = "EASY"
 
 
+class AssignmentClassView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    archived: bool
+    id: str
+    name: str
+
+
 class Type2(StrEnum):
     SINGLE_CHOICE = "SINGLE_CHOICE"
     MULTIPLE_CHOICE = "MULTIPLE_CHOICE"
@@ -95,6 +105,27 @@ class Mode(StrEnum):
 class Kind6(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
+
+
+class ReadingStyle(StrEnum):
+    PINYIN = "PINYIN"
+    ZHUYIN = "ZHUYIN"
+
+
+class Flag(StrEnum):
+    UNCLEAR = "UNCLEAR"
+    LONG = "LONG"
+
+
+class LessonWordView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    cue_index: Annotated[int, Field(alias="cueIndex")]
+    id: str
+    meaning: str
+    word: str
 
 
 class MyClassListItemView(BaseModel):
@@ -412,6 +443,19 @@ class CardSentenceView(BaseModel):
     video_title: Annotated[str, Field(alias="videoTitle")]
 
 
+class LessonCueView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    end_ms: Annotated[int, Field(alias="endMs")]
+    flag: Flag | None = None
+    reading_pieces: Annotated[list[ReadingPieceView], Field(alias="readingPieces")]
+    start_ms: Annotated[int, Field(alias="startMs")]
+    text: str
+    translation: str | None = None
+
+
 class ReviewCardView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -453,6 +497,24 @@ class RichDocument(BaseModel):
     )
     content: list[RichNode]
     type: str
+
+
+class LessonContentView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    channel_name: Annotated[str, Field(alias="channelName")]
+    converted_from: Annotated[str | None, Field(alias="convertedFrom")] = None
+    cues: list[LessonCueView]
+    duration_seconds: Annotated[int, Field(alias="durationSeconds")]
+    key_cue_indexes: Annotated[list[int], Field(alias="keyCueIndexes")]
+    language: str
+    reading_style: Annotated[ReadingStyle | None, Field(alias="readingStyle")] = None
+    title: str
+    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
+    video_id: Annotated[str, Field(alias="videoId")]
+    words: list[LessonWordView]
 
 
 class ReviewCardPage(BaseModel):

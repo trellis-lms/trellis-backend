@@ -1,18 +1,56 @@
 package io.trellis.learningcontent.application.videolesson.mapper;
 
+import io.trellis.classroom.api.ClassHead;
 import io.trellis.learningcontent.application.video.mapper.TranscriptReadingMapper;
 import io.trellis.learningcontent.application.videolesson.view.LessonContentView;
 import io.trellis.learningcontent.application.videolesson.view.LessonCueView;
 import io.trellis.learningcontent.application.videolesson.view.LessonDraftView;
 import io.trellis.learningcontent.application.videolesson.view.LessonWordView;
+import io.trellis.learningcontent.application.videolesson.view.VideoLessonCardView;
+import io.trellis.learningcontent.application.videolesson.view.VideoLessonCurrentView;
+import io.trellis.learningcontent.application.videolesson.view.VideoLessonFiguresView;
 import io.trellis.learningcontent.application.videolesson.view.VideoLessonView;
+import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.model.VideoLesson;
+import io.trellis.learningcontent.domain.videolesson.policy.LessonOverview;
 import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import io.trellis.learningcontent.domain.videolesson.value.LessonCue;
 import io.trellis.learningcontent.domain.videolesson.value.LessonWord;
+import java.util.Map;
 
 public final class VideoLessonMapper {
   private VideoLessonMapper() {}
+
+  public static VideoLessonCardView toVideoLessonCardView(
+      final LessonOverview overview, final Map<Long, ClassHead> heads) {
+    final VideoLesson lesson = overview.lesson();
+    final VideoAssignment current = overview.current();
+    return new VideoLessonCardView(
+        String.valueOf(lesson.id()),
+        lesson.videoId(),
+        lesson.title(),
+        lesson.channelName(),
+        lesson.language(),
+        lesson.durationSeconds(),
+        lesson.keySentenceCount(),
+        lesson.wordCount(),
+        overview.status(),
+        lesson.hasDraft(),
+        lesson.embedRefused(),
+        current == null
+            ? null
+            : new VideoLessonCurrentView(
+                String.valueOf(current.id()),
+                VideoAssignmentMapper.toAssignmentClassViews(current, heads),
+                current.opensAt(),
+                current.dueAt()),
+        overview.figures().overdue(),
+        new VideoLessonFiguresView(
+            overview.assignments(),
+            overview.figures().students(),
+            overview.figures().completed(),
+            overview.figures().completionRate()));
+  }
 
   public static VideoLessonView toVideoLessonView(
       final VideoLesson lesson, final LessonContent saved, final LessonContent draft) {
