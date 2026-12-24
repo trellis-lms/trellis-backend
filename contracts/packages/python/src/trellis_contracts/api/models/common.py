@@ -28,6 +28,13 @@ class Type2(StrEnum):
     ESSAY = "ESSAY"
 
 
+class HandInKind(StrEnum):
+    STUDENT = "STUDENT"
+    CLOCK = "CLOCK"
+    LEAVE_LIMIT = "LEAVE_LIMIT"
+    TEACHER_CLOSED = "TEACHER_CLOSED"
+
+
 class Source(StrEnum):
     YOUTUBE = "YOUTUBE"
     DAMI = "DAMI"

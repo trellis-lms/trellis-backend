@@ -1,6 +1,7 @@
 package io.trellis.assessment.infrastructure.persistence.attempt;
 
 import io.trellis.assessment.api.error.AssessmentMessages;
+import io.trellis.assessment.application.attempt.view.MarkingAnswer;
 import io.trellis.assessment.domain.attempt.model.AnswerResponse;
 import io.trellis.assessment.domain.attempt.model.AttemptAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptOrder;
@@ -68,6 +69,20 @@ class AttemptEntityMapper {
         read(row.getResponse(), new TypeReference<AnswerResponse>() {}),
         row.getVersion(),
         row.getSavedAt());
+  }
+
+  MarkingAnswer toMarkingAnswer(final ExamAttemptAnswerEntity row) {
+    return new MarkingAnswer(
+        row.getAttemptId(), row.getQuestionRevisionId(), readOrNull(row.getResponse()));
+  }
+
+  /** An unreadable answer is left to a person instead of failing the batch it is marked in. */
+  private AnswerResponse readOrNull(final String document) {
+    try {
+      return json.readValue(document, AnswerResponse.class);
+    } catch (JacksonException unreadable) {
+      return null;
+    }
   }
 
   String write(final Object document) {

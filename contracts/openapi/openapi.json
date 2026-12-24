@@ -542,6 +542,15 @@
             "format": "date-time",
             "type": "string"
           },
+          "lastHandedInAttemptId": {
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "maxScore": {
+            "type": "number"
+          },
           "name": {
             "type": "string"
           },
@@ -556,8 +565,18 @@
           "restricted": {
             "type": "boolean"
           },
+          "resultStatus": {
+            "enum": [
+              "WAITING",
+              "RELEASED"
+            ],
+            "type": "string"
+          },
           "runningAttemptId": {
             "type": "string"
+          },
+          "score": {
+            "type": "number"
           },
           "status": {
             "enum": [
@@ -660,6 +679,75 @@
           "attemptId",
           "handedInAt",
           "kind"
+        ],
+        "type": "object"
+      },
+      "AttemptResultView": {
+        "properties": {
+          "answeredCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "attemptId": {
+            "type": "string"
+          },
+          "handInKind": {
+            "enum": [
+              "STUDENT",
+              "CLOCK",
+              "LEAVE_LIMIT",
+              "TEACHER_CLOSED"
+            ],
+            "type": "string"
+          },
+          "handedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "maxScore": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ResultSectionView"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "WAITING",
+              "RELEASED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attemptId",
+          "handInKind",
+          "handedInAt",
+          "name",
+          "roundId",
+          "status",
+          "title"
         ],
         "type": "object"
       },
@@ -1993,6 +2081,9 @@
           "questionCount": {
             "format": "int32",
             "type": "integer"
+          },
+          "releaseAtHandIn": {
+            "type": "boolean"
           },
           "requireFullScreen": {
             "type": "boolean"
@@ -4237,6 +4328,73 @@
         ],
         "type": "object"
       },
+      "ResultQuestionView": {
+        "properties": {
+          "answerKey": {
+            "$ref": "#/components/schemas/AnswerKey"
+          },
+          "content": {
+            "$ref": "#/components/schemas/QuestionContent"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "maxPoints": {
+            "type": "number"
+          },
+          "points": {
+            "type": "number"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "questionRevisionId": {
+            "type": "string"
+          },
+          "response": {
+            "$ref": "#/components/schemas/AnswerResponse"
+          },
+          "type": {
+            "enum": [
+              "SINGLE_CHOICE",
+              "MULTIPLE_CHOICE",
+              "TRUE_FALSE",
+              "TRUE_FALSE_GROUP",
+              "SHORT_ANSWER",
+              "PAIR",
+              "ORDERING",
+              "ESSAY"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "maxPoints",
+          "prompt",
+          "questionRevisionId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "ResultSectionView": {
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ResultQuestionView"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questions",
+          "title"
+        ],
+        "type": "object"
+      },
       "ReviewAnswerView": {
         "properties": {
           "answer": {
@@ -5130,11 +5288,41 @@
             },
             "type": "array"
           },
+          "handInKind": {
+            "enum": [
+              "STUDENT",
+              "CLOCK",
+              "LEAVE_LIMIT",
+              "TEACHER_CLOSED"
+            ],
+            "type": "string"
+          },
+          "handedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "maxScore": {
+            "type": "number"
+          },
           "name": {
+            "type": "string"
+          },
+          "paperStatus": {
+            "enum": [
+              "TO_MARK",
+              "READY",
+              "RELEASED"
+            ],
             "type": "string"
           },
           "reachable": {
             "type": "boolean"
+          },
+          "score": {
+            "type": "number"
           },
           "status": {
             "enum": [
@@ -5352,6 +5540,9 @@
           "release": {
             "$ref": "#/components/schemas/RoundReleaseRules"
           },
+          "releaseAtHandIn": {
+            "type": "boolean"
+          },
           "requireFullScreen": {
             "type": "boolean"
           },
@@ -5360,6 +5551,13 @@
           },
           "shuffleQuestions": {
             "type": "boolean"
+          },
+          "statementScoring": {
+            "enum": [
+              "ALL_OR_NOTHING",
+              "PARTIAL"
+            ],
+            "type": "string"
           },
           "studentIds": {
             "items": {
@@ -5452,6 +5650,9 @@
           "release": {
             "$ref": "#/components/schemas/RoundReleaseRules"
           },
+          "releaseAtHandIn": {
+            "type": "boolean"
+          },
           "requireFullScreen": {
             "type": "boolean"
           },
@@ -5460,6 +5661,13 @@
           },
           "shuffleQuestions": {
             "type": "boolean"
+          },
+          "statementScoring": {
+            "enum": [
+              "ALL_OR_NOTHING",
+              "PARTIAL"
+            ],
+            "type": "string"
           },
           "studentIds": {
             "items": {
@@ -5480,6 +5688,7 @@
           "name",
           "notice",
           "release",
+          "statementScoring",
           "studentIds",
           "threshold"
         ],
@@ -9431,6 +9640,46 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/LeaveStateView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-attempt"
+        ]
+      }
+    },
+    "/api/me/attempts/{attemptId}/result": {
+      "get": {
+        "operationId": "getMyAttemptResult",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attemptId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptResultView"
                 }
               }
             },

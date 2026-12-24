@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import QuestionContent, Type2
+from trellis_contracts.api.models.common import AnswerKey, HandInKind, QuestionContent, Type2
 
 
 class Kind1(StrEnum):
@@ -30,11 +30,9 @@ class AttemptReceiptView(BaseModel):
     kind: Kind1
 
 
-class HandInKind(StrEnum):
-    STUDENT = "STUDENT"
-    CLOCK = "CLOCK"
-    LEAVE_LIMIT = "LEAVE_LIMIT"
-    TEACHER_CLOSED = "TEACHER_CLOSED"
+class Status3(StrEnum):
+    WAITING = "WAITING"
+    RELEASED = "RELEASED"
 
 
 class State(StrEnum):
@@ -146,6 +144,31 @@ class AttemptSectionView(BaseModel):
     title: str
 
 
+class ResultQuestionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answer_key: Annotated[AnswerKey | None, Field(alias="answerKey")] = None
+    content: QuestionContent
+    explanation: str | None = None
+    max_points: Annotated[float, Field(alias="maxPoints")]
+    points: float | None = None
+    prompt: str
+    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
+    response: AnswerResponse | None = None
+    type: Type2
+
+
+class ResultSectionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    questions: list[ResultQuestionView]
+    title: str
+
+
 class SavedAnswerView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -165,6 +188,26 @@ class AnswerRequest(BaseModel):
     base_version: Annotated[int | None, Field(alias="baseVersion")] = None
     question_revision_id: Annotated[str | None, Field(alias="questionRevisionId")] = None
     response: AnswerResponse | None = None
+
+
+class AttemptResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int | None, Field(alias="answeredCount")] = None
+    attempt_id: Annotated[str, Field(alias="attemptId")]
+    hand_in_kind: Annotated[HandInKind, Field(alias="handInKind")]
+    handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
+    late: bool | None = None
+    max_score: Annotated[float | None, Field(alias="maxScore")] = None
+    name: str
+    number: int | None = None
+    round_id: Annotated[str, Field(alias="roundId")]
+    score: float | None = None
+    sections: list[ResultSectionView] | None = None
+    status: Status3
+    title: str
 
 
 class AttemptView(BaseModel):

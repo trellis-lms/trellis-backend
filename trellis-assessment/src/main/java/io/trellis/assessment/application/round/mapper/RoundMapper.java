@@ -42,7 +42,9 @@ public final class RoundMapper {
         settings.hideIncorrectAnswers(),
         settings.instructions(),
         settings.notice(),
-        settings.paperHeader());
+        settings.paperHeader(),
+        settings.statementScoring(),
+        settings.releaseAtHandIn());
   }
 
   public static RoundView toView(

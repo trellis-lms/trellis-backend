@@ -1,6 +1,7 @@
 package io.trellis.assessment.infrastructure.messaging;
 
 import io.trellis.assessment.application.attempt.usecase.SettleDueAttemptsUseCase;
+import io.trellis.assessment.application.grading.usecase.ScoreOlderAttemptsUseCase;
 import io.trellis.assessment.application.round.usecase.scheduling.SettleDueRoundsUseCase;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.PlatformErrorCode;
@@ -13,7 +14,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Runs the round schedule and hands in expired papers, each on one instance at a time. */
+/**
+ * Runs the round schedule, hands in expired papers and marks those handed in without a grade, each
+ * on one instance at a time.
+ */
 @Component
 @ConditionalOnProperty(
     prefix = "trellis.assessment.rounds",
@@ -27,12 +31,14 @@ public class RoundScheduleWorker {
 
   private final SettleDueRoundsUseCase settleDueRounds;
   private final SettleDueAttemptsUseCase settleDueAttempts;
+  private final ScoreOlderAttemptsUseCase scoreOlderAttempts;
   private final Clock clock;
 
   @Scheduled(fixedDelayString = "${trellis.assessment.rounds.interval:PT30S}")
   public void tick() {
     drain(settleDueRounds::execute);
     drain(settleDueAttempts::execute);
+    drain(scoreOlderAttempts::execute);
   }
 
   private void drain(final Predicate<RequestContext> batch) {

@@ -44,7 +44,7 @@ public class HandInAttemptUseCase {
       final List<AnswerChange> answers,
       final AttemptClient client) {
     final PaperAccess.OwnAttempt own = paperAccess.requireOwn(ctx, id);
-    ExamAttempt attempt = settling.settle(own.attempt());
+    ExamAttempt attempt = settling.settle(ctx, own.seen().round(), own.attempt());
     if (attempt.running()) {
       if (own.seen().barred()) {
         throw AssessmentErrors.attemptBlocked(id);
@@ -54,7 +54,7 @@ public class HandInAttemptUseCase {
       }
       final Instant now = clock.now();
       final HandInKind kind = attempt.timeUp(now) ? HandInKind.CLOCK : HandInKind.STUDENT;
-      attempt = settling.handIn(attempt, kind, now, client);
+      attempt = settling.handIn(ctx, own.seen().round(), attempt, kind, now, client);
     }
     return receipts.receiptOf(attempt);
   }

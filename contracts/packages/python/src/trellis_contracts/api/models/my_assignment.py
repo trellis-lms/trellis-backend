@@ -24,6 +24,11 @@ class LastHandInKind(StrEnum):
     TEACHER_CLOSED = "TEACHER_CLOSED"
 
 
+class ResultStatus(StrEnum):
+    WAITING = "WAITING"
+    RELEASED = "RELEASED"
+
+
 class Status2(StrEnum):
     UPCOMING = "UPCOMING"
     TO_DO = "TO_DO"
@@ -48,11 +53,16 @@ class AssignmentItem(BaseModel):
     kind: Kind
     last_hand_in_kind: Annotated[LastHandInKind | None, Field(alias="lastHandInKind")] = None
     last_handed_in_at: Annotated[AwareDatetime | None, Field(alias="lastHandedInAt")] = None
+    last_handed_in_attempt_id: Annotated[str | None, Field(alias="lastHandedInAttemptId")] = None
+    late: bool | None = None
+    max_score: Annotated[float | None, Field(alias="maxScore")] = None
     name: str
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
     restricted: bool | None = None
+    result_status: Annotated[ResultStatus | None, Field(alias="resultStatus")] = None
     running_attempt_id: Annotated[str | None, Field(alias="runningAttemptId")] = None
+    score: float | None = None
     status: Status2
     title: str
 
@@ -80,5 +90,6 @@ class ExamAssignmentDetail(BaseModel):
     notice: RichDocument
     paper_header: Annotated[str | None, Field(alias="paperHeader")] = None
     question_count: Annotated[int | None, Field(alias="questionCount")] = None
+    release_at_hand_in: Annotated[bool | None, Field(alias="releaseAtHandIn")] = None
     require_full_screen: Annotated[bool | None, Field(alias="requireFullScreen")] = None
     total_points: Annotated[float, Field(alias="totalPoints")]

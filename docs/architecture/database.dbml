@@ -664,6 +664,8 @@ Table exam_round {
   explanations_release varchar(16) [not null]
   threshold numeric(8,2) [not null]
   hide_incorrect_answers boolean [not null]
+  statement_scoring varchar(16) [not null, note: 'added by 008']
+  release_at_hand_in boolean [not null, note: 'added by 008']
   instructions jsonb [not null]
   notice jsonb [not null]
   paper_header varchar(200)
@@ -826,6 +828,62 @@ Table exam_attempt_event {
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/006-exam-attempt.sql
 Starts, resumes, leaves and the hand-in; the address and user agent are cleared 12 months after the round closed.
+'''
+}
+
+Table exam_grade {
+  id bigint [pk, not null, default: `nextval('exam_grade_id_seq')`]
+  attempt_id bigint [not null]
+  number integer [not null]
+  score numeric(8,2) [not null]
+  max_score numeric(8,2) [not null]
+  pending_count integer [not null]
+  graded_by bigint
+  reason varchar(500)
+  created_at timestamptz [not null]
+  indexes {
+    (attempt_id, number) [unique, name: 'ux_exam_grade_number']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/008-exam-grade.sql
+One marking of a paper, append-only; the highest number is current. graded_by is null for the automatic one.
+'''
+}
+
+Table exam_grade_item {
+  id bigint [pk, not null, default: `nextval('exam_grade_item_id_seq')`]
+  grade_id bigint [not null]
+  question_revision_id bigint [not null]
+  points numeric(6,2)
+  max_points numeric(6,2) [not null]
+  indexes {
+    (grade_id, question_revision_id) [unique, name: 'ux_exam_grade_item']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/008-exam-grade.sql
+What each question earned in a grade; points is null while it waits for the teacher.
+'''
+}
+
+Table exam_release {
+  id bigint [pk, not null, default: `nextval('exam_release_id_seq')`]
+  attempt_id bigint [not null]
+  number integer [not null]
+  grade_id bigint [not null]
+  score_release varchar(16) [not null]
+  responses_release varchar(16) [not null]
+  answers_release varchar(16) [not null]
+  explanations_release varchar(16) [not null]
+  threshold numeric(8,2) [not null]
+  hide_incorrect_answers boolean [not null]
+  released_by bigint
+  created_at timestamptz [not null]
+  indexes {
+    (attempt_id, number) [unique, name: 'ux_exam_release_number']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/008-exam-grade.sql
+A release of one grade to its student, append-only, with the round's rules as they were then.
 '''
 }
 
@@ -1581,3 +1639,10 @@ Ref logical_62: exam_round_event.actor_id > users.id
 Ref logical_63: exam_round_event.student_id > users.id
 Ref logical_64: exam_round_reminder.round_id > exam_round.id
 Ref logical_65: exam_round_reminder.sent_by > users.id
+Ref logical_66: exam_grade.attempt_id > exam_attempt.id
+Ref logical_67: exam_grade.graded_by > users.id
+Ref logical_68: exam_grade_item.grade_id > exam_grade.id
+Ref logical_69: exam_grade_item.question_revision_id > question_revision.id
+Ref logical_70: exam_release.attempt_id > exam_attempt.id
+Ref logical_71: exam_release.grade_id > exam_grade.id
+Ref logical_72: exam_release.released_by > users.id

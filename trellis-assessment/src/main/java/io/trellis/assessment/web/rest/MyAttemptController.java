@@ -10,6 +10,8 @@ import io.trellis.assessment.application.attempt.view.AnswerResultsView;
 import io.trellis.assessment.application.attempt.view.AttemptReceiptView;
 import io.trellis.assessment.application.attempt.view.AttemptView;
 import io.trellis.assessment.application.attempt.view.LeaveStateView;
+import io.trellis.assessment.application.grading.usecase.GetAttemptResultUseCase;
+import io.trellis.assessment.application.grading.view.AttemptResultView;
 import io.trellis.assessment.domain.attempt.model.AnswerChange;
 import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.assessment.web.rest.dto.attempts.AnswerRequest;
@@ -37,6 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 class MyAttemptController {
   private final StartAttemptUseCase startAttempt;
   private final GetAttemptUseCase getAttempt;
+  private final GetAttemptResultUseCase getAttemptResult;
   private final SaveAnswersUseCase saveAnswers;
   private final HandInAttemptUseCase handInAttempt;
   private final RecordLeavesUseCase recordLeaves;
@@ -61,6 +64,12 @@ class MyAttemptController {
   @GetMapping("/attempts/{attemptId}")
   public AttemptView getMyAttempt(final RequestContext ctx, @PathVariable final String attemptId) {
     return getAttempt.execute(ctx, attemptId);
+  }
+
+  @GetMapping("/attempts/{attemptId}/result")
+  public AttemptResultView getMyAttemptResult(
+      final RequestContext ctx, @PathVariable final String attemptId) {
+    return getAttemptResult.execute(ctx, attemptId);
   }
 
   @PutMapping("/attempts/{attemptId}/answers")

@@ -1,6 +1,7 @@
 package io.trellis.assessment.application.round.support;
 
 import io.trellis.assessment.application.round.port.RoundQueries;
+import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.common.context.RequestContext;
 import io.trellis.notification.api.dto.InboxItemKind;
@@ -18,8 +19,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * Tells students about a round through the outbox, in the transaction that causes it, so opening by
- * hand and by the schedule cannot both send. A large audience is split into several events.
+ * Tells students about a round, and its teacher about a paper, through the outbox, in the
+ * transaction that causes it, so opening by hand and by the schedule cannot both send. A large
+ * audience is split into several events.
  */
 @Service
 @RequiredArgsConstructor
@@ -49,6 +51,39 @@ public class RoundNotices {
       final String text,
       final String dedupeKey) {
     send(ctx, round, InboxItemKind.REMINDER, studentIds, text, dedupeKey);
+  }
+
+  /**
+   * Tells the teacher a paper waits for them. The attempt id is the dedupe key: once per paper,
+   * however often it is sent.
+   *
+   * @param studentName the alias or name; without one the round names the item, because a notice
+   *     must have a subject
+   */
+  public void handedIn(
+      final RequestContext ctx,
+      final ExamRound round,
+      final ExamAttempt attempt,
+      final String studentName) {
+    final String id = attempt.id().toString();
+    final String subject =
+        studentName == null || studentName.isBlank() ? round.settings().name() : studentName;
+    final InboxDeliveryRequestedV1 notice =
+        new InboxDeliveryRequestedV1(
+            InboxItemKind.HAND_IN,
+            List.of(round.ownerId().toString()),
+            subject,
+            round.settings().name(),
+            null,
+            InboxTargetType.EXAM_ATTEMPT,
+            id,
+            id,
+            clock.now());
+    outboxWriter.append(
+        ctx,
+        OutboxMessage.of(
+                InboxDeliveryRequestedV1.EVENT_TYPE, ExamAttempt.AGGREGATE_TYPE, id, notice)
+            .withVersion(InboxDeliveryRequestedV1.EVENT_VERSION));
   }
 
   private void send(

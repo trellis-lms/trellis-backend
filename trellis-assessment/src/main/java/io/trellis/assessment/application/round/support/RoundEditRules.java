@@ -64,7 +64,10 @@ public class RoundEditRules {
                     AssessmentMessages.Fields.REQUIRE_FULL_SCREEN),
                 changed(
                     started && !Objects.equals(current.leaveLimit(), next.leaveLimit()),
-                    AssessmentMessages.Fields.LEAVE_LIMIT))
+                    AssessmentMessages.Fields.LEAVE_LIMIT),
+                changed(
+                    started && current.statementScoring() != next.statementScoring(),
+                    AssessmentMessages.Fields.STATEMENT_SCORING))
             .filter(Objects::nonNull)
             .toList();
     if (!locked.isEmpty()) {

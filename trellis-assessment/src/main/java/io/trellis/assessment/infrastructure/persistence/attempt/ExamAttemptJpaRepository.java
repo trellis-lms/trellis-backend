@@ -74,6 +74,19 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
   List<ExamAttemptEntity> lockRunningOfRound(@Param("roundId") Long roundId);
 
   @Query(
+      value =
+          """
+          SELECT a.* FROM exam_attempt a
+           WHERE a.state = 'HANDED_IN'
+             AND NOT EXISTS (SELECT 1 FROM exam_grade g WHERE g.attempt_id = a.id)
+           ORDER BY a.id
+           LIMIT :limit
+             FOR UPDATE SKIP LOCKED
+          """,
+      nativeQuery = true)
+  List<ExamAttemptEntity> lockUnscored(@Param("limit") int limit);
+
+  @Query(
       value = "SELECT a.* FROM exam_attempt a WHERE a.round_id = :roundId ORDER BY a.id",
       nativeQuery = true)
   List<ExamAttemptEntity> ofRound(@Param("roundId") Long roundId);

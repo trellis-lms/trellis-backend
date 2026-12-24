@@ -5,10 +5,9 @@ Register, verify-email, forgot-password and reset-password forms join login and 
 The header resolves the current user and offers logout. Error responses use the shared ApiError
 mapping and localized messages in English, Vietnamese and Chinese.
 
-The production browser session decision in
-[the integration plan](../tasks/TL-112/plan-authentication-user-fe-be.md) remains open. Local verification
-uses the existing browser-held token pair. OIDC callback login and profile editing are outside this
-native slice. Native sign-in and recovery work while Keycloak is stopped.
+This run used the token pair held by the browser. Since then the BFF keeps it in an encrypted cookie; the
+decision is in [the integration plan](../tasks/TL-112/plan-authentication-user-fe-be.md). OIDC callback
+login and profile editing are outside this native slice. Native sign-in and recovery work while Keycloak is stopped.
 
 ## Changes verified
 

@@ -1,9 +1,12 @@
 package io.trellis.assessment.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.trellis.assessment.api.dto.AssignmentKind;
 import io.trellis.assessment.api.dto.AssignmentStatus;
 import io.trellis.assessment.api.dto.HandInKind;
+import io.trellis.assessment.api.dto.ResultStatus;
 import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -20,6 +23,12 @@ import java.time.Instant;
  * @param canStart open, an attempt left, time left and not barred
  * @param lastHandedInAt when the latest handed-in paper was handed in, or null
  * @param lastHandInKind who or what handed that paper in, or null
+ * @param late that paper was handed in after the due date
+ * @param lastHandedInAttemptId that paper, whose result can be read; null when there is none
+ * @param score that paper's score, absent unless it is released to the student
+ * @param maxScore what it could have scored, absent with the score
+ * @param resultStatus released when any part of that paper's result is open, the score or not;
+ *     absent when there is no such paper
  */
 public record AssignmentItem(
     @NotNull AssignmentKind kind,
@@ -39,4 +48,9 @@ public record AssignmentItem(
     String runningAttemptId,
     boolean canStart,
     Instant lastHandedInAt,
-    HandInKind lastHandInKind) {}
+    HandInKind lastHandInKind,
+    boolean late,
+    String lastHandedInAttemptId,
+    @JsonInclude(JsonInclude.Include.NON_NULL) BigDecimal score,
+    @JsonInclude(JsonInclude.Include.NON_NULL) BigDecimal maxScore,
+    @JsonInclude(JsonInclude.Include.NON_NULL) ResultStatus resultStatus) {}

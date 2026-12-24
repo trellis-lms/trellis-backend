@@ -54,9 +54,10 @@ public class CreateRoundUseCase {
   public CreatedRoundView execute(
       final RequestContext ctx,
       final String questionSetId,
-      final RoundSettings settings,
+      final RoundSettings sent,
       final boolean draft,
       final String idempotencyKey) {
+    final RoundSettings settings = sent.withDefaultScoring();
     if (!draft) {
       audiences.holdActive(settings);
     }

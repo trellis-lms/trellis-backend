@@ -40,8 +40,13 @@ public class AttemptPapers {
                         item.sectionPosition(),
                         item.questionRevisionId(),
                         item.points(),
-                        questions.get(item.questionRevisionId()).body()))
+                        bodyOf(questions.get(item.questionRevisionId()))))
             .toList());
+  }
+
+  /** A question that is gone has no body, and marking leaves it to a person. */
+  private static QuestionBody bodyOf(final QuestionRevision question) {
+    return question == null ? null : question.body();
   }
 
   public record Paper(List<String> sectionTitles, List<Question> questions) {}

@@ -10,6 +10,7 @@ from trellis_contracts.api.models.my_attempt import (
     AnswerRequest,
     AnswerResultsView,
     AttemptReceiptView,
+    AttemptResultView,
     AttemptView,
     LeaveRequest,
     LeaveStateView,
@@ -69,3 +70,11 @@ class MyAttemptResource:
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
         return LeaveStateView.model_validate_json(response.content)
+
+    def get_my_attempt_result(self, attempt_id: str) -> AttemptResultView:
+        """``GET /api/me/attempts/{attemptId}/result``."""
+        response = self._http.request(
+            HttpMethod.GET,
+            MyAttemptPaths.GET_MY_ATTEMPT_RESULT.format(attemptId=quote(str(attempt_id), safe="")),
+        )
+        return AttemptResultView.model_validate_json(response.content)

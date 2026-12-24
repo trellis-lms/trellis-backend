@@ -52,12 +52,13 @@ public class UpdateRoundUseCase {
       final RequestContext ctx,
       final String id,
       final long expectedVersion,
-      final RoundSettings settings,
+      final RoundSettings sent,
       final String reason) {
     final ExamRound current = commands.requireCurrent(ctx, id, expectedVersion);
     final ExamRound round = transitions.settle(ctx, current);
     final Instant now = clock.now();
     final RoundState state = round.stateAt(now);
+    final RoundSettings settings = sent.withScoringOf(round.settings());
     editRules.require(
         round, settings, state, roundRepository.participantCountsOf(round.id(), now), reason, now);
     final RoundSettings applied = round.withImpliedOpening(settings);

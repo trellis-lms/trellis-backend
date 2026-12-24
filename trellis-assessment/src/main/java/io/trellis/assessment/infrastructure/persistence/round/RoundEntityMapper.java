@@ -40,6 +40,8 @@ final class RoundEntityMapper {
     row.setInstructions(settings.instructions());
     row.setNotice(settings.notice());
     row.setPaperHeader(settings.paperHeader());
+    row.setStatementScoring(settings.statementScoring());
+    row.setReleaseAtHandIn(settings.releaseAtHandIn());
     row.setPublishedAt(round.publishedAt());
     row.setClosedAt(round.closedAt());
     row.setVersion(round.version());
@@ -94,7 +96,9 @@ final class RoundEntityMapper {
             row.isHideIncorrectAnswers(),
             row.getInstructions(),
             row.getNotice(),
-            row.getPaperHeader()),
+            row.getPaperHeader(),
+            row.getStatementScoring(),
+            row.isReleaseAtHandIn()),
         row.getState(),
         row.getPublishedAt(),
         row.getClosedAt(),

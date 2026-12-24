@@ -1,6 +1,7 @@
 package io.trellis.assessment.infrastructure.persistence.attempt;
 
 import io.trellis.assessment.application.attempt.port.AttemptRepository;
+import io.trellis.assessment.application.attempt.view.MarkingAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptEvent;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
@@ -71,6 +72,16 @@ class JpaAttemptRepository implements AttemptRepository {
   }
 
   @Override
+  public List<MarkingAnswer> answersForMarking(final Collection<Long> attemptIds) {
+    if (attemptIds.isEmpty()) {
+      return List.of();
+    }
+    return answers.ofAttempts(attemptIds.toArray(Long[]::new)).stream()
+        .map(mapper::toMarkingAnswer)
+        .toList();
+  }
+
+  @Override
   public void saveAnswer(final Long attemptId, final AttemptAnswer answer) {
     answers.upsert(
         attemptId,
@@ -88,6 +99,11 @@ class JpaAttemptRepository implements AttemptRepository {
   @Override
   public List<ExamAttempt> lockRunningOfRound(final Long roundId) {
     return attempts.lockRunningOfRound(roundId).stream().map(mapper::toDomain).toList();
+  }
+
+  @Override
+  public List<ExamAttempt> lockUnscored(final int limit) {
+    return attempts.lockUnscored(limit).stream().map(mapper::toDomain).toList();
   }
 
   @Override

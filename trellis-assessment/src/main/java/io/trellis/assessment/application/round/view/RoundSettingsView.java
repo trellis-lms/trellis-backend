@@ -4,6 +4,7 @@ import io.trellis.assessment.api.dto.RichDocument;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundLatePolicy;
 import io.trellis.assessment.api.dto.RoundMode;
+import io.trellis.assessment.api.dto.StatementScoring;
 import io.trellis.assessment.domain.round.model.RoundReleaseRules;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
@@ -32,4 +33,6 @@ public record RoundSettingsView(
     boolean hideIncorrectAnswers,
     @NotNull RichDocument instructions,
     @NotNull RichDocument notice,
-    String paperHeader) {}
+    String paperHeader,
+    @NotNull StatementScoring statementScoring,
+    boolean releaseAtHandIn) {}

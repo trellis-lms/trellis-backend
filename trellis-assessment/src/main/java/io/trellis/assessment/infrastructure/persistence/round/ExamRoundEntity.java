@@ -6,6 +6,7 @@ import io.trellis.assessment.api.dto.RoundLatePolicy;
 import io.trellis.assessment.api.dto.RoundMode;
 import io.trellis.assessment.api.dto.RoundRelease;
 import io.trellis.assessment.api.dto.RoundState;
+import io.trellis.assessment.api.dto.StatementScoring;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -127,6 +128,13 @@ public class ExamRoundEntity {
 
   @Column(name = "paper_header", nullable = true)
   private String paperHeader;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "statement_scoring", nullable = false)
+  private StatementScoring statementScoring;
+
+  @Column(name = "release_at_hand_in", nullable = false)
+  private boolean releaseAtHandIn;
 
   @Column(name = "published_at", nullable = true)
   private Instant publishedAt;

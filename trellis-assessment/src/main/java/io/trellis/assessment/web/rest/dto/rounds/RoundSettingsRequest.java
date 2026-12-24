@@ -4,6 +4,7 @@ import io.trellis.assessment.api.dto.RichDocument;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundLatePolicy;
 import io.trellis.assessment.api.dto.RoundMode;
+import io.trellis.assessment.api.dto.StatementScoring;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.round.model.RoundReleaseRules;
 import io.trellis.assessment.domain.round.model.RoundSettings;
@@ -14,8 +15,10 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * The settings a teacher sends; an absent switch is off, an absent number means no limit. Rules are
- * checked below the API, except that a fraction is refused here instead of being cut off.
+ * The settings a teacher sends; an absent switch is off, an absent number means no limit. Absent
+ * {@code statementScoring} and {@code releaseAtHandIn} take the round's default when it is created
+ * and keep the current value when it is changed. Rules are checked below the API, except that a
+ * fraction is refused here instead of being cut off.
  */
 public record RoundSettingsRequest(
     @NotNull String name,
@@ -38,7 +41,9 @@ public record RoundSettingsRequest(
     Boolean hideIncorrectAnswers,
     RichDocument instructions,
     RichDocument notice,
-    String paperHeader) {
+    String paperHeader,
+    StatementScoring statementScoring,
+    Boolean releaseAtHandIn) {
   public RoundSettings toSettings() {
     return new RoundSettings(
         name,
@@ -61,7 +66,9 @@ public record RoundSettingsRequest(
         Boolean.TRUE.equals(hideIncorrectAnswers),
         instructions,
         notice,
-        paperHeader);
+        paperHeader,
+        statementScoring,
+        releaseAtHandIn);
   }
 
   private static Integer toNumber(final BigDecimal whole) {

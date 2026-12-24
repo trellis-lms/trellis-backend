@@ -8,6 +8,7 @@ import io.trellis.app.assessment.AssessmentApi.Person;
 import java.net.http.HttpResponse;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
 
@@ -115,6 +116,63 @@ final class AttemptApi {
       }
     }
     throw new AssertionError("No question " + prompt);
+  }
+
+  /** The right answer to every question of the full exam that a machine marks. */
+  static Object[] rightAnswers(final JsonNode attempt) {
+    return new Object[] {
+      to(attempt, "single", Map.of("optionIds", List.of("A"))),
+      to(attempt, "multiple", Map.of("optionIds", List.of("B", "A"))),
+      to(attempt, "truth", Map.of("value", true)),
+      to(
+          attempt,
+          "group",
+          Map.of(
+              "statementAnswers",
+              List.of(
+                  Map.of("statementId", "s1", "value", true),
+                  Map.of("statementId", "s2", "value", false)))),
+      to(attempt, "short", Map.of("text", " " + ACCEPTED_ANSWER.toLowerCase(Locale.ROOT))),
+      to(
+          attempt,
+          "pair",
+          Map.of(
+              "pairs",
+              List.of(
+                  Map.of("leftId", "l1", "rightId", entryId(attempt, "pair", "rightEntries", "x")),
+                  Map.of(
+                      "leftId", "l2", "rightId", entryId(attempt, "pair", "rightEntries", "y"))))),
+      to(
+          attempt,
+          "ordering",
+          Map.of(
+              "orderedIds",
+              List.of(
+                  entryId(attempt, "ordering", "items", "first"),
+                  entryId(attempt, "ordering", "items", "second"))))
+    };
+  }
+
+  /** A first answer to the question with that prompt. */
+  static Map<String, Object> to(
+      final JsonNode attempt, final String prompt, final Map<String, Object> response) {
+    return answer(questionId(attempt, prompt), response, 0);
+  }
+
+  private static String entryId(
+      final JsonNode attempt, final String prompt, final String list, final String text) {
+    for (final JsonNode section : attempt.path("sections")) {
+      for (final JsonNode question : section.path("questions")) {
+        if (question.path("prompt").asString().equals(prompt)) {
+          for (final JsonNode entry : question.path("content").path(list)) {
+            if (entry.path("text").asString().equals(text)) {
+              return entry.path("id").asString();
+            }
+          }
+        }
+      }
+    }
+    throw new AssertionError("No entry " + text + " of " + prompt);
   }
 
   static Map<String, Object> answer(
