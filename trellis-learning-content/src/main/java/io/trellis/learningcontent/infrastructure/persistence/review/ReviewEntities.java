@@ -8,6 +8,7 @@ import io.trellis.learningcontent.domain.review.model.CardType;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.model.ReviewLog;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
+import io.trellis.learningcontent.domain.video.value.ReadingPiece;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Instant;
 import java.util.List;
@@ -17,6 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** The one place that converts between the review aggregates and their rows (ADR 0004). */
 final class ReviewEntities {
   private static final TypeReference<List<String>> STRINGS = new TypeReference<>() {};
+  private static final TypeReference<List<ReadingPiece>> PIECES = new TypeReference<>() {};
 
   private ReviewEntities() {}
 
@@ -31,11 +33,11 @@ final class ReviewEntities {
         row.getMeaning(),
         row.getNote(),
         row.getPartOfSpeech(),
-        json.readValue(row.getPronunciation(), STRINGS),
+        row.getCardType() == CardType.WORD ? json.readValue(row.getPronunciation(), STRINGS) : null,
         row.getTopic(),
         row.getTopicChoice(),
         row.getDeckKind(),
-        row.getCardType() == CardType.SENTENCE ? sentenceOf(row) : null,
+        row.getCardType() == CardType.SENTENCE ? sentenceOf(row, json) : null,
         new CardSchedule(
             row.getState(),
             row.getDueAt(),
@@ -116,14 +118,15 @@ final class ReviewEntities {
         stored.lastReviewedAt() == null ? null : Instant.parse(stored.lastReviewedAt()));
   }
 
-  private static CardSentence sentenceOf(final ReviewCardEntity row) {
+  private static CardSentence sentenceOf(final ReviewCardEntity row, final JsonMapper json) {
     return new CardSentence(
         new YoutubeVideoId(row.getYoutubeVideoId()),
         row.getTranscriptId(),
         row.getSegmentStartMs(),
         row.getSegmentEndMs(),
         row.getVideoTitle(),
-        Boolean.TRUE.equals(row.getSpokenInVideo()));
+        Boolean.TRUE.equals(row.getSpokenInVideo()),
+        json.readValue(row.getPronunciation(), PIECES));
   }
 
   /** The shape of {@code review_log.schedule_before}. */

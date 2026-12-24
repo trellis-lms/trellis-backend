@@ -57,7 +57,8 @@ public class SaveSentenceUseCase {
                 command.startMs(),
                 command.endMs(),
                 command.videoTitle(),
-                !Boolean.FALSE.equals(command.spokenInVideo())),
+                !Boolean.FALSE.equals(command.spokenInVideo()),
+                null),
             DatabaseInstants.now(clock));
     return new SavedReviewCardView(views.of(saved.card()), saved.created());
   }

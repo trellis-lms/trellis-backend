@@ -139,7 +139,8 @@ public class RecordPracticeAnswerUseCase {
             command.segmentStartMs(),
             command.segmentEndMs(),
             command.videoTitle(),
-            true),
+            true,
+            null),
         now);
   }
 

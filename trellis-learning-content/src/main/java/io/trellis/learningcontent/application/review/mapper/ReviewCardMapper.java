@@ -6,13 +6,16 @@ import io.trellis.learningcontent.application.review.view.DeckRefView;
 import io.trellis.learningcontent.application.review.view.RatingPreviewView;
 import io.trellis.learningcontent.application.review.view.ReviewCardStateView;
 import io.trellis.learningcontent.application.review.view.ReviewCardView;
+import io.trellis.learningcontent.application.video.mapper.TranscriptReadingMapper;
 import io.trellis.learningcontent.domain.review.fsrs.FsrsScheduler;
 import io.trellis.learningcontent.domain.review.model.CardSchedule;
 import io.trellis.learningcontent.domain.review.model.CardSentence;
 import io.trellis.learningcontent.domain.review.model.CardSource;
+import io.trellis.learningcontent.domain.review.model.CardType;
 import io.trellis.learningcontent.domain.review.model.DeckKind;
 import io.trellis.learningcontent.domain.review.model.Rating;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
+import io.trellis.learningcontent.domain.review.policy.SentencePronunciation;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +60,7 @@ public final class ReviewCardMapper {
         card.meaning(),
         card.note(),
         card.partOfSpeech(),
-        card.pronunciation(),
+        pronunciationOf(card),
         card.language().value(),
         card.topic(),
         card.topicChoice(),
@@ -80,6 +83,12 @@ public final class ReviewCardMapper {
         previews);
   }
 
+  private static List<String> pronunciationOf(final ReviewCard card) {
+    return card.cardType() == CardType.SENTENCE
+        ? SentencePronunciation.of(card.sentence().readingPieces())
+        : card.pronunciation();
+  }
+
   private static DeckRefView deckOf(final ReviewCard card) {
     if (card.deckKind() == DeckKind.OWN || card.sentence() == null) {
       return new DeckRefView(OWN_DECK_ID, DeckKind.OWN, null);
@@ -98,7 +107,10 @@ public final class ReviewCardMapper {
         sentence.startMs(),
         sentence.endMs(),
         sentence.videoTitle(),
-        sentence.spokenInVideo());
+        sentence.spokenInVideo(),
+        sentence.readingPieces().stream()
+            .map(TranscriptReadingMapper::toReadingPieceView)
+            .toList());
   }
 
   private static CardSourceView sourceView(final CardSource source) {

@@ -132,6 +132,41 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       @Param("now") Instant now,
       @Param("version") long version);
 
+  @Query(
+      value =
+          """
+          SELECT r.id FROM video_transcript_reading r
+           WHERE r.transcript_id = :transcriptId
+             FOR SHARE
+          """,
+      nativeQuery = true)
+  Optional<Long> shareLockReading(@Param("transcriptId") long transcriptId);
+
+  /**
+   * Segments and reading lines pair by position. Served by {@code ix_review_card_unread_sentence};
+   * a null {@code cardId} means every such card of the transcript.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE review_card c
+             SET pronunciation = l.line -> 'pieces'
+            FROM video_transcript t
+            JOIN video_transcript_reading r ON r.transcript_id = t.id
+           CROSS JOIN LATERAL jsonb_array_elements(t.segments) WITH ORDINALITY AS s(segment, n)
+            JOIN LATERAL jsonb_array_elements(r.lines) WITH ORDINALITY AS l(line, n) ON l.n = s.n
+           WHERE t.id = :transcriptId
+             AND c.transcript_id = :transcriptId
+             AND c.card_type = 'SENTENCE'
+             AND c.pronunciation = '[]'
+             AND (CAST(:cardId AS bigint) IS NULL OR c.id = :cardId)
+             AND CAST(s.segment ->> 'startMs' AS bigint) = c.segment_start_ms
+             AND s.segment ->> 'text' = c.surface
+          """,
+      nativeQuery = true)
+  void copyReadings(@Param("transcriptId") long transcriptId, @Param("cardId") Long cardId);
+
   /** Everything a card change may touch; the key, type and video never change. */
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(

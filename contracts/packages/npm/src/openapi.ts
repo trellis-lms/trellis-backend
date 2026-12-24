@@ -2230,6 +2230,7 @@ export interface components {
         CardSentenceView: {
             /** Format: int64 */
             endMs: number;
+            readingPieces: components["schemas"]["ReadingPieceView"][];
             spokenInVideo: boolean;
             /** Format: int64 */
             startMs: number;

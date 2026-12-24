@@ -124,6 +124,12 @@ class JpaReviewCardRepository implements ReviewCardRepository {
     if (ids.isEmpty()) {
       return Optional.empty();
     }
+    if (draft.cardType() == CardType.SENTENCE && sentence.transcriptId() != null) {
+      // Held until this card commits: readings stored meanwhile then see it, and readings being
+      // stored right now are waited for and copied here.
+      cards.shareLockReading(sentence.transcriptId());
+      cards.copyReadings(sentence.transcriptId(), ids.getFirst());
+    }
     return Optional.of(
         cards
             .findOwned(ids.getFirst(), draft.learnerId())
@@ -162,6 +168,11 @@ class JpaReviewCardRepository implements ReviewCardRepository {
             next.version(),
             next.version() - 1);
     JdbcSupport.requireUpdated(rows, ReviewCard.AGGREGATE_TYPE, String.valueOf(next.id()));
+  }
+
+  @Override
+  public void copyTranscriptReadings(final long transcriptId) {
+    cards.copyReadings(transcriptId, null);
   }
 
   @Override

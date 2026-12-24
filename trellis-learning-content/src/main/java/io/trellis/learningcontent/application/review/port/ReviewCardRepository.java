@@ -47,4 +47,11 @@ public interface ReviewCardRepository {
   /** New cards of one type, oldest first. Suspended and buried cards are left out of all three. */
   List<ReviewCard> newCards(
       long learnerId, CardType cardType, Instant now, CardFilter filter, int limit);
+
+  /**
+   * Gives the sentence cards of a transcript that have no reading yet the reading of their line. A
+   * card gets it only when its sentence is that line's text. The card's version does not move, so
+   * an answer in progress still lands.
+   */
+  void copyTranscriptReadings(long transcriptId);
 }

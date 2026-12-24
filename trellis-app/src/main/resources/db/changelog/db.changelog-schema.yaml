@@ -102,6 +102,10 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/014-study-day-at-four.sql
   - include:
       file: db/changelog/schema/learning-content/015-video-transcript-reading.sql
+  - include:
+      file: db/changelog/schema/learning-content/016-review-card-unread-sentence.sql
+  - include:
+      file: db/changelog/schema/learning-content/017-sentence-card-reading-backfill.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql
