@@ -1,6 +1,9 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.api.dto.PracticeContext;
 import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
+import io.trellis.learningcontent.api.dto.SelfRating;
+import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -74,4 +77,19 @@ public class VideoPracticeAnswerEntity {
 
   @Column(name = "study_date", nullable = false)
   private LocalDate studyDate;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "outcome", nullable = false, length = 16)
+  private PracticeOutcome outcome;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "self_rating", length = 8)
+  private SelfRating selfRating;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "context", nullable = false, length = 16)
+  private PracticeContext context;
+
+  @Column(name = "sentence_key", length = 1000)
+  private String sentenceKey;
 }

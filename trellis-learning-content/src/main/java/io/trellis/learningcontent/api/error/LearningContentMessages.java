@@ -103,6 +103,9 @@ public final class LearningContentMessages {
     public static final String SENTENCE = "sentence";
     public static final String STATUS = "status";
     public static final String STUDY_DATE = "studyDate";
+    public static final String OUTCOME = "outcome";
+    public static final String CONTEXT = "context";
+    public static final String SENTENCE_KEY = "sentenceKey";
     public static final String USER_ID = "userId";
     public static final String TITLE = "title";
     public static final String TARGET_LANGUAGE = "targetLanguage";

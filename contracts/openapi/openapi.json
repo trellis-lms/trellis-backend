@@ -2347,11 +2347,23 @@
           },
           "id": {
             "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "MISSED",
+              "SHAKY",
+              "FINE"
+            ],
+            "type": "string"
+          },
+          "sentenceCard": {
+            "$ref": "#/components/schemas/PracticeSentenceCardView"
           }
         },
         "required": [
           "answeredAt",
-          "id"
+          "id",
+          "outcome"
         ],
         "type": "object"
       },
@@ -2378,7 +2390,8 @@
             "enum": [
               "FILL_BLANK",
               "DICTATION",
-              "SHADOWING"
+              "SHADOWING",
+              "LISTEN_REPEAT"
             ],
             "type": "string"
           },
@@ -2445,6 +2458,21 @@
         "required": [
           "hasNext",
           "items"
+        ],
+        "type": "object"
+      },
+      "PracticeSentenceCardView": {
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "created": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cardId",
+          "created"
         ],
         "type": "object"
       },
@@ -3147,6 +3175,14 @@
             },
             "type": "array"
           },
+          "context": {
+            "enum": [
+              "SELF_STUDY",
+              "REVIEW",
+              "LESSON"
+            ],
+            "type": "string"
+          },
           "correctCount": {
             "format": "int32",
             "type": "integer"
@@ -3155,7 +3191,8 @@
             "enum": [
               "FILL_BLANK",
               "DICTATION",
-              "SHADOWING"
+              "SHADOWING",
+              "LISTEN_REPEAT"
             ],
             "type": "string"
           },
@@ -3174,6 +3211,14 @@
             "format": "int64",
             "type": "integer"
           },
+          "selfRating": {
+            "enum": [
+              "HARD",
+              "OK",
+              "GOOD"
+            ],
+            "type": "string"
+          },
           "sentence": {
             "type": "string"
           },
@@ -3184,7 +3229,13 @@
           "transcriptId": {
             "type": "string"
           },
+          "translation": {
+            "type": "string"
+          },
           "videoId": {
+            "type": "string"
+          },
+          "videoTitle": {
             "type": "string"
           }
         },
@@ -10807,7 +10858,8 @@
               "enum": [
                 "FILL_BLANK",
                 "DICTATION",
-                "SHADOWING"
+                "SHADOWING",
+                "LISTEN_REPEAT"
               ],
               "type": "string"
             }

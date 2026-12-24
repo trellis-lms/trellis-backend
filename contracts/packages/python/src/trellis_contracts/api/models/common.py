@@ -103,6 +103,7 @@ class Kind4(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
+    LISTEN_REPEAT = "LISTEN_REPEAT"
 
 
 class QuestionContent(BaseModel):

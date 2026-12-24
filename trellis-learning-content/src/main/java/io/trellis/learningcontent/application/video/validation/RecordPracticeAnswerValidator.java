@@ -3,6 +3,7 @@ package io.trellis.learningcontent.application.video.validation;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.Violations;
+import io.trellis.learningcontent.application.review.validation.ReviewTextLimits;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.VideoLimits;
@@ -41,6 +42,44 @@ public class RecordPracticeAnswerValidator
     validateSegment(command, violations);
     validateAnswers(command, violations);
     validateCounts(command, violations);
+    validateSelfRating(command, violations);
+    validateCardText(command, violations);
+  }
+
+  /**
+   * A self-rated kind is graded by its rating, so it needs one; a typed kind must not claim one.
+   */
+  private static void validateSelfRating(
+      final RecordPracticeAnswerCommand command, final Violations violations) {
+    if (command.kind() == null) {
+      return;
+    }
+    final boolean selfRated = command.kind().isSelfRated();
+    violations.check(
+        !selfRated || command.selfRating() != null,
+        "selfRating",
+        VideoValidationCodes.REQUIRED,
+        "selfRating is required for a self-rated exercise");
+    violations.check(
+        selfRated || command.selfRating() == null,
+        "selfRating",
+        VideoValidationCodes.NOT_ALLOWED,
+        "selfRating is only for a self-rated exercise");
+  }
+
+  private static void validateCardText(
+      final RecordPracticeAnswerCommand command, final Violations violations) {
+    violations.check(
+        command.videoTitle() == null
+            || command.videoTitle().length() <= ReviewTextLimits.VIDEO_TITLE,
+        "videoTitle",
+        VideoValidationCodes.TOO_LONG,
+        "videoTitle is too long");
+    violations.check(
+        command.translation() == null || command.translation().length() <= ReviewTextLimits.MEANING,
+        "translation",
+        VideoValidationCodes.TOO_LONG,
+        "translation is too long");
   }
 
   private static void validateSegment(

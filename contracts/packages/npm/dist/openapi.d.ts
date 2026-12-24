@@ -2553,6 +2553,9 @@ export interface components {
             /** Format: date-time */
             answeredAt: string;
             id: string;
+            /** @enum {string} */
+            outcome: "MISSED" | "SHAKY" | "FINE";
+            sentenceCard?: components["schemas"]["PracticeSentenceCardView"];
         };
         PracticeHistoryEntryView: {
             /** Format: date-time */
@@ -2562,7 +2565,7 @@ export interface components {
             correctCount: number;
             id: string;
             /** @enum {string} */
-            kind: "FILL_BLANK" | "DICTATION" | "SHADOWING";
+            kind: "FILL_BLANK" | "DICTATION" | "SHADOWING" | "LISTEN_REPEAT";
             language: string;
             /** Format: int32 */
             score: number;
@@ -2580,6 +2583,10 @@ export interface components {
             hasNext: boolean;
             items: components["schemas"]["PracticeHistoryEntryView"][];
             nextCursor?: string;
+        };
+        PracticeSentenceCardView: {
+            cardId: string;
+            created: boolean;
         };
         PreviewResponse: {
             /** @enum {string} */
@@ -2783,10 +2790,12 @@ export interface components {
         };
         RecordPracticeAnswerRequest: {
             answers: string[];
+            /** @enum {string} */
+            context?: "SELF_STUDY" | "REVIEW" | "LESSON";
             /** Format: int32 */
             correctCount: number;
             /** @enum {string} */
-            kind: "FILL_BLANK" | "DICTATION" | "SHADOWING";
+            kind: "FILL_BLANK" | "DICTATION" | "SHADOWING" | "LISTEN_REPEAT";
             language: string;
             /** Format: int32 */
             score: number;
@@ -2794,11 +2803,15 @@ export interface components {
             segmentEndMs: number;
             /** Format: int64 */
             segmentStartMs: number;
+            /** @enum {string} */
+            selfRating?: "HARD" | "OK" | "GOOD";
             sentence: string;
             /** Format: int32 */
             totalCount: number;
             transcriptId?: string;
+            translation?: string;
             videoId: string;
+            videoTitle?: string;
         };
         RecordTranscriptResultRequest: {
             /** Format: int32 */
@@ -7270,7 +7283,7 @@ export interface operations {
             query?: {
                 after?: string;
                 first?: number;
-                kind?: "FILL_BLANK" | "DICTATION" | "SHADOWING";
+                kind?: "FILL_BLANK" | "DICTATION" | "SHADOWING" | "LISTEN_REPEAT";
                 videoId?: string;
             };
             header?: never;

@@ -1044,19 +1044,29 @@ Table video_practice_answer {
   score integer [not null]
   answered_at timestamptz [not null]
   study_date date [not null]
+  outcome varchar(16) [not null, note: 'MISSED, SHAKY or FINE, decided by the server']
+  self_rating varchar(8) [null, note: 'HARD, OK or GOOD for the self-rated kinds']
+  context varchar(16) [not null, default: 'SELF_STUDY']
+  sentence_key varchar(1000) [null, note: 'normalized sentence, the sentence card key; null on rows before 013']
   indexes {
     (learner_id, answered_at, id) [name: 'ix_video_practice_answer_learner']
     (learner_id, youtube_video_id, answered_at) [name: 'ix_video_practice_answer_learner_video']
+    (learner_id, youtube_video_id, `md5(sentence_key)`, answered_at, id) [name: 'ix_video_practice_answer_sentence']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/004-video-practice-answer.sql
 Every answered practice exercise of the video feature, append-only, kept for progress, review scheduling and lesson building (docs/tasks/TL-7). Only answered exercises are written. learner_id is video_learner.id; study_date is the learner's local day at answer time, stored because the time zone can change later. The two indexes are the planned read paths of the progress screens: a learner's history newest first, and per video (latest answer per segment). No foreign keys (ADR 0004): learner_id and transcript_id are ids. learner_id leads both indexes; transcript_id (nullable) has no read path, so it has no index.
-CONSTRAINT ck_video_practice_answer_kind CHECK ( exercise_kind IN ('FILL_BLANK', 'DICTATION', 'SHADOWING'))
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/013-practice-answer-outcome.sql (outcome, self_rating, context, sentence_key; backfilled; LISTEN_REPEAT; the sentence index, partial WHERE sentence_key IS NOT NULL).
+CONSTRAINT ck_video_practice_answer_kind CHECK ( exercise_kind IN ('FILL_BLANK', 'DICTATION', 'SHADOWING', 'LISTEN_REPEAT'))
+CONSTRAINT ck_video_practice_answer_outcome CHECK (outcome IN ('MISSED', 'SHAKY', 'FINE'))
+CONSTRAINT ck_video_practice_answer_self_rating CHECK (self_rating IS NULL OR self_rating IN ('HARD', 'OK', 'GOOD'))
+CONSTRAINT ck_video_practice_answer_context CHECK (context IN ('SELF_STUDY', 'REVIEW', 'LESSON'))
 CONSTRAINT ck_video_practice_answer_segment CHECK ( segment_start_ms >= 0 AND segment_end_ms > segment_start_ms)
 CONSTRAINT ck_video_practice_answer_counts CHECK ( correct_count >= 0 AND total_count >= correct_count AND score BETWEEN 0 AND 100)
 CONSTRAINT ck_video_practice_answer_answers CHECK (jsonb_typeof(answers) = 'array')
 INDEX ix_video_practice_answer_learner: (learner_id, answered_at DESC, id DESC)
 INDEX ix_video_practice_answer_learner_video: (learner_id, youtube_video_id, answered_at DESC)
+INDEX ix_video_practice_answer_sentence: (learner_id, youtube_video_id, md5(sentence_key), answered_at DESC, id DESC) WHERE sentence_key IS NOT NULL
 '''
 }
 

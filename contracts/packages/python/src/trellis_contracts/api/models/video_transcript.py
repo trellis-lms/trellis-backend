@@ -25,7 +25,7 @@ class FailureCode(StrEnum):
     EMBED_DISABLED = "EMBED_DISABLED"
 
 
-class Outcome(StrEnum):
+class Outcome1(StrEnum):
     READY = "READY"
     FAILED = "FAILED"
 
@@ -177,7 +177,7 @@ class RecordTranscriptResultRequest(BaseModel):
     attempt: int | None = None
     available_languages: Annotated[list[str] | None, Field(alias="availableLanguages")] = None
     failure_code: Annotated[FailureCode | None, Field(alias="failureCode")] = None
-    outcome: Outcome
+    outcome: Outcome1
     segments: list[SegmentRequest] | None = None
     source: Source | None = None
     sources_changed_at: Annotated[AwareDatetime | None, Field(alias="sourcesChangedAt")] = None
@@ -192,7 +192,7 @@ class RecordTranslationResultRequest(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode1 | None, Field(alias="failureCode")] = None
-    outcome: Outcome
+    outcome: Outcome1
     segments: list[SegmentRequest] | None = None
 
 

@@ -18,10 +18,10 @@ public interface VideoPracticeAnswerJpaRepository
           INSERT INTO video_practice_answer
                  (learner_id, youtube_video_id, transcript_id, language, exercise_kind,
                   segment_start_ms, segment_end_ms, sentence, answers, correct_count, total_count,
-                  score, answered_at, study_date)
+                  score, answered_at, study_date, outcome, self_rating, context, sentence_key)
           VALUES (:learnerId, :videoId, :transcriptId, :language, :kind,
                   :startMs, :endMs, :sentence, CAST(:answers AS jsonb), :correctCount, :totalCount,
-                  :score, :answeredAt, :studyDate)
+                  :score, :answeredAt, :studyDate, :outcome, :selfRating, :context, :sentenceKey)
           RETURNING id
           """,
       nativeQuery = true)
@@ -39,7 +39,35 @@ public interface VideoPracticeAnswerJpaRepository
       @Param("totalCount") int totalCount,
       @Param("score") int score,
       @Param("answeredAt") Instant answeredAt,
-      @Param("studyDate") LocalDate studyDate);
+      @Param("studyDate") LocalDate studyDate,
+      @Param("outcome") String outcome,
+      @Param("selfRating") String selfRating,
+      @Param("context") String context,
+      @Param("sentenceKey") String sentenceKey);
+
+  /**
+   * The newest answers of one sentence of one video, newest first, served by {@code
+   * ix_video_practice_answer_sentence}. Rows from before the outcome existed have no key and are
+   * left out.
+   */
+  @Query(
+      value =
+          """
+          SELECT a.*
+            FROM video_practice_answer a
+           WHERE a.learner_id = :learnerId
+             AND a.youtube_video_id = :videoId
+             AND md5(a.sentence_key) = md5(:sentenceKey)
+             AND a.sentence_key = :sentenceKey
+           ORDER BY a.answered_at DESC, a.id DESC
+           LIMIT :limit
+          """,
+      nativeQuery = true)
+  List<VideoPracticeAnswerEntity> newestOfSentence(
+      @Param("learnerId") long learnerId,
+      @Param("videoId") String videoId,
+      @Param("sentenceKey") String sentenceKey,
+      @Param("limit") int limit);
 
   /**
    * The newest answer of each (exercise kind, segment) of one video, for one learner. Served by
