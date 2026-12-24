@@ -10,7 +10,9 @@ import io.trellis.learningcontent.application.review.view.ReviewCardStateView;
 import io.trellis.learningcontent.application.review.view.ReviewCardTotalsView;
 import io.trellis.learningcontent.application.review.view.VideoSavedView;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
+import io.trellis.learningcontent.domain.review.model.ReviewLog;
 import io.trellis.learningcontent.domain.review.policy.ReviewLimits;
+import io.trellis.learningcontent.domain.video.value.StudyDay;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.persistence.keyset.KeyType;
@@ -21,12 +23,16 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -83,9 +89,31 @@ class JpaReviewQueries implements ReviewQueries {
     KEYS.put(CardSort.NAME, row -> List.of(row.getSurface(), row.getId()));
   }
 
+  private static final String SELECT_ANSWERS = "SELECT l.* FROM review_log l WHERE TRUE";
+  private static final String ANSWERED_BY_LEARNER = "l.learner_id = :learnerId";
+  private static final String ANSWERED_ON = "l.study_date = :day";
+  private static final String NOT_UNDONE = "l.undone_at IS NULL";
+  private static final KeysetQuery NEWEST_ANSWERS =
+      KeysetQuery.descending(
+          SortKey.of("l.reviewed_at", KeyType.TIMESTAMP), SortKey.of("l.id", KeyType.LONG));
+
+  private static final String SCHEDULED = "c.suspended_at IS NULL AND c.state <> 'NEW'";
+
+  // The forecast's rule: list_due is GREATEST(due_at, buried_until) for a card that is not new.
+  private static final String DUE_ON_DAY =
+      """
+      GREATEST(CAST((c.list_due AT TIME ZONE :zone) - INTERVAL '4 hours' AS date), :today) = :day
+      """;
+  private static final String DUE_FROM = "c.list_due >= :from";
+  private static final String DUE_BEFORE = "c.list_due < :until";
+
+  // Widens the index range around a study day; the exact day is decided by DUE_ON_DAY.
+  private static final int RANGE_SLACK_DAYS = 2;
+
   @PersistenceContext private EntityManager entityManager;
 
   private final ReviewCardJpaRepository cards;
+  private final ReviewLogJpaRepository logs;
   private final CursorCodec cursors;
   private final JsonMapper json;
 
@@ -96,7 +124,6 @@ class JpaReviewQueries implements ReviewQueries {
       final CardSort sort,
       final String after,
       final int limit) {
-    final Cursor cursor = after == null ? null : cursors.decode(after);
     final KeysetQuery order = ORDERS.get(sort);
     FilteredSelect select =
         FilteredSelect.from(SELECT_OWN_CARDS).and(OWNED_BY_LEARNER).bind(LEARNER, learnerId);
@@ -128,14 +155,9 @@ class JpaReviewQueries implements ReviewQueries {
     if (filter.forgetful()) {
       select = select.and(FORGETFUL).bind("forgetful", ReviewLimits.FORGETFUL_LAPSES);
     }
-    select = select.seek(order, cursor, limit);
+    select = select.seek(order, decoded(after), limit);
 
-    final Query query = entityManager.createNativeQuery(select.sql(), ReviewCardEntity.class);
-    select.parameters().forEach(query::setParameter);
-    final List<ReviewCardEntity> rows = new ArrayList<>();
-    for (final Object row : query.getResultList()) {
-      rows.add((ReviewCardEntity) row);
-    }
+    final List<ReviewCardEntity> rows = rows(select, ReviewCardEntity.class);
     return order
         .page(rows, limit, KEYS.get(sort), cursors)
         .map(row -> ReviewEntities.toDomain(row, json));
@@ -244,5 +266,109 @@ class JpaReviewQueries implements ReviewQueries {
         .filter(row -> row.getDay().isBefore(end))
         .map(row -> new DayCount(row.getDay(), row.getCount().intValue()))
         .toList();
+  }
+
+  @Override
+  public Set<LocalDate> studyDays(final long learnerId, final LocalDate from, final LocalDate to) {
+    return logs.studyDays(learnerId, from, to).stream()
+        .map(ReviewLogJpaRepository.StudyDayRow::getDay)
+        .collect(Collectors.toSet());
+  }
+
+  @Override
+  public RetentionCounts retention(final long learnerId, final LocalDate from, final LocalDate to) {
+    final ReviewLogJpaRepository.RetentionRow row = logs.retention(learnerId, from, to);
+    return new RetentionCounts(row.getAnswers().intValue(), row.getKnown().intValue());
+  }
+
+  @Override
+  public Double medianAnswerMs(final long learnerId, final int newest) {
+    return logs.medianDurationMs(learnerId, newest);
+  }
+
+  @Override
+  public List<DayAnswers> answersByDay(
+      final long learnerId, final LocalDate from, final LocalDate to) {
+    return logs.answersByDay(learnerId, from, to).stream()
+        .map(
+            row ->
+                new DayAnswers(
+                    row.getDay(),
+                    row.getAnswers().intValue(),
+                    row.getAgain().intValue(),
+                    row.getHard().intValue(),
+                    row.getGood().intValue(),
+                    row.getEasy().intValue(),
+                    row.getDurationMs()))
+        .toList();
+  }
+
+  @Override
+  public CursorPage<ReviewLog> answersOn(
+      final long learnerId, final LocalDate day, final String after, final int limit) {
+    final FilteredSelect select =
+        FilteredSelect.from(SELECT_ANSWERS)
+            .and(ANSWERED_BY_LEARNER)
+            .bind(LEARNER, learnerId)
+            .and(ANSWERED_ON)
+            .bind("day", day)
+            .and(NOT_UNDONE)
+            .seek(NEWEST_ANSWERS, decoded(after), limit);
+    final List<ReviewLogEntity> rows = rows(select, ReviewLogEntity.class);
+    return NEWEST_ANSWERS
+        .page(rows, limit, row -> List.of(row.getReviewedAt(), row.getId()), cursors)
+        .map(row -> ReviewEntities.toDomain(row, json));
+  }
+
+  @Override
+  public Set<Long> existingCards(final long learnerId, final Collection<Long> cardIds) {
+    return cardIds.isEmpty() ? Set.of() : Set.copyOf(cards.ownedIds(learnerId, cardIds));
+  }
+
+  @Override
+  public CursorPage<ReviewCard> dueOn(
+      final long learnerId,
+      final String timeZone,
+      final LocalDate today,
+      final LocalDate day,
+      final String after,
+      final int limit) {
+    final ZoneId zone = ZoneId.of(timeZone);
+    FilteredSelect select =
+        FilteredSelect.from(SELECT_OWN_CARDS)
+            .and(OWNED_BY_LEARNER)
+            .bind(LEARNER, learnerId)
+            .and(SCHEDULED)
+            .and(DUE_BEFORE)
+            .bind("until", StudyDay.start(day.plusDays(1 + RANGE_SLACK_DAYS), zone))
+            .and(DUE_ON_DAY)
+            .bind("zone", timeZone)
+            .bind("today", today)
+            .bind("day", day);
+    // Today also holds everything overdue, so only a later day has a lower bound.
+    if (day.isAfter(today)) {
+      select =
+          select.and(DUE_FROM).bind("from", StudyDay.start(day.minusDays(RANGE_SLACK_DAYS), zone));
+    }
+    select = select.seek(BY_DUE, decoded(after), limit);
+
+    final List<ReviewCardEntity> rows = rows(select, ReviewCardEntity.class);
+    return BY_DUE
+        .page(rows, limit, KEYS.get(CardSort.DUE), cursors)
+        .map(row -> ReviewEntities.toDomain(row, json));
+  }
+
+  private Cursor decoded(final String after) {
+    return after == null ? null : cursors.decode(after);
+  }
+
+  private <T> List<T> rows(final FilteredSelect select, final Class<T> type) {
+    final Query query = entityManager.createNativeQuery(select.sql(), type);
+    select.parameters().forEach(query::setParameter);
+    final List<T> rows = new ArrayList<>();
+    for (final Object row : query.getResultList()) {
+      rows.add(type.cast(row));
+    }
+    return rows;
   }
 }

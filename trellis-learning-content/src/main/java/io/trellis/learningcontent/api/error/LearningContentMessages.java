@@ -47,8 +47,6 @@ public final class LearningContentMessages {
   public static final String READY_TRANSLATION_REQUESTED =
       "A ready translation is never requested again";
 
-  public static final String STREAK_BOUNDS_INVALID = "invalid streak bounds";
-
   public static final String TRANSCRIPT_VANISHED_AFTER_CONFLICT =
       "Transcript vanished after its key conflicted";
   public static final String TRANSCRIPT_VANISHED_MID_READ = "Transcript row vanished mid-read";

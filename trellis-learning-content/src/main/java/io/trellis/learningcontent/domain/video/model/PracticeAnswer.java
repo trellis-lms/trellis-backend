@@ -18,8 +18,8 @@ import java.util.List;
  *
  * @param id null before it is saved
  * @param learnerId the {@code video_learner} that answered
- * @param studyDate the answer's calendar day in the learner's time zone, fixed at write time so a
- *     later time-zone change does not move history
+ * @param studyDate the answer's 04:00 study day in the learner's time zone, fixed at write time so
+ *     a later time-zone change does not move history
  * @param transcriptId null for a transcript that lives only in the browser (listening mode)
  * @param answers what the learner gave: typed words, the typed sentence, or the self-rating
  * @param score 0..100

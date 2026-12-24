@@ -3,14 +3,15 @@ package io.trellis.learningcontent.domain.video.model;
 import io.trellis.common.error.CommonMessages;
 import io.trellis.common.validation.Checks;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
+import io.trellis.learningcontent.domain.video.value.StudyTimeZones;
 import java.time.Instant;
-import java.time.LocalDate;
 
 /**
  * The signed-in learner of the video study feature, mapped 1-1 to a user ({@code userId}: the id of
- * the {@code users} row, which is also the decimal {@code Actor.id()}). Owns study time zone, the
- * sentence card settings of review and streak state without coupling this module to {@code
- * trellis-identity}. The daily card limits of review are fixed ({@code ReviewLimits}), not stored.
+ * the {@code users} row, which is also the decimal {@code Actor.id()}). Owns study time zone and
+ * the sentence card settings of review without coupling this module to {@code trellis-identity}.
+ * The daily card limits of review are fixed ({@code ReviewLimits}) and the streak is read from the
+ * answers, so neither is stored.
  */
 public record VideoLearner(
     Long id,
@@ -18,9 +19,6 @@ public record VideoLearner(
     String timeZone,
     boolean sentenceCardsAutomatic,
     int sentenceCardsPerDay,
-    int currentStreak,
-    int longestStreak,
-    LocalDate lastStudyDate,
     Instant createdAt,
     Instant updatedAt,
     long version) {
@@ -41,9 +39,6 @@ public record VideoLearner(
       throw new IllegalArgumentException(
           LearningContentMessages.SENTENCE_CARDS_PER_DAY_OUT_OF_RANGE);
     }
-    if (currentStreak < 0 || longestStreak < currentStreak) {
-      throw new IllegalArgumentException(LearningContentMessages.STREAK_BOUNDS_INVALID);
-    }
     Checks.notNull(createdAt, LearningContentMessages.Fields.CREATED_AT);
     Checks.notNull(updatedAt, LearningContentMessages.Fields.UPDATED_AT);
   }
@@ -55,12 +50,29 @@ public record VideoLearner(
         DEFAULT_TIME_ZONE,
         DEFAULT_SENTENCE_CARDS_AUTOMATIC,
         DEFAULT_SENTENCE_CARDS_PER_DAY,
-        0,
-        0,
-        null,
         now,
         now,
         1L);
+  }
+
+  /**
+   * This learner with a zone that Java and SQL read the same way: a stored zone outside {@link
+   * StudyTimeZones} is read as the default. It is not a change of the learner, so the version stays
+   * and the row keeps what it holds.
+   */
+  public VideoLearner withSupportedTimeZone() {
+    if (StudyTimeZones.isSupported(timeZone)) {
+      return this;
+    }
+    return new VideoLearner(
+        id,
+        userId,
+        DEFAULT_TIME_ZONE,
+        sentenceCardsAutomatic,
+        sentenceCardsPerDay,
+        createdAt,
+        updatedAt,
+        version);
   }
 
   public VideoLearner withTimeZone(final String nextTimeZone, final Instant now) {
@@ -70,9 +82,6 @@ public record VideoLearner(
         nextTimeZone,
         sentenceCardsAutomatic,
         sentenceCardsPerDay,
-        currentStreak,
-        longestStreak,
-        lastStudyDate,
         createdAt,
         now,
         version + 1);
@@ -80,17 +89,6 @@ public record VideoLearner(
 
   public VideoLearner withSentenceCards(
       final boolean automatic, final int perDay, final Instant now) {
-    return new VideoLearner(
-        id,
-        userId,
-        timeZone,
-        automatic,
-        perDay,
-        currentStreak,
-        longestStreak,
-        lastStudyDate,
-        createdAt,
-        now,
-        version + 1);
+    return new VideoLearner(id, userId, timeZone, automatic, perDay, createdAt, now, version + 1);
   }
 }

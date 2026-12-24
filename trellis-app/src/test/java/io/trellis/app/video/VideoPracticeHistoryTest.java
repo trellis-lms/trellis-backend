@@ -8,8 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.common.http.HttpHeaderNames;
+import io.trellis.common.time.MutableClock;
 import java.net.http.HttpResponse;
-import java.time.LocalDate;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +21,6 @@ import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -35,13 +36,14 @@ class VideoPracticeHistoryTest {
   private static final String SECOND_VIDEO = "bbbbbbbbbbb";
   private static final String DICTATION = "DICTATION";
   private static final String FILL_BLANK = "FILL_BLANK";
+  private static final String PROGRESS = "/api/review/progress";
+  private static final Instant NOON = Instant.parse("2027-01-15T12:00:00Z");
 
   @LocalServerPort private int port;
 
   private final TestApiClient http;
   private final JsonMapper json;
-  // Setting a streak back in time and reading it has no repository API; this is test data only.
-  private final JdbcClient jdbc;
+  private final MutableClock clock;
 
   @Test
   void aRetriedAnswerWithTheSameKeyIsStoredOnce() throws Exception {
@@ -166,91 +168,55 @@ class VideoPracticeHistoryTest {
   @Test
   void aSecondAnswerOnTheSameDayLeavesTheStreakAlone() throws Exception {
     // Given
+    at(NOON);
     val learner = learner();
-    val first = record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
+    record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
 
     // When
     record(learner, FIRST_VIDEO, DICTATION, 2_000, 20);
 
     // Then
-    val streak = streakOf(first);
-    assertEquals(1, streak.current());
-    assertEquals(1, streak.longest());
-    assertEquals(studyDateOf(first), streak.lastStudyDate());
+    assertEquals(1, streakOf(learner));
   }
 
   @Test
   void anAnswerTheDayAfterExtendsTheStreak() throws Exception {
     // Given
     val learner = learner();
-    val first = record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
-    val today = studyDateOf(first);
-    setStreak(first, 3, 5, today.minusDays(1));
+    at(NOON.minus(1, ChronoUnit.DAYS));
+    record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
 
     // When
+    at(NOON);
     record(learner, FIRST_VIDEO, DICTATION, 2_000, 20);
 
     // Then
-    val streak = streakOf(first);
-    assertEquals(4, streak.current());
-    assertEquals(5, streak.longest());
-    assertEquals(today, streak.lastStudyDate());
+    assertEquals(2, streakOf(learner));
   }
 
   @Test
-  void anAnswerAfterAGapRestartsTheStreakAndKeepsTheLongest() throws Exception {
-    // Given
+  void anAnswerAfterAGapRestartsTheStreak() throws Exception {
+    // Given: two days in a row, then two days without study.
     val learner = learner();
-    val first = record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
-    val today = studyDateOf(first);
-    setStreak(first, 4, 6, today.minusDays(3));
-
-    // When
+    at(NOON.minus(4, ChronoUnit.DAYS));
+    record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
+    at(NOON.minus(3, ChronoUnit.DAYS));
     record(learner, FIRST_VIDEO, DICTATION, 2_000, 20);
 
+    // When
+    at(NOON);
+    record(learner, FIRST_VIDEO, DICTATION, 3_000, 30);
+
     // Then
-    val streak = streakOf(first);
-    assertEquals(1, streak.current());
-    assertEquals(6, streak.longest());
-    assertEquals(today, streak.lastStudyDate());
+    assertEquals(1, streakOf(learner));
   }
 
-  private record Streak(int current, int longest, LocalDate lastStudyDate) {}
-
-  private Streak streakOf(final String answerId) {
-    return jdbc.sql(
-            """
-            SELECT l.current_streak, l.longest_streak, l.last_study_date
-              FROM video_learner l
-              JOIN video_practice_answer a ON a.learner_id = l.id
-             WHERE a.id = :id
-            """)
-        .param("id", Long.parseLong(answerId))
-        .query(
-            (rs, row) -> new Streak(rs.getInt(1), rs.getInt(2), rs.getObject(3, LocalDate.class)))
-        .single();
+  private void at(final Instant instant) {
+    clock.set(instant);
   }
 
-  private LocalDate studyDateOf(final String answerId) {
-    return jdbc.sql("SELECT study_date FROM video_practice_answer WHERE id = :id")
-        .param("id", Long.parseLong(answerId))
-        .query(LocalDate.class)
-        .single();
-  }
-
-  private void setStreak(
-      final String answerId, final int current, final int longest, final LocalDate lastDay) {
-    jdbc.sql(
-            """
-            UPDATE video_learner
-               SET current_streak = :current, longest_streak = :longest, last_study_date = :last
-             WHERE id = (SELECT learner_id FROM video_practice_answer WHERE id = :id)
-            """)
-        .param("current", current)
-        .param("longest", longest)
-        .param("last", lastDay)
-        .param("id", Long.parseLong(answerId))
-        .update();
+  private int streakOf(final String bearer) throws Exception {
+    return body(send("GET", PROGRESS, bearer, null)).path("streak").asInt();
   }
 
   /** Records an answer whose typed text names its score, and returns the new answer's id. */

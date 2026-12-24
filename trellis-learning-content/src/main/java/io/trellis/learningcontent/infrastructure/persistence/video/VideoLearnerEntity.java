@@ -8,7 +8,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -44,15 +43,6 @@ public class VideoLearnerEntity {
 
   @Column(name = "sentence_cards_per_day", nullable = false)
   private int sentenceCardsPerDay;
-
-  @Column(name = "current_streak", nullable = false)
-  private int currentStreak;
-
-  @Column(name = "longest_streak", nullable = false)
-  private int longestStreak;
-
-  @Column(name = "last_study_date")
-  private LocalDate lastStudyDate;
 
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;

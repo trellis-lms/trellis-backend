@@ -32,6 +32,16 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### A study day starts at 04:00, and a time zone must be a place name
+
+- **What changed:** an exercise done between midnight and 04:00 counts for the day before, and exercises
+  already done are dated again by that rule. The student's time zone must be a name such as
+  `Asia/Ho_Chi_Minh`, or `UTC`; a value such as `+07:00` or `CET` is refused. One stored earlier is read
+  as UTC.
+- **Who is affected:** students who study after midnight may see an exercise move to the day before.
+  Programs that send a time zone as an offset or an abbreviation get an error.
+- **What to do:** send the time zone as a place name. The web app already does.
+
 ### The daily card limits are fixed
 
 - **What changed:** a student no longer chooses how many new cards and reviews a day they get:

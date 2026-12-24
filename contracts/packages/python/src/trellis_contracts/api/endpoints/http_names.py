@@ -45,6 +45,7 @@ class QueryParam(StrEnum):
     KIND = "kind"
     LANGUAGE = "language"
     MAX = "max"
+    MONTH = "month"
     OCCURRED_FROM = "occurredFrom"
     OCCURRED_TO = "occurredTo"
     OUTCOME = "outcome"

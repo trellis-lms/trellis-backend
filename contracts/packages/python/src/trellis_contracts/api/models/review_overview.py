@@ -9,7 +9,18 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import Kind1, Topic
+from trellis_contracts.api.models.common import CardType, Kind1, Rating, Topic
+
+
+class DayRatingsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    again: int
+    easy: int
+    good: int
+    hard: int
 
 
 class DeckView(BaseModel):
@@ -34,6 +45,43 @@ class ForecastDayView(BaseModel):
     day: date
 
 
+class ReviewDayAnswerView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    card_id: Annotated[str | None, Field(alias="cardId")] = None
+    card_type: Annotated[CardType, Field(alias="cardType")]
+    client_review_id: Annotated[str, Field(alias="clientReviewId")]
+    duration_ms: Annotated[int, Field(alias="durationMs")]
+    rating: Rating
+    reviewed_at: Annotated[AwareDatetime, Field(alias="reviewedAt")]
+    word: str
+
+
+class ReviewDayView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answers: int
+    day: date
+    due: int | None = None
+    minutes: int
+    ratings: DayRatingsView
+
+
+class ReviewProgressView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    minutes_today: Annotated[int, Field(alias="minutesToday")]
+    retention: float | None = None
+    streak: int
+    studied_today: Annotated[bool, Field(alias="studiedToday")]
+
+
 class TopicView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -54,3 +102,13 @@ class TopicsView(BaseModel):
     )
     topics: list[TopicView]
     unsorted: int
+
+
+class ReviewDayAnswerPage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool, Field(alias="hasNext")]
+    items: list[ReviewDayAnswerView]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None

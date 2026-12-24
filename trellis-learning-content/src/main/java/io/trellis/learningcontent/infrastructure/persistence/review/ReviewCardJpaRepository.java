@@ -40,6 +40,11 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
   List<ReviewCardEntity> lockOwnedAll(
       @Param("ids") Collection<Long> ids, @Param("learnerId") long learnerId);
 
+  @Query(
+      value = "SELECT c.id FROM review_card c WHERE c.learner_id = :learnerId AND c.id IN (:ids)",
+      nativeQuery = true)
+  List<Long> ownedIds(@Param("learnerId") long learnerId, @Param("ids") Collection<Long> ids);
+
   /** Served by {@code uq_review_card_word}. */
   @Query(
       value =

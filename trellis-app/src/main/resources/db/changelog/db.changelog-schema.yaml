@@ -98,6 +98,8 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/012-video-learner-review-settings.sql
   - include:
       file: db/changelog/schema/learning-content/013-practice-answer-outcome.sql
+  - include:
+      file: db/changelog/schema/learning-content/014-study-day-at-four.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

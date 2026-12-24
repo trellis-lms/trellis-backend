@@ -100,13 +100,3 @@ class ReviewCardDetailView(BaseModel):
     )
     card: ReviewCardView
     history: list[ReviewHistoryView]
-
-
-class ReviewCardPage(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    has_next: Annotated[bool, Field(alias="hasNext")]
-    items: list[ReviewCardView]
-    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None

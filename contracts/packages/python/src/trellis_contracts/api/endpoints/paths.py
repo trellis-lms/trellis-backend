@@ -216,8 +216,12 @@ class ReviewCardPaths:
 class ReviewOverviewPaths:
     """Paths of the ``review-overview`` operations."""
 
+    LIST_REVIEW_DAYS: Final = "/api/review/days"
+    LIST_REVIEW_DAY_ANSWERS: Final = "/api/review/days/{date}/answers"
+    LIST_REVIEW_DAY_DUE_CARDS: Final = "/api/review/days/{date}/due"
     LIST_REVIEW_DECKS: Final = "/api/review/decks"
     REVIEW_FORECAST: Final = "/api/review/forecast"
+    GET_REVIEW_PROGRESS: Final = "/api/review/progress"
     LIST_REVIEW_TOPICS: Final = "/api/review/topics"
 
 

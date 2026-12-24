@@ -4,8 +4,6 @@ import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
-import java.time.Instant;
-import java.time.LocalDate;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -58,12 +56,6 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
         > 0;
   }
 
-  @Override
-  public boolean recordStudyDay(
-      final Long learnerId, final LocalDate studyDate, final Instant now) {
-    return learners.advanceStreak(learnerId, studyDate, now) > 0;
-  }
-
   private static VideoLearner toDomain(final VideoLearnerEntity row) {
     return new VideoLearner(
         row.getId(),
@@ -71,9 +63,6 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
         row.getTimeZone(),
         row.isSentenceCardsAutomatic(),
         row.getSentenceCardsPerDay(),
-        row.getCurrentStreak(),
-        row.getLongestStreak(),
-        row.getLastStudyDate(),
         row.getCreatedAt(),
         row.getUpdatedAt(),
         row.getVersion());
