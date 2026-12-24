@@ -24,6 +24,7 @@ spring:
       - classpath:config/maintenance.yml
       - classpath:config/notification.yml
       - classpath:config/assessment.yml
+      - classpath:config/media.yml
 trellis:
   setup:
     # One-shot job: Liquibase, optional topics and bucket, then exit 0/1.

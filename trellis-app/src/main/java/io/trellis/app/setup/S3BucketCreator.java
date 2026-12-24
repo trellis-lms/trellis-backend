@@ -1,16 +1,25 @@
 package io.trellis.app.setup;
 
 import io.trellis.app.error.AppMessages;
+import io.trellis.app.storage.AwsSigV4Signer;
+import io.trellis.app.storage.S3Locations;
+import io.trellis.app.storage.S3Properties;
+import io.trellis.common.error.CommonMessages;
 import io.trellis.common.validation.Checks;
 import java.io.IOException;
 import java.io.StringReader;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.regex.Pattern;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
@@ -25,7 +34,17 @@ import lombok.val;
 final class S3BucketCreator {
   private static final int HTTP_CONFLICT = 409;
   private static final String ALREADY_OWNED = "BucketAlreadyOwnedByYou";
-  private static final Pattern BUCKET_NAME = Pattern.compile("[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]");
+  private static final String PUT = "PUT";
+  private static final String CORS = "cors";
+  private static final String LIFECYCLE = "lifecycle";
+  private static final String CONTENT_MD5 = "Content-MD5";
+  // S3 requires an MD5 of these bodies; it is a checksum here, not a security measure.
+  private static final String MD5 = "MD5";
+  private static final String LIFECYCLE_RULES =
+      "<LifecycleConfiguration><Rule><ID>abort-unfinished-uploads</ID>"
+          + "<Filter><Prefix></Prefix></Filter><Status>Enabled</Status>"
+          + "<AbortIncompleteMultipartUpload><DaysAfterInitiation>1</DaysAfterInitiation>"
+          + "</AbortIncompleteMultipartUpload></Rule></LifecycleConfiguration>";
 
   private final HttpClient http;
   private final Clock clock;
@@ -61,21 +80,26 @@ final class S3BucketCreator {
     Checks.notNull(s3, AppMessages.Fields.S3);
     // The signer needs these three; a blank one yields a request MinIO rejects with an
     // opaque 403, so fail here with the name of the missing setting instead.
-    requireNonBlank(s3.region(), "region");
-    requireNonBlank(s3.accessKey(), "access key");
-    requireNonBlank(s3.secretKey(), "secret key");
-    val uri = bucketUri(s3);
-    val signedHeaders = AwsSigV4Signer.signEmptyPut(uri, s3, clock.instant());
+    S3Locations.requireNonBlank(s3.region(), "region");
+    S3Locations.requireNonBlank(s3.accessKey(), "access key");
+    S3Locations.requireNonBlank(s3.secretKey(), "secret key");
+    val uri = S3Locations.bucket(s3.endpoint(), s3.bucket());
+    val signed =
+        AwsSigV4Signer.sign(
+            PUT,
+            uri,
+            Map.of(),
+            Map.of(),
+            AwsSigV4Signer.EMPTY_SHA256,
+            AwsSigV4Signer.Credentials.of(s3),
+            clock.instant());
     val request =
-        HttpRequest.newBuilder(uri)
+        HttpRequest.newBuilder(signed.uri())
             .timeout(requestTimeout)
-            .PUT(HttpRequest.BodyPublishers.noBody())
-            .header(AwsSigV4Signer.HEADER_CONTENT_SHA256, signedHeaders.payloadHash())
-            .header(AwsSigV4Signer.HEADER_DATE, signedHeaders.amzDate())
-            .header(AwsSigV4Signer.HEADER_AUTHORIZATION, signedHeaders.authorization())
-            .build();
+            .PUT(HttpRequest.BodyPublishers.noBody());
+    signed.headers().forEach(request::header);
 
-    val response = http.send(request, HttpResponse.BodyHandlers.ofString());
+    val response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     if (response.statusCode() / 100 == 2) {
       return true;
     }
@@ -86,33 +110,72 @@ final class S3BucketCreator {
     throw new IOException(AppMessages.S3_BUCKET_CREATION_FAILED.formatted(response.statusCode()));
   }
 
-  private static URI bucketUri(final S3Properties s3) {
-    val endpoint = URI.create(requireNonBlank(s3.endpoint(), "endpoint"));
-    if (!("http".equalsIgnoreCase(endpoint.getScheme())
-            || "https".equalsIgnoreCase(endpoint.getScheme()))
-        || endpoint.getHost() == null
-        || endpoint.getRawUserInfo() != null
-        || endpoint.getRawQuery() != null
-        || endpoint.getRawFragment() != null
-        || (endpoint.getRawPath() != null
-            && !endpoint.getRawPath().isEmpty()
-            && !"/".equals(endpoint.getRawPath()))) {
-      throw new IllegalArgumentException(AppMessages.S3_ENDPOINT_NOT_AN_ORIGIN);
+  /**
+   * Lets the app's pages PUT and GET through presigned links, and aborts multipart uploads left
+   * unfinished as a second safety net behind the picture clean-up. Neither is fatal: MinIO has no
+   * per-bucket CORS (its server-wide {@code MINIO_API_CORS_ALLOW_ORIGIN} applies instead), and
+   * setup must still finish where a provider refuses a rule.
+   *
+   * @return the names of the rules the storage refused
+   */
+  List<String> configureBucket(final S3Properties s3) throws IOException, InterruptedException {
+    final List<String> refused = new ArrayList<>();
+    final List<String> origins =
+        s3.corsOrigins() == null
+            ? List.of()
+            : s3.corsOrigins().stream().filter(origin -> !origin.isBlank()).toList();
+    if (!origins.isEmpty() && !putSubresource(s3, CORS, corsRules(origins))) {
+      refused.add(CORS);
     }
-
-    val bucket = requireNonBlank(s3.bucket(), "bucket");
-    if (!BUCKET_NAME.matcher(bucket).matches()) {
-      throw new IllegalArgumentException(AppMessages.S3_BUCKET_NAME_INVALID);
+    if (!putSubresource(s3, LIFECYCLE, LIFECYCLE_RULES)) {
+      refused.add(LIFECYCLE);
     }
-    // The endpoint is restricted to an origin, so the request and canonical URI always match.
-    return URI.create(endpoint.getScheme() + "://" + endpoint.getRawAuthority() + "/" + bucket);
+    return refused;
   }
 
-  private static String requireNonBlank(final String value, final String name) {
-    if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(AppMessages.S3_SETTING_BLANK.formatted(name));
+  private boolean putSubresource(final S3Properties s3, final String name, final String xml)
+      throws IOException, InterruptedException {
+    final byte[] body = xml.getBytes(StandardCharsets.UTF_8);
+    final AwsSigV4Signer.Signed signed =
+        AwsSigV4Signer.sign(
+            PUT,
+            S3Locations.bucket(s3.endpoint(), s3.bucket()),
+            Map.of(name, ""),
+            Map.of(CONTENT_MD5, md5Base64(body)),
+            AwsSigV4Signer.sha256Hex(body),
+            AwsSigV4Signer.Credentials.of(s3),
+            clock.instant());
+    final HttpRequest.Builder request =
+        HttpRequest.newBuilder(signed.uri())
+            .timeout(requestTimeout)
+            .PUT(HttpRequest.BodyPublishers.ofByteArray(body));
+    signed.headers().forEach(request::header);
+    return http.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode() / 100
+        == 2;
+  }
+
+  private static String corsRules(final List<String> origins) {
+    final StringBuilder xml = new StringBuilder("<CORSConfiguration><CORSRule>");
+    origins.forEach(
+        origin ->
+            xml.append("<AllowedOrigin>").append(escapeXml(origin)).append("</AllowedOrigin>"));
+    return xml.append(
+            "<AllowedMethod>PUT</AllowedMethod><AllowedMethod>GET</AllowedMethod>"
+                + "<AllowedHeader>content-type</AllowedHeader>"
+                + "<MaxAgeSeconds>3000</MaxAgeSeconds></CORSRule></CORSConfiguration>")
+        .toString();
+  }
+
+  private static String escapeXml(final String text) {
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+  }
+
+  private static String md5Base64(final byte[] body) {
+    try {
+      return Base64.getEncoder().encodeToString(MessageDigest.getInstance(MD5).digest(body));
+    } catch (GeneralSecurityException e) {
+      throw new IllegalStateException(CommonMessages.IS_UNAVAILABLE.formatted(MD5), e);
     }
-    return value;
   }
 
   private static Duration positiveTimeout(final Duration value, final String name) {

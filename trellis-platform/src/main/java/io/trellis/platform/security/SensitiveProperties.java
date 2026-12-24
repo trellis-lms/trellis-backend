@@ -96,7 +96,12 @@ public final class SensitiveProperties {
           "trellis.storage.s3.endpoint",
           "trellis.storage.s3.region",
           "trellis.storage.s3.bucket",
-          "trellis.storage.s3.access-key");
+          "trellis.storage.s3.access-key",
+          "trellis.storage.s3.public-endpoint",
+          "trellis.storage.s3.cors-origins",
+          "trellis.storage.s3.connect-timeout",
+          "trellis.storage.s3.request-timeout",
+          "trellis.media.**");
 
   private static final Pattern LIST_INDEX = Pattern.compile("\\[\\d+]");
 

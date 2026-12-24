@@ -106,3 +106,8 @@ databaseChangeLog:
       file: db/changelog/schema/classroom/002-classroom-permissions.sql
   - include:
       file: db/changelog/schema/classroom/003-existing-teachers.sql
+  # Platform media (ADR 0021): last, because its permissions need identity's tables.
+  - include:
+      file: db/changelog/schema/platform/media/001-media.sql
+  - include:
+      file: db/changelog/schema/platform/media/002-media-permissions.sql

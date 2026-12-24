@@ -5,3 +5,4 @@ io.trellis.platform.aspect.AspectAutoConfiguration
 io.trellis.platform.events.EventsAutoConfiguration
 io.trellis.platform.web.WebAutoConfiguration
 io.trellis.platform.web.security.WebSecurityAutoConfiguration
+io.trellis.platform.media.MediaAutoConfiguration

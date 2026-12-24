@@ -5,6 +5,7 @@ import io.trellis.app.course.CourseApi;
 import io.trellis.app.course.CourseFixtures;
 import io.trellis.app.security.MutableClockTestConfig;
 import io.trellis.app.security.RoleGrantApi;
+import io.trellis.app.setup.MinioTestcontainer;
 import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -15,6 +16,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 @TestConfiguration(proxyBeanMethods = false)
 @Import({
   PostgresTestcontainer.class,
+  MinioTestcontainer.class,
   MutableClockTestConfig.class,
   TestApiClient.class,
   IdentityFixtures.class,
