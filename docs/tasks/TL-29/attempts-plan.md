@@ -100,6 +100,8 @@ returns it after settling.
   the row is left alone and its current value comes back marked `stale`, so a second tab never erases a
   newer answer and a resent save is harmless.
 - Answers that arrive in the grace window are kept; `saved_at` is capped at the deadline.
+- A batch is checked whole before anything is written. An empty response (or an empty list) clears the answer.
+  Matching and ordering ids are those of the paper: the stored content renumbers them.
 
 ### 5.4 Hand-in and settling
 
@@ -113,7 +115,11 @@ returns it after settling.
 - **Teacher closes** (`CloseRoundUseCase`, after `confirmRunning`): every running attempt of the round is handed in
   in the same transaction, kind `TEACHER_CLOSED`, `handed_in_at` = the close time. A round closed by its
   closing time needs nothing: every deadline is at or before it.
-- **Cancel** still refuses while someone is taking it (`EXAM_ROUND_IN_USE`, from real counts now).
+- **Cancel** still refuses while someone is taking it (`EXAM_ROUND_IN_USE`, from real counts now). A barred
+  student's running paper is handed in by the cancel (`TEACHER_CLOSED`): without a deadline nothing else would.
+- A barred student's hand-in is refused like their saves (`ATTEMPT_BLOCKED`).
+- A running attempt whose time has passed counts as handed in on the student's list and the teacher's
+  counts, which read only; the job or the next access to the attempt stores it.
 - Restricted or removed students: their running attempt is handed in by the clock or the close like everyone's.
   Back before the deadline, they continue the same attempt (§5.1 step 3 returns it once the restriction is lifted).
 
@@ -158,9 +164,10 @@ A test asserts that no student attempt response contains a key or explanation fi
 ### 5.8 The student's list and the teacher's counts
 
 - `StudentRounds.statusOf` gains `IN_PROGRESS` (a running attempt) and `HANDED_IN` (none running, at least one
-  handed in, and no attempt left or the round closed). Same values as the mock's `learnerRounds`.
+  handed in, and no attempt left or the round closed). Same values as the mock's `learnerRounds`. A passed refusing due date counts as no attempt left.
 - The assignment item and detail gain `attemptsUsed`, `runningAttemptId`, `canStart` (open, attempts left, not
   restricted).
+- A reminder is refused for a student who handed in and has nothing running.
 - `RoundParticipantStatus` gains `HANDED_IN`; `ParticipantCounts` reads attempts (`taking` = running, not
   restricted).
 

@@ -281,6 +281,21 @@
         },
         "type": "object"
       },
+      "AnswerRequest": {
+        "properties": {
+          "baseVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "questionRevisionId": {
+            "type": "string"
+          },
+          "response": {
+            "$ref": "#/components/schemas/AnswerResponse"
+          }
+        },
+        "type": "object"
+      },
       "AnswerResponse": {
         "properties": {
           "optionIds": {
@@ -314,6 +329,54 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "AnswerResultView": {
+        "properties": {
+          "questionRevisionId": {
+            "type": "string"
+          },
+          "response": {
+            "$ref": "#/components/schemas/AnswerResponse"
+          },
+          "savedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "questionRevisionId"
+        ],
+        "type": "object"
+      },
+      "AnswerResultsView": {
+        "properties": {
+          "deadlineAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerResultView"
+            },
+            "type": "array"
+          },
+          "serverNow": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "serverNow"
+        ],
         "type": "object"
       },
       "AnswerReviewCardRequest": {
@@ -431,6 +494,13 @@
       },
       "AssignmentItem": {
         "properties": {
+          "attemptsUsed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "canStart": {
+            "type": "boolean"
+          },
           "classId": {
             "type": "string"
           },
@@ -472,6 +542,9 @@
           },
           "restricted": {
             "type": "boolean"
+          },
+          "runningAttemptId": {
+            "type": "string"
           },
           "status": {
             "enum": [
@@ -544,6 +617,36 @@
           "prompt",
           "questionRevisionId",
           "type"
+        ],
+        "type": "object"
+      },
+      "AttemptReceiptView": {
+        "properties": {
+          "answeredCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "attemptId": {
+            "type": "string"
+          },
+          "handedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "STUDENT",
+              "CLOCK",
+              "LEAVE_LIMIT",
+              "TEACHER_CLOSED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "attemptId",
+          "handedInAt",
+          "kind"
         ],
         "type": "object"
       },
@@ -4965,6 +5068,7 @@
             "enum": [
               "NOT_STARTED",
               "IN_PROGRESS",
+              "HANDED_IN",
               "ABSENT",
               "RESTRICTED"
             ],
@@ -9097,6 +9201,111 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/AttemptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-attempt"
+        ]
+      }
+    },
+    "/api/me/attempts/{attemptId}/answers": {
+      "put": {
+        "operationId": "saveMyAnswers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attemptId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/AnswerRequest"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResultsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-attempt"
+        ]
+      }
+    },
+    "/api/me/attempts/{attemptId}/hand-in": {
+      "post": {
+        "operationId": "handInMyAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attemptId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/AnswerRequest"
+                },
+                "type": "array"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptReceiptView"
                 }
               }
             },

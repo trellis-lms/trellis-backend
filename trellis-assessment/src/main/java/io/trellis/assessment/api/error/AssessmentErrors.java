@@ -203,6 +203,22 @@ public final class AssessmentErrors {
         AssessmentMessages.ATTEMPT_WINDOW_OVER.formatted(roundId));
   }
 
+  public static AttemptRefusedException attemptBlocked(final String id) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_BLOCKED, AssessmentMessages.ATTEMPT_BLOCKED.formatted(id));
+  }
+
+  public static AttemptRefusedException attemptOver(final String id) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_OVER, AssessmentMessages.ATTEMPT_OVER.formatted(id));
+  }
+
+  public static ValidationException attemptInvalid(
+      final String field, final String violation, final String message) {
+    return new ValidationException(
+        AssessmentErrorCode.ATTEMPT_INVALID, List.of(new Violation(field, violation, message)));
+  }
+
   public static ValidationException nothingToCopy() {
     return new ValidationException(
         AssessmentErrorCode.QUESTION_SET_NOTHING_TO_COPY,

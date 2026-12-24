@@ -30,6 +30,8 @@ class AssignmentItem(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    attempts_used: Annotated[int | None, Field(alias="attemptsUsed")] = None
+    can_start: Annotated[bool | None, Field(alias="canStart")] = None
     class_id: Annotated[str | None, Field(alias="classId")] = None
     class_name: Annotated[str | None, Field(alias="className")] = None
     closed_at: Annotated[AwareDatetime | None, Field(alias="closedAt")] = None
@@ -41,6 +43,7 @@ class AssignmentItem(BaseModel):
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
     restricted: bool | None = None
+    running_attempt_id: Annotated[str | None, Field(alias="runningAttemptId")] = None
     status: Status2
     title: str
 

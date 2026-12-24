@@ -59,7 +59,7 @@ class ContentEntry(BaseModel):
     text: str | None = None
 
 
-class Kind2(StrEnum):
+class Kind3(StrEnum):
     OWN = "OWN"
     VIDEO = "VIDEO"
 
@@ -70,7 +70,7 @@ class DeckRefView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    kind: Kind2
+    kind: Kind3
     title: str | None = None
 
 
@@ -108,7 +108,7 @@ class PairMatch(BaseModel):
     right_id: Annotated[str | None, Field(alias="rightId")] = None
 
 
-class Kind5(StrEnum):
+class Kind6(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"

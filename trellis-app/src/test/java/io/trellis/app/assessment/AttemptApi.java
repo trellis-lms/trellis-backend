@@ -90,6 +90,34 @@ final class AttemptApi {
     return rounds.json(rounds.post(teacher, AssessmentApi.EXAMS, exam), 201).path("id").asString();
   }
 
+  HttpResponse<String> save(final Person student, final JsonNode attempt, final Object... answers)
+      throws Exception {
+    return rounds.put(student, path(attempt) + "/answers", 0, List.of(answers));
+  }
+
+  HttpResponse<String> handIn(final Person student, final JsonNode attempt, final Object body)
+      throws Exception {
+    return rounds.post(student, path(attempt) + "/hand-in", body);
+  }
+
+  /** The revision id of the paper's question with that prompt. */
+  static String questionId(final JsonNode attempt, final String prompt) {
+    for (final JsonNode section : attempt.path("sections")) {
+      for (final JsonNode question : section.path("questions")) {
+        if (question.path("prompt").asString().equals(prompt)) {
+          return question.path("questionRevisionId").asString();
+        }
+      }
+    }
+    throw new AssertionError("No question " + prompt);
+  }
+
+  static Map<String, Object> answer(
+      final String questionRevisionId, final Map<String, Object> response, final long baseVersion) {
+    return Map.of(
+        "questionRevisionId", questionRevisionId, "response", response, "baseVersion", baseVersion);
+  }
+
   private static Map<String, Object> item(
       final String type,
       final String prompt,

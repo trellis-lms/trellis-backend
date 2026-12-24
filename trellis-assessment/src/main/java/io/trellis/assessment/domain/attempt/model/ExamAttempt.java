@@ -66,6 +66,11 @@ public record ExamAttempt(
     return running() && deadlineAt != null && now.isAfter(deadlineAt.plus(GRACE));
   }
 
+  /** Running and still within its time, which the stored state may not have caught up with. */
+  public boolean active(final Instant now) {
+    return running() && !overdue(now);
+  }
+
   public ExamAttempt ordered(final AttemptOrder chosen) {
     return changed(state, handedInAt, handInKind, chosen, leaveCount, updatedAt);
   }

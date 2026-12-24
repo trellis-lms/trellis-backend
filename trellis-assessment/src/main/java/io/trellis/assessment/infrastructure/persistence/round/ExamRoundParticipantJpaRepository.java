@@ -96,13 +96,18 @@ public interface ExamRoundParticipantJpaRepository
       value =
           """
           SELECT count(*) FILTER (WHERE p.started_at IS NOT NULL) AS "started",
-                 count(*) FILTER (WHERE p.started_at IS NOT NULL AND p.restricted_at IS NULL
-                                    AND p.invalidated_at IS NULL) AS "taking"
+                 count(*) FILTER (
+                   WHERE p.restricted_at IS NULL AND p.invalidated_at IS NULL
+                     AND EXISTS (SELECT 1 FROM exam_attempt a
+                                  WHERE a.round_id = p.round_id AND a.student_id = p.student_id
+                                    AND a.state = 'RUNNING'
+                                    AND (a.deadline_at IS NULL OR a.deadline_at >= :cutoff))
+                 ) AS "taking"
             FROM exam_round_participant p
            WHERE p.round_id = :roundId
           """,
       nativeQuery = true)
-  CountRow countsOf(@Param("roundId") Long roundId);
+  CountRow countsOf(@Param("roundId") Long roundId, @Param("cutoff") Instant cutoff);
 
   interface CountRow {
     Long getStarted();

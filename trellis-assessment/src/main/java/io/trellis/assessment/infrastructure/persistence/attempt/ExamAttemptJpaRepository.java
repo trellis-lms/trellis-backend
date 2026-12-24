@@ -1,5 +1,7 @@
 package io.trellis.assessment.infrastructure.persistence.attempt;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -47,6 +49,45 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
           """,
       nativeQuery = true)
   int updateIfVersionMatches(@Param("row") ExamAttemptEntity row);
+
+  @Query(
+      value =
+          """
+          SELECT a.* FROM exam_attempt a
+           WHERE a.state = 'RUNNING' AND a.deadline_at < :cutoff
+           ORDER BY a.deadline_at, a.id
+           LIMIT :limit
+             FOR UPDATE SKIP LOCKED
+          """,
+      nativeQuery = true)
+  List<ExamAttemptEntity> lockOverdue(@Param("cutoff") Instant cutoff, @Param("limit") int limit);
+
+  @Query(
+      value =
+          """
+          SELECT a.* FROM exam_attempt a
+           WHERE a.round_id = :roundId AND a.state = 'RUNNING'
+           ORDER BY a.id
+             FOR UPDATE
+          """,
+      nativeQuery = true)
+  List<ExamAttemptEntity> lockRunningOfRound(@Param("roundId") Long roundId);
+
+  @Query(
+      value = "SELECT a.* FROM exam_attempt a WHERE a.round_id = :roundId ORDER BY a.id",
+      nativeQuery = true)
+  List<ExamAttemptEntity> ofRound(@Param("roundId") Long roundId);
+
+  @Query(
+      value =
+          """
+          SELECT a.* FROM exam_attempt a
+           WHERE a.student_id = :studentId AND a.round_id = ANY(CAST(:roundIds AS bigint[]))
+           ORDER BY a.id
+          """,
+      nativeQuery = true)
+  List<ExamAttemptEntity> ofStudent(
+      @Param("studentId") Long studentId, @Param("roundIds") Long[] roundIds);
 
   @Query(
       value =

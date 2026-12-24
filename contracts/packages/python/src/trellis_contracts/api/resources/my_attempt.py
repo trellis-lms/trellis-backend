@@ -6,7 +6,12 @@ from urllib.parse import quote
 
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod
 from trellis_contracts.api.endpoints.paths import MyAttemptPaths
-from trellis_contracts.api.models.my_attempt import AttemptView
+from trellis_contracts.api.models.my_attempt import (
+    AnswerRequest,
+    AnswerResultsView,
+    AttemptReceiptView,
+    AttemptView,
+)
 from trellis_contracts.transport import HttpTransport
 
 
@@ -35,3 +40,21 @@ class MyAttemptResource:
             MyAttemptPaths.GET_MY_ATTEMPT.format(attemptId=quote(str(attempt_id), safe="")),
         )
         return AttemptView.model_validate_json(response.content)
+
+    def save_my_answers(self, attempt_id: str, body: list[AnswerRequest]) -> AnswerResultsView:
+        """``PUT /api/me/attempts/{attemptId}/answers``."""
+        response = self._http.request(
+            HttpMethod.PUT,
+            MyAttemptPaths.SAVE_MY_ANSWERS.format(attemptId=quote(str(attempt_id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AnswerResultsView.model_validate_json(response.content)
+
+    def hand_in_my_attempt(self, attempt_id: str, body: list[AnswerRequest]) -> AttemptReceiptView:
+        """``POST /api/me/attempts/{attemptId}/hand-in``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            MyAttemptPaths.HAND_IN_MY_ATTEMPT.format(attemptId=quote(str(attempt_id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AttemptReceiptView.model_validate_json(response.content)

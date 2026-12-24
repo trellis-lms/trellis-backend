@@ -3,6 +3,8 @@ package io.trellis.assessment.application.attempt.port;
 import io.trellis.assessment.domain.attempt.model.AttemptAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptEvent;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +27,22 @@ public interface AttemptRepository {
   boolean record(AttemptEvent event);
 
   List<AttemptAnswer> answersOf(Long attemptId);
+
+  /** Adds or replaces the answer to one question. */
+  void saveAnswer(Long attemptId, AttemptAnswer answer);
+
+  /**
+   * Locks up to {@code limit} running attempts whose deadline is before {@code cutoff}, skipping
+   * those another transaction holds.
+   */
+  List<ExamAttempt> lockOverdue(Instant cutoff, int limit);
+
+  List<ExamAttempt> lockRunningOfRound(Long roundId);
+
+  List<ExamAttempt> ofRound(Long roundId);
+
+  /** The student's attempts in the rounds, oldest first. */
+  List<ExamAttempt> ofStudent(Long studentId, Collection<Long> roundIds);
 
   /** Whether any of the student's papers holds one of these question revisions. */
   boolean hasPaperWith(Long studentId, List<Long> questionRevisionIds);

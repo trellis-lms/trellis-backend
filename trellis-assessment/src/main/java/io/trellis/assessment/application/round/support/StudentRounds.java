@@ -8,10 +8,13 @@ import io.trellis.assessment.api.dto.AssignmentKind;
 import io.trellis.assessment.api.dto.AssignmentStatus;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundState;
+import io.trellis.assessment.application.attempt.port.AttemptRepository;
 import io.trellis.assessment.application.round.port.RoundQueries;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.view.RoundExamView;
 import io.trellis.assessment.application.support.Caller;
+import io.trellis.assessment.domain.attempt.model.ExamAttempt;
+import io.trellis.assessment.domain.attempt.policy.AttemptDeadline;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.assessment.domain.round.model.RoundSettings;
@@ -41,13 +44,20 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   private final RoundQueries roundQueries;
   private final ClassRoster classRoster;
   private final RoundClock clock;
+  private final AttemptRepository attemptRepository;
 
   @Override
   public List<AssignmentItem> assignmentsOf(final Long studentId) {
     final Seen seen = seenBy(studentId);
     final Map<Long, RoundExamView> exams =
         roundQueries.examsOf(seen.rounds().stream().map(ExamRound::id).toList());
-    return seen.rounds().stream().map(round -> seen.itemOf(round, exams.get(round.id()))).toList();
+    final Map<Long, List<ExamAttempt>> attempts = attemptsOf(studentId, seen.rounds());
+    return seen.rounds().stream()
+        .map(
+            round ->
+                seen.itemOf(
+                    round, exams.get(round.id()), attempts.getOrDefault(round.id(), List.of())))
+        .toList();
   }
 
   @Override
@@ -65,7 +75,10 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
               final RoundExamView exam = roundQueries.examsOf(List.of(round.id())).get(round.id());
               final RoundSettings settings = round.settings();
               return new ExamAssignmentDetail(
-                  seen.itemOf(round, exam),
+                  seen.itemOf(
+                      round,
+                      exam,
+                      attemptsOf(studentId, List.of(round)).getOrDefault(round.id(), List.of())),
                   settings.mode(),
                   settings.durationMinutes(),
                   settings.maxAttempts(),
@@ -97,6 +110,14 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
       return participant != null
           && (participant.restrictedAt() != null || participant.invalidatedAt() != null);
     }
+  }
+
+  private Map<Long, List<ExamAttempt>> attemptsOf(
+      final Long studentId, final List<ExamRound> rounds) {
+    return attemptRepository
+        .ofStudent(studentId, rounds.stream().map(ExamRound::id).toList())
+        .stream()
+        .collect(Collectors.groupingBy(ExamAttempt::roundId));
   }
 
   private Seen seenBy(final Long studentId) {
@@ -140,7 +161,8 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
       Map<Long, RoundParticipant> rows,
       Instant now) {
 
-    AssignmentItem itemOf(final ExamRound round, final RoundExamView exam) {
+    AssignmentItem itemOf(
+        final ExamRound round, final RoundExamView exam, final List<ExamAttempt> attempts) {
       final RoundSettings settings = round.settings();
       final ClassHead head =
           settings.classIds().stream()
@@ -149,6 +171,13 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
               .findFirst()
               .orElse(null);
       final RoundParticipant row = rows.get(round.id());
+      final RoundState state = round.stateAt(now);
+      final ExamAttempt running =
+          attempts.stream().filter(attempt -> attempt.active(now)).findFirst().orElse(null);
+      final Instant deadline = AttemptDeadline.of(settings, now);
+      final boolean startable =
+          (settings.maxAttempts() == null || attempts.size() < settings.maxAttempts())
+              && (deadline == null || now.isBefore(deadline));
       return new AssignmentItem(
           AssignmentKind.EXAM,
           round.id().toString(),
@@ -161,11 +190,25 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
           settings.closesAt(),
           round.closedAsOf(now),
           settings.dueAt(),
-          statusOf(round.stateAt(now)),
-          row != null && row.restrictedAt() != null);
+          statusOf(state, running != null, !attempts.isEmpty(), startable),
+          row != null && row.restrictedAt() != null,
+          attempts.size(),
+          running == null ? null : running.id().toString(),
+          state == RoundState.OPEN && startable && !new SeenRound(round, row).barred());
     }
 
-    private static AssignmentStatus statusOf(final RoundState state) {
+    private static AssignmentStatus statusOf(
+        final RoundState state,
+        final boolean running,
+        final boolean attempted,
+        final boolean startable) {
+      if (running) {
+        return AssignmentStatus.IN_PROGRESS;
+      }
+      final boolean stillOpen = state == RoundState.SCHEDULED || state == RoundState.OPEN;
+      if (attempted && !(stillOpen && startable)) {
+        return AssignmentStatus.HANDED_IN;
+      }
       return switch (state) {
         case SCHEDULED -> AssignmentStatus.UPCOMING;
         case OPEN -> AssignmentStatus.TO_DO;

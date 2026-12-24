@@ -73,7 +73,18 @@ public final class AssessmentMessages {
   public static final String ATTEMPT_LIMIT_REACHED = "No attempt is left for exam round %s";
   public static final String ATTEMPT_WINDOW_OVER = "The time for exam round %s has passed";
 
+  public static final String ATTEMPT_BLOCKED = "Attempt %s is blocked by the teacher";
+  public static final String ATTEMPT_OVER = "Attempt %s is handed in";
+  public static final String ATTEMPT_ITEMS = "%s must hold 1 to %s entries";
+  public static final String ATTEMPT_ENTRY_REPEATED = "%s repeats a question";
+  public static final String ATTEMPT_QUESTION_UNKNOWN = "%s is not a question of this paper";
+  public static final String ATTEMPT_RESPONSE_INVALID = "%s does not fit the question's type";
+
   public static final class Fields {
+    public static final String ANSWERS = "answers";
+    public static final String QUESTION_REVISION_ID = "questionRevisionId";
+    public static final String RESPONSE = "response";
+    public static final String BASE_VERSION = "baseVersion";
     public static final String AUDIENCE = "audience";
     public static final String CLASS_IDS = "classIds";
     public static final String STUDENT_IDS = "studentIds";

@@ -159,6 +159,8 @@ class MyAttemptPaths:
 
     START_MY_ATTEMPT: Final = "/api/me/assignments/{roundId}/attempts"
     GET_MY_ATTEMPT: Final = "/api/me/attempts/{attemptId}"
+    SAVE_MY_ANSWERS: Final = "/api/me/attempts/{attemptId}/answers"
+    HAND_IN_MY_ATTEMPT: Final = "/api/me/attempts/{attemptId}/hand-in"
 
 
 class MyCapabilitiesPaths:

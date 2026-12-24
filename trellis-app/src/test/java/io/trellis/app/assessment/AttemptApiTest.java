@@ -2,6 +2,7 @@ package io.trellis.app.assessment;
 
 import static io.trellis.app.assessment.AttemptApi.ACCEPTED_ANSWER;
 import static io.trellis.app.assessment.AttemptApi.EXPLANATION;
+import static io.trellis.app.assessment.AttemptApi.questionId;
 import static io.trellis.app.assessment.RoundApi.ROUNDS;
 import static io.trellis.app.assessment.RoundApi.path;
 import static io.trellis.app.assessment.RoundApi.settings;
@@ -265,6 +266,169 @@ class AttemptApiTest {
     api.json(pictures.url(student.token(), inPrompt), 200);
     api.json(pictures.url(student.token(), inExplanation), 404);
     api.json(pictures.url(api.student().token(), inPrompt), 404);
+  }
+
+  @Test
+  void anAnswerOfEveryTypeIsKeptAndComesBackWithThePaper() throws Exception {
+    // Given
+    val attempt = attempts.started(student, assign(settings("Answers", classId)));
+    val given =
+        Map.of(
+            "single", Map.<String, Object>of("optionIds", List.of("B")),
+            "multiple", Map.<String, Object>of("optionIds", List.of("A", "C")),
+            "truth", Map.<String, Object>of("value", false),
+            "group",
+                Map.<String, Object>of(
+                    "statementAnswers", List.of(Map.of("statementId", "s1", "value", false))),
+            "short", Map.<String, Object>of("text", "Ha Noi"),
+            "pair",
+                Map.<String, Object>of(
+                    "pairs",
+                    List.of(
+                        Map.of(
+                            "leftId",
+                            "l1",
+                            "rightId",
+                            questionOf(attempt, "PAIR")
+                                .path("content")
+                                .path("rightEntries")
+                                .path(0)
+                                .path("id")
+                                .asString()))),
+            "ordering", Map.<String, Object>of("orderedIds", orderingIds(attempt)),
+            "essay", Map.<String, Object>of("text", "Long answer"));
+    val answers =
+        given.entrySet().stream()
+            .map(e -> AttemptApi.answer(questionId(attempt, e.getKey()), e.getValue(), 0))
+            .toArray();
+
+    // When
+    api.json(attempts.save(student, attempt, answers), 200);
+    val read = api.json(attempts.read(student, attempt), 200);
+
+    // Then
+    assertEquals(8, read.path("answers").size());
+    for (val saved : read.path("answers")) {
+      assertEquals(1, saved.path("version").asInt());
+    }
+  }
+
+  @Test
+  void aSaveBasedOnAnOlderVersionDoesNotOverwriteTheNewerAnswer() throws Exception {
+    // Given
+    val attempt = attempts.started(student, assign(settings("Tabs", classId)));
+    val id = questionId(attempt, "short");
+    api.json(attempts.save(student, attempt, text(id, "first", 0)), 200);
+    api.json(attempts.save(student, attempt, text(id, "second", 1)), 200);
+
+    // When
+    val stale =
+        api.json(attempts.save(student, attempt, text(id, "from another tab", 1)), 200)
+            .path("items")
+            .path(0);
+
+    // Then
+    assertTrue(stale.path("stale").asBoolean());
+    assertEquals(2, stale.path("version").asInt());
+    assertEquals("second", stale.path("response").path("text").asString());
+    val read = api.json(attempts.read(student, attempt), 200);
+    assertEquals("second", read.path("answers").path(0).path("response").path("text").asString());
+  }
+
+  @Test
+  void anAnswerThatDoesNotFitThePaperIsRefusedAndNothingIsStored() throws Exception {
+    // Given
+    val attempt = attempts.started(student, assign(settings("Bad", classId)));
+    val good = text(questionId(attempt, "short"), "kept?", 0);
+    val single = questionId(attempt, "single");
+
+    // When / Then
+    for (val bad :
+        List.of(
+            AttemptApi.answer("999999", Map.of("text", "x"), 0),
+            AttemptApi.answer(single, Map.of("optionIds", List.of("A", "B")), 0),
+            AttemptApi.answer(single, Map.of("optionIds", List.of("Z")), 0),
+            AttemptApi.answer(single, Map.of("text", "A"), 0),
+            text(questionId(attempt, "essay"), "a".repeat(20_001), 0))) {
+      assertEquals(
+          "ATTEMPT_INVALID",
+          api.json(attempts.save(student, attempt, good, bad), 422).path("code").asString());
+    }
+    assertTrue(api.json(attempts.read(student, attempt), 200).path("answers").isEmpty());
+  }
+
+  @Test
+  void theListFollowsThePaperFromStartToHandIn() throws Exception {
+    // Given
+    val round = assign(settings("Status", classId));
+    val before = mine();
+    val attempt = attempts.started(student, round);
+    val running = mine();
+
+    // When
+    val receipt =
+        api.json(
+            attempts.handIn(
+                student, attempt, List.of(text(questionId(attempt, "short"), "done", 0))),
+            200);
+    val after = mine();
+
+    // Then
+    assertEquals("TO_DO", before.path("status").asString());
+    assertTrue(before.path("canStart").asBoolean());
+    assertEquals("IN_PROGRESS", running.path("status").asString());
+    assertEquals(attempt.path("id").asString(), running.path("runningAttemptId").asString());
+    assertEquals("HANDED_IN", after.path("status").asString());
+    assertEquals(1, after.path("attemptsUsed").asInt());
+    assertFalse(after.path("canStart").asBoolean());
+    assertEquals(1, receipt.path("answeredCount").asInt());
+    assertEquals("STUDENT", receipt.path("kind").asString());
+    assertEquals(
+        "HANDED_IN",
+        api.json(api.get(teacher, path(round) + "/participants"), 200)
+            .path("items")
+            .path(0)
+            .path("status")
+            .asString());
+    api.json(
+        api.post(
+            teacher,
+            path(round) + "/reminders",
+            Map.of("studentIds", List.of(student.id().toString()), "text", "Hand in")),
+        409);
+    assertEquals(receipt, api.json(attempts.handIn(student, attempt, null), 200));
+    assertEquals(
+        "ATTEMPT_OVER",
+        api.json(attempts.save(student, attempt, text(questionId(attempt, "short"), "x", 1)), 409)
+            .path("code")
+            .asString());
+  }
+
+  private JsonNode mine() throws Exception {
+    return api.json(api.get(student, AttemptApi.MINE), 200).path("items").path(0);
+  }
+
+  private static Map<String, Object> text(
+      final String questionRevisionId, final String text, final long baseVersion) {
+    return AttemptApi.answer(questionRevisionId, Map.of("text", text), baseVersion);
+  }
+
+  private static List<String> orderingIds(final JsonNode attempt) {
+    val ids = new ArrayList<String>();
+    questionOf(attempt, "ORDERING")
+        .path("content")
+        .path("items")
+        .forEach(item -> ids.add(item.path("id").asString()));
+    return ids;
+  }
+
+  private static JsonNode questionOf(final JsonNode attempt, final String type) {
+    for (val question : attempt.path("sections").path(0).path("questions")) {
+      if (question.path("type").asString().equals(type)) {
+        return question;
+      }
+    }
+    throw new AssertionError("No question of type " + type);
   }
 
   private String upload(final MediaApi pictures) throws Exception {

@@ -44,6 +44,12 @@ public enum AssessmentErrorCode implements ErrorCode {
   ATTEMPT_LIMIT_REACHED(ErrorCategory.CONFLICT, "No attempt is left"),
   /** The time in which a new attempt could run has passed. */
   ATTEMPT_WINDOW_OVER(ErrorCategory.CONFLICT, "The time for this exam has passed"),
+  /** A save or hand-in of a student the teacher barred; what was saved stays. */
+  ATTEMPT_BLOCKED(ErrorCategory.CONFLICT, "Your paper is blocked"),
+  /** The paper is handed in, so nothing more is saved. */
+  ATTEMPT_OVER(ErrorCategory.CONFLICT, "The paper is handed in"),
+  /** An answer or event that does not fit the paper; the violations name each one. */
+  ATTEMPT_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The request does not fit the paper"),
   /** The exam shows more distinct pictures than one exam may hold. */
   EXAM_TOO_MANY_PICTURES(ErrorCategory.UNPROCESSABLE_ENTITY, "The exam has too many pictures"),
   /** The content or the answer key breaks a rule of its question type. */

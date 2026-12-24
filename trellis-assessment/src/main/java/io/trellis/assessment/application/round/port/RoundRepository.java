@@ -78,7 +78,8 @@ public interface RoundRepository {
   /** The students with a participant row, by round. */
   Map<Long, Set<Long>> participantIdsOf(Collection<Long> roundIds);
 
-  ParticipantCounts participantCountsOf(Long roundId);
+  /** At {@code now}: a paper whose time has passed is not being taken. */
+  ParticipantCounts participantCountsOf(Long roundId, Instant now);
 
   /** The rounds among the ids in the order given. */
   List<ExamRound> findAllById(Collection<Long> ids);

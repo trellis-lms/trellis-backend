@@ -737,6 +737,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/attempts/{attemptId}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveMyAnswers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/attempts/{attemptId}/hand-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["handInMyAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/capabilities": {
         parameters: {
             query?: never;
@@ -2273,6 +2305,12 @@ export interface components {
             pairs?: components["schemas"]["PairMatch"][];
             statementAnswers?: components["schemas"]["StatementAnswer"][];
         };
+        AnswerRequest: {
+            /** Format: int64 */
+            baseVersion?: number;
+            questionRevisionId?: string;
+            response?: components["schemas"]["AnswerResponse"];
+        };
         AnswerResponse: {
             optionIds?: string[];
             orderedIds?: string[];
@@ -2280,6 +2318,22 @@ export interface components {
             statementAnswers?: components["schemas"]["StatementValue"][];
             text?: string;
             value?: boolean;
+        };
+        AnswerResultsView: {
+            /** Format: date-time */
+            deadlineAt?: string;
+            items: components["schemas"]["AnswerResultView"][];
+            /** Format: date-time */
+            serverNow: string;
+        };
+        AnswerResultView: {
+            questionRevisionId: string;
+            response?: components["schemas"]["AnswerResponse"];
+            /** Format: date-time */
+            savedAt?: string;
+            stale?: boolean;
+            /** Format: int64 */
+            version?: number;
         };
         AnswerReviewCardRequest: {
             cardId: string;
@@ -2314,6 +2368,9 @@ export interface components {
             cardIds: string[];
         };
         AssignmentItem: {
+            /** Format: int32 */
+            attemptsUsed?: number;
+            canStart?: boolean;
             classId?: string;
             className?: string;
             /** Format: date-time */
@@ -2331,6 +2388,7 @@ export interface components {
             /** Format: date-time */
             publishedAt?: string;
             restricted?: boolean;
+            runningAttemptId?: string;
             /** @enum {string} */
             status: "UPCOMING" | "TO_DO" | "IN_PROGRESS" | "HANDED_IN" | "MISSED";
             title: string;
@@ -2345,6 +2403,15 @@ export interface components {
             questionRevisionId: string;
             /** @enum {string} */
             type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+        };
+        AttemptReceiptView: {
+            /** Format: int32 */
+            answeredCount?: number;
+            attemptId: string;
+            /** Format: date-time */
+            handedInAt: string;
+            /** @enum {string} */
+            kind: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
         };
         AttemptSectionView: {
             questions: components["schemas"]["AttemptQuestionView"][];
@@ -3641,7 +3708,7 @@ export interface components {
             name: string;
             reachable?: boolean;
             /** @enum {string} */
-            status: "NOT_STARTED" | "IN_PROGRESS" | "ABSENT" | "RESTRICTED";
+            status: "NOT_STARTED" | "IN_PROGRESS" | "HANDED_IN" | "ABSENT" | "RESTRICTED";
             studentId: string;
         };
         RoundReasonRequest: {
@@ -5850,6 +5917,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveMyAnswers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnswerResultsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    handInMyAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AttemptReceiptView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

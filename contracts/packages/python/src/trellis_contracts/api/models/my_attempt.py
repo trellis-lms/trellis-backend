@@ -12,6 +12,24 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from trellis_contracts.api.models.common import QuestionContent, Type2
 
 
+class Kind1(StrEnum):
+    STUDENT = "STUDENT"
+    CLOCK = "CLOCK"
+    LEAVE_LIMIT = "LEAVE_LIMIT"
+    TEACHER_CLOSED = "TEACHER_CLOSED"
+
+
+class AttemptReceiptView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int | None, Field(alias="answeredCount")] = None
+    attempt_id: Annotated[str, Field(alias="attemptId")]
+    handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
+    kind: Kind1
+
+
 class HandInKind(StrEnum):
     STUDENT = "STUDENT"
     CLOCK = "CLOCK"
@@ -57,6 +75,28 @@ class AnswerResponse(BaseModel):
     value: bool | None = None
 
 
+class AnswerResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
+    response: AnswerResponse | None = None
+    saved_at: Annotated[AwareDatetime | None, Field(alias="savedAt")] = None
+    stale: bool | None = None
+    version: int | None = None
+
+
+class AnswerResultsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    deadline_at: Annotated[AwareDatetime | None, Field(alias="deadlineAt")] = None
+    items: list[AnswerResultView]
+    server_now: Annotated[AwareDatetime, Field(alias="serverNow")]
+
+
 class AttemptQuestionView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -87,6 +127,16 @@ class SavedAnswerView(BaseModel):
     response: AnswerResponse
     saved_at: Annotated[AwareDatetime, Field(alias="savedAt")]
     version: int | None = None
+
+
+class AnswerRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    base_version: Annotated[int | None, Field(alias="baseVersion")] = None
+    question_revision_id: Annotated[str | None, Field(alias="questionRevisionId")] = None
+    response: AnswerResponse | None = None
 
 
 class AttemptView(BaseModel):

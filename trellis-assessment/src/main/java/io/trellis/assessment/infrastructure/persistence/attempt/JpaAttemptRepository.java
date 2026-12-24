@@ -5,6 +5,8 @@ import io.trellis.assessment.domain.attempt.model.AttemptAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptEvent;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -61,6 +63,41 @@ class JpaAttemptRepository implements AttemptRepository {
   @Override
   public List<AttemptAnswer> answersOf(final Long attemptId) {
     return answers.ofAttempt(attemptId).stream().map(mapper::toAnswer).toList();
+  }
+
+  @Override
+  public void saveAnswer(final Long attemptId, final AttemptAnswer answer) {
+    answers.upsert(
+        attemptId,
+        answer.questionRevisionId(),
+        mapper.write(answer.response()),
+        answer.version(),
+        answer.savedAt());
+  }
+
+  @Override
+  public List<ExamAttempt> lockOverdue(final Instant cutoff, final int limit) {
+    return attempts.lockOverdue(cutoff, limit).stream().map(mapper::toDomain).toList();
+  }
+
+  @Override
+  public List<ExamAttempt> lockRunningOfRound(final Long roundId) {
+    return attempts.lockRunningOfRound(roundId).stream().map(mapper::toDomain).toList();
+  }
+
+  @Override
+  public List<ExamAttempt> ofRound(final Long roundId) {
+    return attempts.ofRound(roundId).stream().map(mapper::toDomain).toList();
+  }
+
+  @Override
+  public List<ExamAttempt> ofStudent(final Long studentId, final Collection<Long> roundIds) {
+    if (roundIds.isEmpty()) {
+      return List.of();
+    }
+    return attempts.ofStudent(studentId, roundIds.toArray(Long[]::new)).stream()
+        .map(mapper::toDomain)
+        .toList();
   }
 
   @Override

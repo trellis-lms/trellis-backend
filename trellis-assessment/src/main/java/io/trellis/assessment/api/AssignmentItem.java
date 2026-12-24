@@ -14,6 +14,9 @@ import java.time.Instant;
  * @param closesAt the planned closing time
  * @param closedAt when it actually stopped taking work, or null while it still may
  * @param restricted the teacher has barred this student from it
+ * @param attemptsUsed how many attempts the student has made
+ * @param runningAttemptId the attempt to resume, or null
+ * @param canStart open, an attempt left, time left and not barred
  */
 public record AssignmentItem(
     @NotNull AssignmentKind kind,
@@ -28,4 +31,7 @@ public record AssignmentItem(
     Instant closedAt,
     Instant dueAt,
     @NotNull AssignmentStatus status,
-    boolean restricted) {}
+    boolean restricted,
+    int attemptsUsed,
+    String runningAttemptId,
+    boolean canStart) {}
