@@ -91,7 +91,11 @@ public class IdentityFixtures {
   }
 
   public NativeSession session(final UserStatus status) {
-    val userId = nativeUser(status);
+    return signIn(nativeUser(status));
+  }
+
+  /** A session of an existing account, opened at the current time of the test clock. */
+  public NativeSession signIn(final Long userId) {
     val access = tokens.issue(TokenType.ACCESS);
     val refresh = tokens.issue(TokenType.REFRESH);
     val now = clock.instant();

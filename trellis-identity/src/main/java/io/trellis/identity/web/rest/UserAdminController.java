@@ -1,13 +1,15 @@
 package io.trellis.identity.web.rest;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.common.page.PageSize;
 import io.trellis.identity.api.security.IdentityRateLimitPolicies;
-import io.trellis.identity.application.port.UserDirectoryFilter;
 import io.trellis.identity.application.usecase.useradmin.GetUserUseCase;
 import io.trellis.identity.application.usecase.useradmin.ListUserSessionsUseCase;
+import io.trellis.identity.application.usecase.useradmin.ListUsersQuery;
 import io.trellis.identity.application.usecase.useradmin.ListUsersUseCase;
 import io.trellis.identity.application.usecase.useradmin.RestoreUserUseCase;
 import io.trellis.identity.application.usecase.useradmin.RevokeUserSessionUseCase;
@@ -53,10 +55,38 @@ class UserAdminController {
       @RequestParam(defaultValue = PageSize.DEFAULT_TEXT) final int first,
       @RequestParam(required = false) final String after,
       @RequestParam(required = false) final String q,
-      @RequestParam(required = false) final UserStatus status,
-      @RequestParam(required = false) final UserType type) {
-    return UserAdminResponseMapper.toAdminUserPage(
-        listUsers.execute(ctx, new UserDirectoryFilter(q, status, type), after, first));
+      @Parameter(schema = @Schema(implementation = UserStatus.class))
+          @RequestParam(required = false)
+          final String status,
+      @Parameter(schema = @Schema(implementation = UserType.class)) @RequestParam(required = false)
+          final String type,
+      @RequestParam(required = false) final String role,
+      @Parameter(schema = @Schema(type = "string", format = "date-time"))
+          @RequestParam(required = false)
+          final String createdFrom,
+      @Parameter(schema = @Schema(type = "string", format = "date-time"))
+          @RequestParam(required = false)
+          final String createdTo,
+      @Parameter(schema = @Schema(type = "string", format = "date-time"))
+          @RequestParam(required = false)
+          final String lastSignInFrom,
+      @Parameter(schema = @Schema(type = "string", format = "date-time"))
+          @RequestParam(required = false)
+          final String lastSignInTo,
+      @Parameter(schema = @Schema(type = "boolean")) @RequestParam(required = false)
+          final String neverSignedIn) {
+    final ListUsersQuery query =
+        new ListUsersQuery(
+            q,
+            status,
+            type,
+            role,
+            createdFrom,
+            createdTo,
+            lastSignInFrom,
+            lastSignInTo,
+            neverSignedIn);
+    return UserAdminResponseMapper.toAdminUserPage(listUsers.execute(ctx, query, after, first));
   }
 
   @GetMapping("/{id}")

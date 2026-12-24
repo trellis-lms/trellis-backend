@@ -8,6 +8,7 @@ import io.trellis.common.page.PageSize;
 import io.trellis.identity.api.security.IdentityPermissions;
 import io.trellis.identity.application.port.UserAdminQueries;
 import io.trellis.identity.application.port.UserDirectoryFilter;
+import io.trellis.identity.application.support.UserDirectoryFilters;
 import io.trellis.identity.application.view.AdminUserSummary;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,17 +19,17 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ListUsersUseCase {
   private final UserAdminQueries queries;
+  private final UserDirectoryFilters directoryFilters;
 
   @RequiresPermission(anyOf = IdentityPermissions.USER_READ)
   @Transactional(readOnly = true)
   @Observed(name = "identity.user-admin.list")
   public CursorPage<AdminUserSummary> execute(
-      final RequestContext ctx,
-      final UserDirectoryFilter filter,
-      final String after,
-      final int first) {
+      final RequestContext ctx, final ListUsersQuery query, final String after, final int first) {
     PageSize.require(first);
 
-    return queries.page(filter, after, first);
+    final UserDirectoryFilter filter = directoryFilters.of(query);
+
+    return queries.page(filter, ctx.requestTime(), after, first);
   }
 }

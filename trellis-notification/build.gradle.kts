@@ -8,6 +8,7 @@ dependencies {
   implementation(project(":trellis-common"))
   implementation(project(":trellis-platform"))
   implementation(libs.spring.boot.starter.data.jpa)
+  implementation(libs.swagger.annotations)
   implementation("io.micrometer:micrometer-observation")
   implementation("org.springframework:spring-tx")
 }

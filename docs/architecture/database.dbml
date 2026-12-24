@@ -455,10 +455,11 @@ Table role_grant {
   expires_at timestamptz [null]
   indexes {
     (user_id, role_id, scope_type, scope_id) [unique, name: 'uq_role_grant']
+    (role_id, user_id) [name: 'ix_role_grant_role_user']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/identity/007-role-grant.sql
-Who holds which role over which scope; scope ('*', '*') is a global grant. user_id is the id of a users row (no foreign key, ADR 0004; the application validates it, ADR 0013): a person is users.type USER and a program SERVICE, so the grant stores neither. role_id is the id of a role row (roles are never deleted). scope_id names a resource of any registered type, and granted_by may hold values such as 'system' or 'liquibase:dev-seed', so it is not an id. No secondary index: the unique constraint leads with user_id, which is how every permission check and grant listing arrives, and it is also the upsert target of a re-grant.
+Who holds which role over which scope; scope ('*', '*') is a global grant. user_id is the id of a users row (no foreign key, ADR 0004; the application validates it, ADR 0013): a person is users.type USER and a program SERVICE, so the grant stores neither. role_id is the id of a role row (roles are never deleted). scope_id names a resource of any registered type, and granted_by may hold values such as 'system' or 'liquibase:dev-seed', so it is not an id. The unique constraint leads with user_id, which is how every permission check and grant listing arrives, and it is also the upsert target of a re-grant. The (role_id, user_id) index (schema/identity/019-role-grant-role-index.sql) serves the user list's role filter.
 CONSTRAINT uq_role_grant UNIQUE (user_id, role_id, scope_type, scope_id)
 '''
 }
@@ -483,12 +484,14 @@ Table notification {
   indexes {
     (code) [unique, name: 'uq_notification_code']
     (created_at, id) [name: 'ix_notification_created']
+    published_at [name: 'ix_notification_published']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/notification/001-notification.sql
 Notification aggregate of the sample module. code is the public id (unique, the lookup key of every endpoint); version is the optimistic lock and the ETag. The created index matches the list API's keyset order (created_at DESC, id DESC). Sequence increment stays 1 because native defaults and Hibernate share it (ADR 0004). author_id and published_by are ids of users rows (ADR 0013), NULL when the system acted, which has no row.
 CONSTRAINT uq_notification_code UNIQUE (code)
 INDEX ix_notification_created: (created_at DESC, id DESC)
+INDEX ix_notification_published: (published_at), for the publication range filter (schema/notification/006-notification-published-index.sql)
 '''
 }
 

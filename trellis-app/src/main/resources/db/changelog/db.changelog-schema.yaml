@@ -61,6 +61,8 @@ databaseChangeLog:
       file: db/changelog/schema/identity/017-maintenance-permission.sql
   - include:
       file: db/changelog/schema/identity/018-permission.sql
+  - include:
+      file: db/changelog/schema/identity/019-role-grant-role-index.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql
@@ -72,6 +74,8 @@ databaseChangeLog:
       file: db/changelog/schema/notification/004-inbox-item.sql
   - include:
       file: db/changelog/schema/notification/005-inbox-permission.sql
+  - include:
+      file: db/changelog/schema/notification/006-notification-published-index.sql
   - include:
       file: db/changelog/schema/learning-content/001-course.sql
   - include:

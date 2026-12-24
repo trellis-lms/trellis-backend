@@ -59,7 +59,6 @@ public class NotificationAccess {
         NotificationVisibility.READER_STATUSES,
         NotificationVisibility.audiencesFor(reader),
         reader.userId(),
-        query.audience(),
-        query.titleContains());
+        NotificationSearches.of(query));
   }
 }
