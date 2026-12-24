@@ -32,6 +32,15 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### The audit download no longer has an `eventId` column
+
+- **What changed:** the CSV file of audit events had two columns, `id` and `eventId`, that always
+  held the same number. `eventId` is gone; `id` is unchanged. The columns after it move one place to
+  the left.
+- **Who is affected:** anyone whose spreadsheet or script reads this file by column position or
+  expects an `eventId` column.
+- **What to do:** use `id`, and read columns by their header name.
+
 ### A study day starts at 04:00, and a time zone must be a place name
 
 - **What changed:** an exercise done between midnight and 04:00 counts for the day before, and exercises

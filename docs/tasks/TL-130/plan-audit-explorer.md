@@ -99,6 +99,5 @@ and verification. No externally released API is renamed by this work.
 - The identity changeset for the export permission is `016-audit-export-permission`
   (`identity-016-audit-export-permission`). TL-127 owns identity 012-015 on its own branch, so
   TL-127 must merge first; if it does not, the numbers swap and this file is renumbered.
-- The CSV `eventId` column equals `id` on purpose: an audit event has no separate event id, its
-  identity column is the event id, and the JSON view maps `eventId` to the decimal string of `id`
-  (ADR 0004, no client-generated keys).
+- The CSV has no `eventId` column: an audit event has no separate event id (ADR 0004), so it only
+  repeated `id`. The JSON view still returns `eventId` as the decimal string of `id`.

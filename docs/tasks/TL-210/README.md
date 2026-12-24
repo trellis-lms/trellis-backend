@@ -1,8 +1,7 @@
-# TL-210 — Admin list filters
+# TL-210 — [BE] Admin list filters: notices (status, severity, source, dates) and users (role, created, last sign-in)
 
-Jira: [TL-210](https://tama-nguyen.atlassian.net/browse/TL-210). The heading is a working title: it was
-not checked against Jira. Repository status: backend committed on `feat/TL-210-admin-list-filters`,
-not pushed. The web screens are a separate change in trellis-web.
+Jira: [TL-210](https://tama-nguyen.atlassian.net/browse/TL-210). Status: In Progress; backend
+done, the web screens are a separate change in trellis-web.
 
 | Document | Purpose and status | Affected modules or contracts | Relevant commits |
 | --- | --- | --- | --- |
