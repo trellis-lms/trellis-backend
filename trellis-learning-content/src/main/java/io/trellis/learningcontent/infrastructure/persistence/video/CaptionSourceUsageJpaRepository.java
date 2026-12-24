@@ -15,8 +15,8 @@ public interface CaptionSourceUsageJpaRepository
   @Query(
       value =
           """
-          INSERT INTO caption_source_usage (source, usage_day, calls, successes, cost_micros)
-          VALUES (:source, :day, 0, 0, 0)
+          INSERT INTO caption_source_usage (source, usage_day, calls, settled, successes, cost_micros)
+          VALUES (:source, :day, 0, 0, 0, 0)
           ON CONFLICT ON CONSTRAINT uq_caption_source_usage DO NOTHING
           """,
       nativeQuery = true)
@@ -49,6 +49,7 @@ public interface CaptionSourceUsageJpaRepository
           """
           UPDATE caption_source_usage
              SET cost_micros = cost_micros + :difference,
+                 settled = settled + 1,
                  successes = successes + :successes
            WHERE source = :source
              AND usage_day = :day
@@ -77,6 +78,8 @@ public interface CaptionSourceUsageJpaRepository
 
     int getCalls();
 
+    int getSettled();
+
     int getSuccesses();
 
     long getCostMicros();
@@ -89,6 +92,7 @@ public interface CaptionSourceUsageJpaRepository
           SELECT a.provider AS "provider",
                  u.usage_day AS "usageDay",
                  CAST(SUM(u.calls) AS integer) AS "calls",
+                 CAST(SUM(u.settled) AS integer) AS "settled",
                  CAST(SUM(u.successes) AS integer) AS "successes",
                  CAST(SUM(u.cost_micros) AS bigint) AS "costMicros"
             FROM caption_source_usage u

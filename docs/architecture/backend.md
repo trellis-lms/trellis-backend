@@ -238,7 +238,7 @@ Problem body (all errors, `Content-Type: application/problem+json`):
 | DLQ | topic `<eventType>.dlq` (or `<sourceTopic>.dlq` when unparseable); headers `x-dlq-original-topic`, `-original-partition`, `-original-offset`, `-consumer`, `-exception`, `-error`, `-attempts`, `-failed-at` | `DeadLetterPublisher` |
 | Failure modes | `CONTINUE` = DLQ then ack; `THROW` = no DLQ, no ack, stop the consumer | `FailureMode`, `KafkaConsumers` |
 | Inbox | `processed_event(consumer_name, event_id, processed_at, correlation_id)`, owned by Java Liquibase | `events/002-processed-event.sql` |
-| Envelope | `contracts/events/envelope.schema.json`; example round-trips | `EventEnvelope`, `EnvelopeContractTest` |
+| Envelope | `contracts/events/envelope.schema.json`; every example validates, the envelope round-trips | `EventEnvelope`, `EnvelopeContractTest` |
 
 With a non-empty `trellis.events.topic-prefix`, topics (and DLQs) are `<prefix><eventType>[.dlq]`; the prefix is
 empty by default, which matches the Python worker.

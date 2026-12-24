@@ -702,6 +702,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "settled": {
+            "format": "int32",
+            "type": "integer"
+          },
           "source": {
             "enum": [
               "YOUTUBE",
@@ -720,6 +724,7 @@
         "required": [
           "calls",
           "costMicros",
+          "settled",
           "source",
           "successes"
         ],
@@ -840,6 +845,10 @@
             "format": "date",
             "type": "string"
           },
+          "settled": {
+            "format": "int32",
+            "type": "integer"
+          },
           "successes": {
             "format": "int32",
             "type": "integer"
@@ -849,6 +858,7 @@
           "calls",
           "costMicros",
           "day",
+          "settled",
           "successes"
         ],
         "type": "object"

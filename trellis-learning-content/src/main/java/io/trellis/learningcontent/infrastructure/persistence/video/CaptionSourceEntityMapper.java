@@ -50,6 +50,7 @@ final class CaptionSourceEntityMapper {
         entity.getSource(),
         entity.getUsageDay(),
         entity.getCalls(),
+        entity.getSettled(),
         entity.getSuccesses(),
         entity.getCostMicros());
   }
@@ -64,6 +65,7 @@ final class CaptionSourceEntityMapper {
         CaptionProvider.valueOf(row.getProvider()),
         row.getUsageDay(),
         row.getCalls(),
+        row.getSettled(),
         row.getSuccesses(),
         row.getCostMicros());
   }
