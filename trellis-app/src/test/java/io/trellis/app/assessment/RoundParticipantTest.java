@@ -7,6 +7,7 @@ import static io.trellis.app.assessment.RoundApi.settings;
 import static io.trellis.app.assessment.RoundApi.with;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
@@ -16,6 +17,7 @@ import io.trellis.common.time.MutableClock;
 import java.net.http.HttpResponse;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -115,9 +117,36 @@ class RoundParticipantTest {
 
     api.json(alias(round, first, "a".repeat(40)), 200);
     api.json(alias(round, first, "a".repeat(41)), 422);
-    api.json(alias(round, first, "  "), 422);
     api.json(alias(round, first, "HK"), 200);
     api.json(alias(round, second, "hk"), 422);
+  }
+
+  @Test
+  void aBlankOrMissingAliasClearsItAndStillNeedsAReason() throws Exception {
+    val round = assign(settings("R", classId));
+
+    for (val blank : new String[] {"", "  ", null}) {
+      api.json(alias(round, first, "HK"), 200);
+      api.json(alias(round, first, blank, " "), 422);
+      val items = api.json(alias(round, first, blank), 200).path("items");
+      assertTrue(studentOf(items, first).path("alias").isNull());
+    }
+    api.json(alias(round, second, "HK"), 200);
+    api.json(alias(round, first, ""), 200);
+  }
+
+  @Test
+  void clearingAnAliasNobodyHasKeepsNothingAboutTheStudent() throws Exception {
+    val round = assign(settings("R", classId));
+
+    api.json(alias(round, first, null), 200);
+
+    assertEquals(
+        0L,
+        jdbc.sql("SELECT count(*) FROM exam_round_participant WHERE round_id = :id")
+            .param("id", Long.valueOf(round.path("id").asString()))
+            .query(Long.class)
+            .single());
   }
 
   @Test
@@ -239,12 +268,21 @@ class RoundParticipantTest {
 
   private HttpResponse<String> alias(final JsonNode round, final Person student, final String alias)
       throws Exception {
+    return alias(round, student, alias, "Asked for it");
+  }
+
+  private HttpResponse<String> alias(
+      final JsonNode round, final Person student, final String alias, final String reason)
+      throws Exception {
+    final Map<String, Object> body = new HashMap<>();
+    body.put("alias", alias);
+    body.put("reason", reason);
     return http.request(
         port,
         "PUT",
         path(round) + "/participants/" + student.id() + "/alias",
         teacher.token(),
-        Map.of("alias", alias, "reason", REASON));
+        body);
   }
 
   private long reminderNotices(final JsonNode round) {

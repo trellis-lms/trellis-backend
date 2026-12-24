@@ -2277,6 +2277,8 @@ export interface components {
             classId?: string;
             className?: string;
             /** Format: date-time */
+            closedAt?: string;
+            /** Format: date-time */
             closesAt?: string;
             /** Format: date-time */
             dueAt?: string;
@@ -3520,6 +3522,8 @@ export interface components {
             /** @enum {string} */
             audience: "CLASSES" | "STUDENTS";
             classes: components["schemas"]["RoundClassView"][];
+            /** Format: date-time */
+            closedAt?: string;
             /** Format: date-time */
             closesAt?: string;
             /** Format: date-time */

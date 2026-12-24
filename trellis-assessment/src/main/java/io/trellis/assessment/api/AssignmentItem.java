@@ -11,6 +11,8 @@ import java.time.Instant;
  * @param title the exam's title or the video's channel, the second line under the name
  * @param classId one of the student's classes that got it; null for chosen students
  * @param publishedAt when it opened
+ * @param closesAt the planned closing time
+ * @param closedAt when it actually stopped taking work, or null while it still may
  * @param restricted the teacher has barred this student from it
  */
 public record AssignmentItem(
@@ -23,6 +25,7 @@ public record AssignmentItem(
     Instant opensAt,
     Instant publishedAt,
     Instant closesAt,
+    Instant closedAt,
     Instant dueAt,
     @NotNull AssignmentStatus status,
     boolean restricted) {}

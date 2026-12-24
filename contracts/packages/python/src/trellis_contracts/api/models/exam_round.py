@@ -64,6 +64,7 @@ class RoundListItemView(BaseModel):
     )
     audience: Audience4
     classes: list[RoundClassView]
+    closed_at: Annotated[AwareDatetime | None, Field(alias="closedAt")] = None
     closes_at: Annotated[AwareDatetime | None, Field(alias="closesAt")] = None
     created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
     due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None

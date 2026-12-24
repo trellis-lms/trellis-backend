@@ -60,17 +60,18 @@ public class UpdateRoundUseCase {
     final RoundState state = round.stateAt(now);
     editRules.require(
         round, settings, state, roundRepository.participantCountsOf(round.id()), reason, now);
-    checks.require(ctx, round.questionSetId(), round.revision(), settings);
+    final RoundSettings applied = round.withImpliedOpening(settings);
+    checks.require(ctx, round.questionSetId(), round.revision(), applied);
     // A round that stays scheduled or open must not end up in a class archived meanwhile.
     if (state == RoundState.SCHEDULED || state == RoundState.OPEN) {
-      audiences.holdActive(settings);
+      audiences.holdActive(applied);
     }
-    final boolean audienceChanged = !round.settings().sameAudience(settings);
+    final boolean audienceChanged = !round.settings().sameAudience(applied);
     if (audienceChanged) {
-      audiences.requireAllowed(round.ownerId(), settings);
+      audiences.requireAllowed(round.ownerId(), applied);
     }
 
-    final ExamRound next = round.edited(settings, now);
+    final ExamRound next = round.edited(applied, now);
     roundRepository.update(next);
     if (audienceChanged) {
       roundRepository.replaceAudience(next);

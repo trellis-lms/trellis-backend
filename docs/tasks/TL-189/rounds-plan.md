@@ -70,6 +70,12 @@ Partial index on `(opens_at)` for scheduled and `(closes_at)` for open rounds, f
 - **Editing.** After opening, the audience is fixed. After the first start, mode, times, duration, attempts,
   late policy and leave rules are fixed too: 409 (RND-018–020). Name, instructions and the release rule stay
   editable.
+- **Closing time.** `closesAt` is the plan; `closedAt` is when the round actually stopped taking work (an
+  early close moves only the latter). The teacher's list and detail and the student's item carry both.
+- **A round opened without times** may still be given `closesAt` by an edit. Its `opensAt` is then stored as
+  `publishedAt`, so both ends exist and the window and due-date checks apply unchanged. The new closing time
+  must be in the future; after the first start it is fixed like any other.
+- **Alias.** A null or blank alias on `PUT …/alias` removes it; a reason is still required.
 - **Presets** are filled in by the web and checked by the server: exam 30 minutes and 1 attempt, practice
   unlimited, homework no time limit and 1 attempt.
 - **Who is in it.** Classes: active members now, plus anyone with a participant row, each once even when in

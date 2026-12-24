@@ -24,7 +24,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Names a student differently inside one round; two students never share an alias. */
+/**
+ * Names a student differently inside one round, or with a blank alias takes that name away; two
+ * students never share an alias.
+ */
 @Service
 @RequiredArgsConstructor
 public class SetRoundAliasUseCase {
@@ -51,27 +54,33 @@ public class SetRoundAliasUseCase {
     final ExamRound round = rounds.requireChangeable(ctx, id);
     final String why = RoundReasons.require(reason);
     final String next = alias == null ? "" : alias.strip();
-    if (next.isEmpty() || next.codePointCount(0, next.length()) > MAX_ALIAS) {
+    if (next.codePointCount(0, next.length()) > MAX_ALIAS) {
       throw AssessmentErrors.roundAliasInvalid(MAX_ALIAS);
     }
 
     final RoundParticipant participant =
         participants.requireReachable(round, List.of(studentId)).values().iterator().next();
-    final boolean taken =
-        roundRepository.participantsOf(round.id()).stream()
-            .anyMatch(
-                other ->
-                    !other.studentId().equals(participant.studentId())
-                        && other.alias() != null
-                        && other
-                            .alias()
-                            .toLowerCase(Locale.ROOT)
-                            .equals(next.toLowerCase(Locale.ROOT)));
-    if (taken) {
+    if (next.isEmpty()) {
+      // A row keeps a student in the round, so clearing nothing must not create one.
+      if (participant.alias() == null) {
+        return participants.viewOf(round);
+      }
+    } else if (isTaken(round, participant.studentId(), next)) {
       throw AssessmentErrors.roundAliasTaken();
     }
-    roundRepository.saveParticipant(round.id(), participant.withAlias(next), clock.now());
+    roundRepository.saveParticipant(
+        round.id(), participant.withAlias(next.isEmpty() ? null : next), clock.now());
     events.record(ctx, round.id(), RoundAction.ALIAS_CHANGED, participant.studentId(), why);
     return participants.viewOf(round);
+  }
+
+  private boolean isTaken(final ExamRound round, final Long studentId, final String alias) {
+    final String wanted = alias.toLowerCase(Locale.ROOT);
+    return roundRepository.participantsOf(round.id()).stream()
+        .anyMatch(
+            other ->
+                !other.studentId().equals(studentId)
+                    && other.alias() != null
+                    && other.alias().toLowerCase(Locale.ROOT).equals(wanted));
   }
 }

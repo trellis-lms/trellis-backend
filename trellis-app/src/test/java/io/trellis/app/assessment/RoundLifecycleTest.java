@@ -174,6 +174,48 @@ class RoundLifecycleTest {
   }
 
   @Test
+  void anEarlyCloseReportsWhenItStoppedAndKeepsThePlannedTime() throws Exception {
+    // Given
+    val round = assign(with(settings("Early", classId), "closesAt", at(60)));
+    val planned = read(round).path("settings").path("closesAt").asString();
+
+    // When
+    clock.advance(Duration.ofMinutes(5));
+    val closed = api.json(command(round, "close", read(round), REASON), 200);
+    val listed = api.json(api.get(teacher, ROUNDS), 200).path("items").path(0);
+
+    // Then
+    assertEquals(now().toString(), closed.path("closedAt").asString());
+    assertEquals(now().toString(), listed.path("closedAt").asString());
+    assertEquals(planned, listed.path("closesAt").asString());
+  }
+
+  @Test
+  void anOpenRoundWithoutTimesCanBeGivenAClosingTime() throws Exception {
+    // Given
+    val round = assign(settings("Endless", classId));
+    val published = read(round).path("publishedAt").asString();
+    clock.advance(Duration.ofMinutes(5));
+    val past = with(settings("Endless", classId), "closesAt", at(-1));
+    api.json(api.put(teacher, path(round), version(read(round)), Map.of("settings", past)), 422);
+
+    // When
+    val closing = with(settings("Endless", classId), "closesAt", at(30));
+    val saved =
+        api.json(
+            api.put(teacher, path(round), version(read(round)), Map.of("settings", closing)), 200);
+
+    // Then
+    assertEquals("OPEN", saved.path("state").asString());
+    assertEquals(published, saved.path("settings").path("opensAt").asString());
+    assertEquals(at(30), saved.path("settings").path("closesAt").asString());
+    val later = with(with(closing, "opensAt", published), "closesAt", at(90));
+    api.json(api.put(teacher, path(round), version(saved), Map.of("settings", later)), 200);
+    clock.advance(Duration.ofMinutes(91));
+    assertEquals("CLOSED", read(round).path("state").asString());
+  }
+
+  @Test
   void aStartedRoundKeepsItsRulesAndAsksWhyForAnyEdit() throws Exception {
     // Given
     val round = assign(settings("Started", classId));

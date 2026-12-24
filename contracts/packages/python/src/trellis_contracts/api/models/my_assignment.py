@@ -32,6 +32,7 @@ class AssignmentItem(BaseModel):
     )
     class_id: Annotated[str | None, Field(alias="classId")] = None
     class_name: Annotated[str | None, Field(alias="className")] = None
+    closed_at: Annotated[AwareDatetime | None, Field(alias="closedAt")] = None
     closes_at: Annotated[AwareDatetime | None, Field(alias="closesAt")] = None
     due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None
     id: str

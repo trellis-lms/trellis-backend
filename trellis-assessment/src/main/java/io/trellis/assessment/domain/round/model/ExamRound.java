@@ -121,6 +121,19 @@ public record ExamRound(
         now);
   }
 
+  /**
+   * The settings as an edit stores them. A round opened without times has no opening; once it is
+   * given a closing time it needs both ends, and it opened when it was published.
+   */
+  public RoundSettings withImpliedOpening(final RoundSettings next) {
+    final boolean implied =
+        state == RoundState.OPEN
+            && settings.opensAt() == null
+            && next.opensAt() == null
+            && next.closesAt() != null;
+    return implied ? next.openingAt(publishedAt) : next;
+  }
+
   public ExamRound edited(final RoundSettings next, final Instant now) {
     return new ExamRound(
         id,

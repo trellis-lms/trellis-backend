@@ -98,6 +98,26 @@ class AssignmentApiTest {
   }
 
   @Test
+  void anEarlyCloseTellsTheStudentWhenItStopped() throws Exception {
+    // Given
+    val round = assign(window("Early", 0, 60));
+    val detail = MINE + "/" + round.path("id").asString();
+    val planned = list(student).path(0).path("closesAt").asString();
+    assertTrue(list(student).path(0).path("closedAt").isNull());
+
+    // When
+    clock.advance(Duration.ofMinutes(5));
+    api.json(api.command(teacher, path(round) + "/close", 2, Map.of("reason", "Bell")), 200);
+    val item = list(student).path(0);
+    val read = api.json(api.get(student, detail), 200).path("item");
+
+    // Then
+    assertEquals(at(0), item.path("closedAt").asString());
+    assertEquals(at(0), read.path("closedAt").asString());
+    assertEquals(planned, item.path("closesAt").asString());
+  }
+
+  @Test
   void theDetailShowsNoQuestionAndIsNotFoundOutsideTheRound() throws Exception {
     // Given
     val round = assign(settings("R", classId));

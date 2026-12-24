@@ -402,6 +402,10 @@
           "className": {
             "type": "string"
           },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "closesAt": {
             "format": "date-time",
             "type": "string"
@@ -4666,6 +4670,10 @@
               "$ref": "#/components/schemas/RoundClassView"
             },
             "type": "array"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string"
           },
           "closesAt": {
             "format": "date-time",

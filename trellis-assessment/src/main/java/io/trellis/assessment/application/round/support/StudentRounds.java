@@ -140,6 +140,7 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
           settings.opensAt(),
           round.publishedAt(),
           settings.closesAt(),
+          round.closedAsOf(now),
           settings.dueAt(),
           statusOf(round.stateAt(now)),
           row != null && row.restrictedAt() != null);

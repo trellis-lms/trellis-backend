@@ -7,6 +7,10 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 
+/**
+ * @param closesAt the planned closing time
+ * @param closedAt when it actually stopped taking work, or null while it still may
+ */
 public record RoundListItemView(
     @NotNull String id,
     long version,
@@ -19,6 +23,7 @@ public record RoundListItemView(
     @NotNull RoundExamView exam,
     Instant opensAt,
     Instant closesAt,
+    Instant closedAt,
     Instant dueAt,
     Instant publishedAt,
     @NotNull Instant createdAt) {}

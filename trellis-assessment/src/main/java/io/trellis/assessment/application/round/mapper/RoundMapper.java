@@ -89,6 +89,7 @@ public final class RoundMapper {
         exam,
         settings.opensAt(),
         settings.closesAt(),
+        round.closedAsOf(now),
         settings.dueAt(),
         round.publishedAt(),
         round.createdAt());

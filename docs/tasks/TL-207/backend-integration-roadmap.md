@@ -33,11 +33,11 @@ A web domain here is one `MOCK_DOMAIN` value. On `main`: `auth`, `notification`,
 | — | TL-209 | Inbox, live bell; GraphQL removed | Done, PR 27, web PR 33 |
 | — | TL-27, TL-28, TL-212 (and TL-180's screens on the real API) | Question banks, exams, revisions, copy | Done, PR 28, web PR 34 |
 | 1 | TL-207 + TL-208 | Caption sources | In review; fixes in plan §12.9 |
-| 2 | TL-188 | Classes, invite codes, roster | [Plan ready](../TL-188/classes-plan.md) |
-| 3 | TL-201 | Exam pictures stored on the server | §4.1 |
-| 4 | TL-50 + TL-51 | Saved words and sentences, FSRS review | §4.2 |
-| 5 | TL-184 + TL-187 | Review today, streak | §4.3 |
-| 6 | TL-189, then TL-29 + TL-178 | Rounds and to-do list; then attempts | §4.4, §4.5 |
+| 2 | TL-188 | Classes, invite codes, roster | Done |
+| 3 | TL-201 | Exam pictures stored on the server | Done |
+| 4 | TL-50 + TL-51 | Saved words and sentences, FSRS review | Done |
+| 5 | TL-184 + TL-187 | Review today, streak | Done |
+| 6 | TL-189, then TL-29 + TL-178 | Rounds and to-do list; then attempts | TL-189 done; TL-29 + TL-178 next (§4.5) |
 | 7 | TL-30 + TL-179 | Hand-in and automatic scoring | §4.6 |
 | 8 | TL-197 | Teacher video lessons | §4.7 |
 | 9 | TL-190 + TL-31 | Grading, release, results | §4.8 |
