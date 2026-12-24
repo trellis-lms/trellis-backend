@@ -138,6 +138,25 @@ client secret** vì cả hai là public client.
 | `staff` | `staff-dev` | `staff` | `notification:read`, `notification:read-staff` |
 | `admin` | `admin-dev` | `notification-admin`, `platform-admin` | tất cả notification + `course:read`, `course:manage` |
 
+## 2c. Dữ liệu mẫu
+
+Khi `setup` chạy với profile `dev`, Liquibase (`db/changelog/data/dev/`) tạo sẵn học sinh, giáo viên,
+lớp, mã mời, hộp thư, thông báo và hai tuần học video của `reader`. Thời gian tính theo lúc migration
+chạy. Cả migration lẫn `seed` chỉ thêm dòng: email, lớp, video hay ngân hàng đã có thì giữ nguyên
+(tài khoản trùng email không được xếp vào lớp mẫu). Tài khoản native thêm: `teacher@example.test` và các học sinh như `minhanh@example.test`,
+`kenji@example.test`, mật khẩu chung `student-dev`; `vannam@` đã bị khoá, `maiphuong@` chưa xác thực email.
+
+Ngân hàng câu hỏi và đề thi có đáp án mã hoá nên không chèn bằng SQL được. Sau khi backend chạy:
+
+```bash
+build-logic/scripts/dev/trellis-dev.sh seed                                      # cổng backend của slot này
+build-logic/scripts/dev/trellis-dev.sh seed --base-url http://localhost:8080     # backend chạy từ source
+```
+
+Lệnh tạo dưới tài khoản `admin@example.test`, chạy lại không tạo trùng, và chỉ nhận `localhost` hoặc
+`127.0.0.1`. Câu hỏi có ảnh cần MinIO (profile `full`); thiếu thì lệnh bỏ qua câu đó cùng đề chứa nó và
+báo rõ, chạy lại khi MinIO đã bật để bổ sung.
+
 ## IDE: gắn data source, nếu không sẽ thấy hàng trăm cảnh báo SQL
 
 IntelliJ phân giải tên bảng trong SQL bằng **data source**, không bằng entity. Chưa gắn thì mọi câu lệnh

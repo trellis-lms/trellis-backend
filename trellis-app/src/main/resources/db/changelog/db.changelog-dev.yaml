@@ -10,3 +10,11 @@ databaseChangeLog:
       file: db/changelog/data/dev/003-dev-teacher.sql
   - include:
       file: db/changelog/data/dev/004-dev-review-cards.sql
+  - include:
+      file: db/changelog/data/dev/005-dev-people.sql
+  - include:
+      file: db/changelog/data/dev/006-dev-classes.sql
+  - include:
+      file: db/changelog/data/dev/007-dev-inbox-notifications.sql
+  - include:
+      file: db/changelog/data/dev/008-dev-video-study.sql
