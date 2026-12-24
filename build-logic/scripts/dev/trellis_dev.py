@@ -10,6 +10,7 @@ several worktrees can run the stack side by side.
     build-logic/scripts/dev/trellis-dev.sh rebuild <service>
     build-logic/scripts/dev/trellis-dev.sh reset [--yes]       # down -v for THIS slot's project only
     build-logic/scripts/dev/trellis-dev.sh slot                # show this worktree's slot
+    build-logic/scripts/dev/trellis-dev.sh seed [--base-url http://localhost:PORT]  # sample banks and exams
 
 Global: --slot N (or TRELLIS_SLOT=N) overrides the worktree's slot; --project trellis-qa-* targets a
 throwaway stack instead (used by qa-stack.sh).
@@ -242,6 +243,13 @@ def cmd_slot(_a: argparse.Namespace, slot: int) -> None:
     print(f"slot {slot}  project {project_name(slot)}  port offset +{slot * SLOT_STRIDE}")
 
 
+def cmd_seed(a: argparse.Namespace, slot: int) -> None:
+    import seed  # only this command needs the sample content
+
+    port = slot_env(slot)["TRELLIS_BACKEND_PORT"]
+    seed.run(a.base_url or os.environ.get("TRELLIS_BACKEND_URL") or f"http://localhost:{port}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="trellis-dev", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -271,6 +279,9 @@ def main(argv: list[str] | None = None) -> None:
     p.set_defaults(fn=cmd_reset)
     sub.add_parser("ports", help="host port map of this slot").set_defaults(fn=cmd_ports)
     sub.add_parser("slot", help="show this worktree's slot and project name").set_defaults(fn=cmd_slot)
+    p = sub.add_parser("seed", help="create sample question banks and exams over the API (localhost only)")
+    p.add_argument("--base-url", help="backend URL (default: TRELLIS_BACKEND_URL, else this slot's port)")
+    p.set_defaults(fn=cmd_seed)
 
     a = parser.parse_args(argv)
     if a.project is None:
