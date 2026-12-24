@@ -529,6 +529,19 @@
             ],
             "type": "string"
           },
+          "lastHandInKind": {
+            "enum": [
+              "STUDENT",
+              "CLOCK",
+              "LEAVE_LIMIT",
+              "TEACHER_CLOSED"
+            ],
+            "type": "string"
+          },
+          "lastHandedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },

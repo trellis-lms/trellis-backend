@@ -178,6 +178,11 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
       final boolean startable =
           (settings.maxAttempts() == null || attempts.size() < settings.maxAttempts())
               && (deadline == null || now.isBefore(deadline));
+      final Optional<ExamAttempt> lastHandedIn =
+          attempts.stream()
+              .map(attempt -> attempt.asOf(now))
+              .filter(attempt -> !attempt.running())
+              .reduce((earlier, later) -> later);
       return new AssignmentItem(
           AssignmentKind.EXAM,
           round.id().toString(),
@@ -194,7 +199,9 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
           row != null && row.restrictedAt() != null,
           attempts.size(),
           running == null ? null : running.id().toString(),
-          state == RoundState.OPEN && startable && !new SeenRound(round, row).barred());
+          state == RoundState.OPEN && startable && !new SeenRound(round, row).barred(),
+          lastHandedIn.map(ExamAttempt::handedInAt).orElse(null),
+          lastHandedIn.map(ExamAttempt::handInKind).orElse(null));
     }
 
     private static AssignmentStatus statusOf(

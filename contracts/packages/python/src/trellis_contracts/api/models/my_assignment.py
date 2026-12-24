@@ -17,6 +17,13 @@ class Kind(StrEnum):
     VIDEO = "VIDEO"
 
 
+class LastHandInKind(StrEnum):
+    STUDENT = "STUDENT"
+    CLOCK = "CLOCK"
+    LEAVE_LIMIT = "LEAVE_LIMIT"
+    TEACHER_CLOSED = "TEACHER_CLOSED"
+
+
 class Status2(StrEnum):
     UPCOMING = "UPCOMING"
     TO_DO = "TO_DO"
@@ -39,6 +46,8 @@ class AssignmentItem(BaseModel):
     due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None
     id: str
     kind: Kind
+    last_hand_in_kind: Annotated[LastHandInKind | None, Field(alias="lastHandInKind")] = None
+    last_handed_in_at: Annotated[AwareDatetime | None, Field(alias="lastHandedInAt")] = None
     name: str
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None

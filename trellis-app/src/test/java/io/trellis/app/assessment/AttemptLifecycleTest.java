@@ -81,14 +81,40 @@ class AttemptLifecycleTest {
   }
 
   @Test
-  void aHandInDuringTheGraceIsStampedWithTheDeadline() throws Exception {
-    val attempt = attempts.started(student, assign(settings("Edge", classId)));
-    clock.advance(Duration.ofMinutes(30).plusSeconds(10));
+  void aHandInAtTheDeadlineOrInTheGraceIsTheClocksAtTheDeadline() throws Exception {
+    // Given
+    val onTime = attempts.started(student, assign(settings("Edge", classId)));
+    val late = attempts.started(student, assign(settings("Grace", classId)));
+    val deadline = Instant.parse(onTime.path("deadlineAt").asString());
 
-    val receipt = api.json(attempts.handIn(student, attempt, null), 200);
+    // When
+    clock.advance(Duration.ofMinutes(30));
+    val atDeadline = api.json(attempts.handIn(student, onTime, null), 200);
+    clock.advance(Duration.ofSeconds(10));
+    val inGrace = api.json(attempts.handIn(student, late, null), 200);
 
-    assertEquals("STUDENT", receipt.path("kind").asString());
-    assertEquals(attempt.path("deadlineAt").asString(), receipt.path("handedInAt").asString());
+    // Then
+    for (val receipt : List.of(atDeadline, inGrace)) {
+      assertEquals("CLOCK", receipt.path("kind").asString());
+      assertEquals(deadline.toString(), receipt.path("handedInAt").asString());
+    }
+    assertHandedIn(onTime, "CLOCK", deadline);
+    assertHandedIn(late, "CLOCK", deadline);
+  }
+
+  @Test
+  void anOverduePaperNotYetStoredIsListedAsTheClocksAtItsDeadline() throws Exception {
+    // Given
+    val attempt = attempts.started(student, assign(settings("Unstored", classId)));
+    clock.advance(Duration.ofMinutes(31));
+
+    // When
+    val item = api.json(api.get(student, AttemptApi.MINE), 200).path("items").path(0);
+
+    // Then
+    assertEquals("RUNNING", stored(attempt));
+    assertEquals("CLOCK", item.path("lastHandInKind").asString());
+    assertEquals(attempt.path("deadlineAt").asString(), item.path("lastHandedInAt").asString());
   }
 
   @Test

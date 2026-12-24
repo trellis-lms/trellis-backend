@@ -107,7 +107,8 @@ returns it after settling.
 
 - `POST /api/me/attempts/{id}/hand-in` with optional last answers (same shape as §5.3, saved first). A
   handed-in attempt returns the same receipt (`handedInAt`, `kind`, `answeredCount`), whatever is sent again.
-  Allowed until `deadline + 30 s`; inside the grace `handed_in_at` = deadline.
+  Allowed until `deadline + 30 s`. Before the deadline the kind is `STUDENT`; at or after it the kind is `CLOCK` and
+  `handed_in_at` = deadline, so a page that hands in when its countdown reaches 0 gets "by the clock".
 - **Settling:** any read or write that meets a running attempt with `now > deadline + 30 s` hands it in first:
   kind `CLOCK`, `handed_in_at` = deadline, with what was saved.
 - **Expiry job** `SettleDueAttemptsUseCase` (`@DistributedLock`, batches of 50, `FOR UPDATE SKIP LOCKED` on the
@@ -168,6 +169,8 @@ A test asserts that no student attempt response contains a key or explanation fi
   handed in, and no attempt left or the round closed). Same values as the mock's `learnerRounds`. A passed refusing due date counts as no attempt left.
 - The assignment item and detail gain `attemptsUsed`, `runningAttemptId`, `canStart` (open, attempts left, not
   restricted).
+- They also carry `lastHandedInAt` and `lastHandInKind`, of the latest handed-in attempt of the round (null when
+  none; an overdue one counts as `CLOCK` at its deadline), read with the same batched query as `attemptsUsed`.
 - A reminder is refused for a student who handed in and has nothing running.
 - `RoundParticipantStatus` gains `HANDED_IN`; `ParticipantCounts` reads attempts (`taking` = running, not
   restricted).

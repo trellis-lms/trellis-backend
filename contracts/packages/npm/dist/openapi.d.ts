@@ -2396,6 +2396,10 @@ export interface components {
             id: string;
             /** @enum {string} */
             kind: "EXAM" | "VIDEO";
+            /** Format: date-time */
+            lastHandedInAt?: string;
+            /** @enum {string} */
+            lastHandInKind?: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
             name: string;
             /** Format: date-time */
             opensAt?: string;

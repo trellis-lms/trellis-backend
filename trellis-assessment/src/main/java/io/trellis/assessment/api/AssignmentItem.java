@@ -2,6 +2,7 @@ package io.trellis.assessment.api;
 
 import io.trellis.assessment.api.dto.AssignmentKind;
 import io.trellis.assessment.api.dto.AssignmentStatus;
+import io.trellis.assessment.api.dto.HandInKind;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 
@@ -17,6 +18,8 @@ import java.time.Instant;
  * @param attemptsUsed how many attempts the student has made
  * @param runningAttemptId the attempt to resume, or null
  * @param canStart open, an attempt left, time left and not barred
+ * @param lastHandedInAt when the latest handed-in paper was handed in, or null
+ * @param lastHandInKind who or what handed that paper in, or null
  */
 public record AssignmentItem(
     @NotNull AssignmentKind kind,
@@ -34,4 +37,6 @@ public record AssignmentItem(
     boolean restricted,
     int attemptsUsed,
     String runningAttemptId,
-    boolean canStart) {}
+    boolean canStart,
+    Instant lastHandedInAt,
+    HandInKind lastHandInKind) {}

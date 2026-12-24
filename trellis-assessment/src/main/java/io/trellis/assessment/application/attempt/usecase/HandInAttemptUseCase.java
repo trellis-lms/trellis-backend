@@ -16,6 +16,7 @@ import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
+import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,7 +52,9 @@ public class HandInAttemptUseCase {
       if (answers != null && !answers.isEmpty()) {
         saving.save(attempt, own.seen().round(), answers);
       }
-      attempt = settling.handIn(attempt, HandInKind.STUDENT, clock.now(), client);
+      final Instant now = clock.now();
+      final HandInKind kind = attempt.timeUp(now) ? HandInKind.CLOCK : HandInKind.STUDENT;
+      attempt = settling.handIn(attempt, kind, now, client);
     }
     return receipts.receiptOf(attempt);
   }

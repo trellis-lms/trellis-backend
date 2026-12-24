@@ -383,6 +383,15 @@ class AttemptApiTest {
     assertFalse(after.path("canStart").asBoolean());
     assertEquals(1, receipt.path("answeredCount").asInt());
     assertEquals("STUDENT", receipt.path("kind").asString());
+    assertTrue(running.path("lastHandedInAt").asString("").isEmpty());
+    assertTrue(running.path("lastHandInKind").asString("").isEmpty());
+    val detail =
+        api.json(api.get(student, AttemptApi.MINE + "/" + round.path("id").asString()), 200)
+            .path("item");
+    for (val item : List.of(after, detail)) {
+      assertEquals(receipt.path("handedInAt").asString(), item.path("lastHandedInAt").asString());
+      assertEquals("STUDENT", item.path("lastHandInKind").asString());
+    }
     assertEquals(
         "HANDED_IN",
         api.json(api.get(teacher, path(round) + "/participants"), 200)

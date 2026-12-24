@@ -71,6 +71,16 @@ public record ExamAttempt(
     return running() && !overdue(now);
   }
 
+  /** At or past the deadline: a hand-in arriving now is the clock's doing, not the student's. */
+  public boolean timeUp(final Instant now) {
+    return deadlineAt != null && !now.isBefore(deadlineAt);
+  }
+
+  /** As it counts at {@code now}: an overdue paper reads as handed in before anything stores it. */
+  public ExamAttempt asOf(final Instant now) {
+    return overdue(now) ? handedIn(HandInKind.CLOCK, deadlineAt, now) : this;
+  }
+
   public ExamAttempt ordered(final AttemptOrder chosen) {
     return changed(state, handedInAt, handInKind, chosen, leaveCount, updatedAt);
   }
