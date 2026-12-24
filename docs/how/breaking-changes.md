@@ -32,6 +32,18 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### The daily card limits are fixed
+
+- **What changed:** a student no longer chooses how many new cards and reviews a day they get:
+  everyone gets 10 new cards and 100 reviews. `dailyNewLimit` and `dailyReviewLimit` left
+  `/api/video-study/me` and its settings. A student now chooses only whether practice makes sentence
+  cards by itself, and how many a day (0 to 20), at `/api/review/settings`. Review answers are now
+  scheduled by the server.
+- **Who is affected:** the web app and the Python SDK (`trellis-ai`, model `video_study_me`), and any
+  script that read or sent the two fields.
+- **What to do:** stop sending the two fields (a request that still sends them is accepted and they are
+  ignored) and stop reading them. Regenerate clients from the new contract.
+
 ### The server needs two secret keys: exam answers and caption provider keys
 
 - **What changed:** the correct answers of questions, and the keys of the paying caption accounts that

@@ -7,10 +7,6 @@ public final class VideoLearnerMapper {
   private VideoLearnerMapper() {}
 
   public static VideoLearnerView toVideoLearnerView(final VideoLearner learner) {
-    return new VideoLearnerView(
-        String.valueOf(learner.id()),
-        learner.timeZone(),
-        learner.dailyNewLimit(),
-        learner.dailyReviewLimit());
+    return new VideoLearnerView(String.valueOf(learner.id()), learner.timeZone());
   }
 }

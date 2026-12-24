@@ -1,11 +1,11 @@
-// Snapshot of included Liquibase schema, working tree 2026-12-15.
+// Snapshot of included Liquibase schema, working tree 2026-12-24.
 // Source: trellis-app/src/main/resources/db/changelog/db.changelog-schema.yaml
 // ALL Ref lines below are LOGICAL associations, NOT database-enforced foreign keys.
 // Do not use DBML SQL export as a migration: PostgreSQL-specific checks/index predicates
 // and NULLS NOT DISTINCT semantics are documented in Notes rather than reproduced as DDL.
 Project trellis {
   database_type: 'PostgreSQL'
-  Note: '''Sơ đồ từ Liquibase trong working tree ngày 2026-12-15.
+  Note: '''Sơ đồ từ Liquibase trong working tree ngày 2026-12-24.
 Không phải introspection DB đang chạy. Dev/test/prod dùng chung schema; dev thêm seed.
 Hiện không có FOREIGN KEY trong các changeset. Mọi đường nối là quan hệ logic.
 Mọi user và service (native hoặc OIDC) đều có một dòng users; các cột id chủ sở hữu/người thực hiện lưu users.id (BIGINT), NULL nghĩa là system actor (không có dòng users).
@@ -893,8 +893,8 @@ Table video_learner {
   id bigint [pk, not null, default: `nextval('video_learner_id_seq')`]
   user_id bigint [not null]
   time_zone varchar(64) [not null]
-  daily_new_limit integer [not null, default: `20`]
-  daily_review_limit integer [not null, default: `200`]
+  sentence_cards_automatic boolean [not null, default: true]
+  sentence_cards_per_day integer [not null, default: `5`]
   current_streak integer [not null, default: `0`]
   longest_streak integer [not null, default: `0`]
   last_study_date date [null]
@@ -905,11 +905,125 @@ Table video_learner {
     (user_id) [unique, name: 'uq_video_learner_user_id']
   }
   Note: '''
-Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/003-video-learner.sql
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/003-video-learner.sql, 012-video-learner-review-settings.sql
 The learner of the video feature, one row per user (user_id: the id of a users row, which is also Actor.id(); no foreign key), so native and external principals both own study data, time zone and review limits without coupling learning-content to identity (docs/tasks/TL-7/plan-video-learner-account-and-progress.md). user_id is unique because the row is created on first use with ON CONFLICT DO NOTHING; version is the optimistic lock.
 CONSTRAINT uq_video_learner_user_id UNIQUE (user_id)
-CONSTRAINT ck_video_learner_limits CHECK ( daily_new_limit BETWEEN 0 AND 500 AND daily_review_limit BETWEEN 0 AND 2000)
+The daily review limits are fixed (10 new cards, 100 reviews); the learner sets only the sentence cards practice makes (ADR 0022).
+CONSTRAINT ck_video_learner_sentence_cards CHECK (sentence_cards_per_day BETWEEN 0 AND 20)
 CONSTRAINT ck_video_learner_streaks CHECK ( current_streak >= 0 AND longest_streak >= current_streak)
+'''
+}
+
+Table review_card {
+  id bigint [pk, not null, default: `nextval('review_card_id_seq')`]
+  learner_id bigint [not null]
+  card_type varchar(16) [not null]
+  language varchar(35) [not null]
+  card_key varchar(1000) [not null]
+  surface varchar(1000) [not null]
+  meaning varchar(1000) [not null]
+  note varchar(2000) [not null, default: '']
+  part_of_speech varchar(16) [null]
+  pronunciation jsonb [not null, default: `'[]'`]
+  search_text varchar(4000) [not null]
+  topic varchar(32) [null]
+  topic_choice varchar(16) [not null, default: 'AUTOMATIC']
+  deck_kind varchar(16) [not null]
+  youtube_video_id varchar(11) [null]
+  transcript_id bigint [null]
+  segment_start_ms bigint [null]
+  segment_end_ms bigint [null]
+  video_title varchar(300) [null]
+  spoken_in_video boolean [null]
+  state varchar(16) [not null]
+  suspended_at timestamptz [null]
+  buried_until timestamptz [null]
+  due_at timestamptz [not null]
+  stability "double precision" [not null]
+  difficulty "double precision" [not null]
+  reps integer [not null]
+  lapses integer [not null]
+  learning_step integer [not null]
+  scheduled_days integer [not null]
+  last_reviewed_at timestamptz [null]
+  list_due timestamptz [not null, note: 'GENERATED ALWAYS AS (CASE WHEN state = NEW THEN year 9999 ELSE GREATEST(due_at, buried_until) END) STORED']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  version bigint [not null]
+  indexes {
+    (learner_id, language, card_key) [unique, name: 'uq_review_card_word', note: 'WHERE card_type = WORD']
+    (learner_id, youtube_video_id, `md5(card_key)`) [unique, name: 'uq_review_card_sentence', note: 'WHERE card_type = SENTENCE']
+    (learner_id, due_at, id) [name: 'ix_review_card_learner_due']
+    (learner_id, created_at, id) [name: 'ix_review_card_learner_created']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/011-review-card.sql
+A review card of a video learner: a WORD card, one per learner, language and base form (card_key = the lemma), with the sentences it was met in as review_card_source rows; or a SENTENCE card, one per learner, video and normalized sentence. The FSRS columns are the schedule, owned by the server and pinned to ts-fsrs 6.0.1 (ADR 0022). suspended_at keeps the FSRS state. version bumps on every change and is what an answer (409) and an edit (If-Match, 412) compare. Automatic topic sorting updates topic only WHERE topic_choice = AUTOMATIC.
+CONSTRAINT ck_review_card_type CHECK (card_type IN ('WORD', 'SENTENCE'))
+CONSTRAINT ck_review_card_state CHECK (state IN ('NEW', 'LEARNING', 'REVIEW', 'RELEARNING'))
+CONSTRAINT ck_review_card_deck CHECK (deck_kind IN ('OWN', 'VIDEO'))
+CONSTRAINT ck_review_card_topic_choice CHECK (topic_choice IN ('AUTOMATIC', 'LEARNER'))
+CONSTRAINT ck_review_card_part_of_speech CHECK (part_of_speech IS NULL OR part_of_speech IN ('NOUN', 'VERB', 'ADJ', 'ADV'))
+CONSTRAINT ck_review_card_topic CHECK (card_type = 'WORD' OR topic IS NULL)
+CONSTRAINT ck_review_card_sentence CHECK (card_type = 'WORD' OR (youtube_video_id, segment_start_ms, segment_end_ms all NOT NULL))
+CONSTRAINT ck_review_card_pronunciation CHECK (jsonb_typeof(pronunciation) = 'array')
+CONSTRAINT ck_review_card_counts CHECK (reps, lapses, learning_step, scheduled_days >= 0)
+'''
+}
+
+Table review_card_source {
+  id bigint [pk, not null, default: `nextval('review_card_source_id_seq')`]
+  card_id bigint [not null]
+  learner_id bigint [not null]
+  sentence varchar(1000) [not null]
+  youtube_video_id varchar(11) [not null]
+  transcript_id bigint [null]
+  segment_start_ms bigint [not null]
+  segment_end_ms bigint [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (card_id, youtube_video_id, segment_start_ms) [unique, name: 'uq_review_card_source']
+    (learner_id, youtube_video_id) [name: 'ix_review_card_source_learner_video']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/011-review-card.sql
+A sentence a word card was met in; learner_id is copied so every read is scoped without a join. One sentence of a video is added to a card once.
+CONSTRAINT ck_review_card_source_segment CHECK (segment_start_ms >= 0 AND segment_end_ms > segment_start_ms)
+'''
+}
+
+Table review_log {
+  id bigint [pk, not null, default: `nextval('review_log_id_seq')`]
+  learner_id bigint [not null]
+  card_id bigint [not null]
+  client_review_id varchar(64) [not null]
+  card_type varchar(16) [not null]
+  word varchar(1000) [not null]
+  rating varchar(8) [not null]
+  state_before varchar(16) [not null]
+  state_after varchar(16) [not null]
+  reviewed_at timestamptz [not null]
+  study_date date [not null]
+  elapsed_days "numeric(9,2)" [not null]
+  scheduled_days integer [not null]
+  due_after timestamptz [not null]
+  duration_ms integer [not null]
+  algorithm_version varchar(40) [not null]
+  schedule_before jsonb [not null]
+  version_after bigint [not null]
+  undone_at timestamptz [null]
+  indexes {
+    (learner_id, client_review_id) [unique, name: 'uq_review_log_client']
+    (learner_id, reviewed_at, id) [name: 'ix_review_log_learner_time', note: 'reviewed_at DESC, id DESC']
+    (learner_id, study_date) [name: 'ix_review_log_learner_day']
+    (card_id, reviewed_at) [name: 'ix_review_log_card']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/011-review-card.sql
+Every review answer, append-only: an undo sets undone_at and nothing else changes, and counts skip undone rows. card_id stays when the card is deleted; card_type and word are copied so today's counts and the history survive it. study_date is the learner's 04:00 study day at write time. schedule_before is what an undo restores, and version_after the card version it requires. client_review_id makes a retried answer one row.
+CONSTRAINT ck_review_log_rating CHECK (rating IN ('AGAIN', 'HARD', 'GOOD', 'EASY'))
+CONSTRAINT ck_review_log_duration CHECK (duration_ms BETWEEN 0 AND 300000)
+CONSTRAINT ck_review_log_schedule CHECK (jsonb_typeof(schedule_before) = 'object')
 '''
 }
 
@@ -1149,6 +1263,9 @@ TableGroup learning_content {
   caption_provider_key
   caption_source_usage
   caption_source_reservation
+  review_card
+  review_card_source
+  review_log
 }
 
 TableGroup classroom {
@@ -1211,3 +1328,10 @@ Ref logical_41: teaching_class_invite.accepted_by > users.id
 Ref logical_42: media.owner_id > users.id
 Ref logical_43: media_ref.media_id > media.id
 Ref logical_44: media_ref.owner_id > question_revision.id [note: 'when owner_module = assessment and owner_type = QUESTION_REVISION']
+Ref logical_45: review_card.learner_id > video_learner.id
+Ref logical_46: review_card.transcript_id > video_transcript.id
+Ref logical_47: review_card_source.card_id > review_card.id
+Ref logical_48: review_card_source.learner_id > video_learner.id
+Ref logical_49: review_card_source.transcript_id > video_transcript.id
+Ref logical_50: review_log.learner_id > video_learner.id
+Ref logical_51: review_log.card_id > review_card.id [note: 'kept after the card is deleted']

@@ -25,9 +25,9 @@ public interface VideoLearnerJpaRepository extends JpaRepository<VideoLearnerEnt
       value =
           """
           INSERT INTO video_learner
-                 (user_id, time_zone, daily_new_limit, daily_review_limit,
+                 (user_id, time_zone, sentence_cards_automatic, sentence_cards_per_day,
                   current_streak, longest_streak, last_study_date, created_at, updated_at, version)
-          VALUES (:userId, :timeZone, :dailyNewLimit, :dailyReviewLimit,
+          VALUES (:userId, :timeZone, :sentenceCardsAutomatic, :sentenceCardsPerDay,
                   0, 0, NULL, :now, :now, 1)
           ON CONFLICT ON CONSTRAINT uq_video_learner_user_id DO NOTHING
           """,
@@ -35,12 +35,12 @@ public interface VideoLearnerJpaRepository extends JpaRepository<VideoLearnerEnt
   int insertIfAbsent(
       @Param("userId") Long userId,
       @Param("timeZone") String timeZone,
-      @Param("dailyNewLimit") int dailyNewLimit,
-      @Param("dailyReviewLimit") int dailyReviewLimit,
+      @Param("sentenceCardsAutomatic") boolean sentenceCardsAutomatic,
+      @Param("sentenceCardsPerDay") int sentenceCardsPerDay,
       @Param("now") Instant now);
 
   /**
-   * Overwrites the learner's own settings. There is no version predicate on purpose: the request
+   * Overwrites the learner's time zone. There is no version predicate on purpose: the request
    * carries no version (no {@code If-Match}), and a version read in the same transaction would
    * guard nothing while turning two quick saves into a spurious conflict; the last save wins. The
    * version still moves, so writers that do compare it see the change.
@@ -51,19 +51,37 @@ public interface VideoLearnerJpaRepository extends JpaRepository<VideoLearnerEnt
           """
           UPDATE video_learner
              SET time_zone = :timeZone,
-                 daily_new_limit = :dailyNewLimit,
-                 daily_review_limit = :dailyReviewLimit,
                  updated_at = :updatedAt,
                  version = version + 1
            WHERE id = :id
           """,
       nativeQuery = true)
-  int overwriteSettings(
+  int overwriteTimeZone(
       @Param("id") Long id,
       @Param("timeZone") String timeZone,
-      @Param("dailyNewLimit") int dailyNewLimit,
-      @Param("dailyReviewLimit") int dailyReviewLimit,
       @Param("updatedAt") Instant updatedAt);
+
+  /**
+   * The review settings screen sends the version it read ({@code If-Match}), so this one guards.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE video_learner
+             SET sentence_cards_automatic = :automatic,
+                 sentence_cards_per_day = :perDay,
+                 updated_at = :updatedAt,
+                 version = version + 1
+           WHERE id = :id AND version = :expectedVersion
+          """,
+      nativeQuery = true)
+  int updateSentenceCards(
+      @Param("id") Long id,
+      @Param("automatic") boolean automatic,
+      @Param("perDay") int perDay,
+      @Param("updatedAt") Instant updatedAt,
+      @Param("expectedVersion") long expectedVersion);
 
   /**
    * Moves the streak for a first answer of {@code studyDate}. One guarded statement, so concurrent

@@ -1151,6 +1151,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["answerReviewCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/answers/{clientReviewId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["undoReviewAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reviewQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getReviewSettings"];
+        put: operations["updateReviewSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-caption-sources": {
         parameters: {
             query?: never;
@@ -1663,6 +1727,27 @@ export interface components {
             pairs?: components["schemas"]["PairMatch"][];
             statementAnswers?: components["schemas"]["StatementAnswer"][];
         };
+        AnswerReviewCardRequest: {
+            cardId: string;
+            clientReviewId: string;
+            /** Format: int32 */
+            durationMs?: number;
+            /** Format: int64 */
+            expectedVersion: number;
+            /** @enum {string} */
+            rating: "AGAIN" | "HARD" | "GOOD" | "EASY";
+        };
+        AnswerView: {
+            clientReviewId: string;
+            /** Format: date-time */
+            dueAfter: string;
+            /** @enum {string} */
+            rating: "AGAIN" | "HARD" | "GOOD" | "EASY";
+            /** Format: date-time */
+            reviewedAt: string;
+            /** Format: int32 */
+            scheduledDays: number;
+        };
         AppConfig: {
             authMethods: components["schemas"]["AuthMethods"];
             featureFlags: {
@@ -1827,6 +1912,28 @@ export interface components {
             /** Format: int32 */
             successes: number;
         };
+        CardSentenceView: {
+            /** Format: int64 */
+            endMs: number;
+            spokenInVideo: boolean;
+            /** Format: int64 */
+            startMs: number;
+            transcriptId?: string;
+            videoId: string;
+            videoTitle: string;
+        };
+        CardSourceView: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            endMs: number;
+            id: string;
+            sentence: string;
+            /** Format: int64 */
+            startMs: number;
+            transcriptId?: string;
+            videoId: string;
+        };
         ClassInvitePage: {
             hasNext?: boolean;
             items: components["schemas"]["ClassInviteView"][];
@@ -1956,6 +2063,12 @@ export interface components {
             updatedAt: string;
             /** Format: int64 */
             version: number;
+        };
+        DeckRefView: {
+            id: string;
+            /** @enum {string} */
+            kind: "OWN" | "VIDEO";
+            title?: string;
         };
         ForgotPasswordRequest: {
             /** Format: email */
@@ -2400,6 +2513,30 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        QueueCountsView: {
+            /** Format: int32 */
+            learning: number;
+            /** Format: int32 */
+            newCards: number;
+            /** Format: int32 */
+            reviews: number;
+        };
+        QueueLeftView: {
+            /** Format: int32 */
+            newCards: number;
+            /** Format: int32 */
+            reviews: number;
+            /** Format: int32 */
+            sentences: number;
+        };
+        RatingPreviewView: {
+            /** Format: date-time */
+            dueAt: string;
+            /** @enum {string} */
+            rating: "AGAIN" | "HARD" | "GOOD" | "EASY";
+            /** Format: int32 */
+            scheduledDays: number;
+        };
         ReadUntilRequest: {
             /** Format: date-time */
             at: string;
@@ -2499,6 +2636,73 @@ export interface components {
             /** Format: email */
             email: string;
             newPassword: string;
+        };
+        ReviewAnswerView: {
+            answer: components["schemas"]["AnswerView"];
+            card: components["schemas"]["ReviewCardView"];
+        };
+        ReviewCardView: {
+            /** Format: date-time */
+            buriedUntil?: string;
+            /** @enum {string} */
+            cardType: "WORD" | "SENTENCE";
+            /** Format: date-time */
+            createdAt: string;
+            deck: components["schemas"]["DeckRefView"];
+            /** Format: double */
+            difficulty: number;
+            /** Format: date-time */
+            dueAt: string;
+            id: string;
+            language: string;
+            /** Format: int32 */
+            lapses: number;
+            /** Format: date-time */
+            lastReviewedAt?: string;
+            /** Format: int32 */
+            learningStep: number;
+            lemma: string;
+            meaning: string;
+            note: string;
+            /** @enum {string} */
+            partOfSpeech?: "NOUN" | "VERB" | "ADJ" | "ADV";
+            previews: components["schemas"]["RatingPreviewView"][];
+            pronunciation: string[];
+            /** Format: int32 */
+            reps: number;
+            /** Format: int32 */
+            scheduledDays: number;
+            sentence?: components["schemas"]["CardSentenceView"];
+            sources: components["schemas"]["CardSourceView"][];
+            /** Format: double */
+            stability: number;
+            /** @enum {string} */
+            state: "NEW" | "LEARNING" | "REVIEW" | "RELEARNING" | "SUSPENDED";
+            surface: string;
+            /** @enum {string} */
+            topic?: "FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE";
+            /** @enum {string} */
+            topicChoice: "AUTOMATIC" | "LEARNER";
+            /** Format: int64 */
+            version: number;
+        };
+        ReviewQueueView: {
+            batch: components["schemas"]["ReviewCardView"][];
+            counts: components["schemas"]["QueueCountsView"];
+            left: components["schemas"]["QueueLeftView"];
+            /** Format: date */
+            studyDay: string;
+        };
+        ReviewSettingsView: {
+            /** Format: int32 */
+            newPerDay: number;
+            /** Format: int32 */
+            reviewsPerDay: number;
+            sentenceCardsAutomatic: boolean;
+            /** Format: int32 */
+            sentenceCardsPerDay: number;
+            /** Format: int64 */
+            version: number;
         };
         RevokedSessionsView: {
             /** Format: int32 */
@@ -2665,11 +2869,12 @@ export interface components {
             message: string;
             title: string;
         };
+        UpdateReviewSettingsRequest: {
+            sentenceCardsAutomatic: boolean;
+            /** Format: int32 */
+            sentenceCardsPerDay: number;
+        };
         UpdateVideoLearnerSettingsRequest: {
-            /** Format: int32 */
-            dailyNewLimit: number;
-            /** Format: int32 */
-            dailyReviewLimit: number;
             timeZone: string;
         };
         UserAdminReasonRequest: {
@@ -2684,10 +2889,6 @@ export interface components {
             title?: string;
         };
         VideoLearnerView: {
-            /** Format: int32 */
-            dailyNewLimit: number;
-            /** Format: int32 */
-            dailyReviewLimit: number;
             learnerId: string;
             timeZone: string;
         };
@@ -5568,6 +5769,168 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["QuestionRevisionListItemView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    answerReviewCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerReviewCardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewAnswerView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    undoReviewAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clientReviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewCardView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reviewQueue: {
+        parameters: {
+            query?: {
+                deck?: string;
+                extraNew?: boolean;
+                language?: string;
+                topic?: "FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewQueueView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getReviewSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewSettingsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateReviewSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateReviewSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewSettingsView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

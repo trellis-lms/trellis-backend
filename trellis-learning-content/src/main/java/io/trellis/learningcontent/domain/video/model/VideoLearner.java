@@ -8,16 +8,16 @@ import java.time.LocalDate;
 
 /**
  * The signed-in learner of the video study feature, mapped 1-1 to a user ({@code userId}: the id of
- * the {@code users} row, which is also the decimal {@code Actor.id()}). Owns study time zone, daily
- * spaced-repetition limits and streak state without coupling this module to {@code
- * trellis-identity}.
+ * the {@code users} row, which is also the decimal {@code Actor.id()}). Owns study time zone, the
+ * sentence card settings of review and streak state without coupling this module to {@code
+ * trellis-identity}. The daily card limits of review are fixed ({@code ReviewLimits}), not stored.
  */
 public record VideoLearner(
     Long id,
     Long userId,
     String timeZone,
-    int dailyNewLimit,
-    int dailyReviewLimit,
+    boolean sentenceCardsAutomatic,
+    int sentenceCardsPerDay,
     int currentStreak,
     int longestStreak,
     LocalDate lastStudyDate,
@@ -26,10 +26,9 @@ public record VideoLearner(
     long version) {
   public static final String AGGREGATE_TYPE = "VideoLearner";
   public static final String DEFAULT_TIME_ZONE = "UTC";
-  public static final int DEFAULT_DAILY_NEW_LIMIT = 20;
-  public static final int DEFAULT_DAILY_REVIEW_LIMIT = 200;
-  public static final int MAX_DAILY_NEW_LIMIT = 500;
-  public static final int MAX_DAILY_REVIEW_LIMIT = 2_000;
+  public static final boolean DEFAULT_SENTENCE_CARDS_AUTOMATIC = true;
+  public static final int DEFAULT_SENTENCE_CARDS_PER_DAY = 5;
+  public static final int MAX_SENTENCE_CARDS_PER_DAY = 20;
 
   public VideoLearner {
     Checks.notNull(userId, LearningContentMessages.Fields.USER_ID);
@@ -38,11 +37,9 @@ public record VideoLearner(
       throw new IllegalArgumentException(
           CommonMessages.MUST_NOT_BE_BLANK.formatted(LearningContentMessages.Fields.TIME_ZONE));
     }
-    if (dailyNewLimit < 0 || dailyNewLimit > MAX_DAILY_NEW_LIMIT) {
-      throw new IllegalArgumentException(LearningContentMessages.DAILY_NEW_LIMIT_OUT_OF_RANGE);
-    }
-    if (dailyReviewLimit < 0 || dailyReviewLimit > MAX_DAILY_REVIEW_LIMIT) {
-      throw new IllegalArgumentException(LearningContentMessages.DAILY_REVIEW_LIMIT_OUT_OF_RANGE);
+    if (sentenceCardsPerDay < 0 || sentenceCardsPerDay > MAX_SENTENCE_CARDS_PER_DAY) {
+      throw new IllegalArgumentException(
+          LearningContentMessages.SENTENCE_CARDS_PER_DAY_OUT_OF_RANGE);
     }
     if (currentStreak < 0 || longestStreak < currentStreak) {
       throw new IllegalArgumentException(LearningContentMessages.STREAK_BOUNDS_INVALID);
@@ -56,8 +53,8 @@ public record VideoLearner(
         null,
         userId,
         DEFAULT_TIME_ZONE,
-        DEFAULT_DAILY_NEW_LIMIT,
-        DEFAULT_DAILY_REVIEW_LIMIT,
+        DEFAULT_SENTENCE_CARDS_AUTOMATIC,
+        DEFAULT_SENTENCE_CARDS_PER_DAY,
         0,
         0,
         null,
@@ -66,17 +63,29 @@ public record VideoLearner(
         1L);
   }
 
-  public VideoLearner updateSettings(
-      final String nextTimeZone,
-      final int nextDailyNewLimit,
-      final int nextDailyReviewLimit,
-      final Instant now) {
+  public VideoLearner withTimeZone(final String nextTimeZone, final Instant now) {
     return new VideoLearner(
         id,
         userId,
         nextTimeZone,
-        nextDailyNewLimit,
-        nextDailyReviewLimit,
+        sentenceCardsAutomatic,
+        sentenceCardsPerDay,
+        currentStreak,
+        longestStreak,
+        lastStudyDate,
+        createdAt,
+        now,
+        version + 1);
+  }
+
+  public VideoLearner withSentenceCards(
+      final boolean automatic, final int perDay, final Instant now) {
+    return new VideoLearner(
+        id,
+        userId,
+        timeZone,
+        automatic,
+        perDay,
         currentStreak,
         longestStreak,
         lastStudyDate,

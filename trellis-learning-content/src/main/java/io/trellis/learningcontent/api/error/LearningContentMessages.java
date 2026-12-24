@@ -17,8 +17,27 @@ public final class LearningContentMessages {
   public static final String COURSE_CODE_INVALID = "Not a course code: %s";
   public static final String COURSE_VERSION_CONFLICT = "Course %s is at version %s, not %s";
 
-  public static final String DAILY_NEW_LIMIT_OUT_OF_RANGE = "dailyNewLimit out of range";
-  public static final String DAILY_REVIEW_LIMIT_OUT_OF_RANGE = "dailyReviewLimit out of range";
+  public static final String SENTENCE_CARDS_PER_DAY_OUT_OF_RANGE =
+      "sentenceCardsPerDay out of range";
+
+  public static final String REVIEW_BEFORE_LAST_ANSWER =
+      "A card cannot be answered before its last answer";
+  public static final String REVIEW_CARD_NOT_FOUND = "Review card %s not found";
+  public static final String REVIEW_CARD_CHANGED = "Review card %s is at version %s, not %s";
+  public static final String REVIEW_CARD_SUSPENDED = "Review card %s is suspended";
+  public static final String REVIEW_CARD_VERSION_CONFLICT =
+      "Review card %s is at version %s, not %s";
+  public static final String REVIEW_ANSWER_ID_REUSED =
+      "Answer %s was already sent for another card or rating";
+  public static final String REVIEW_ANSWER_NOT_FOUND = "No answer %s";
+  public static final String REVIEW_UNDO_REFUSED = "Answer %s can no longer be undone";
+  public static final String REVIEW_SENTENCE_KEPT =
+      "Sentence card %s stays: practice would make it again";
+  public static final String REVIEW_SOURCE_NOT_FOUND = "Card %s has no sentence %s";
+  public static final String REVIEW_SETTINGS_VERSION_CONFLICT =
+      "Review settings are at version %s, not %s";
+  public static final String REVIEW_CARD_VANISHED_AFTER_INSERT =
+      "Review card vanished after its key conflicted";
 
   public static final String FAILURE_CODE_MISMATCH =
       "failureCode is set exactly when the request failed";
@@ -63,6 +82,16 @@ public final class LearningContentMessages {
     public static final String LEARNER_ID = "learnerId";
     public static final String CODE = "code";
     public static final String CREATED_AT = "createdAt";
+    public static final String DUE_AT = "dueAt";
+    public static final String CARD_TYPE = "cardType";
+    public static final String CARD_KEY = "cardKey";
+    public static final String DECK_KIND = "deckKind";
+    public static final String SCHEDULE = "schedule";
+    public static final String STATE = "state";
+    public static final String SURFACE = "surface";
+    public static final String MEANING = "meaning";
+    public static final String NOTE = "note";
+    public static final String TOPIC_CHOICE = "topicChoice";
     public static final String DETAILS = "details";
     public static final String ENGINE = "engine";
     public static final String ID = "id";

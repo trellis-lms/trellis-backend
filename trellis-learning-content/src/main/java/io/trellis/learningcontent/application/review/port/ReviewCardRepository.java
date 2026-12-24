@@ -1,0 +1,46 @@
+package io.trellis.learningcontent.application.review.port;
+
+import io.trellis.learningcontent.domain.review.model.CardType;
+import io.trellis.learningcontent.domain.review.model.ReviewCard;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Port to {@code review_card}. Every read is scoped to the learner, so another learner's card is
+ * simply absent. Runs inside the caller's transaction.
+ */
+public interface ReviewCardRepository {
+
+  Optional<ReviewCard> findOwned(long id, long learnerId);
+
+  /** Reads and locks the card ({@code FOR UPDATE}): answers of one card queue behind each other. */
+  Optional<ReviewCard> lockOwned(long id, long learnerId);
+
+  /** Locks the learner's cards among {@code ids}, in id order so two batches never deadlock. */
+  List<ReviewCard> lockOwnedAll(Collection<Long> ids, long learnerId);
+
+  Optional<ReviewCard> lockWord(long learnerId, String language, String lemma);
+
+  Optional<ReviewCard> lockSentence(long learnerId, String videoId, String sentenceKey);
+
+  /** Inserts the card unless its word or sentence key exists; empty when it did. */
+  Optional<ReviewCard> insertIfAbsent(ReviewCard draft);
+
+  /** Writes {@code next} if the stored version is still {@code next.version() - 1}. */
+  void update(ReviewCard next);
+
+  /** Deletes the card and its sentences; its answers stay. */
+  void delete(long id, long learnerId);
+
+  /** Learning and relearning cards due by {@code until}, soonest first. */
+  List<ReviewCard> learningDue(long learnerId, Instant until, CardFilter filter, int limit);
+
+  /** Review cards due before {@code before}, most overdue first. */
+  List<ReviewCard> reviewsDue(long learnerId, Instant before, CardFilter filter, int limit);
+
+  /** New cards of one type, oldest first. Suspended and buried cards are left out of all three. */
+  List<ReviewCard> newCards(
+      long learnerId, CardType cardType, Instant now, CardFilter filter, int limit);
+}

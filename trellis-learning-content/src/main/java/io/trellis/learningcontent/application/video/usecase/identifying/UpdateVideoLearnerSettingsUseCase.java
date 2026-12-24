@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Updates the signed-in video learner's time zone and daily spaced-repetition limits. */
+/** Updates the signed-in video learner's time zone. */
 @Service
 @RequiredArgsConstructor
 public class UpdateVideoLearnerSettingsUseCase {
@@ -35,13 +35,8 @@ public class UpdateVideoLearnerSettingsUseCase {
     validationPipeline.validate(ctx, command);
 
     final VideoLearner current = learners.resolve(ctx);
-    final VideoLearner next =
-        current.updateSettings(
-            command.timeZone(),
-            command.dailyNewLimit(),
-            command.dailyReviewLimit(),
-            clock.instant());
-    learnerRepository.updateSettings(next);
+    final VideoLearner next = current.withTimeZone(command.timeZone(), clock.instant());
+    learnerRepository.updateTimeZone(next);
     return VideoLearnerMapper.toVideoLearnerView(next);
   }
 }

@@ -5,6 +5,8 @@ import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.api.security.ServiceOnlyPermissions;
 import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
 import io.trellis.learningcontent.api.security.CourseRoles;
+import io.trellis.learningcontent.application.review.usecase.settings.UpdateReviewSettingsCommand;
+import io.trellis.learningcontent.application.review.usecase.studying.AnswerReviewCardCommand;
 import io.trellis.learningcontent.application.video.usecase.captionsource.ReportCaptionStatusCommand;
 import io.trellis.learningcontent.application.video.usecase.captionsource.ReserveCaptionCallCommand;
 import io.trellis.learningcontent.application.video.usecase.captionsource.SaveCaptionPolicyCommand;
@@ -163,6 +165,18 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<VideoNoteCommand> videoNoteValidationPipeline(
       final List<CommandValidator<VideoNoteCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<AnswerReviewCardCommand> answerReviewCardValidationPipeline(
+      final List<CommandValidator<AnswerReviewCardCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<UpdateReviewSettingsCommand> updateReviewSettingsValidationPipeline(
+      final List<CommandValidator<UpdateReviewSettingsCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 }

@@ -202,6 +202,21 @@ class QuestionSetPaths:
     GET_QUESTION_SET_REVISION: Final = "/api/question-sets/{id}/revisions/{number}"
 
 
+class ReviewSettingsPaths:
+    """Paths of the ``review-settings`` operations."""
+
+    GET_REVIEW_SETTINGS: Final = "/api/review/settings"
+    UPDATE_REVIEW_SETTINGS: Final = "/api/review/settings"
+
+
+class ReviewStudyPaths:
+    """Paths of the ``review-study`` operations."""
+
+    ANSWER_REVIEW_CARD: Final = "/api/review/answers"
+    UNDO_REVIEW_ANSWER: Final = "/api/review/answers/{clientReviewId}/undo"
+    REVIEW_QUEUE: Final = "/api/review/queue"
+
+
 class RoleGrantPaths:
     """Paths of the ``role-grant`` operations."""
 

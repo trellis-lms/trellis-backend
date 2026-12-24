@@ -29,8 +29,8 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
     learners.insertIfAbsent(
         draft.userId(),
         draft.timeZone(),
-        draft.dailyNewLimit(),
-        draft.dailyReviewLimit(),
+        draft.sentenceCardsAutomatic(),
+        draft.sentenceCardsPerDay(),
         draft.createdAt());
     return learners
         .findByUserId(draft.userId())
@@ -42,15 +42,20 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
   }
 
   @Override
-  public void updateSettings(final VideoLearner next) {
-    final int rows =
-        learners.overwriteSettings(
-            next.id(),
-            next.timeZone(),
-            next.dailyNewLimit(),
-            next.dailyReviewLimit(),
-            next.updatedAt());
+  public void updateTimeZone(final VideoLearner next) {
+    final int rows = learners.overwriteTimeZone(next.id(), next.timeZone(), next.updatedAt());
     JdbcSupport.requireUpdated(rows, VideoLearner.AGGREGATE_TYPE, String.valueOf(next.id()));
+  }
+
+  @Override
+  public boolean updateSentenceCards(final VideoLearner next) {
+    return learners.updateSentenceCards(
+            next.id(),
+            next.sentenceCardsAutomatic(),
+            next.sentenceCardsPerDay(),
+            next.updatedAt(),
+            next.version() - 1)
+        > 0;
   }
 
   @Override
@@ -64,8 +69,8 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
         row.getId(),
         row.getUserId(),
         row.getTimeZone(),
-        row.getDailyNewLimit(),
-        row.getDailyReviewLimit(),
+        row.isSentenceCardsAutomatic(),
+        row.getSentenceCardsPerDay(),
         row.getCurrentStreak(),
         row.getLongestStreak(),
         row.getLastStudyDate(),

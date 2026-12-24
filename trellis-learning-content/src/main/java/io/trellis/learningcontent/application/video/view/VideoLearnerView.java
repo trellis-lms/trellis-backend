@@ -2,9 +2,5 @@ package io.trellis.learningcontent.application.video.view;
 
 import jakarta.validation.constraints.NotNull;
 
-/** Profile and spaced-repetition settings of the signed-in video learner. */
-public record VideoLearnerView(
-    @NotNull String learnerId,
-    @NotNull String timeZone,
-    @NotNull int dailyNewLimit,
-    @NotNull int dailyReviewLimit) {}
+/** Profile of the signed-in video learner. Review settings live under {@code /api/review}. */
+public record VideoLearnerView(@NotNull String learnerId, @NotNull String timeZone) {}

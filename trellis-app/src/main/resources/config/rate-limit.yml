@@ -40,6 +40,9 @@ trellis:
       video-library-position: 60/PT1M
       video-library-import: 5/PT1M
       video-caption-admin: 30/PT1M
+      # Review answers and undos, per signed-in actor; every other review write shares the second.
+      review-answer: ${TRELLIS_RATE_LIMIT_REVIEW_ANSWER:120/PT1M}
+      review-write: ${TRELLIS_RATE_LIMIT_REVIEW_WRITE:60/PT1M}
     http:
       trusted-proxies: ${TRELLIS_RATE_LIMIT_TRUSTED_PROXIES:}
       auth: 60/PT1M
