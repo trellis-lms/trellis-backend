@@ -13,6 +13,10 @@ import java.math.BigDecimal;
 /** The rules of an exam that can be checked before its questions are looked up. */
 public final class ExamContentRules {
   public static final int MAX_QUESTIONS = 500;
+
+  /** Distinct pictures one exam may show, over all its questions. */
+  public static final int MAX_PICTURES = 50;
+
   private static final int MAX_SECTIONS = 100;
   private static final int MAX_TITLE = 200;
   private static final int MAX_DESCRIPTION = 2_000;

@@ -13,6 +13,8 @@ public final class AssessmentMessages {
   public static final String ITEM_NEEDS_QUESTION = "%s needs a question revision or a question";
   public static final String QUESTION_REPEATED = "%s repeats a question of this exam";
   public static final String RUBRIC_REQUIRED = "%s is required when the exam has an essay";
+  public static final String TOO_MANY_PICTURES =
+      "The exam shows %s pictures; an exam may show at most %s";
   public static final String NOTHING_TO_COPY = "Every chosen question is already in this exam";
   public static final String QUESTION_BANK_ARCHIVED = "Question bank %s is archived";
   public static final String VERSION_CONFLICT = "%s is at version %s, not %s";
@@ -65,6 +67,7 @@ public final class AssessmentMessages {
     public static final String DESCRIPTION = "description";
     public static final String ESSAY_RUBRIC_LABEL = "essayRubricLabel";
     public static final String SECTIONS = "sections";
+    public static final String PICTURES = "pictures";
     public static final String QUESTION_REVISION_IDS = "questionRevisionIds";
     public static final String QUESTIONS = "questions";
     public static final String OWNER_ID = "ownerId";

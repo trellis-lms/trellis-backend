@@ -14,6 +14,8 @@ public enum AssessmentErrorCode implements ErrorCode {
   QUESTION_SET_NOTHING_TO_COPY(
       ErrorCategory.UNPROCESSABLE_ENTITY, "The exam already has these questions"),
   QUESTION_SET_REVISION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam revision not found"),
+  /** The exam shows more distinct pictures than one exam may hold. */
+  EXAM_TOO_MANY_PICTURES(ErrorCategory.UNPROCESSABLE_ENTITY, "The exam has too many pictures"),
   /** The content or the answer key breaks a rule of its question type. */
   QUESTION_BANK_ARCHIVED(ErrorCategory.CONFLICT, "Question bank is archived"),
   /** If-Match does not name the current version: someone else changed the resource. */
