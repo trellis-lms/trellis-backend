@@ -36,6 +36,15 @@ public final class PaperStanding {
   }
 
   /**
+   * Whether a release is news to the student: the paper's first, or one with another score.
+   *
+   * @param releasedScore the score released last, or null before the first release
+   */
+  public static boolean tellsStudent(final BigDecimal releasedScore, final BigDecimal score) {
+    return releasedScore == null || score.compareTo(releasedScore) != 0;
+  }
+
+  /**
    * The one state the teacher sees.
    *
    * @param releasedScore the score of the released grade, or null for a paper never released

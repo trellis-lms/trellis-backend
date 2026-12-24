@@ -17,7 +17,7 @@ import java.time.Instant;
  * @param publishedAt when it opened
  * @param closesAt the planned closing time
  * @param closedAt when it actually stopped taking work, or null while it still may
- * @param restricted the teacher has barred this student from it
+ * @param restricted the teacher has barred this student from it, or voided their papers
  * @param attemptsUsed how many attempts the student has made
  * @param runningAttemptId the attempt to resume, or null
  * @param canStart open, an attempt left, time left and not barred
@@ -25,10 +25,12 @@ import java.time.Instant;
  * @param lastHandInKind who or what handed that paper in, or null
  * @param late that paper was handed in after the due date
  * @param lastHandedInAttemptId that paper, whose result can be read; null when there is none
- * @param score that paper's score, absent unless it is released to the student
+ * @param score the score of the released paper that counts, absent unless a released score is open
  * @param maxScore what it could have scored, absent with the score
- * @param resultStatus released when any part of that paper's result is open, the score or not;
- *     absent when there is no such paper
+ * @param resultStatus released when any part of any paper's result is open, the score or not;
+ *     absent before a hand-in
+ * @param resultAttemptId the paper {@code score} belongs to, or else the latest released one;
+ *     absent while nothing is released
  */
 public record AssignmentItem(
     @NotNull AssignmentKind kind,
@@ -53,4 +55,5 @@ public record AssignmentItem(
     String lastHandedInAttemptId,
     @JsonInclude(JsonInclude.Include.NON_NULL) BigDecimal score,
     @JsonInclude(JsonInclude.Include.NON_NULL) BigDecimal maxScore,
-    @JsonInclude(JsonInclude.Include.NON_NULL) ResultStatus resultStatus) {}
+    @JsonInclude(JsonInclude.Include.NON_NULL) ResultStatus resultStatus,
+    @JsonInclude(JsonInclude.Include.NON_NULL) String resultAttemptId) {}

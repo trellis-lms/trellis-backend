@@ -565,6 +565,9 @@
           "restricted": {
             "type": "boolean"
           },
+          "resultAttemptId": {
+            "type": "string"
+          },
           "resultStatus": {
             "enum": [
               "WAITING",
@@ -2184,6 +2187,20 @@
         ],
         "type": "object"
       },
+      "GradeItemRequest": {
+        "properties": {
+          "feedback": {
+            "type": "string"
+          },
+          "points": {
+            "type": "number"
+          },
+          "questionRevisionId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "GradeRequest": {
         "properties": {
           "gradeNumber": {
@@ -2192,7 +2209,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Item"
+              "$ref": "#/components/schemas/GradeItemRequest"
             },
             "maxItems": 500,
             "minItems": 0,
@@ -3060,6 +3077,21 @@
             "type": "string"
           },
           "rightId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Paper": {
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "gradeNumber": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "studentId": {
             "type": "string"
           }
         },
@@ -4570,6 +4602,22 @@
         ],
         "type": "object"
       },
+      "ReleaseRequest": {
+        "properties": {
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/Paper"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "papers"
+        ],
+        "type": "object"
+      },
       "ReplayResponse": {
         "properties": {
           "eventType": {
@@ -4686,6 +4734,9 @@
             "$ref": "#/components/schemas/QuestionContent"
           },
           "explanation": {
+            "type": "string"
+          },
+          "feedback": {
             "type": "string"
           },
           "maxPoints": {
@@ -9637,6 +9688,56 @@
         ]
       }
     },
+    "/api/exam-rounds/{id}/participants/invalidate": {
+      "post": {
+        "operationId": "invalidateExamRoundParticipants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundRestrictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
     "/api/exam-rounds/{id}/participants/restore": {
       "post": {
         "operationId": "restoreExamRoundParticipants",
@@ -9763,6 +9864,56 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RoundAliasRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/releases": {
+      "post": {
+        "operationId": "releaseExamRoundResults",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseRequest"
               }
             }
           },

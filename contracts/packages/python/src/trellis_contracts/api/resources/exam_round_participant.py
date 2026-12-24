@@ -8,6 +8,7 @@ from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod
 from trellis_contracts.api.endpoints.paths import ExamRoundParticipantPaths
 from trellis_contracts.api.models.exam_round_participant import (
     CreatedRoundReminderView,
+    ReleaseRequest,
     RoundAliasRequest,
     RoundParticipantsView,
     RoundReminderRequest,
@@ -29,6 +30,19 @@ class ExamRoundParticipantResource:
             ExamRoundParticipantPaths.LIST_EXAM_ROUND_PARTICIPANTS.format(
                 id=quote(str(id), safe="")
             ),
+        )
+        return RoundParticipantsView.model_validate_json(response.content)
+
+    def invalidate_exam_round_participants(
+        self, id: str, body: RoundRestrictionRequest
+    ) -> RoundParticipantsView:
+        """``POST /api/exam-rounds/{id}/participants/invalidate``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            ExamRoundParticipantPaths.INVALIDATE_EXAM_ROUND_PARTICIPANTS.format(
+                id=quote(str(id), safe="")
+            ),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
         return RoundParticipantsView.model_validate_json(response.content)
 
@@ -67,6 +81,15 @@ class ExamRoundParticipantResource:
             ExamRoundParticipantPaths.SET_EXAM_ROUND_ALIAS.format(
                 id=quote(str(id), safe=""), studentId=quote(str(student_id), safe="")
             ),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return RoundParticipantsView.model_validate_json(response.content)
+
+    def release_exam_round_results(self, id: str, body: ReleaseRequest) -> RoundParticipantsView:
+        """``POST /api/exam-rounds/{id}/releases``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            ExamRoundParticipantPaths.RELEASE_EXAM_ROUND_RESULTS.format(id=quote(str(id), safe="")),
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
         return RoundParticipantsView.model_validate_json(response.content)

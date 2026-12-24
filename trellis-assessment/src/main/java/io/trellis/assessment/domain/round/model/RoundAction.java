@@ -13,5 +13,7 @@ public enum RoundAction {
   RESTORED,
   ALIAS_CHANGED,
   REMINDED,
-  GRADED
+  GRADED,
+  RELEASED,
+  INVALIDATED
 }

@@ -53,6 +53,38 @@ public class RoundNotices {
     send(ctx, round, InboxItemKind.REMINDER, studentIds, text, dedupeKey);
   }
 
+  /** A released paper whose student is to be told. */
+  public record ReleasedResult(Long studentId, Long attemptId, int gradeNumber) {}
+
+  /** The attempt and grade are the dedupe key: a student is told once of each released score. */
+  public void resultsReleased(
+      final RequestContext ctx, final ExamRound round, final List<ReleasedResult> results) {
+    if (results.isEmpty()) {
+      return;
+    }
+    final String exam = roundQueries.examsOf(List.of(round.id())).get(round.id()).title();
+    final Instant now = clock.now();
+    for (final ReleasedResult result : results) {
+      final String id = result.attemptId().toString();
+      final InboxDeliveryRequestedV1 notice =
+          new InboxDeliveryRequestedV1(
+              InboxItemKind.RESULT_RELEASED,
+              List.of(result.studentId().toString()),
+              round.settings().name(),
+              exam,
+              null,
+              InboxTargetType.EXAM_ATTEMPT,
+              id,
+              id + ":" + result.gradeNumber(),
+              now);
+      outboxWriter.append(
+          ctx,
+          OutboxMessage.of(
+                  InboxDeliveryRequestedV1.EVENT_TYPE, ExamAttempt.AGGREGATE_TYPE, id, notice)
+              .withVersion(InboxDeliveryRequestedV1.EVENT_VERSION));
+    }
+  }
+
   /**
    * Tells the teacher a paper waits for them. The attempt id is the dedupe key: once per paper,
    * however often it is sent.

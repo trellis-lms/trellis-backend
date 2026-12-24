@@ -80,6 +80,18 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
       value =
           """
           SELECT a.* FROM exam_attempt a
+           WHERE a.round_id = :roundId AND a.student_id = ANY(CAST(:studentIds AS bigint[]))
+           ORDER BY a.id
+             FOR UPDATE
+          """,
+      nativeQuery = true)
+  List<ExamAttemptEntity> lockOfStudents(
+      @Param("roundId") Long roundId, @Param("studentIds") Long[] studentIds);
+
+  @Query(
+      value =
+          """
+          SELECT a.* FROM exam_attempt a
            WHERE a.state = 'HANDED_IN'
              AND NOT EXISTS (SELECT 1 FROM exam_grade g WHERE g.attempt_id = a.id)
            ORDER BY a.id

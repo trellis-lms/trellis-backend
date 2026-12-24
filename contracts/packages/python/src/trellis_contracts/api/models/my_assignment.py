@@ -60,6 +60,7 @@ class AssignmentItem(BaseModel):
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
     restricted: bool | None = None
+    result_attempt_id: Annotated[str | None, Field(alias="resultAttemptId")] = None
     result_status: Annotated[ResultStatus | None, Field(alias="resultStatus")] = None
     running_attempt_id: Annotated[str | None, Field(alias="runningAttemptId")] = None
     score: float | None = None

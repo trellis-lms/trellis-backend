@@ -55,6 +55,15 @@ class HandMarkingPolicyTest {
   }
 
   @Test
+  void aStudentIsToldOfTheFirstReleaseAndOfAnotherScore() {
+    val seven = new BigDecimal("7");
+
+    assertTrue(PaperStanding.tellsStudent(null, seven));
+    assertTrue(PaperStanding.tellsStudent(BigDecimal.ONE, seven));
+    assertFalse(PaperStanding.tellsStudent(new BigDecimal("7.00"), seven));
+  }
+
+  @Test
   void pointsLieBetweenZeroAndTheMaximumWithAtMostTwoDecimals() {
     assertTrue(HandMarking.fits(BigDecimal.ZERO, TWO));
     assertTrue(HandMarking.fits(new BigDecimal("1.750"), TWO));

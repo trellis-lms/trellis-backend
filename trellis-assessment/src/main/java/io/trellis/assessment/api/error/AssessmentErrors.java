@@ -228,6 +228,26 @@ public final class AssessmentErrors {
         null);
   }
 
+  /**
+   * @param studentIds the refused students by why, under the names the response uses
+   */
+  public static TrellisException releaseRefused(final Map<String, List<String>> studentIds) {
+    return new TrellisException(
+        AssessmentErrorCode.EXAM_RELEASE_REFUSED,
+        AssessmentMessages.RELEASE_REFUSED,
+        Map.copyOf(studentIds),
+        null);
+  }
+
+  public static TrellisException roundPapersWaiting(
+      final String id, final int toMark, final int toRelease) {
+    return new TrellisException(
+        AssessmentErrorCode.EXAM_ROUND_PAPERS_WAITING,
+        AssessmentMessages.ROUND_PAPERS_WAITING.formatted(id, toMark, toRelease),
+        Map.of("toMark", toMark, "toRelease", toRelease),
+        null);
+  }
+
   public static ValidationException gradeInvalid(final List<Violation> violations) {
     return new ValidationException(AssessmentErrorCode.EXAM_GRADE_INVALID, violations);
   }

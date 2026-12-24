@@ -641,6 +641,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exam-rounds/{id}/participants/invalidate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invalidateExamRoundParticipants"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exam-rounds/{id}/participants/restore": {
         parameters: {
             query?: never;
@@ -667,6 +683,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["restrictExamRoundParticipants"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exam-rounds/{id}/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["releaseExamRoundResults"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2459,6 +2491,7 @@ export interface components {
             /** Format: date-time */
             publishedAt?: string;
             restricted?: boolean;
+            resultAttemptId?: string;
             /** @enum {string} */
             resultStatus?: "WAITING" | "RELEASED";
             runningAttemptId?: string;
@@ -2942,10 +2975,15 @@ export interface components {
         GradeHistoryView: {
             items: components["schemas"]["GradeEntryView"][];
         };
+        GradeItemRequest: {
+            feedback?: string;
+            points?: number;
+            questionRevisionId?: string;
+        };
         GradeRequest: {
             /** Format: int32 */
             gradeNumber?: number;
-            items: components["schemas"]["Item"][];
+            items: components["schemas"]["GradeItemRequest"][];
             reason?: string;
         };
         ImportedNote: {
@@ -3206,6 +3244,12 @@ export interface components {
         PairMatch: {
             leftId?: string;
             rightId?: string;
+        };
+        Paper: {
+            attemptId?: string;
+            /** Format: int32 */
+            gradeNumber?: number;
+            studentId?: string;
         };
         PaperLeaveView: {
             /** @enum {string} */
@@ -3636,6 +3680,9 @@ export interface components {
             /** Format: int64 */
             revision: number;
         };
+        ReleaseRequest: {
+            papers: components["schemas"]["Paper"][];
+        };
         ReplayResponse: {
             eventType?: string;
             /** Format: int32 */
@@ -3669,6 +3716,7 @@ export interface components {
             answerKey?: components["schemas"]["AnswerKey"];
             content: components["schemas"]["QuestionContent"];
             explanation?: string;
+            feedback?: string;
             maxPoints: number;
             points?: number;
             prompt: string;
@@ -6029,6 +6077,41 @@ export interface operations {
             };
         };
     };
+    invalidateExamRoundParticipants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundRestrictionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundParticipantsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     restoreExamRoundParticipants: {
         parameters: {
             query?: never;
@@ -6076,6 +6159,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RoundRestrictionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundParticipantsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    releaseExamRoundResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRequest"];
             };
         };
         responses: {

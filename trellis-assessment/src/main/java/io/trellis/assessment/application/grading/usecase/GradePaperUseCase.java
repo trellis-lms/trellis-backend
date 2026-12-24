@@ -8,20 +8,25 @@ import io.trellis.assessment.api.error.AssessmentViolationCodes;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.grading.port.GradeRepository;
 import io.trellis.assessment.application.grading.support.HandGrading;
+import io.trellis.assessment.application.grading.support.PaperReleasing;
+import io.trellis.assessment.application.grading.support.PaperStandings;
 import io.trellis.assessment.application.grading.support.PaperViews;
 import io.trellis.assessment.application.grading.support.TeacherPapers;
 import io.trellis.assessment.application.grading.view.PaperView;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.RoundEvents;
+import io.trellis.assessment.application.round.support.RoundNotices;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.grading.model.ExamGrade;
 import io.trellis.assessment.domain.grading.model.GradeItem;
 import io.trellis.assessment.domain.grading.model.ScoreChange;
 import io.trellis.assessment.domain.grading.policy.HandMarking;
+import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
+import io.trellis.assessment.domain.round.model.RoundSettings;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
@@ -56,6 +61,9 @@ public class GradePaperUseCase {
   private final PaperViews views;
   private final RoundRepository roundRepository;
   private final RoundEvents events;
+  private final PaperStandings standings;
+  private final PaperReleasing releasing;
+  private final RoundNotices notices;
   private final InboxItems inboxItems;
   private final RoundClock clock;
 
@@ -93,9 +101,39 @@ public class GradePaperUseCase {
     final List<GradeItem> after =
         handGrading.apply(before, views.manualQuestions(round, attempt), changes);
     if (!unchanged(before, after)) {
-      store(ctx, paper, current, after, handGrading.reason(before, after, reason));
+      final ExamGrade next =
+          store(ctx, paper, current, after, handGrading.reason(before, after, reason));
+      if (current.pendingCount() > 0 && next.pendingCount() == 0) {
+        releaseBySetting(ctx, paper, next);
+      }
     }
     return views.viewOf(round, attempt);
+  }
+
+  /** Scoring the last waiting question does what handing in would have done by itself. */
+  private void releaseBySetting(
+      final RequestContext ctx, final TeacherPapers.TeacherPaper paper, final ExamGrade grade) {
+    final ExamRound round = paper.round();
+    final RoundSettings settings = round.settings();
+    final PaperStandings.Standing standing =
+        standings.of(List.of(grade.attemptId())).get(grade.attemptId());
+    if (!settings.releaseAtHandIn()
+        || standing.release() != null
+        || !ResultDisclosure.opensSomething(settings.release())) {
+      return;
+    }
+    releasing.release(round, grade, standing, null);
+    final Long studentId = paper.attempt().studentId();
+    events.record(ctx, round.id(), RoundAction.RELEASED, studentId, null);
+    final boolean restricted =
+        roundRepository.participantsOf(round.id()).stream()
+            .anyMatch(row -> row.studentId().equals(studentId) && row.restrictedAt() != null);
+    if (!restricted) {
+      notices.resultsReleased(
+          ctx,
+          round,
+          List.of(new RoundNotices.ReleasedResult(studentId, grade.attemptId(), grade.number())));
+    }
   }
 
   private void requireMarkable(final ExamRound round, final ExamAttempt attempt) {

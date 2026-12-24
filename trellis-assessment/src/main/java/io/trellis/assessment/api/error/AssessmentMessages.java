@@ -68,6 +68,9 @@ public final class AssessmentMessages {
       "%s must be between 0 and the exam's points with at most two decimal places";
   public static final String DOCUMENT_NOT_ALLOWED = "%s must be a text document without files";
 
+  public static final String RELEASE_REFUSED = "Nothing was released";
+  public static final String ROUND_PAPERS_WAITING =
+      "Exam round %s has %s papers to mark and %s to release";
   public static final String GRADE_STALE = "The paper has changed since it was read";
   public static final String GRADE_QUESTION_NOT_MARKABLE = "%s is not scored by hand";
   public static final String GRADE_POINTS =
@@ -94,6 +97,9 @@ public final class AssessmentMessages {
     public static final String POINTS = "points";
     public static final String FEEDBACK = "feedback";
     public static final String GRADE_NUMBER = "gradeNumber";
+    public static final String PAPERS = "papers";
+    public static final String STUDENT_ID = "studentId";
+    public static final String ATTEMPT_ID = "attemptId";
     public static final String ANSWERS = "answers";
     public static final String QUESTION_REVISION_ID = "questionRevisionId";
     public static final String RESPONSE = "response";

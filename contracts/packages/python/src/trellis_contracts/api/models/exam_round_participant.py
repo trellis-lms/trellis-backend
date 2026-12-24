@@ -22,6 +22,24 @@ class CreatedRoundReminderView(BaseModel):
     sent_at: Annotated[AwareDatetime, Field(alias="sentAt")]
 
 
+class Paper(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    attempt_id: Annotated[str | None, Field(alias="attemptId")] = None
+    grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None
+    student_id: Annotated[str | None, Field(alias="studentId")] = None
+
+
+class ReleaseRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    papers: Annotated[list[Paper], Field(max_length=200, min_length=0)]
+
+
 class RoundAliasRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

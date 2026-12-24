@@ -50,6 +50,9 @@ public interface RoundRepository {
   /** Writes the alias and restriction of one student, adding the row if there is none. */
   void saveParticipant(Long roundId, RoundParticipant participant, Instant now);
 
+  /** Voids the student's papers in the round, adding the row if there is none. */
+  void invalidateParticipant(Long roundId, Long studentId, Instant at);
+
   /** Stores a reminder and returns its id. */
   Long addReminder(Long roundId, Long sentBy, String text, List<Long> recipientIds, Instant now);
 

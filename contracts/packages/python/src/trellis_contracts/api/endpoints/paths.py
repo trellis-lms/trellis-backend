@@ -118,9 +118,11 @@ class ExamRoundParticipantPaths:
     """Paths of the ``exam-round-participant`` operations."""
 
     LIST_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants"
+    INVALIDATE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/invalidate"
     RESTORE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restore"
     RESTRICT_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restrict"
     SET_EXAM_ROUND_ALIAS: Final = "/api/exam-rounds/{id}/participants/{studentId}/alias"
+    RELEASE_EXAM_ROUND_RESULTS: Final = "/api/exam-rounds/{id}/releases"
     SEND_EXAM_ROUND_REMINDER: Final = "/api/exam-rounds/{id}/reminders"
 
 

@@ -105,6 +105,11 @@ class JpaRoundRepository implements RoundRepository {
   }
 
   @Override
+  public void invalidateParticipant(final Long roundId, final Long studentId, final Instant at) {
+    participants.invalidate(roundId, studentId, at);
+  }
+
+  @Override
   public Long addReminder(
       final Long roundId,
       final Long sentBy,

@@ -125,6 +125,16 @@ class JpaAttemptRepository implements AttemptRepository {
   }
 
   @Override
+  public List<ExamAttempt> lockOfStudents(final Long roundId, final Collection<Long> studentIds) {
+    if (studentIds.isEmpty()) {
+      return List.of();
+    }
+    return attempts.lockOfStudents(roundId, studentIds.toArray(Long[]::new)).stream()
+        .map(mapper::toDomain)
+        .toList();
+  }
+
+  @Override
   public List<ExamAttempt> lockUnscored(final int limit) {
     return attempts.lockUnscored(limit).stream().map(mapper::toDomain).toList();
   }

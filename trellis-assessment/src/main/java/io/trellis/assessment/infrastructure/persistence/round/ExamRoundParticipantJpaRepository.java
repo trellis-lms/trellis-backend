@@ -42,6 +42,19 @@ public interface ExamRoundParticipantJpaRepository
   @Query(
       value =
           """
+          INSERT INTO exam_round_participant (round_id, student_id, invalidated_at, created_at)
+          VALUES (:roundId, :studentId, :at, :at)
+          ON CONFLICT (round_id, student_id)
+          DO UPDATE SET invalidated_at = EXCLUDED.invalidated_at
+          """,
+      nativeQuery = true)
+  void invalidate(
+      @Param("roundId") Long roundId, @Param("studentId") Long studentId, @Param("at") Instant at);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
           INSERT INTO exam_round_participant (round_id, student_id, created_at)
           VALUES (:roundId, :studentId, :now)
           ON CONFLICT (round_id, student_id) DO NOTHING

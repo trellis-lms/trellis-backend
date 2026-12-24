@@ -12,7 +12,6 @@ from trellis_contracts.api.models.common import (
     AnswerKey,
     AnswerResponse,
     HandInKind,
-    Item,
     Kind6,
     PaperStatus,
     QuestionContent,
@@ -41,6 +40,26 @@ class GradeHistoryView(BaseModel):
         populate_by_name=True,
     )
     items: list[GradeEntryView]
+
+
+class GradeItemRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    feedback: str | None = None
+    points: float | None = None
+    question_revision_id: Annotated[str | None, Field(alias="questionRevisionId")] = None
+
+
+class GradeRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None
+    items: Annotated[list[GradeItemRequest], Field(max_length=500, min_length=0)]
+    reason: str | None = None
 
 
 class PaperLeaveView(BaseModel):
@@ -129,13 +148,3 @@ class PaperView(BaseModel):
     student_id: Annotated[str, Field(alias="studentId")]
     title: str
     voided_at: Annotated[AwareDatetime | None, Field(alias="voidedAt")] = None
-
-
-class GradeRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None
-    items: Annotated[list[Item], Field(max_length=500, min_length=0)]
-    reason: str | None = None

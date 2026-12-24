@@ -55,6 +55,9 @@ public interface AttemptRepository {
 
   List<ExamAttempt> lockRunningOfRound(Long roundId);
 
+  /** Every attempt of these students in the round, held in id order. */
+  List<ExamAttempt> lockOfStudents(Long roundId, Collection<Long> studentIds);
+
   /**
    * Locks up to {@code limit} handed-in attempts that have no grade, skipping those another
    * transaction holds.

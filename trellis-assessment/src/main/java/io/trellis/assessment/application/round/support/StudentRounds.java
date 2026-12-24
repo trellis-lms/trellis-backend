@@ -17,6 +17,7 @@ import io.trellis.assessment.application.round.view.RoundExamView;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.attempt.policy.AttemptDeadline;
+import io.trellis.assessment.domain.grading.policy.PaperStanding;
 import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
@@ -132,22 +133,20 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
         .collect(Collectors.groupingBy(ExamAttempt::roundId));
   }
 
-  /** What is open of the newest handed-in paper of each round, by attempt id. */
+  /** What is open of every handed-in paper of the rounds, by attempt id. */
   private Map<Long, ReleasedPapers.Released> resultsOf(
       final Seen seen, final List<ExamRound> rounds, final Map<Long, List<ExamAttempt>> attempts) {
     return releasedPapers.of(
         rounds.stream()
             .flatMap(
                 round ->
-                    seen
-                        .lastHandedIn(attempts.getOrDefault(round.id(), List.of()))
+                    seen.handedIn(attempts.getOrDefault(round.id(), List.of())).stream()
                         .map(
                             attempt ->
                                 new ReleasedPapers.Asked(
                                     attempt.id(),
                                     round,
-                                    new SeenRound(round, seen.rows().get(round.id())).barred()))
-                        .stream())
+                                    new SeenRound(round, seen.rows().get(round.id())).barred())))
             .toList());
   }
 
@@ -192,12 +191,39 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
       Map<Long, RoundParticipant> rows,
       Instant now) {
 
-    /** The newest paper that counts as handed in, from attempts given oldest first. */
-    Optional<ExamAttempt> lastHandedIn(final List<ExamAttempt> attempts) {
+    /** The papers that count as handed in, from attempts given oldest first. */
+    List<ExamAttempt> handedIn(final List<ExamAttempt> attempts) {
       return attempts.stream()
           .map(attempt -> attempt.asOf(now))
           .filter(attempt -> !attempt.running())
-          .reduce((earlier, later) -> later);
+          .toList();
+    }
+
+    /**
+     * The paper the list speaks of: the highest released score, else the latest paper with anything
+     * open.
+     */
+    private static Optional<ExamAttempt> shown(
+        final List<ExamAttempt> handedIn, final Map<Long, ReleasedPapers.Released> results) {
+      final List<ExamAttempt> released =
+          handedIn.stream().filter(attempt -> results.containsKey(attempt.id())).toList();
+      return PaperStanding.counted(
+              released.stream()
+                  .filter(attempt -> results.get(attempt.id()).score() != null)
+                  .map(
+                      attempt ->
+                          new PaperStanding.Candidate(
+                              attempt.id(),
+                              attempt.number(),
+                              results.get(attempt.id()).score(),
+                              false))
+                  .toList())
+          .flatMap(
+              counted ->
+                  released.stream()
+                      .filter(attempt -> attempt.id().equals(counted.attemptId()))
+                      .findFirst())
+          .or(() -> released.stream().reduce((earlier, later) -> later));
     }
 
     AssignmentItem itemOf(
@@ -220,9 +246,12 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
       final boolean startable =
           (settings.maxAttempts() == null || attempts.size() < settings.maxAttempts())
               && (deadline == null || now.isBefore(deadline));
-      final Optional<ExamAttempt> lastHandedIn = lastHandedIn(attempts);
+      final List<ExamAttempt> handedIn = handedIn(attempts);
+      final Optional<ExamAttempt> lastHandedIn =
+          handedIn.stream().reduce((earlier, later) -> later);
+      final Optional<ExamAttempt> shown = shown(handedIn, results);
       final Optional<ReleasedPapers.Released> result =
-          lastHandedIn.map(attempt -> results.get(attempt.id()));
+          shown.map(attempt -> results.get(attempt.id()));
       return new AssignmentItem(
           AssignmentKind.EXAM,
           round.id().toString(),
@@ -236,7 +265,7 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
           round.closedAsOf(now),
           settings.dueAt(),
           statusOf(state, running != null, !attempts.isEmpty(), startable),
-          row != null && row.restrictedAt() != null,
+          new SeenRound(round, row).barred(),
           attempts.size(),
           running == null ? null : running.id().toString(),
           state == RoundState.OPEN && startable && !new SeenRound(round, row).barred(),
@@ -247,8 +276,9 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
           result.map(ReleasedPapers.Released::score).orElse(null),
           result.map(ReleasedPapers.Released::maxScore).orElse(null),
           lastHandedIn
-              .map(attempt -> result.isPresent() ? ResultStatus.RELEASED : ResultStatus.WAITING)
-              .orElse(null));
+              .map(attempt -> shown.isPresent() ? ResultStatus.RELEASED : ResultStatus.WAITING)
+              .orElse(null),
+          shown.map(attempt -> attempt.id().toString()).orElse(null));
     }
 
     private static AssignmentStatus statusOf(

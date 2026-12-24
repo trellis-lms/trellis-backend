@@ -392,16 +392,6 @@ class CardSentenceView(BaseModel):
     video_title: Annotated[str, Field(alias="videoTitle")]
 
 
-class Item(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    points: float
-    question: QuestionRequest | None = None
-    question_revision_id: Annotated[str | None, Field(alias="questionRevisionId")] = None
-
-
 class ReviewCardView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

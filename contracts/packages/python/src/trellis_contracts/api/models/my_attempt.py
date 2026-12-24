@@ -121,6 +121,7 @@ class ResultQuestionView(BaseModel):
     answer_key: Annotated[AnswerKey | None, Field(alias="answerKey")] = None
     content: QuestionContent
     explanation: str | None = None
+    feedback: str | None = None
     max_points: Annotated[float, Field(alias="maxPoints")]
     points: float | None = None
     prompt: str

@@ -1,12 +1,15 @@
 package io.trellis.assessment.web.rest;
 
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
+import io.trellis.assessment.application.grading.usecase.ReleaseResultsUseCase;
+import io.trellis.assessment.application.round.usecase.participants.InvalidateRoundParticipantsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.ListRoundParticipantsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.RestrictRoundParticipantsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.SendRoundReminderUseCase;
 import io.trellis.assessment.application.round.usecase.participants.SetRoundAliasUseCase;
 import io.trellis.assessment.application.round.view.CreatedRoundReminderView;
 import io.trellis.assessment.application.round.view.RoundParticipantsView;
+import io.trellis.assessment.web.rest.dto.grading.ReleaseRequest;
 import io.trellis.assessment.web.rest.dto.rounds.RoundAliasRequest;
 import io.trellis.assessment.web.rest.dto.rounds.RoundReminderRequest;
 import io.trellis.assessment.web.rest.dto.rounds.RoundRestrictionRequest;
@@ -36,6 +39,8 @@ class ExamRoundParticipantController {
   private final RestrictRoundParticipantsUseCase restrictParticipants;
   private final SetRoundAliasUseCase setAlias;
   private final SendRoundReminderUseCase sendReminder;
+  private final InvalidateRoundParticipantsUseCase invalidateParticipants;
+  private final ReleaseResultsUseCase releaseResults;
 
   @GetMapping("/participants")
   public RoundParticipantsView listExamRoundParticipants(
@@ -69,6 +74,24 @@ class ExamRoundParticipantController {
       @PathVariable final String studentId,
       @Valid @RequestBody final RoundAliasRequest request) {
     return setAlias.execute(ctx, id, studentId, request.alias(), request.reason());
+  }
+
+  @PostMapping("/participants/invalidate")
+  @RateLimited(policy = AssessmentRateLimitPolicies.ROUND_WRITE)
+  public RoundParticipantsView invalidateExamRoundParticipants(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @Valid @RequestBody final RoundRestrictionRequest request) {
+    return invalidateParticipants.execute(ctx, id, request.studentIds(), request.reason());
+  }
+
+  @PostMapping("/releases")
+  @RateLimited(policy = AssessmentRateLimitPolicies.ROUND_WRITE)
+  public RoundParticipantsView releaseExamRoundResults(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @Valid @RequestBody final ReleaseRequest request) {
+    return releaseResults.execute(ctx, id, request.choices());
   }
 
   @PostMapping("/reminders")

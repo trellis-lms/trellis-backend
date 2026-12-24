@@ -12,6 +12,16 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### A round with unfinished papers can no longer be archived
+
+- **What changed:** archiving a closed exam round is now refused while a paper still waits to be
+  marked, or to have its result released (again, after a changed score). A round whose settings show
+  students nothing has nothing to release. A paper in the teacher's list can now also read "changed":
+  released, and its score has changed since.
+- **Who is affected:** teachers who archive rounds, and programs that read the list of a round's
+  students and expect only "to mark", "ready" and "released".
+- **What to do:** mark and release the waiting papers (or void them) before archiving.
+
 ### New accounts are students; an administrator makes someone a teacher
 
 - **What changed:** an account made by signing up can join classes but no longer gets the teacher's

@@ -8,7 +8,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import Item, QuestionView
+from trellis_contracts.api.models.common import QuestionRequest, QuestionView
 
 
 class QuestionCopyRequest(BaseModel):
@@ -57,6 +57,16 @@ class QuestionSetRevisionListItemView(BaseModel):
     saved_at: Annotated[AwareDatetime, Field(alias="savedAt")]
     title: str
     total_points: Annotated[float, Field(alias="totalPoints")]
+
+
+class Item(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    points: float
+    question: QuestionRequest | None = None
+    question_revision_id: Annotated[str | None, Field(alias="questionRevisionId")] = None
 
 
 class QuestionSetItemView(BaseModel):

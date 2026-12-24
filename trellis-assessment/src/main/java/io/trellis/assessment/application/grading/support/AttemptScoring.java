@@ -11,7 +11,6 @@ import io.trellis.assessment.application.round.support.RoundNotices;
 import io.trellis.assessment.domain.attempt.model.AnswerResponse;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.grading.model.ExamGrade;
-import io.trellis.assessment.domain.grading.model.ExamRelease;
 import io.trellis.assessment.domain.grading.model.GradeItem;
 import io.trellis.assessment.domain.grading.model.Share;
 import io.trellis.assessment.domain.grading.policy.ObjectiveMarking;
@@ -48,6 +47,7 @@ public class AttemptScoring {
   private final AttemptPapers papers;
   private final AttemptRepository attemptRepository;
   private final GradeRepository gradeRepository;
+  private final PaperReleasing releasing;
   private final RoundRepository roundRepository;
   private final UserDisplayNames displayNames;
   private final RoundNotices notices;
@@ -81,6 +81,7 @@ public class AttemptScoring {
             .stream()
             .collect(Collectors.groupingBy(MarkingAnswer::attemptId));
     final Map<PinnedExam, AttemptPapers.Paper> exams = new HashMap<>();
+    final Map<Long, Map<Long, RoundParticipant>> rows = new HashMap<>();
     return sheets.stream()
         .map(
             sheet -> {
@@ -90,7 +91,9 @@ public class AttemptScoring {
                       exam -> papers.read(exam.questionSetId(), exam.revision()));
               final ExamGrade grade =
                   store(sheet, paper, answers.getOrDefault(sheet.attempt().id(), List.of()));
-              releaseAtHandIn(sheet, grade);
+              if (!voided(sheet, rows)) {
+                releaseAtHandIn(sheet, grade);
+              }
               return new Marked(sheet, grade);
             })
         .toList();
@@ -130,17 +133,19 @@ public class AttemptScoring {
         || !ResultDisclosure.opensSomething(settings.release())) {
       return;
     }
-    gradeRepository.release(
-        new ExamRelease(
-            null,
-            grade.attemptId(),
-            ExamRelease.FIRST_NUMBER,
-            grade.id(),
-            settings.release(),
-            settings.threshold(),
-            settings.hideIncorrectAnswers(),
-            null,
-            clock.now()));
+    releasing.release(sheet.round(), grade, new PaperStandings.Standing(grade, null, null), null);
+  }
+
+  /** A voided paper is still marked, but never opens and waits for nobody. */
+  private boolean voided(final Sheet sheet, final Map<Long, Map<Long, RoundParticipant>> rows) {
+    final RoundParticipant row =
+        rows.computeIfAbsent(sheet.round().id(), this::rowsOf).get(sheet.attempt().studentId());
+    return row != null && row.invalidatedAt() != null;
+  }
+
+  private Map<Long, RoundParticipant> rowsOf(final Long roundId) {
+    return roundRepository.participantsOf(roundId).stream()
+        .collect(Collectors.toMap(RoundParticipant::studentId, Function.identity()));
   }
 
   private static GradeItem mark(
@@ -176,16 +181,16 @@ public class AttemptScoring {
         waiting.stream().collect(Collectors.groupingBy(Sheet::round));
     byRound.forEach(
         (round, ofRound) -> {
-          final Map<Long, String> aliases = new HashMap<>();
-          for (final RoundParticipant participant : roundRepository.participantsOf(round.id())) {
-            if (participant.alias() != null) {
-              aliases.put(participant.studentId(), participant.alias());
-            }
-          }
+          final Map<Long, RoundParticipant> rows = rowsOf(round.id());
           for (final Sheet sheet : ofRound) {
             final Long studentId = sheet.attempt().studentId();
+            final RoundParticipant row = rows.get(studentId);
+            if (row != null && row.invalidatedAt() != null) {
+              continue;
+            }
+            final String alias = row == null ? null : row.alias();
             notices.handedIn(
-                ctx, round, sheet.attempt(), aliases.getOrDefault(studentId, names.get(studentId)));
+                ctx, round, sheet.attempt(), alias == null ? names.get(studentId) : alias);
           }
         });
   }
