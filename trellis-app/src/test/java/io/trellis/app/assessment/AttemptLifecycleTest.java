@@ -11,6 +11,7 @@ import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
+import io.trellis.assessment.application.attempt.usecase.ClearAttemptAddressesUseCase;
 import io.trellis.assessment.application.attempt.usecase.SettleDueAttemptsUseCase;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.time.MutableClock;
@@ -36,6 +37,7 @@ class AttemptLifecycleTest {
   private final TestApiClient http;
   private final IdentityFixtures identities;
   private final SettleDueAttemptsUseCase settleDueAttempts;
+  private final ClearAttemptAddressesUseCase clearAddresses;
   private final MutableClock clock;
   private final JdbcClient jdbc;
   private RoundApi api;
@@ -158,6 +160,83 @@ class AttemptLifecycleTest {
             .path("response")
             .path("text")
             .asString());
+  }
+
+  @Test
+  void aResentLeaveCountsOnceAndTheLimitHandsThePaperIn() throws Exception {
+    // Given
+    val attempt =
+        attempts.started(student, assign(with(settings("Leaves", classId), "leaveLimit", 2)));
+    val first = leave("one", "LEFT");
+
+    // When
+    api.json(attempts.leave(student, attempt, first), 200);
+    val resent = api.json(attempts.leave(student, attempt, first), 200);
+    val fullScreen =
+        api.json(attempts.leave(student, attempt, leave("two", "FULL_SCREEN_LEFT")), 200);
+    val last = api.json(attempts.leave(student, attempt, leave("three", "LEFT")), 200);
+
+    // Then
+    assertEquals(1, resent.path("leaveCount").asInt());
+    assertEquals(1, fullScreen.path("leaveCount").asInt());
+    assertEquals("HANDED_IN", last.path("state").asString());
+    assertEquals("LEAVE_LIMIT", last.path("handInKind").asString());
+    assertHandedIn(attempt, "LEAVE_LIMIT", clock.instant());
+    val after = api.json(attempts.leave(student, attempt, leave("four", "LEFT")), 200);
+    assertEquals(2, after.path("leaveCount").asInt());
+    assertEquals(4, leavesOf(attempt));
+  }
+
+  @Test
+  void leavingFullScreenCountsWhenTheRoundRequiresIt() throws Exception {
+    val attempt =
+        attempts.started(
+            student, assign(with(settings("Full", classId), "requireFullScreen", true)));
+
+    val state = api.json(attempts.leave(student, attempt, leave("one", "FULL_SCREEN_LEFT")), 200);
+
+    assertEquals(1, state.path("leaveCount").asInt());
+  }
+
+  @Test
+  void theAddressIsForgottenTwelveMonthsAfterTheRoundClosed() throws Exception {
+    // Given
+    val round = assign(settings("Old", classId));
+    val attempt = attempts.started(student, round);
+    api.json(command(round, "close", Map.of("reason", "Bell", "confirmRunning", true)), 200);
+
+    // When
+    clock.advance(Duration.ofDays(360));
+    clearAddresses.execute(RequestContext.system("test", clock));
+    val kept = addressesOf(attempt);
+    clock.advance(Duration.ofDays(10));
+    clearAddresses.execute(RequestContext.system("test", clock));
+
+    // Then
+    assertEquals(1, kept);
+    assertEquals(0, addressesOf(attempt));
+  }
+
+  private int addressesOf(final JsonNode attempt) {
+    return jdbc.sql(
+            "SELECT count(*) FROM exam_attempt_event"
+                + " WHERE attempt_id = ? AND client_address IS NOT NULL")
+        .param(Long.parseLong(attempt.path("id").asString()))
+        .query(Integer.class)
+        .single();
+  }
+
+  private int leavesOf(final JsonNode attempt) {
+    return jdbc.sql(
+            "SELECT count(*) FROM exam_attempt_event"
+                + " WHERE attempt_id = ? AND client_event_id IS NOT NULL")
+        .param(Long.parseLong(attempt.path("id").asString()))
+        .query(Integer.class)
+        .single();
+  }
+
+  private Map<String, Object> leave(final String id, final String kind) {
+    return Map.of("clientEventId", id, "kind", kind, "leftAt", clock.instant().toString());
   }
 
   private void restrict(final JsonNode round) throws Exception {

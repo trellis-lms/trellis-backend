@@ -2254,6 +2254,65 @@
         ],
         "type": "object"
       },
+      "LeaveRequest": {
+        "properties": {
+          "clientEventId": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "LEFT",
+              "FULL_SCREEN_LEFT"
+            ],
+            "type": "string"
+          },
+          "leftAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "returnedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LeaveStateView": {
+        "properties": {
+          "handInKind": {
+            "enum": [
+              "STUDENT",
+              "CLOCK",
+              "LEAVE_LIMIT",
+              "TEACHER_CLOSED"
+            ],
+            "type": "string"
+          },
+          "handedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "leaveCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "leaveLimit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "RUNNING",
+              "HANDED_IN"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
       "LibraryImportView": {
         "properties": {
           "notesAdded": {
@@ -9306,6 +9365,59 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/AttemptReceiptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-attempt"
+        ]
+      }
+    },
+    "/api/me/attempts/{attemptId}/leaves": {
+      "post": {
+        "operationId": "recordMyLeaves",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attemptId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/LeaveRequest"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveStateView"
                 }
               }
             },

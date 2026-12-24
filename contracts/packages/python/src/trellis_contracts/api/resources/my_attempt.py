@@ -11,6 +11,8 @@ from trellis_contracts.api.models.my_attempt import (
     AnswerResultsView,
     AttemptReceiptView,
     AttemptView,
+    LeaveRequest,
+    LeaveStateView,
 )
 from trellis_contracts.transport import HttpTransport
 
@@ -58,3 +60,12 @@ class MyAttemptResource:
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
         return AttemptReceiptView.model_validate_json(response.content)
+
+    def record_my_leaves(self, attempt_id: str, body: list[LeaveRequest]) -> LeaveStateView:
+        """``POST /api/me/attempts/{attemptId}/leaves``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            MyAttemptPaths.RECORD_MY_LEAVES.format(attemptId=quote(str(attempt_id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return LeaveStateView.model_validate_json(response.content)

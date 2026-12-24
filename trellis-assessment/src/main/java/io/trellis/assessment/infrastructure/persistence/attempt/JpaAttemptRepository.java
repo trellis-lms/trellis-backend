@@ -61,6 +61,11 @@ class JpaAttemptRepository implements AttemptRepository {
   }
 
   @Override
+  public int clearAddresses(final Instant cutoff, final int limit) {
+    return events.clearAddresses(cutoff, limit);
+  }
+
+  @Override
   public List<AttemptAnswer> answersOf(final Long attemptId) {
     return answers.ofAttempt(attemptId).stream().map(mapper::toAnswer).toList();
   }

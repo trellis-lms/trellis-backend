@@ -42,6 +42,34 @@ class State(StrEnum):
     HANDED_IN = "HANDED_IN"
 
 
+class Kind6(StrEnum):
+    LEFT = "LEFT"
+    FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
+
+
+class LeaveRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    client_event_id: Annotated[str | None, Field(alias="clientEventId")] = None
+    kind: Kind6 | None = None
+    left_at: Annotated[AwareDatetime | None, Field(alias="leftAt")] = None
+    returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
+
+
+class LeaveStateView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    hand_in_kind: Annotated[HandInKind | None, Field(alias="handInKind")] = None
+    handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
+    leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
+    leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
+    state: State
+
+
 class PairChoice(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

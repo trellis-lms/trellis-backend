@@ -100,6 +100,11 @@ final class AttemptApi {
     return rounds.post(student, path(attempt) + "/hand-in", body);
   }
 
+  HttpResponse<String> leave(final Person student, final JsonNode attempt, final Object... leaves)
+      throws Exception {
+    return rounds.post(student, path(attempt) + "/leaves", List.of(leaves));
+  }
+
   /** The revision id of the paper's question with that prompt. */
   static String questionId(final JsonNode attempt, final String prompt) {
     for (final JsonNode section : attempt.path("sections")) {

@@ -75,6 +75,11 @@ public record ExamAttempt(
     return changed(state, handedInAt, handInKind, chosen, leaveCount, updatedAt);
   }
 
+  /** With one more counted leave. */
+  public ExamAttempt left(final Instant now) {
+    return changed(state, handedInAt, handInKind, order, leaveCount + 1, now);
+  }
+
   /** Handed in at {@code at}, but never later than the deadline. */
   public ExamAttempt handedIn(final HandInKind kind, final Instant at, final Instant now) {
     final Instant when = deadlineAt != null && deadlineAt.isBefore(at) ? deadlineAt : at;

@@ -6,6 +6,12 @@ trellis:
       worker-enabled: ${TRELLIS_ASSESSMENT_ROUNDS_WORKER_ENABLED:true}
       interval: ${TRELLIS_ASSESSMENT_ROUNDS_INTERVAL:PT30S}
       batch-size: ${TRELLIS_ASSESSMENT_ROUNDS_BATCH_SIZE:50}
+    attempts:
+      retention:
+        # Once a day, forgets the client address of attempts whose round stopped longer ago.
+        cron: ${TRELLIS_ASSESSMENT_ATTEMPT_RETENTION_CRON:0 23 3 * * *}
+        period: ${TRELLIS_ASSESSMENT_ATTEMPT_RETENTION_PERIOD:P12M}
+        batch-size: ${TRELLIS_ASSESSMENT_ATTEMPT_RETENTION_BATCH_SIZE:500}
     answer-key:
       # Which key of the list encrypts new answer keys.
       active-id: ${TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID:v1}

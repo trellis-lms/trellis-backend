@@ -26,6 +26,12 @@ public interface AttemptRepository {
   /** False when the event's client id was already recorded for the attempt. */
   boolean record(AttemptEvent event);
 
+  /**
+   * Clears the address and user agent of up to {@code limit} events whose round stopped before
+   * {@code cutoff}, and returns how many it cleared.
+   */
+  int clearAddresses(Instant cutoff, int limit);
+
   List<AttemptAnswer> answersOf(Long attemptId);
 
   /** Adds or replaces the answer to one question. */

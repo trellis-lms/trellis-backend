@@ -3,14 +3,17 @@ package io.trellis.assessment.web.rest;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.attempt.usecase.GetAttemptUseCase;
 import io.trellis.assessment.application.attempt.usecase.HandInAttemptUseCase;
+import io.trellis.assessment.application.attempt.usecase.RecordLeavesUseCase;
 import io.trellis.assessment.application.attempt.usecase.SaveAnswersUseCase;
 import io.trellis.assessment.application.attempt.usecase.StartAttemptUseCase;
 import io.trellis.assessment.application.attempt.view.AnswerResultsView;
 import io.trellis.assessment.application.attempt.view.AttemptReceiptView;
 import io.trellis.assessment.application.attempt.view.AttemptView;
+import io.trellis.assessment.application.attempt.view.LeaveStateView;
 import io.trellis.assessment.domain.attempt.model.AnswerChange;
 import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.assessment.web.rest.dto.attempts.AnswerRequest;
+import io.trellis.assessment.web.rest.dto.attempts.LeaveRequest;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -36,6 +39,7 @@ class MyAttemptController {
   private final GetAttemptUseCase getAttempt;
   private final SaveAnswersUseCase saveAnswers;
   private final HandInAttemptUseCase handInAttempt;
+  private final RecordLeavesUseCase recordLeaves;
 
   @PostMapping("/assignments/{roundId}/attempts")
   @RateLimited(policy = AssessmentRateLimitPolicies.ATTEMPT_WRITE)
@@ -78,6 +82,21 @@ class MyAttemptController {
       final ClientUserAgent userAgent) {
     return handInAttempt.execute(
         ctx, attemptId, changes(answers), new AttemptClient(address.value(), userAgent.value()));
+  }
+
+  @PostMapping("/attempts/{attemptId}/leaves")
+  @RateLimited(policy = AssessmentRateLimitPolicies.ATTEMPT_WRITE)
+  public LeaveStateView recordMyLeaves(
+      final RequestContext ctx,
+      @PathVariable final String attemptId,
+      @RequestBody final List<LeaveRequest> leaves,
+      final ClientAddress address,
+      final ClientUserAgent userAgent) {
+    return recordLeaves.execute(
+        ctx,
+        attemptId,
+        leaves.stream().map(leave -> leave == null ? null : leave.toReport()).toList(),
+        new AttemptClient(address.value(), userAgent.value()));
   }
 
   /** A null entry stays in place, to be reported as a missing one. */

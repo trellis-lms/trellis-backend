@@ -769,6 +769,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/attempts/{attemptId}/leaves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordMyLeaves"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/capabilities": {
         parameters: {
             query?: never;
@@ -2893,6 +2909,27 @@ export interface components {
             description: string;
             id: string;
             name: string;
+        };
+        LeaveRequest: {
+            clientEventId?: string;
+            /** @enum {string} */
+            kind?: "LEFT" | "FULL_SCREEN_LEFT";
+            /** Format: date-time */
+            leftAt?: string;
+            /** Format: date-time */
+            returnedAt?: string;
+        };
+        LeaveStateView: {
+            /** Format: date-time */
+            handedInAt?: string;
+            /** @enum {string} */
+            handInKind?: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
+            /** Format: int32 */
+            leaveCount?: number;
+            /** Format: int32 */
+            leaveLimit?: number;
+            /** @enum {string} */
+            state: "RUNNING" | "HANDED_IN";
         };
         LibraryImportView: {
             /** Format: int32 */
@@ -5987,6 +6024,41 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptReceiptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordMyLeaves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveRequest"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaveStateView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

@@ -156,7 +156,8 @@ A test asserts that no student attempt response contains a key or explanation fi
   so a leave sent late after a network loss still counts.
 - `FULL_SCREEN_LEFT` counts only when the round requires full screen. Each counted leave adds 1 to
   `leave_count`; reaching `leaveLimit` hands in with kind `LEAVE_LIMIT` in the same transaction.
-- A leave for a handed-in attempt is stored (for the teacher) but changes nothing.
+- A leave for a handed-in attempt is stored (for the teacher) but changes nothing. `returnedAt` may be left out.
+  The answer is the attempt's `leaveCount`, `leaveLimit`, state and hand-in.
 - The request's address and user agent are stored on the event; teachers will see the address masked (TL-190).
 - **Address retention:** a daily job clears `client_address` and `user_agent` of events whose round closed (or
   was cancelled) more than 12 months ago (§6 decisions 9 and 16).
@@ -181,9 +182,10 @@ A test asserts that no student attempt response contains a key or explanation fi
 | `POST /api/me/attempts/{attemptId}/leaves` | student, `attempt:take` |
 | `POST /api/me/attempts/{attemptId}/hand-in` | student, `attempt:take` |
 
-Writes are rate limited (`AssessmentRateLimitPolicies`, a new `ATTEMPT_WRITE` sized for autosave: about one call
-a second per student). New error codes in `AssessmentErrorCode`: `ATTEMPT_NOT_ALLOWED`, `ATTEMPT_LIMIT_REACHED`,
-`ATTEMPT_WINDOW_OVER`, `ATTEMPT_BLOCKED`, `ATTEMPT_OVER`, `ATTEMPT_NOT_FOUND` (404). Contracts regenerated.
+Writes are rate limited (`AssessmentRateLimitPolicies`, a new `ATTEMPT_WRITE` of 120 a minute per student:
+autosave sends about one a second). New error codes in `AssessmentErrorCode`: `ATTEMPT_NOT_ALLOWED`, `ATTEMPT_LIMIT_REACHED`,
+`ATTEMPT_WINDOW_OVER`, `ATTEMPT_BLOCKED`, `ATTEMPT_OVER`, `ATTEMPT_NOT_FOUND` (404), `ATTEMPT_INVALID` (422: an
+answer or leave that does not fit). Contracts regenerated. The start answers 200 with the `AttemptView`.
 
 ## 7. Web (`trellis-web`)
 

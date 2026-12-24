@@ -31,4 +31,24 @@ public interface ExamAttemptEventJpaRepository extends JpaRepository<ExamAttempt
       @Param("clientAddress") String clientAddress,
       @Param("userAgent") String userAgent,
       @Param("now") Instant now);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE exam_attempt_event
+             SET client_address = NULL, user_agent = NULL
+           WHERE id IN (
+             SELECT e.id FROM exam_attempt_event e
+               JOIN exam_attempt a ON a.id = e.attempt_id
+               JOIN exam_round r ON r.id = a.round_id
+              WHERE (e.client_address IS NOT NULL OR e.user_agent IS NOT NULL)
+                AND ((r.state IN ('CLOSED', 'ARCHIVED') AND r.closed_at < :cutoff)
+                  OR (r.state = 'CANCELLED' AND r.updated_at < :cutoff)
+                  OR (r.state IN ('SCHEDULED', 'OPEN') AND r.closes_at < :cutoff))
+              LIMIT :limit
+                FOR UPDATE OF e SKIP LOCKED)
+          """,
+      nativeQuery = true)
+  int clearAddresses(@Param("cutoff") Instant cutoff, @Param("limit") int limit);
 }

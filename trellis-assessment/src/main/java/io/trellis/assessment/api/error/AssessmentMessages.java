@@ -80,7 +80,11 @@ public final class AssessmentMessages {
   public static final String ATTEMPT_QUESTION_UNKNOWN = "%s is not a question of this paper";
   public static final String ATTEMPT_RESPONSE_INVALID = "%s does not fit the question's type";
 
+  public static final String ATTEMPT_LEAVE_INCOMPLETE =
+      "%s needs a kind, a leftAt and a clientEventId of at most %s characters";
+
   public static final class Fields {
+    public static final String LEAVES = "leaves";
     public static final String ANSWERS = "answers";
     public static final String QUESTION_REVISION_ID = "questionRevisionId";
     public static final String RESPONSE = "response";
