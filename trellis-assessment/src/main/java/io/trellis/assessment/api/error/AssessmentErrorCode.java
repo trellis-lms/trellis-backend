@@ -52,6 +52,10 @@ public enum AssessmentErrorCode implements ErrorCode {
   ATTEMPT_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The request does not fit the paper"),
   /** The exam shows more distinct pictures than one exam may hold. */
   EXAM_TOO_MANY_PICTURES(ErrorCategory.UNPROCESSABLE_ENTITY, "The exam has too many pictures"),
+  /** The paper has a newer grade, or the student a newer paper, than the one the teacher saw. */
+  EXAM_GRADE_STALE(ErrorCategory.CONFLICT, "The paper has changed"),
+  /** A score or comment that does not fit; the violations name each one. */
+  EXAM_GRADE_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The scores do not fit the paper"),
   /** The content or the answer key breaks a rule of its question type. */
   QUESTION_BANK_ARCHIVED(ErrorCategory.CONFLICT, "Question bank is archived"),
   /** If-Match does not name the current version: someone else changed the resource. */

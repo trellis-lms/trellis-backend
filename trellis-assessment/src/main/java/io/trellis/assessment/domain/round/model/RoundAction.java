@@ -12,5 +12,6 @@ public enum RoundAction {
   RESTRICTED,
   RESTORED,
   ALIAS_CHANGED,
-  REMINDED
+  REMINDED,
+  GRADED
 }

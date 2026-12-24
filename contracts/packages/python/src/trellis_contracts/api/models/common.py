@@ -92,6 +92,11 @@ class Mode(StrEnum):
     HOMEWORK = "HOMEWORK"
 
 
+class Kind6(StrEnum):
+    LEFT = "LEFT"
+    FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
+
+
 class MyClassListItemView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -106,6 +111,15 @@ class MyClassListItemView(BaseModel):
     teacher_name: Annotated[str, Field(alias="teacherName")]
 
 
+class PairChoice(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    left_id: Annotated[str | None, Field(alias="leftId")] = None
+    right_id: Annotated[str | None, Field(alias="rightId")] = None
+
+
 class PairMatch(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -115,7 +129,14 @@ class PairMatch(BaseModel):
     right_id: Annotated[str | None, Field(alias="rightId")] = None
 
 
-class Kind7(StrEnum):
+class PaperStatus(StrEnum):
+    TO_MARK = "TO_MARK"
+    READY = "READY"
+    RELEASED = "RELEASED"
+    CHANGED = "CHANGED"
+
+
+class Kind8(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -219,6 +240,15 @@ class StatementAnswer(BaseModel):
     statement_is_true: Annotated[bool | None, Field(alias="statementIsTrue")] = None
 
 
+class StatementValue(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    statement_id: Annotated[str | None, Field(alias="statementId")] = None
+    value: bool | None = None
+
+
 class Violation(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -242,6 +272,21 @@ class AnswerKey(BaseModel):
     statement_answers: Annotated[list[StatementAnswer] | None, Field(alias="statementAnswers")] = (
         None
     )
+
+
+class AnswerResponse(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    option_ids: Annotated[list[str] | None, Field(alias="optionIds")] = None
+    ordered_ids: Annotated[list[str] | None, Field(alias="orderedIds")] = None
+    pairs: list[PairChoice] | None = None
+    statement_answers: Annotated[list[StatementValue] | None, Field(alias="statementAnswers")] = (
+        None
+    )
+    text: str | None = None
+    value: bool | None = None
 
 
 class Problem(BaseModel):
@@ -345,6 +390,16 @@ class CardSentenceView(BaseModel):
     transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
     video_id: Annotated[str, Field(alias="videoId")]
     video_title: Annotated[str, Field(alias="videoTitle")]
+
+
+class Item(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    points: float
+    question: QuestionRequest | None = None
+    question_revision_id: Annotated[str | None, Field(alias="questionRevisionId")] = None
 
 
 class ReviewCardView(BaseModel):

@@ -2133,6 +2133,80 @@
         ],
         "type": "object"
       },
+      "GradeEntryView": {
+        "properties": {
+          "automatic": {
+            "type": "boolean"
+          },
+          "gradedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "gradedByName": {
+            "type": "string"
+          },
+          "maxScore": {
+            "type": "number"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pendingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "gradedAt",
+          "maxScore",
+          "score"
+        ],
+        "type": "object"
+      },
+      "GradeHistoryView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GradeEntryView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "GradeRequest": {
+        "properties": {
+          "gradeNumber": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "ImportVideoLibraryRequest": {
         "properties": {
           "notes": {
@@ -2989,6 +3063,281 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "PaperLeaveView": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "LEFT",
+              "FULL_SCREEN_LEFT"
+            ],
+            "type": "string"
+          },
+          "leftAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "returnedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "leftAt"
+        ],
+        "type": "object"
+      },
+      "PaperQuestionView": {
+        "properties": {
+          "answerKey": {
+            "$ref": "#/components/schemas/AnswerKey"
+          },
+          "content": {
+            "$ref": "#/components/schemas/QuestionContent"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "string"
+          },
+          "manual": {
+            "type": "boolean"
+          },
+          "maxPoints": {
+            "type": "number"
+          },
+          "points": {
+            "type": "number"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "questionRevisionId": {
+            "type": "string"
+          },
+          "response": {
+            "$ref": "#/components/schemas/AnswerResponse"
+          },
+          "type": {
+            "enum": [
+              "SINGLE_CHOICE",
+              "MULTIPLE_CHOICE",
+              "TRUE_FALSE",
+              "TRUE_FALSE_GROUP",
+              "SHORT_ANSWER",
+              "PAIR",
+              "ORDERING",
+              "ESSAY"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "maxPoints",
+          "prompt",
+          "questionRevisionId",
+          "response",
+          "type"
+        ],
+        "type": "object"
+      },
+      "PaperRefView": {
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "counted": {
+            "type": "boolean"
+          },
+          "gradeNumber": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "handedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "maxScore": {
+            "type": "number"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "paperStatus": {
+            "enum": [
+              "TO_MARK",
+              "READY",
+              "RELEASED",
+              "CHANGED"
+            ],
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "attemptId",
+          "handedInAt"
+        ],
+        "type": "object"
+      },
+      "PaperSectionView": {
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PaperQuestionView"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questions",
+          "title"
+        ],
+        "type": "object"
+      },
+      "PaperView": {
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "attemptId": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "gradeNumber": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "handInKind": {
+            "enum": [
+              "STUDENT",
+              "CLOCK",
+              "LEAVE_LIMIT",
+              "TEACHER_CLOSED"
+            ],
+            "type": "string"
+          },
+          "handedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "leaveCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "leaves": {
+            "items": {
+              "$ref": "#/components/schemas/PaperLeaveView"
+            },
+            "type": "array"
+          },
+          "maxScore": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "networkAddress": {
+            "type": "string"
+          },
+          "nextAttemptId": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "paperStatus": {
+            "enum": [
+              "TO_MARK",
+              "READY",
+              "RELEASED",
+              "CHANGED"
+            ],
+            "type": "string"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperRefView"
+            },
+            "type": "array"
+          },
+          "pendingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "previousAttemptId": {
+            "type": "string"
+          },
+          "releasedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "releasedScore": {
+            "type": "number"
+          },
+          "restricted": {
+            "type": "boolean"
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "roundName": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/PaperSectionView"
+            },
+            "type": "array"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "voidedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attemptId",
+          "handInKind",
+          "handedInAt",
+          "leaves",
+          "name",
+          "papers",
+          "roundId",
+          "roundName",
+          "sections",
+          "startedAt",
+          "studentId",
+          "title"
+        ],
         "type": "object"
       },
       "PermissionView": {
@@ -5282,11 +5631,18 @@
           "alias": {
             "type": "string"
           },
+          "attemptId": {
+            "type": "string"
+          },
           "classIds": {
             "items": {
               "type": "string"
             },
             "type": "array"
+          },
+          "gradeNumber": {
+            "format": "int32",
+            "type": "integer"
           },
           "handInKind": {
             "enum": [
@@ -5310,16 +5666,24 @@
           "name": {
             "type": "string"
           },
+          "openAttemptId": {
+            "type": "string"
+          },
           "paperStatus": {
             "enum": [
               "TO_MARK",
               "READY",
-              "RELEASED"
+              "RELEASED",
+              "CHANGED"
             ],
             "type": "string"
           },
           "reachable": {
             "type": "boolean"
+          },
+          "releasedAt": {
+            "format": "date-time",
+            "type": "string"
           },
           "score": {
             "type": "number"
@@ -5335,6 +5699,10 @@
             "type": "string"
           },
           "studentId": {
+            "type": "string"
+          },
+          "voidedAt": {
+            "format": "date-time",
             "type": "string"
           }
         },
@@ -8642,6 +9010,134 @@
         },
         "tags": [
           "course"
+        ]
+      }
+    },
+    "/api/exam-attempts/{id}": {
+      "get": {
+        "operationId": "getExamAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-attempt"
+        ]
+      }
+    },
+    "/api/exam-attempts/{id}/grades": {
+      "get": {
+        "operationId": "listExamAttemptGrades",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeHistoryView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-attempt"
+        ]
+      },
+      "post": {
+        "operationId": "gradeExamAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-attempt"
         ]
       }
     },

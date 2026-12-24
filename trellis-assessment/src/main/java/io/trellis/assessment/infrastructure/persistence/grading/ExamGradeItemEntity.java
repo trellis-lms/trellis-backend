@@ -40,4 +40,7 @@ public class ExamGradeItemEntity {
 
   @Column(name = "max_points", nullable = false)
   private BigDecimal maxPoints;
+
+  @Column(name = "feedback", nullable = true)
+  private String feedback;
 }

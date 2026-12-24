@@ -1,5 +1,7 @@
 package io.trellis.notification.application.inbox.port;
 
+import io.trellis.notification.api.dto.InboxItemKind;
+import io.trellis.notification.api.dto.InboxTargetType;
 import io.trellis.notification.domain.inbox.model.InboxDelivery;
 import java.time.Instant;
 import java.util.List;
@@ -17,6 +19,16 @@ public interface InboxItemRepository {
    * @return false when nothing changed: no such unread item in this person's inbox
    */
   boolean markRead(Long recipientId, Long itemId, Instant readAt);
+
+  /**
+   * @return how many unread items about the target changed
+   */
+  int markReadAbout(
+      Long recipientId,
+      InboxItemKind kind,
+      InboxTargetType targetType,
+      Long targetId,
+      Instant readAt);
 
   boolean exists(Long recipientId, Long itemId);
 

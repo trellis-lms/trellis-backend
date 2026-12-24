@@ -859,12 +859,13 @@ Table exam_grade_item {
   question_revision_id bigint [not null]
   points numeric(6,2)
   max_points numeric(6,2) [not null]
+  feedback varchar(2000)
   indexes {
     (grade_id, question_revision_id) [unique, name: 'ux_exam_grade_item']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/008-exam-grade.sql
-What each question earned in a grade; points is null while it waits for the teacher.
+What each question earned in a grade and the teacher's comment (009-grade-feedback.sql); points is null while it waits for the teacher.
 '''
 }
 

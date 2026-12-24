@@ -63,6 +63,22 @@ public interface InboxItemJpaRepository extends JpaRepository<InboxItemEntity, L
       @Param("itemId") Long itemId,
       @Param("readAt") Instant readAt);
 
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE inbox_item SET read_at = :readAt
+           WHERE recipient_id = :recipientId AND kind = :kind AND read_at IS NULL
+             AND target_type = :targetType AND target_id = :targetId
+          """,
+      nativeQuery = true)
+  int markReadAbout(
+      @Param("recipientId") Long recipientId,
+      @Param("kind") String kind,
+      @Param("targetType") String targetType,
+      @Param("targetId") Long targetId,
+      @Param("readAt") Instant readAt);
+
   @Query(
       value =
           """

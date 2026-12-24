@@ -6,5 +6,7 @@ public enum PaperStatus {
   TO_MARK,
   /** Fully marked, not released to the student. */
   READY,
-  RELEASED
+  RELEASED,
+  /** Released, and the current score is no longer the released one. */
+  CHANGED
 }

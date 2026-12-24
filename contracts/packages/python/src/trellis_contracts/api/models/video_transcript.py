@@ -96,7 +96,7 @@ class SegmentRequest(BaseModel):
     text: str
 
 
-class Kind9(StrEnum):
+class Kind10(StrEnum):
     MANUAL = "MANUAL"
     GENERATED = "GENERATED"
 
@@ -106,7 +106,7 @@ class Track(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind9
+    kind: Kind10
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -115,7 +115,7 @@ class TrackRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind9
+    kind: Kind10
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 

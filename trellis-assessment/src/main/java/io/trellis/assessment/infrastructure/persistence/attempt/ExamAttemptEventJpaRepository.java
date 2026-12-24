@@ -1,6 +1,7 @@
 package io.trellis.assessment.infrastructure.persistence.attempt;
 
 import java.time.Instant;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -8,6 +9,33 @@ import org.springframework.data.repository.query.Param;
 
 /** Native SQL over {@code exam_attempt_event} (ADR 0004). */
 public interface ExamAttemptEventJpaRepository extends JpaRepository<ExamAttemptEventEntity, Long> {
+  @Query(
+      value =
+          """
+          SELECT e.kind AS "kind", e.left_at AS "leftAt", e.returned_at AS "returnedAt",
+                 host(e.client_address) AS "address", e.user_agent AS "userAgent",
+                 e.created_at AS "createdAt"
+            FROM exam_attempt_event e
+           WHERE e.attempt_id = :attemptId
+           ORDER BY e.id
+          """,
+      nativeQuery = true)
+  List<EventRow> ofAttempt(@Param("attemptId") Long attemptId);
+
+  interface EventRow {
+    String getKind();
+
+    Instant getLeftAt();
+
+    Instant getReturnedAt();
+
+    String getAddress();
+
+    String getUserAgent();
+
+    Instant getCreatedAt();
+  }
+
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =

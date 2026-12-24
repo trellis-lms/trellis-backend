@@ -127,6 +127,8 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/007-exam-attempt-permissions.sql
   - include:
       file: db/changelog/schema/assessment/008-exam-grade.sql
+  - include:
+      file: db/changelog/schema/assessment/009-grade-feedback.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

@@ -68,6 +68,11 @@ public final class AssessmentMessages {
       "%s must be between 0 and the exam's points with at most two decimal places";
   public static final String DOCUMENT_NOT_ALLOWED = "%s must be a text document without files";
 
+  public static final String GRADE_STALE = "The paper has changed since it was read";
+  public static final String GRADE_QUESTION_NOT_MARKABLE = "%s is not scored by hand";
+  public static final String GRADE_POINTS =
+      "%s must be between 0 and the question's points with at most two decimal places";
+
   public static final String ATTEMPT_NOT_FOUND = "Attempt %s not found";
   public static final String ATTEMPT_NOT_ALLOWED = "You may not take exam round %s";
   public static final String ATTEMPT_LIMIT_REACHED = "No attempt is left for exam round %s";
@@ -85,6 +90,10 @@ public final class AssessmentMessages {
 
   public static final class Fields {
     public static final String LEAVES = "leaves";
+    public static final String ITEMS_SCORED = "items";
+    public static final String POINTS = "points";
+    public static final String FEEDBACK = "feedback";
+    public static final String GRADE_NUMBER = "gradeNumber";
     public static final String ANSWERS = "answers";
     public static final String QUESTION_REVISION_ID = "questionRevisionId";
     public static final String RESPONSE = "response";

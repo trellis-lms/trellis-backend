@@ -9,7 +9,14 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import AnswerKey, HandInKind, QuestionContent, Type2
+from trellis_contracts.api.models.common import (
+    AnswerKey,
+    AnswerResponse,
+    HandInKind,
+    Kind6,
+    QuestionContent,
+    Type2,
+)
 
 
 class Kind1(StrEnum):
@@ -40,11 +47,6 @@ class State(StrEnum):
     HANDED_IN = "HANDED_IN"
 
 
-class Kind6(StrEnum):
-    LEFT = "LEFT"
-    FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
-
-
 class LeaveRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -66,39 +68,6 @@ class LeaveStateView(BaseModel):
     leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
     leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
     state: State
-
-
-class PairChoice(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    left_id: Annotated[str | None, Field(alias="leftId")] = None
-    right_id: Annotated[str | None, Field(alias="rightId")] = None
-
-
-class StatementValue(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    statement_id: Annotated[str | None, Field(alias="statementId")] = None
-    value: bool | None = None
-
-
-class AnswerResponse(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    option_ids: Annotated[list[str] | None, Field(alias="optionIds")] = None
-    ordered_ids: Annotated[list[str] | None, Field(alias="orderedIds")] = None
-    pairs: list[PairChoice] | None = None
-    statement_answers: Annotated[list[StatementValue] | None, Field(alias="statementAnswers")] = (
-        None
-    )
-    text: str | None = None
-    value: bool | None = None
 
 
 class AnswerResultView(BaseModel):

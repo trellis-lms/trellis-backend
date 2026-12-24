@@ -16,4 +16,9 @@ public interface ExamGradeJpaRepository extends JpaRepository<ExamGradeEntity, L
           """,
       nativeQuery = true)
   List<ExamGradeEntity> currentOf(@Param("attemptIds") Long[] attemptIds);
+
+  @Query(
+      value = "SELECT x.* FROM exam_grade x WHERE x.attempt_id = :attemptId ORDER BY x.number DESC",
+      nativeQuery = true)
+  List<ExamGradeEntity> ofAttempt(@Param("attemptId") Long attemptId);
 }

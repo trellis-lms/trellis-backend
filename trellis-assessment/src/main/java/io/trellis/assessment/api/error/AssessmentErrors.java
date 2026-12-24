@@ -13,6 +13,7 @@ import java.util.Map;
 public final class AssessmentErrors {
   private static final String FIELDS_PROPERTY = "fields";
   private static final String RUNNING_PROPERTY = "running";
+  private static final String STUDENT_IDS_PROPERTY = "studentIds";
 
   private AssessmentErrors() {}
 
@@ -217,6 +218,18 @@ public final class AssessmentErrors {
       final String field, final String violation, final String message) {
     return new ValidationException(
         AssessmentErrorCode.ATTEMPT_INVALID, List.of(new Violation(field, violation, message)));
+  }
+
+  public static TrellisException gradeStale(final List<String> studentIds) {
+    return new TrellisException(
+        AssessmentErrorCode.EXAM_GRADE_STALE,
+        AssessmentMessages.GRADE_STALE,
+        Map.of(STUDENT_IDS_PROPERTY, List.copyOf(studentIds)),
+        null);
+  }
+
+  public static ValidationException gradeInvalid(final List<Violation> violations) {
+    return new ValidationException(AssessmentErrorCode.EXAM_GRADE_INVALID, violations);
   }
 
   public static ValidationException nothingToCopy() {

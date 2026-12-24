@@ -162,7 +162,8 @@ public class AttemptScoring {
     return new GradeItem(
         question.questionRevisionId(),
         share.map(part -> part.pointsOf(question.points())).orElse(null),
-        question.points());
+        question.points(),
+        null);
   }
 
   private void tellTeachers(final RequestContext ctx, final List<Sheet> waiting) {
