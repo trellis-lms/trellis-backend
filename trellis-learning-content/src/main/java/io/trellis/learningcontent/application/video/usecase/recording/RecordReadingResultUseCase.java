@@ -9,6 +9,7 @@ import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.dto.TranscriptOutcome;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.security.VideoPermissions;
+import io.trellis.learningcontent.application.review.port.ReviewCardRepository;
 import io.trellis.learningcontent.application.video.mapper.TranscriptReadingMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptReadingRepository;
 import io.trellis.learningcontent.application.video.support.ReadingLinesCheck;
@@ -34,6 +35,7 @@ public class RecordReadingResultUseCase {
   private final VideoTranscriptLoader transcriptLoader;
   private final TranscriptReadingRepository readingRepository;
   private final ReadingLinesCheck linesCheck;
+  private final ReviewCardRepository reviewCards;
   private final ValidationPipeline<RecordReadingResultCommand> validationPipeline;
   private final Clock clock;
 
@@ -66,6 +68,9 @@ public class RecordReadingResultUseCase {
     }
 
     if (readingRepository.updateIfVersionMatches(next)) {
+      if (ready) {
+        reviewCards.copyTranscriptReadings(transcript.id());
+      }
       return TranscriptReadingMapper.toTranscriptReadingView(next);
     }
     // Lost the race to another answer or a retry: report whatever is stored now.

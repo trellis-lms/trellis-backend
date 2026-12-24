@@ -19,11 +19,14 @@ public final class TranscriptReadingMapper {
             .map(
                 line ->
                     new TranscriptReadingView.ReadingLineView(
-                        line.pieces().stream().map(TranscriptReadingMapper::toPiece).toList()))
+                        line.pieces().stream()
+                            .map(TranscriptReadingMapper::toReadingPieceView)
+                            .toList()))
             .toList());
   }
 
-  private static TranscriptReadingView.ReadingPieceView toPiece(final ReadingPiece piece) {
+  public static TranscriptReadingView.ReadingPieceView toReadingPieceView(
+      final ReadingPiece piece) {
     return new TranscriptReadingView.ReadingPieceView(
         piece.text(), toReadings(piece.readings()), piece.uncertain());
   }

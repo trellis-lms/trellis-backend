@@ -964,6 +964,12 @@
             "format": "int64",
             "type": "integer"
           },
+          "readingPieces": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPieceView"
+            },
+            "type": "array"
+          },
           "spokenInVideo": {
             "type": "boolean"
           },
@@ -983,6 +989,7 @@
         },
         "required": [
           "endMs",
+          "readingPieces",
           "spokenInVideo",
           "startMs",
           "videoId",

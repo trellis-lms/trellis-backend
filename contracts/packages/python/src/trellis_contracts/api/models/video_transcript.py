@@ -9,20 +9,10 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import Source
+from trellis_contracts.api.models.common import ReadingPieceView, Source
 
 
 class ReadingsRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    kana: str | None = None
-    pinyin: str | None = None
-    zhuyin: str | None = None
-
-
-class ReadingsView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
@@ -209,16 +199,6 @@ class ReadingPieceRequest(BaseModel):
     readings: ReadingsRequest | None = None
     text: str
     uncertain: bool | None = None
-
-
-class ReadingPieceView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    readings: ReadingsView | None = None
-    text: str
-    uncertain: bool
 
 
 class RecordTranscriptResultRequest(BaseModel):

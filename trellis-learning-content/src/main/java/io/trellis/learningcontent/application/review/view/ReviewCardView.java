@@ -14,6 +14,8 @@ import java.util.List;
  * rule.
  *
  * @param lemma the base form of a word; the normalized sentence of a sentence card
+ * @param pronunciation the readings of a word, as saved; of a sentence, one pinyin per Chinese
+ *     character and an empty entry per other word, or the whole sentence in kana
  * @param state the FSRS state, or {@code SUSPENDED}
  * @param sources the sentences of a word card, oldest first; empty in the queue and on a sentence
  * @param previews the four ratings' outcomes, filled in the queue and after an answer, else empty

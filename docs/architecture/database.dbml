@@ -951,7 +951,7 @@ Table review_card {
   meaning varchar(1000) [not null]
   note varchar(2000) [not null, default: '']
   part_of_speech varchar(16) [null]
-  pronunciation jsonb [not null, default: `'[]'`]
+  pronunciation jsonb [not null, default: `'[]'`, note: 'WORD: strings as saved. SENTENCE: the reading pieces of its transcript line, [] while there are none']
   search_text varchar(4000) [not null]
   topic varchar(32) [null]
   topic_choice varchar(16) [not null, default: 'AUTOMATIC']
@@ -983,6 +983,7 @@ Table review_card {
     (learner_id, due_at, id) [name: 'ix_review_card_learner_due']
     (learner_id, created_at, id) [name: 'ix_review_card_learner_created']
     (learner_id, list_due, id) [name: 'ix_review_card_learner_list_due']
+    (transcript_id) [name: 'ix_review_card_unread_sentence', note: 'WHERE card_type = SENTENCE AND pronunciation = []']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/011-review-card.sql
