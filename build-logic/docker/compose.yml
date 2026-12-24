@@ -58,6 +58,9 @@ x-backend-env: &backend-env
   TRELLIS_S3_BUCKET: trellis
   TRELLIS_S3_ACCESS_KEY: trellis
   TRELLIS_S3_SECRET_KEY: ${TRELLIS_MINIO_ROOT_PASSWORD:-trellis-dev-secret}
+  # Presigned picture links are followed by the browser, which reaches MinIO on the host port.
+  TRELLIS_S3_PUBLIC_ENDPOINT: http://localhost:${TRELLIS_MINIO_PORT:-19000}
+  TRELLIS_S3_CORS_ORIGINS: ${TRELLIS_APP_ORIGINS:-http://localhost:${TRELLIS_WEB_PORT:-13000},http://localhost:3000}
   # One issuer string everywhere, so a token works whether it was fetched from the host
   # (localhost:18180) or from inside the network. Keycloak is told to mint that issuer
   # (KC_HOSTNAME below); the backend validates against it but fetches the keys over the docker
@@ -156,6 +159,9 @@ services:
     environment:
       MINIO_ROOT_USER: trellis
       MINIO_ROOT_PASSWORD: ${TRELLIS_MINIO_ROOT_PASSWORD:-trellis-dev-secret}
+      # MinIO has no per-bucket CORS: this server-wide list lets the app's pages PUT and GET
+      # through presigned links (ADR 0021).
+      MINIO_API_CORS_ALLOW_ORIGIN: ${TRELLIS_APP_ORIGINS:-http://localhost:${TRELLIS_WEB_PORT:-13000},http://localhost:3000}
     ports:
       - "${TRELLIS_BIND:-127.0.0.1}:${TRELLIS_MINIO_PORT:-19000}:9000"
       - "${TRELLIS_BIND:-127.0.0.1}:${TRELLIS_MINIO_CONSOLE_PORT:-19001}:9001"

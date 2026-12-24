@@ -5,6 +5,7 @@ import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.error.AssessmentMessages;
 import io.trellis.assessment.api.error.AssessmentViolationCodes;
 import io.trellis.assessment.application.question.port.QuestionRepository;
+import io.trellis.assessment.application.question.support.QuestionPictures;
 import io.trellis.assessment.application.question.support.QuestionWriter;
 import io.trellis.assessment.application.questionset.port.QuestionSetRepository;
 import io.trellis.assessment.application.support.Caller;
@@ -16,6 +17,7 @@ import io.trellis.assessment.domain.questionset.model.ExamSection;
 import io.trellis.assessment.domain.questionset.model.QuestionSet;
 import io.trellis.assessment.domain.questionset.model.QuestionSetRevision;
 import io.trellis.assessment.domain.questionset.model.RevisionItem;
+import io.trellis.assessment.domain.questionset.policy.ExamContentRules;
 import io.trellis.common.validation.Violations;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -56,6 +58,7 @@ public class QuestionSetWriter {
             revisions.values().stream().map(QuestionRevision::questionId).toList());
 
     final List<RevisionItem> items = new ArrayList<>();
+    final Set<String> pictures = new HashSet<>();
     final Set<Long> used = new HashSet<>();
     final Violations violations = new Violations();
     boolean hasEssay = false;
@@ -79,6 +82,7 @@ public class QuestionSetWriter {
         }
         final QuestionWriter.Written written = resolve(questionSet, item, revisions, questions);
         hasEssay |= written.revision().body().type() == QuestionType.ESSAY;
+        QuestionPictures.refsOf(written.revision().body()).values().forEach(pictures::addAll);
         total = total.add(item.points());
         items.add(
             new RevisionItem(
@@ -91,6 +95,9 @@ public class QuestionSetWriter {
         AssessmentViolationCodes.REQUIRED,
         AssessmentMessages.RUBRIC_REQUIRED.formatted(AssessmentMessages.Fields.ESSAY_RUBRIC_LABEL));
     violations.throwIfAny();
+    if (pictures.size() > ExamContentRules.MAX_PICTURES) {
+      throw AssessmentErrors.tooManyPictures(pictures.size(), ExamContentRules.MAX_PICTURES);
+    }
 
     questionSetRepository.addRevision(
         new QuestionSetRevision(

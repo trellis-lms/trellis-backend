@@ -116,6 +116,14 @@ class MaintenancePaths:
     UPDATE_MAINTENANCE: Final = "/api/platform/maintenance"
 
 
+class MediaPaths:
+    """Paths of the ``media`` operations."""
+
+    REQUEST_MEDIA_UPLOAD: Final = "/api/media/uploads"
+    COMPLETE_MEDIA_UPLOAD: Final = "/api/media/uploads/{id}/complete"
+    GET_MEDIA_URL: Final = "/api/media/{id}/url"
+
+
 class MyCapabilitiesPaths:
     """Paths of the ``my-capabilities`` operations."""
 

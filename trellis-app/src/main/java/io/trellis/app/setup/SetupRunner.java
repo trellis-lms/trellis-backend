@@ -1,5 +1,6 @@
 package io.trellis.app.setup;
 
+import io.trellis.app.storage.S3Properties;
 import io.trellis.platform.events.EventHeaders;
 import io.trellis.platform.events.outbox.TopicResolver;
 import java.time.Clock;
@@ -49,11 +50,19 @@ class SetupRunner implements ApplicationRunner {
         createTopics();
       }
       if (properties.createS3Bucket()) {
-        final boolean created = new S3BucketCreator(clock, properties.s3()).createBucket(s3);
+        final S3BucketCreator buckets = new S3BucketCreator(clock, properties.s3());
+        final boolean created = buckets.createBucket(s3);
+        final List<String> refused = buckets.configureBucket(s3);
         log.atInfo()
             .addKeyValue("bucket", s3.bucket())
             .addKeyValue("created", created)
             .log("Setup: object storage bucket ready");
+        if (!refused.isEmpty()) {
+          log.atWarn()
+              .addKeyValue("bucket", s3.bucket())
+              .addKeyValue("refused", refused)
+              .log("Setup: the storage refused these bucket rules; configure them on the provider");
+        }
       }
       log.info("Setup finished");
       return 0;

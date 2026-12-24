@@ -45,6 +45,16 @@ public final class AssessmentErrors {
                 AssessmentMessages.NOTHING_TO_COPY)));
   }
 
+  public static ValidationException tooManyPictures(final int count, final int max) {
+    return new ValidationException(
+        AssessmentErrorCode.EXAM_TOO_MANY_PICTURES,
+        List.of(
+            new Violation(
+                AssessmentMessages.Fields.PICTURES,
+                AssessmentViolationCodes.COUNT,
+                AssessmentMessages.TOO_MANY_PICTURES.formatted(count, max))));
+  }
+
   public static ConflictException bankArchived(final String id) {
     return new ConflictException(
         AssessmentErrorCode.QUESTION_BANK_ARCHIVED,

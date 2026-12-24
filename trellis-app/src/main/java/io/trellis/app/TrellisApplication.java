@@ -1,8 +1,8 @@
 package io.trellis.app;
 
 import io.trellis.app.config.FeatureFlags;
-import io.trellis.app.setup.S3Properties;
 import io.trellis.app.setup.SetupProperties;
+import io.trellis.app.storage.S3Properties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;

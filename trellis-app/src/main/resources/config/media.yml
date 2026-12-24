@@ -1,0 +1,30 @@
+# Stored pictures (ADR 0021) and the S3-compatible bucket behind them. The profiles set the
+# endpoint, bucket and credentials (trellis.storage.s3.*); production keys come only from the
+# environment (TRELLIS_S3_*).
+trellis:
+  media:
+    # Largest picture accepted, checked on the upload request and again on the stored object.
+    max-size: ${TRELLIS_MEDIA_MAX_SIZE:5MB}
+    # How long a presigned upload stays valid.
+    upload-ttl: ${TRELLIS_MEDIA_UPLOAD_TTL:PT5M}
+    # How long a presigned read link stays valid; the web asks again after it.
+    url-ttl: ${TRELLIS_MEDIA_URL_TTL:PT60S}
+    purge:
+      # false leaves unused pictures in place (one instance can run the job alone).
+      worker-enabled: ${TRELLIS_MEDIA_PURGE_WORKER_ENABLED:true}
+      interval: ${TRELLIS_MEDIA_PURGE_INTERVAL:PT15M}
+      # Uploads never confirmed are removed after this.
+      pending-after: ${TRELLIS_MEDIA_PURGE_PENDING_AFTER:PT1H}
+      # Confirmed pictures that no content uses are removed after this.
+      unused-after: ${TRELLIS_MEDIA_PURGE_UNUSED_AFTER:PT24H}
+      batch-size: ${TRELLIS_MEDIA_PURGE_BATCH_SIZE:100}
+  storage:
+    s3:
+      # The origin browsers reach for presigned links, when it differs from the endpoint the backend
+      # calls (inside compose the backend calls http://minio:9000). Blank means the endpoint.
+      public-endpoint: ${TRELLIS_S3_PUBLIC_ENDPOINT:}
+      # Comma-separated app origins allowed to PUT and GET through presigned links; setup writes
+      # them into the bucket's CORS rules where the provider supports it (R2 does).
+      cors-origins: ${TRELLIS_S3_CORS_ORIGINS:}
+      connect-timeout: ${TRELLIS_S3_CONNECT_TIMEOUT:5s}
+      request-timeout: ${TRELLIS_S3_REQUEST_TIMEOUT:30s}

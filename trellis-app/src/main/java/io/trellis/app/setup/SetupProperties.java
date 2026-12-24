@@ -79,7 +79,7 @@ public final class SetupProperties {
     return new S3ClientSettings(s3ConnectTimeout, s3RequestTimeout);
   }
 
-  /** Only HTTP client settings; bucket name and credentials belong to {@link S3Properties}. */
+  /** Only HTTP client settings; bucket name and credentials belong to {@code S3Properties}. */
   @Getter
   @Accessors(fluent = true)
   @AllArgsConstructor

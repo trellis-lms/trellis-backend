@@ -1056,6 +1056,47 @@ CHECK: accepted_by is set exactly when state = ACCEPTED.
 '''
 }
 
+Table media {
+  id bigint [pk, not null, default: `nextval('media_id_seq')`]
+  owner_id bigint [not null]
+  object_key varchar(200) [not null]
+  status varchar(16) [not null, note: 'PENDING | READY']
+  content_type varchar(64) [not null]
+  size_bytes bigint [not null]
+  width integer [null]
+  height integer [null]
+  created_at timestamptz [not null]
+  indexes {
+    object_key [unique, name: 'ux_media_object_key']
+    (created_at, id) [name: 'ix_media_created']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/media/001-media.sql
+Stored pictures (ADR 0021). PENDING from the upload request until the server reads the stored bytes, then READY with the type read from them. object_key is media/<owner_id>/<uuidv7>. The clean-up removes PENDING rows after an hour and unreferenced READY rows after a day.
+CONSTRAINT ck_media_status CHECK (status IN ('PENDING', 'READY'))
+CONSTRAINT ck_media_size CHECK (size_bytes > 0)
+CONSTRAINT ck_media_dimensions CHECK ((width IS NULL OR width > 0) AND (height IS NULL OR height > 0))
+'''
+}
+
+Table media_ref {
+  id bigint [pk, not null, default: `nextval('media_ref_id_seq')`]
+  media_id bigint [not null]
+  owner_module varchar(40) [not null]
+  owner_type varchar(40) [not null]
+  owner_id bigint [not null]
+  field varchar(16) [not null, note: 'PROMPT | CHOICE | EXPLANATION | ANSWER']
+  indexes {
+    (media_id, owner_module, owner_type, owner_id, field) [unique, name: 'ux_media_ref']
+    (owner_module, owner_type, owner_id) [name: 'ix_media_ref_owner']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/media/001-media.sql
+Which field of which owner shows a picture. The owner is a module's own row (assessment: QUESTION_REVISION), replaced in the same transaction as that content.
+CONSTRAINT ck_media_ref_field CHECK (field IN ('PROMPT', 'CHOICE', 'EXPLANATION', 'ANSWER'))
+'''
+}
+
 TableGroup platform {
   audit_event
   idempotency_record
@@ -1063,6 +1104,8 @@ TableGroup platform {
   outbox_event
   processed_event
   platform_maintenance
+  media
+  media_ref
 }
 
 TableGroup identity {
@@ -1165,3 +1208,6 @@ Ref logical_38: teaching_class_member.joined_by_invite_id > teaching_class_invit
 Ref logical_39: teaching_class_invite.class_id > teaching_class.id
 Ref logical_40: teaching_class_invite.created_by > users.id
 Ref logical_41: teaching_class_invite.accepted_by > users.id
+Ref logical_42: media.owner_id > users.id
+Ref logical_43: media_ref.media_id > media.id
+Ref logical_44: media_ref.owner_id > question_revision.id [note: 'when owner_module = assessment and owner_type = QUESTION_REVISION']

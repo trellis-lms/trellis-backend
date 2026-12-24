@@ -15,15 +15,17 @@ import org.springframework.stereotype.Service;
 public class QuestionWriter {
 
   private final QuestionRepository questionRepository;
+  private final QuestionPictures pictures;
   private final Clock clock;
 
   public Written create(final Long ownerId, final Long bankId, final QuestionBody authored) {
     final QuestionBody body = authored.neutralized();
     final Instant now = clock.instant();
     final Question question = questionRepository.create(ownerId, bankId, now);
-    return new Written(
-        question,
-        questionRepository.addRevision(question.id(), Question.FIRST_REVISION, body, now));
+    final QuestionRevision revision =
+        questionRepository.addRevision(question.id(), Question.FIRST_REVISION, body, now);
+    pictures.record(ownerId, revision);
+    return new Written(question, revision);
   }
 
   /**
@@ -51,10 +53,12 @@ public class QuestionWriter {
             question.createdAt(),
             now);
     questionRepository.update(next, current.number());
+    if (sameBody) {
+      return new Written(next, current);
+    }
     final QuestionRevision revision =
-        sameBody
-            ? current
-            : questionRepository.addRevision(question.id(), next.currentRevision(), body, now);
+        questionRepository.addRevision(question.id(), next.currentRevision(), body, now);
+    pictures.record(question.ownerId(), revision);
     return new Written(next, revision);
   }
 
