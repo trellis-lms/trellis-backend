@@ -1,11 +1,15 @@
-// Business module assessment (ADR 0015): question sets, attempts and grading. Depends only on common and platform;
-// trellis-learning-content may depend on its api/ package, never the reverse.
+// Business module assessment (ADR 0015): question sets, exam rounds, attempts and grading. Depends on common,
+// platform, the classroom api (rosters), the identity api (account names) and the notification api (the inbox
+// event); trellis-learning-content may depend on its api/ package, never the reverse.
 plugins {
   id("trellis.spring-module")
 }
 
 dependencies {
+  implementation(project(":trellis-classroom"))
   implementation(project(":trellis-common"))
+  implementation(project(":trellis-identity"))
+  implementation(project(":trellis-notification"))
   implementation(project(":trellis-platform"))
   implementation(libs.spring.boot.starter.data.jpa)
   // Question content and answer keys are JSONB documents.

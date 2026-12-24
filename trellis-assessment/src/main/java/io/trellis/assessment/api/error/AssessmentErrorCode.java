@@ -14,6 +14,29 @@ public enum AssessmentErrorCode implements ErrorCode {
   QUESTION_SET_NOTHING_TO_COPY(
       ErrorCategory.UNPROCESSABLE_ENTITY, "The exam already has these questions"),
   QUESTION_SET_REVISION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam revision not found"),
+  /** Missing, or another teacher's: both answer the same. */
+  EXAM_ROUND_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam round not found"),
+  /** A setting is outside its limits; the violations name each one. */
+  EXAM_ROUND_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The round's settings are not valid"),
+  /** A student the round cannot reach: not in it, or removed from its classes. */
+  EXAM_ROUND_PARTICIPANT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Student is not in the round"),
+  /** Restricting a restricted student, restoring or reminding one who is not. */
+  EXAM_ROUND_PARTICIPANT_STATE(ErrorCategory.CONFLICT, "Not possible for this student"),
+  EXAM_ROUND_CLASS_NOT_FOUND(ErrorCategory.NOT_FOUND, "Class not found"),
+  EXAM_ROUND_CLASS_ARCHIVED(ErrorCategory.CONFLICT, "Class is archived"),
+  EXAM_ROUND_NO_STUDENTS(ErrorCategory.UNPROCESSABLE_ENTITY, "Nobody would get the round"),
+  EXAM_ROUND_STUDENT_UNKNOWN(
+      ErrorCategory.UNPROCESSABLE_ENTITY, "A chosen student is in none of your classes"),
+  /** The round's state does not allow the command. */
+  EXAM_ROUND_STATE(ErrorCategory.CONFLICT, "Not possible in this state of the round"),
+  /** Closing by hand while people are on the paper needs a confirmation. */
+  EXAM_ROUND_ATTEMPTS_RUNNING(ErrorCategory.CONFLICT, "Students are still taking it"),
+  EXAM_ROUND_IN_USE(ErrorCategory.CONFLICT, "Students are taking it"),
+  /** A setting that the round's progress has fixed. */
+  EXAM_ROUND_LOCKED(ErrorCategory.CONFLICT, "This can no longer be changed"),
+  EXAM_ROUND_REASON_REQUIRED(ErrorCategory.UNPROCESSABLE_ENTITY, "A reason is required"),
+  /** A scheduled round needs an opening time, and no round may be opened past its closing. */
+  EXAM_ROUND_WINDOW_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The times do not fit"),
   /** The exam shows more distinct pictures than one exam may hold. */
   EXAM_TOO_MANY_PICTURES(ErrorCategory.UNPROCESSABLE_ENTITY, "The exam has too many pictures"),
   /** The content or the answer key breaks a rule of its question type. */

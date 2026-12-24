@@ -93,6 +93,29 @@ class CoursePaths:
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
 
 
+class ExamRoundPaths:
+    """Paths of the ``exam-round`` operations."""
+
+    LIST_EXAM_ROUNDS: Final = "/api/exam-rounds"
+    CREATE_EXAM_ROUND: Final = "/api/exam-rounds"
+    GET_EXAM_ROUND: Final = "/api/exam-rounds/{id}"
+    UPDATE_EXAM_ROUND: Final = "/api/exam-rounds/{id}"
+    ARCHIVE_EXAM_ROUND: Final = "/api/exam-rounds/{id}/archive"
+    CANCEL_EXAM_ROUND: Final = "/api/exam-rounds/{id}/cancel"
+    CLOSE_EXAM_ROUND: Final = "/api/exam-rounds/{id}/close"
+    OPEN_EXAM_ROUND: Final = "/api/exam-rounds/{id}/open"
+
+
+class ExamRoundParticipantPaths:
+    """Paths of the ``exam-round-participant`` operations."""
+
+    LIST_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants"
+    RESTORE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restore"
+    RESTRICT_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restrict"
+    SET_EXAM_ROUND_ALIAS: Final = "/api/exam-rounds/{id}/participants/{studentId}/alias"
+    SEND_EXAM_ROUND_REMINDER: Final = "/api/exam-rounds/{id}/reminders"
+
+
 class InboxPaths:
     """Paths of the ``inbox`` operations."""
 
@@ -122,6 +145,13 @@ class MediaPaths:
     REQUEST_MEDIA_UPLOAD: Final = "/api/media/uploads"
     COMPLETE_MEDIA_UPLOAD: Final = "/api/media/uploads/{id}/complete"
     GET_MEDIA_URL: Final = "/api/media/{id}/url"
+
+
+class MyAssignmentPaths:
+    """Paths of the ``my-assignment`` operations."""
+
+    LIST_MY_ASSIGNMENTS: Final = "/api/me/assignments"
+    GET_MY_EXAM_ASSIGNMENT: Final = "/api/me/assignments/{roundId}"
 
 
 class MyCapabilitiesPaths:

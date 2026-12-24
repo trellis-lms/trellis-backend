@@ -1,0 +1,100 @@
+package io.trellis.assessment.application.round.support;
+
+import io.trellis.assessment.api.dto.RoundAudience;
+import io.trellis.assessment.application.round.port.RoundRepository;
+import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.classroom.api.ClassHead;
+import io.trellis.classroom.api.ClassMembership;
+import io.trellis.classroom.api.ClassRoster;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+/**
+ * Who is in a round. Nobody is copied in when it opens: a class round is the active members of its
+ * classes now, plus whoever has a participant row, each once. A round for chosen students is the
+ * stored list.
+ */
+@Service
+@RequiredArgsConstructor
+public class RoundRoster {
+  private final ClassRoster classRoster;
+  private final RoundRepository roundRepository;
+
+  /** The students of each round, by round id, in one query per source. */
+  public Map<Long, Set<Long>> studentsOf(final Collection<ExamRound> rounds) {
+    final List<ExamRound> classRounds =
+        rounds.stream()
+            .filter(round -> round.settings().audience() == RoundAudience.CLASSES)
+            .toList();
+    final Map<Long, List<ClassMembership>> members =
+        classRoster
+            .activeMembersOf(
+                classRounds.stream()
+                    .flatMap(round -> round.settings().classIds().stream())
+                    .distinct()
+                    .toList())
+            .stream()
+            .collect(Collectors.groupingBy(ClassMembership::classId));
+    final Map<Long, Set<Long>> rows =
+        roundRepository.participantIdsOf(classRounds.stream().map(ExamRound::id).toList());
+
+    return rounds.stream()
+        .collect(Collectors.toMap(ExamRound::id, round -> studentsOf(round, members, rows)));
+  }
+
+  /**
+   * The students of the round who can reach it now: active members of its classes, or the chosen
+   * students still in one of the teacher's classes; nobody restricted.
+   */
+  public Set<Long> eligibleStudentsOf(final ExamRound round) {
+    final Set<Long> eligible = new LinkedHashSet<>(activeStudentsOf(round));
+    roundRepository.participantsOf(round.id()).stream()
+        .filter(participant -> participant.restrictedAt() != null)
+        .forEach(participant -> eligible.remove(participant.studentId()));
+    return eligible;
+  }
+
+  /**
+   * Active members of the round's classes, or the chosen students still in one of the teacher's.
+   */
+  public Set<Long> activeStudentsOf(final ExamRound round) {
+    if (round.settings().audience() == RoundAudience.CLASSES) {
+      return classRoster.activeMembersOf(round.settings().classIds()).stream()
+          .map(ClassMembership::studentId)
+          .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+    final List<ClassMembership> memberships =
+        classRoster.activeClassesOf(round.settings().studentIds());
+    final Map<Long, ClassHead> heads =
+        classRoster.classes(memberships.stream().map(ClassMembership::classId).distinct().toList());
+    final Set<Long> own =
+        memberships.stream()
+            .filter(membership -> heads.get(membership.classId()).ownerId().equals(round.ownerId()))
+            .map(ClassMembership::studentId)
+            .collect(Collectors.toSet());
+    return round.settings().studentIds().stream()
+        .filter(own::contains)
+        .collect(Collectors.toCollection(LinkedHashSet::new));
+  }
+
+  private static Set<Long> studentsOf(
+      final ExamRound round,
+      final Map<Long, List<ClassMembership>> members,
+      final Map<Long, Set<Long>> rows) {
+    if (round.settings().audience() == RoundAudience.STUDENTS) {
+      return new LinkedHashSet<>(round.settings().studentIds());
+    }
+    final Set<Long> students = new LinkedHashSet<>();
+    round.settings().classIds().stream()
+        .flatMap(classId -> members.getOrDefault(classId, List.of()).stream())
+        .forEach(member -> students.add(member.studentId()));
+    students.addAll(rows.getOrDefault(round.id(), Set.of()));
+    return students;
+  }
+}

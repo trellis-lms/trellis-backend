@@ -1,0 +1,96 @@
+package io.trellis.assessment.application.round.support;
+
+import io.trellis.assessment.application.round.port.RoundQueries;
+import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.common.context.RequestContext;
+import io.trellis.notification.api.dto.InboxItemKind;
+import io.trellis.notification.api.dto.InboxTargetType;
+import io.trellis.notification.api.event.InboxDeliveryRequestedV1;
+import io.trellis.platform.events.outbox.OutboxMessage;
+import io.trellis.platform.events.outbox.OutboxWriter;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+/**
+ * Tells students about a round through the outbox, in the transaction that causes it, so opening by
+ * hand and by the schedule cannot both send. A large audience is split into several events.
+ */
+@Service
+@RequiredArgsConstructor
+public class RoundNotices {
+  static final int MAX_RECIPIENTS = 500;
+
+  private final OutboxWriter outboxWriter;
+  private final RoundQueries roundQueries;
+  private final RoundRoster roster;
+  private final RoundClock clock;
+
+  /** The round id is the dedupe key: a student is told once that it opened. */
+  public void opened(final RequestContext ctx, final ExamRound round) {
+    send(
+        ctx,
+        round,
+        InboxItemKind.ROUND_OPENED,
+        roster.eligibleStudentsOf(round),
+        null,
+        round.id().toString());
+  }
+
+  public void reminded(
+      final RequestContext ctx,
+      final ExamRound round,
+      final Collection<Long> studentIds,
+      final String text,
+      final String dedupeKey) {
+    send(ctx, round, InboxItemKind.REMINDER, studentIds, text, dedupeKey);
+  }
+
+  private void send(
+      final RequestContext ctx,
+      final ExamRound round,
+      final InboxItemKind kind,
+      final Collection<Long> studentIds,
+      final String note,
+      final String dedupeKey) {
+    final List<String> recipients = studentIds.stream().map(String::valueOf).toList();
+    if (recipients.isEmpty()) {
+      return;
+    }
+    final String exam = roundQueries.examsOf(List.of(round.id())).get(round.id()).title();
+    final Instant now = clock.now();
+    final Map<Integer, List<String>> batches =
+        IntStream.range(0, recipients.size())
+            .boxed()
+            .collect(
+                Collectors.groupingBy(
+                    index -> index / MAX_RECIPIENTS,
+                    Collectors.mapping(recipients::get, Collectors.toList())));
+    for (final List<String> batch : batches.values()) {
+      final InboxDeliveryRequestedV1 notice =
+          new InboxDeliveryRequestedV1(
+              kind,
+              batch,
+              round.settings().name(),
+              exam,
+              note,
+              InboxTargetType.EXAM_ROUND,
+              round.id().toString(),
+              dedupeKey,
+              now);
+      outboxWriter.append(
+          ctx,
+          OutboxMessage.of(
+                  InboxDeliveryRequestedV1.EVENT_TYPE,
+                  ExamRound.AGGREGATE_TYPE,
+                  round.id().toString(),
+                  notice)
+              .withVersion(InboxDeliveryRequestedV1.EVENT_VERSION));
+    }
+  }
+}

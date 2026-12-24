@@ -16,6 +16,33 @@ public interface TeachingClassJpaRepository extends JpaRepository<TeachingClassE
   @Query(value = "SELECT c.* FROM teaching_class c WHERE c.id = :id FOR UPDATE", nativeQuery = true)
   Optional<TeachingClassEntity> lockForUpdate(@Param("id") Long id);
 
+  /**
+   * A projection, not the entity: the caller may have read a class earlier in its transaction, and
+   * a cached entity would hide an archive that committed while this waited for the lock.
+   */
+  @Query(
+      value =
+          """
+          SELECT c.id AS "id", c.owner_id AS "ownerId", c.name AS "name",
+                 c.archived_at IS NOT NULL AS "archived"
+            FROM teaching_class c
+           WHERE c.id = ANY(CAST(:classIds AS bigint[]))
+           ORDER BY c.id
+             FOR SHARE
+          """,
+      nativeQuery = true)
+  List<LockedHeadRow> lockHeads(@Param("classIds") Long[] classIds);
+
+  interface LockedHeadRow {
+    Long getId();
+
+    Long getOwnerId();
+
+    String getName();
+
+    Boolean getArchived();
+  }
+
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =

@@ -639,6 +639,131 @@ Pins one question revision, so editing a question never changes a saved exam.
 '''
 }
 
+Table exam_round {
+  id bigint [pk, not null, default: `nextval('exam_round_id_seq')`]
+  owner_id bigint [not null]
+  question_set_id bigint [not null]
+  question_set_revision integer [not null]
+  name varchar(160) [not null]
+  mode varchar(16) [not null]
+  state varchar(16) [not null]
+  audience varchar(16) [not null]
+  opens_at timestamptz
+  closes_at timestamptz
+  due_at timestamptz
+  late_policy varchar(16) [not null]
+  duration_minutes integer
+  max_attempts integer
+  shuffle_questions boolean [not null]
+  shuffle_options boolean [not null]
+  require_full_screen boolean [not null]
+  leave_limit integer
+  score_release varchar(16) [not null]
+  responses_release varchar(16) [not null]
+  answers_release varchar(16) [not null]
+  explanations_release varchar(16) [not null]
+  threshold numeric(8,2) [not null]
+  hide_incorrect_answers boolean [not null]
+  instructions jsonb [not null]
+  notice jsonb [not null]
+  paper_header varchar(200)
+  published_at timestamptz
+  closed_at timestamptz
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, id) [name: 'ix_exam_round_owner']
+    opens_at [name: 'ix_exam_round_opening', note: 'where state = SCHEDULED']
+    closes_at [name: 'ix_exam_round_closing', note: 'where state = OPEN']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/004-exam-round.sql
+An exam given to classes or students; pins a saved exam revision. version is the ETag.
+'''
+}
+
+Table exam_round_class {
+  id bigint [pk, not null, default: `nextval('exam_round_class_id_seq')`]
+  round_id bigint [not null]
+  class_id bigint [not null]
+  indexes {
+    (round_id, class_id) [unique, name: 'ux_exam_round_class']
+    (class_id, round_id) [name: 'ix_exam_round_class_class']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/004-exam-round.sql
+The classes of a round.
+'''
+}
+
+Table exam_round_student {
+  id bigint [pk, not null, default: `nextval('exam_round_student_id_seq')`]
+  round_id bigint [not null]
+  student_id bigint [not null]
+  indexes {
+    (round_id, student_id) [unique, name: 'ux_exam_round_student']
+    (student_id, round_id) [name: 'ix_exam_round_student_student']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/004-exam-round.sql
+The chosen students of a round that is not for whole classes.
+'''
+}
+
+Table exam_round_participant {
+  id bigint [pk, not null, default: `nextval('exam_round_participant_id_seq')`]
+  round_id bigint [not null]
+  student_id bigint [not null]
+  alias varchar(40)
+  restricted_at timestamptz
+  invalidated_at timestamptz
+  started_at timestamptz
+  created_at timestamptz [not null]
+  indexes {
+    (round_id, student_id) [unique, name: 'ux_exam_round_participant']
+    (student_id, round_id) [name: 'ix_exam_round_participant_student']
+    (round_id, `lower(alias)`) [unique, name: 'ux_exam_round_participant_alias', note: 'where alias is not null']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/004-exam-round.sql
+Created on first start, restriction or alias; it keeps the student listed after leaving the class.
+'''
+}
+
+Table exam_round_event {
+  id bigint [pk, not null, default: `nextval('exam_round_event_id_seq')`]
+  round_id bigint [not null]
+  actor_id bigint
+  action varchar(32) [not null]
+  student_id bigint
+  reason varchar(500)
+  created_at timestamptz [not null]
+  indexes {
+    (round_id, id) [name: 'ix_exam_round_event_round']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/004-exam-round.sql
+Who did what to a round and why; a null actor is the schedule.
+'''
+}
+
+Table exam_round_reminder {
+  id bigint [pk, not null, default: `nextval('exam_round_reminder_id_seq')`]
+  round_id bigint [not null]
+  text varchar(500) [not null]
+  sent_by bigint [not null]
+  sent_at timestamptz [not null]
+  recipient_ids jsonb [not null]
+  indexes {
+    (round_id, id) [name: 'ix_exam_round_reminder_round']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/004-exam-round.sql
+Reminders the teacher sent, with who received each.
+'''
+}
+
 Table notification_stats {
   notification_code varchar(17) [pk, not null]
   publish_count integer [not null]
@@ -1378,3 +1503,16 @@ Ref logical_48: review_card_source.learner_id > video_learner.id
 Ref logical_49: review_card_source.transcript_id > video_transcript.id
 Ref logical_50: review_log.learner_id > video_learner.id
 Ref logical_51: review_log.card_id > review_card.id [note: 'kept after the card is deleted']
+Ref logical_53: exam_round.owner_id > users.id
+Ref logical_54: exam_round.question_set_id > question_set.id
+Ref logical_55: exam_round_class.round_id > exam_round.id
+Ref logical_56: exam_round_class.class_id > teaching_class.id
+Ref logical_57: exam_round_student.round_id > exam_round.id
+Ref logical_58: exam_round_student.student_id > users.id
+Ref logical_59: exam_round_participant.round_id > exam_round.id
+Ref logical_60: exam_round_participant.student_id > users.id
+Ref logical_61: exam_round_event.round_id > exam_round.id
+Ref logical_62: exam_round_event.actor_id > users.id
+Ref logical_63: exam_round_event.student_id > users.id
+Ref logical_64: exam_round_reminder.round_id > exam_round.id
+Ref logical_65: exam_round_reminder.sent_by > users.id

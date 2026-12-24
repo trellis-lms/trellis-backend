@@ -5,8 +5,9 @@ import io.trellis.common.security.PermissionCatalog;
 
 /**
  * Permissions of the Assessment module, seeded to {@code instructor} by {@code
- * schema/assessment/002-question-permissions.sql}. Holding one is not enough to reach a bank,
- * question or exam: only its owner may.
+ * schema/assessment/002-question-permissions.sql} and {@code 005-exam-round-permissions.sql}.
+ * Holding one is not enough to reach a bank, question, exam or round: only its owner may, or for
+ * {@link #ASSIGNMENT_READ} a student the work was given to.
  */
 @PermissionCatalog(module = AssessmentModule.NAME)
 public final class AssessmentPermissions {
@@ -15,6 +16,15 @@ public final class AssessmentPermissions {
 
   /** Create and change the banks, questions and exams the caller owns. */
   public static final String QUESTION_SET_MANAGE = "question-set:manage";
+
+  /** Read the exam rounds the caller gave. */
+  public static final String EXAM_ROUND_READ = "exam-round:read";
+
+  /** Give exams to the caller's classes and control those rounds. */
+  public static final String EXAM_ROUND_MANAGE = "exam-round:manage";
+
+  /** Read the work given to the caller as a student. */
+  public static final String ASSIGNMENT_READ = "assignment:read";
 
   private AssessmentPermissions() {}
 }

@@ -1,0 +1,157 @@
+package io.trellis.assessment.application.round.support;
+
+import io.trellis.assessment.api.AssignmentFeed;
+import io.trellis.assessment.api.AssignmentItem;
+import io.trellis.assessment.api.ExamAssignmentDetail;
+import io.trellis.assessment.api.ExamAssignments;
+import io.trellis.assessment.api.dto.AssignmentKind;
+import io.trellis.assessment.api.dto.AssignmentStatus;
+import io.trellis.assessment.api.dto.RoundAudience;
+import io.trellis.assessment.api.dto.RoundState;
+import io.trellis.assessment.application.round.port.RoundQueries;
+import io.trellis.assessment.application.round.port.RoundRepository;
+import io.trellis.assessment.application.round.view.RoundExamView;
+import io.trellis.assessment.application.support.Caller;
+import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.RoundSettings;
+import io.trellis.classroom.api.ClassHead;
+import io.trellis.classroom.api.ClassMembership;
+import io.trellis.classroom.api.ClassRoster;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+/**
+ * The rounds one student sees. They need an active place in one of the round's classes, or, for a
+ * round of chosen students, to be chosen and still in one of the teacher's classes. Someone who
+ * joined after a round closed does not see it, unless the round already kept something about them.
+ * Drafts and cancelled rounds are never shown.
+ */
+@Service
+@RequiredArgsConstructor
+public class StudentRounds implements AssignmentFeed, ExamAssignments {
+  private final RoundRepository roundRepository;
+  private final RoundQueries roundQueries;
+  private final ClassRoster classRoster;
+  private final RoundClock clock;
+
+  @Override
+  public List<AssignmentItem> assignmentsOf(final Long studentId) {
+    final Seen seen = seenBy(studentId);
+    final Map<Long, RoundExamView> exams =
+        roundQueries.examsOf(seen.rounds().stream().map(ExamRound::id).toList());
+    return seen.rounds().stream().map(round -> seen.itemOf(round, exams.get(round.id()))).toList();
+  }
+
+  @Override
+  public Optional<ExamAssignmentDetail> detailOf(final Long studentId, final String roundId) {
+    final Optional<Long> id = Caller.parseId(roundId);
+    if (id.isEmpty()) {
+      return Optional.empty();
+    }
+    final Seen seen = seenBy(studentId);
+    return seen.rounds().stream()
+        .filter(round -> round.id().equals(id.get()))
+        .findFirst()
+        .map(
+            round -> {
+              final RoundExamView exam = roundQueries.examsOf(List.of(round.id())).get(round.id());
+              final RoundSettings settings = round.settings();
+              return new ExamAssignmentDetail(
+                  seen.itemOf(round, exam),
+                  settings.mode(),
+                  settings.durationMinutes(),
+                  settings.maxAttempts(),
+                  settings.latePolicy(),
+                  settings.requireFullScreen(),
+                  settings.leaveLimit(),
+                  exam.questionCount(),
+                  exam.totalPoints(),
+                  settings.instructions(),
+                  settings.notice(),
+                  settings.paperHeader());
+            });
+  }
+
+  private Seen seenBy(final Long studentId) {
+    final Map<Long, Instant> joinedAt =
+        classRoster.activeClassesOf(List.of(studentId)).stream()
+            .collect(Collectors.toMap(ClassMembership::classId, ClassMembership::joinedAt));
+    final Map<Long, ClassHead> heads = classRoster.classes(joinedAt.keySet());
+    final Set<Long> teachers =
+        heads.values().stream().map(ClassHead::ownerId).collect(Collectors.toSet());
+
+    final List<ExamRound> given = roundRepository.givenTo(studentId, joinedAt.keySet());
+    final Map<Long, RoundParticipant> rows =
+        roundRepository.participationOf(studentId, given.stream().map(ExamRound::id).toList());
+    final Instant now = clock.now();
+    final List<ExamRound> visible =
+        given.stream()
+            .filter(
+                round ->
+                    round.settings().audience() == RoundAudience.STUDENTS
+                        ? teachers.contains(round.ownerId())
+                        : rows.containsKey(round.id()) || openedTo(round, joinedAt, now))
+            .toList();
+    return new Seen(visible, joinedAt, heads, rows, now);
+  }
+
+  /** Whether the student was already in one of the round's classes before it closed. */
+  private static boolean openedTo(
+      final ExamRound round, final Map<Long, Instant> joinedAt, final Instant now) {
+    final Instant closed = round.closedAsOf(now);
+    return closed == null
+        || round.settings().classIds().stream()
+            .map(joinedAt::get)
+            .filter(Objects::nonNull)
+            .anyMatch(joined -> !joined.isAfter(closed));
+  }
+
+  private record Seen(
+      List<ExamRound> rounds,
+      Map<Long, Instant> joinedAt,
+      Map<Long, ClassHead> heads,
+      Map<Long, RoundParticipant> rows,
+      Instant now) {
+
+    AssignmentItem itemOf(final ExamRound round, final RoundExamView exam) {
+      final RoundSettings settings = round.settings();
+      final ClassHead head =
+          settings.classIds().stream()
+              .filter(joinedAt::containsKey)
+              .map(heads::get)
+              .findFirst()
+              .orElse(null);
+      final RoundParticipant row = rows.get(round.id());
+      return new AssignmentItem(
+          AssignmentKind.EXAM,
+          round.id().toString(),
+          settings.name(),
+          exam.title(),
+          head == null ? null : head.classId().toString(),
+          head == null ? null : head.name(),
+          settings.opensAt(),
+          round.publishedAt(),
+          settings.closesAt(),
+          round.closedAsOf(now),
+          settings.dueAt(),
+          statusOf(round.stateAt(now)),
+          row != null && row.restrictedAt() != null);
+    }
+
+    private static AssignmentStatus statusOf(final RoundState state) {
+      return switch (state) {
+        case SCHEDULED -> AssignmentStatus.UPCOMING;
+        case OPEN -> AssignmentStatus.TO_DO;
+        default -> AssignmentStatus.MISSED;
+      };
+    }
+  }
+}

@@ -4,9 +4,12 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.BooleanSchema;
+import io.swagger.v3.oas.models.media.ComposedSchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.NumberSchema;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
@@ -14,6 +17,9 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
+import io.trellis.assessment.api.dto.RichMark;
+import io.trellis.assessment.api.dto.RichNode;
+import io.trellis.assessment.api.dto.RichValue;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.ProblemFields;
 import io.trellis.common.error.ProblemTypes;
@@ -120,6 +126,55 @@ class OpenApiConfiguration {
       return operation.tags(
           List.of(resource.replaceAll("([a-z0-9])([A-Z])", "$1-$2").toLowerCase(Locale.ROOT)));
     };
+  }
+
+  /**
+   * The editor's document tree: springdoc loses the recursion and reads an attribute value as any
+   * type, so the three schemas are stated here.
+   */
+  @Bean
+  OpenApiCustomizer richDocumentSchemas() {
+    return openApi ->
+        openApi
+            .getComponents()
+            .addSchemas(RichValue.class.getSimpleName(), richValueSchema())
+            .addSchemas(RichMark.class.getSimpleName(), richMarkSchema())
+            .addSchemas(RichNode.class.getSimpleName(), richNodeSchema());
+  }
+
+  private static Schema<?> richValueSchema() {
+    return new ComposedSchema()
+        .addAnyOfItem(new StringSchema())
+        .addAnyOfItem(new NumberSchema())
+        .addAnyOfItem(new BooleanSchema())
+        .addAnyOfItem(new ArraySchema().items(new IntegerSchema()));
+  }
+
+  private static Schema<?> richMarkSchema() {
+    ObjectSchema schema = new ObjectSchema();
+    schema.addProperty("type", new StringSchema()).addProperty("attrs", richAttributes());
+    schema.setRequired(List.of("type"));
+    return schema;
+  }
+
+  private static Schema<?> richNodeSchema() {
+    ObjectSchema schema = new ObjectSchema();
+    schema
+        .addProperty("type", new StringSchema())
+        .addProperty("text", new StringSchema())
+        .addProperty("attrs", richAttributes())
+        .addProperty("marks", new ArraySchema().items(ref(RichMark.class)))
+        .addProperty("content", new ArraySchema().items(ref(RichNode.class)));
+    schema.setRequired(List.of("type"));
+    return schema;
+  }
+
+  private static Schema<?> richAttributes() {
+    return new ObjectSchema().additionalProperties(ref(RichValue.class));
+  }
+
+  private static Schema<?> ref(Class<?> type) {
+    return new Schema<>().$ref(SCHEMA_REF + type.getSimpleName());
   }
 
   private static Schema<?> violationSchema() {
