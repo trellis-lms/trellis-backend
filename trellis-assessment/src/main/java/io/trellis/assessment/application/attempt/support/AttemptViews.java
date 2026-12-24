@@ -30,11 +30,6 @@ public class AttemptViews {
 
   public AttemptView viewOf(final ExamAttempt attempt, final ExamRound round) {
     final AttemptPapers.Paper paper = papers.read(round.questionSetId(), attempt.revision());
-    final List<AttemptSectionView> sections = new ArrayList<>();
-    for (int i = 0; i < paper.sectionTitles().size(); i++) {
-      sections.add(
-          new AttemptSectionView(paper.sectionTitles().get(i), questionsOf(attempt, paper, i + 1)));
-    }
     return new AttemptView(
         attempt.id().toString(),
         attempt.roundId().toString(),
@@ -48,7 +43,7 @@ public class AttemptViews {
         attempt.leaveCount(),
         round.settings().leaveLimit(),
         round.settings().requireFullScreen(),
-        sections,
+        sectionsOf(attempt, paper),
         attemptRepository.answersOf(attempt.id()).stream()
             .map(
                 answer ->
@@ -58,6 +53,17 @@ public class AttemptViews {
                         answer.version(),
                         answer.savedAt()))
             .toList());
+  }
+
+  /** The sections with their questions and options in the order this attempt shows them. */
+  public List<AttemptSectionView> sectionsOf(
+      final ExamAttempt attempt, final AttemptPapers.Paper paper) {
+    final List<AttemptSectionView> sections = new ArrayList<>();
+    for (int i = 0; i < paper.sectionTitles().size(); i++) {
+      sections.add(
+          new AttemptSectionView(paper.sectionTitles().get(i), questionsOf(attempt, paper, i + 1)));
+    }
+    return sections;
   }
 
   private static List<AttemptQuestionView> questionsOf(

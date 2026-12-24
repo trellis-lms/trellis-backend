@@ -2,12 +2,15 @@
 
 Jira: [TL-112](https://tama-nguyen.atlassian.net/browse/TL-112)
 
-> **Outcome** (checked against `origin/main`, 2026-12-15)
-> Delivered: native registration, verification, login, refresh, logout and password recovery, end to end.
-> Open: production BFF session storage, CSRF, server-side route gating and the OIDC browser callback.
+> **Outcome** (checked against `origin/main`, 2026-12-24)
+> Delivered: native registration, verification, login, refresh, logout and password recovery, end to end,
+> with the session in an encrypted cookie held by the BFF and server-side route gating.
+> Decided: both decisions this ticket kept (session storage, verification link). The other two moved out:
+> OIDC browser sign-in to TL-171, user management to TL-127.
 
 Status: native REST integration implemented and verified locally against Docker-backed services.
-Production BFF session storage and browser OIDC login remain open decisions.
+Everything below "Goal and constraints" is the original plan, kept as written. Where it says a decision is
+pending, "Decisions" has the answer.
 
 ## Internal AI delegation boundary
 
@@ -46,11 +49,8 @@ Backend verification passed 44 identity tests and 14 selected app integration te
 Playwright lifecycle passed with mocks disabled, real PostgreSQL and Mailpit. The production Docker
 verification and exact commands are recorded in the integration evidence document.
 
-These results cover native identity and current-user display. The browser currently retains its
-existing token storage model. Production BFF session storage, CSRF, server-side route gating and OIDC
-browser callback work require the decisions below. The email verification page uses an explicit
-submit. Update the web CI schemaRevision after committing the backend contract changes.
-
+These results cover native identity and current-user display. The session cookie, route gating and
+their evidence came after this checkpoint: see decision 1. The OIDC browser callback is TL-171.
 
 ## Goal and constraints
 
@@ -104,24 +104,23 @@ Map INVALID_CREDENTIALS, EMAIL_NOT_VERIFIED, USER_DISABLED, USER_ALREADY_EXISTS,
 ACTION_TOKEN_INVALID, REFRESH_TOKEN_INVALID and quota responses from the actual exported contract.
 Retain correlation IDs. A global permission list cannot represent all scoped course access.
 
-## Decisions requiring review
+## Decisions
 
-1. Browser session storage. Recommend an opaque HttpOnly, Secure production cookie referencing
-   server-side session data backed by PostgreSQL. This supports multi-instance refresh coordination
-   and token confidentiality, but requires a reviewed BFF persistence boundary, retention and cleanup.
-   An alternative is a reviewed encrypted HttpOnly credential cookie with key rotation and explicit
-   handling for parallel refresh across requests/instances. It avoids a session table while making
-   replay, concurrent rotation and response ordering harder. Do not select cookie cryptography or a
-   new session dependency silently. Existing browser-held tokens can support local integration
-   verification while this decision is pending. Production browser rollout depends on this decision.
-2. Verification-link routing. Recommend the existing configured verification URI reach a web page
-   that asks for an explicit submit before consuming the token, preventing automatic email scanners
-   from activating it. Confirm locale fallback and preserve compatibility with outstanding links.
-3. OIDC browser login. Resource-server JWT acceptance already exists; the inspected web app has no
-   SSO callback. Decide whether this release includes Authorization Code + PKCE, state and nonce
-   handling in the BFF. Account linking and email-based identity merging require separate approval.
-4. User management. Confirm any requested profile editing or user administration against approved
-   SRS/use cases before adding routes. Current-user display can proceed independently.
+1. **Browser session storage: decided, delivered by TL-114.** The BFF keeps both tokens in one
+   AES-256-GCM encrypted, HttpOnly cookie; browser JavaScript never sees a token. The key can be rotated
+   (current and previous secret). The browser leads the refresh, one tab at a time, because the backend
+   treats a reused refresh token as a replay. Rejected for now: an opaque cookie with a session table,
+   which revokes at once but needs a store the BFF can reach. Review it again at go-live (TL-170).
+2. **Verification link: decided, delivered.** The link opens the web page `/verify-email`, which uses the
+   token only when the person presses the button, so a mail scanner that opens the link activates nothing.
+   A link without a language gets the visitor's, or Vietnamese. The address is configured
+   (`TRELLIS_IDENTITY_VERIFY_EMAIL_URI`), so links already sent keep working while the page keeps its path.
+3. **OIDC browser sign-in: moved to TL-171.** The backend accepts OIDC tokens; the web has no callback.
+   Native sign-in is the supported way in for Release 1.
+4. **User management: moved to TL-127** (done).
+
+Evidence: web `docs/tasks/TL-115/evidence-native-sign-in.md`, 12 of 12 cases against a real backend. Not
+covered there: a refresh token reaching its 30 days, and a session ended by an administrator.
 
 ## Phase 1 — Align contracts and session errors
 

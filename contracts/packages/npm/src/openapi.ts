@@ -785,6 +785,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/attempts/{attemptId}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyAttemptResult"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/capabilities": {
         parameters: {
             query?: never;
@@ -2400,16 +2416,21 @@ export interface components {
             kind: "EXAM" | "VIDEO";
             /** Format: date-time */
             lastHandedInAt?: string;
+            lastHandedInAttemptId?: string;
             /** @enum {string} */
             lastHandInKind?: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
             late?: boolean;
+            maxScore?: number;
             name: string;
             /** Format: date-time */
             opensAt?: string;
             /** Format: date-time */
             publishedAt?: string;
             restricted?: boolean;
+            /** @enum {string} */
+            resultStatus?: "WAITING" | "RELEASED";
             runningAttemptId?: string;
+            score?: number;
             /** @enum {string} */
             status: "UPCOMING" | "TO_DO" | "IN_PROGRESS" | "HANDED_IN" | "MISSED";
             title: string;
@@ -2433,6 +2454,26 @@ export interface components {
             handedInAt: string;
             /** @enum {string} */
             kind: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
+        };
+        AttemptResultView: {
+            /** Format: int32 */
+            answeredCount?: number;
+            attemptId: string;
+            /** Format: date-time */
+            handedInAt: string;
+            /** @enum {string} */
+            handInKind: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
+            late?: boolean;
+            maxScore?: number;
+            name: string;
+            /** Format: int32 */
+            number?: number;
+            roundId: string;
+            score?: number;
+            sections?: components["schemas"]["ResultSectionView"][];
+            /** @enum {string} */
+            status: "WAITING" | "RELEASED";
+            title: string;
         };
         AttemptSectionView: {
             questions: components["schemas"]["AttemptQuestionView"][];
@@ -2839,6 +2880,7 @@ export interface components {
             paperHeader?: string;
             /** Format: int32 */
             questionCount?: number;
+            releaseAtHandIn?: boolean;
             requireFullScreen?: boolean;
             totalPoints: number;
         };
@@ -3488,6 +3530,22 @@ export interface components {
             email: string;
             newPassword: string;
         };
+        ResultQuestionView: {
+            answerKey?: components["schemas"]["AnswerKey"];
+            content: components["schemas"]["QuestionContent"];
+            explanation?: string;
+            maxPoints: number;
+            points?: number;
+            prompt: string;
+            questionRevisionId: string;
+            response?: components["schemas"]["AnswerResponse"];
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+        };
+        ResultSectionView: {
+            questions: components["schemas"]["ResultQuestionView"][];
+            title: string;
+        };
         ReviewAnswerView: {
             answer: components["schemas"]["AnswerView"];
             card: components["schemas"]["ReviewCardView"];
@@ -3752,8 +3810,12 @@ export interface components {
             /** @enum {string} */
             handInKind?: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
             late?: boolean;
+            maxScore?: number;
             name: string;
+            /** @enum {string} */
+            paperStatus?: "TO_MARK" | "READY" | "RELEASED";
             reachable?: boolean;
+            score?: number;
             /** @enum {string} */
             status: "NOT_STARTED" | "IN_PROGRESS" | "HANDED_IN" | "ABSENT" | "RESTRICTED";
             studentId: string;
@@ -6075,6 +6137,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LeaveStateView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyAttemptResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AttemptResultView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

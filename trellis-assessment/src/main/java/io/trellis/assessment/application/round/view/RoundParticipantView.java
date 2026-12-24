@@ -1,8 +1,10 @@
 package io.trellis.assessment.application.round.view;
 
 import io.trellis.assessment.api.dto.HandInKind;
+import io.trellis.assessment.api.dto.PaperStatus;
 import io.trellis.assessment.api.dto.RoundParticipantStatus;
 import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -12,6 +14,9 @@ import java.util.List;
  * @param handedInAt when the latest handed-in paper was handed in, or null
  * @param handInKind who or what handed that paper in, or null
  * @param late that paper was handed in after the due date
+ * @param paperStatus where that paper stands, or null before it has a grade
+ * @param score its current score, the marked questions only while some wait; null as above
+ * @param maxScore what it could have scored; null as above
  */
 public record RoundParticipantView(
     @NotNull String studentId,
@@ -22,4 +27,7 @@ public record RoundParticipantView(
     boolean reachable,
     Instant handedInAt,
     HandInKind handInKind,
-    boolean late) {}
+    boolean late,
+    PaperStatus paperStatus,
+    BigDecimal score,
+    BigDecimal maxScore) {}

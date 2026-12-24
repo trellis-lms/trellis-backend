@@ -1,7 +1,9 @@
 package io.trellis.assessment.infrastructure.persistence.grading;
 
 import io.trellis.assessment.domain.grading.model.ExamGrade;
+import io.trellis.assessment.domain.grading.model.ExamRelease;
 import io.trellis.assessment.domain.grading.model.GradeItem;
+import io.trellis.assessment.domain.round.model.RoundReleaseRules;
 
 final class GradeEntityMapper {
   private GradeEntityMapper() {}
@@ -39,6 +41,44 @@ final class GradeEntityMapper {
         row.getPendingCount(),
         row.getGradedBy(),
         row.getReason(),
+        row.getCreatedAt());
+  }
+
+  static GradeItem toItem(final ExamGradeItemEntity row) {
+    return new GradeItem(row.getQuestionRevisionId(), row.getPoints(), row.getMaxPoints());
+  }
+
+  static ExamReleaseEntity toEntity(final ExamRelease release) {
+    final ExamReleaseEntity row = new ExamReleaseEntity();
+    row.setId(release.id());
+    row.setAttemptId(release.attemptId());
+    row.setNumber(release.number());
+    row.setGradeId(release.gradeId());
+    row.setScoreRelease(release.rules().score());
+    row.setResponsesRelease(release.rules().responses());
+    row.setAnswersRelease(release.rules().answers());
+    row.setExplanationsRelease(release.rules().explanations());
+    row.setThreshold(release.threshold());
+    row.setHideIncorrectAnswers(release.hideIncorrectAnswers());
+    row.setReleasedBy(release.releasedBy());
+    row.setCreatedAt(release.createdAt());
+    return row;
+  }
+
+  static ExamRelease toRelease(final ExamReleaseEntity row) {
+    return new ExamRelease(
+        row.getId(),
+        row.getAttemptId(),
+        row.getNumber(),
+        row.getGradeId(),
+        new RoundReleaseRules(
+            row.getScoreRelease(),
+            row.getResponsesRelease(),
+            row.getAnswersRelease(),
+            row.getExplanationsRelease()),
+        row.getThreshold(),
+        row.isHideIncorrectAnswers(),
+        row.getReleasedBy(),
         row.getCreatedAt());
   }
 }

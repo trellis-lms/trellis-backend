@@ -56,6 +56,9 @@ public class RoundNotices {
   /**
    * Tells the teacher a paper waits for them. The attempt id is the dedupe key: once per paper,
    * however often it is sent.
+   *
+   * @param studentName the alias or name; without one the round names the item, because a notice
+   *     must have a subject
    */
   public void handedIn(
       final RequestContext ctx,
@@ -63,11 +66,13 @@ public class RoundNotices {
       final ExamAttempt attempt,
       final String studentName) {
     final String id = attempt.id().toString();
+    final String subject =
+        studentName == null || studentName.isBlank() ? round.settings().name() : studentName;
     final InboxDeliveryRequestedV1 notice =
         new InboxDeliveryRequestedV1(
             InboxItemKind.HAND_IN,
             List.of(round.ownerId().toString()),
-            studentName,
+            subject,
             round.settings().name(),
             null,
             InboxTargetType.EXAM_ATTEMPT,

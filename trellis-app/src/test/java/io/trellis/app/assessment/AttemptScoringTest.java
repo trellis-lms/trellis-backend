@@ -133,6 +133,27 @@ class AttemptScoringTest {
   }
 
   @Test
+  void aNoticeAboutAStudentWithoutANameIsNamedAfterTheRound() throws Exception {
+    // Given
+    val attempt = attempts.started(student, assign(settings("Nameless", classId)));
+    jdbc.sql("UPDATE users SET display_name = ' ' WHERE id = ?").param(student.id()).update();
+
+    // When
+    api.json(
+        attempts.handIn(student, attempt, List.of(to(attempt, "essay", Map.of("text", "x")))), 200);
+
+    // Then
+    val subject =
+        jdbc.sql(
+                "SELECT payload ->> 'subject' FROM outbox_event"
+                    + " WHERE aggregate_type = 'ExamAttempt' AND aggregate_id = ?")
+            .param(attempt.path("id").asString())
+            .query(String.class)
+            .single();
+    assertEquals("Nameless", subject);
+  }
+
+  @Test
   void aPaperWithNothingForTheTeacherSendsNoNotice() throws Exception {
     // Given
     val attempt = attempts.started(student, assign(settings("Quiet", classId)));

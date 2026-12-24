@@ -147,6 +147,7 @@ class ObjectiveMarkingTest {
       }
     }
     assertEquals(PERSON, points(null, options("A")));
+    assertEquals(PERSON, points(body(QuestionType.SINGLE_CHOICE, null), options("A")));
   }
 
   private static String points(final QuestionBody body, final AnswerResponse response) {

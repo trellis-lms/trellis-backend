@@ -11,11 +11,14 @@ import io.trellis.assessment.application.round.support.RoundNotices;
 import io.trellis.assessment.domain.attempt.model.AnswerResponse;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.grading.model.ExamGrade;
+import io.trellis.assessment.domain.grading.model.ExamRelease;
 import io.trellis.assessment.domain.grading.model.GradeItem;
 import io.trellis.assessment.domain.grading.model.Share;
 import io.trellis.assessment.domain.grading.policy.ObjectiveMarking;
+import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.RoundSettings;
 import io.trellis.common.context.RequestContext;
 import io.trellis.identity.api.UserDisplayNames;
 import java.math.BigDecimal;
@@ -32,8 +35,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Gives handed-in papers their one automatic grade. It runs in the transaction of the hand-in,
- * under the attempt's row lock, so a paper is never handed in without its grade.
+ * Gives handed-in papers their one automatic grade, and the automatic release where the round asks
+ * for it. It runs in the transaction of the hand-in, under the attempt's row lock, so a paper is
+ * never handed in without its grade.
  */
 @Slf4j
 @Service
@@ -84,9 +88,10 @@ public class AttemptScoring {
                   exams.computeIfAbsent(
                       new PinnedExam(sheet.round().questionSetId(), sheet.attempt().revision()),
                       exam -> papers.read(exam.questionSetId(), exam.revision()));
-              return new Marked(
-                  sheet,
-                  store(sheet, paper, answers.getOrDefault(sheet.attempt().id(), List.of())));
+              final ExamGrade grade =
+                  store(sheet, paper, answers.getOrDefault(sheet.attempt().id(), List.of()));
+              releaseAtHandIn(sheet, grade);
+              return new Marked(sheet, grade);
             })
         .toList();
   }
@@ -112,6 +117,30 @@ public class AttemptScoring {
             null,
             clock.now());
     return gradeRepository.create(grade, items);
+  }
+
+  /**
+   * The teacher's choice for every purpose: a fully marked paper opens as it is handed in. What is
+   * then readable still follows the rules, mode included.
+   */
+  private void releaseAtHandIn(final Sheet sheet, final ExamGrade grade) {
+    final RoundSettings settings = sheet.round().settings();
+    if (!settings.releaseAtHandIn()
+        || grade.pendingCount() > 0
+        || !ResultDisclosure.opensSomething(settings.release())) {
+      return;
+    }
+    gradeRepository.release(
+        new ExamRelease(
+            null,
+            grade.attemptId(),
+            ExamRelease.FIRST_NUMBER,
+            grade.id(),
+            settings.release(),
+            settings.threshold(),
+            settings.hideIncorrectAnswers(),
+            null,
+            clock.now()));
   }
 
   private static GradeItem mark(
@@ -155,10 +184,7 @@ public class AttemptScoring {
           for (final Sheet sheet : ofRound) {
             final Long studentId = sheet.attempt().studentId();
             notices.handedIn(
-                ctx,
-                round,
-                sheet.attempt(),
-                aliases.getOrDefault(studentId, names.getOrDefault(studentId, "")));
+                ctx, round, sheet.attempt(), aliases.getOrDefault(studentId, names.get(studentId)));
           }
         });
   }

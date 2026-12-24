@@ -108,7 +108,9 @@ looking at the page, or finds the result in their list.
   the released score is at or above the pinned threshold.
 - In `EXAM` mode, answers and explanations stay shut until the round is closed or archived.
 - `hide_incorrect_answers`: key and explanation only for questions with full points.
-- Points per question need the score channel, and with `hide_incorrect_answers` only show where the key may.
+- Points per question show only where the key does, in every mode: the score channel and the answers channel are
+  both open, and with `hide_incorrect_answers` the question has full points. So an exam still open shows the total
+  by the score rule and no points per question.
 - Shut parts are left out of the response, not sent empty with a flag. The pinned grade is shown, never the
   newest one.
 
@@ -120,7 +122,7 @@ hand-in time, so it is never late by the grace alone. Shown to the student and i
 ### 4.6 Notice to the teacher
 
 `HAND_IN` when `pending_count > 0`: recipient the round's owner, subject the student's name (alias if set),
-context the round's name, target `EXAM_ATTEMPT`, dedupe key the attempt id, through the outbox in the same
+context the round's name (which is also the subject when the student has no name), target `EXAM_ATTEMPT`, dedupe key the attempt id, through the outbox in the same
 transaction. The page to mark a paper comes with TL-190; until then the web sends this notice to the round's
 page, where the paper shows as waiting.
 
@@ -129,7 +131,7 @@ page, where the paper shows as waiting.
 | Method and path | What |
 | --- | --- |
 | `GET /api/me/attempts/{id}/result` | New. `assignment:read`. Hand-in facts, `late`, `status` (`WAITING`, `RELEASED`) and the open parts, questions in the order the student saw. 404 for anyone else |
-| `GET /api/me/assignments`, `/{roundId}` | Adds `late`, and for released attempts `score`, `maxScore` when that channel is open |
+| `GET /api/me/assignments`, `/{roundId}` | Adds `late` and `lastHandedInAttemptId` (the paper the web links to), and for that paper `resultStatus` (as on the result read), and `score`, `maxScore` when that channel is open. The detail also says `releaseAtHandIn`, true only when some part could open without the teacher |
 | Teacher's participants of a round | Adds hand-in time, kind, `late`, and paper status (`TO_MARK`, `READY`, `RELEASED`); the score is the teacher's to see |
 
 `GET /api/me/attempts/{id}` stays as it is: no key, no score.

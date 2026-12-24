@@ -10,9 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * Who may reach a paper: the student who sits it, while the round is still theirs to see. Before a
- * result is released they get the questions and their own answers, never a key, an explanation or a
- * score. Anyone else, another teacher included, is told it does not exist.
+ * Who may reach a paper: the student who sits it, while the round is still theirs to see. Anyone
+ * else, another teacher included, is told it does not exist. The paper itself never carries a key,
+ * an explanation or a score; only the result does, as far as it is released.
  */
 @Service
 @RequiredArgsConstructor
