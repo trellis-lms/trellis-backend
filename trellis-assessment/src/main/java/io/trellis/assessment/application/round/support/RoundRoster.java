@@ -3,6 +3,7 @@ package io.trellis.assessment.application.round.support;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
 import java.util.Collection;
@@ -45,6 +46,38 @@ public class RoundRoster {
 
     return rounds.stream()
         .collect(Collectors.toMap(ExamRound::id, round -> studentsOf(round, members, rows)));
+  }
+
+  /**
+   * The students of the round who can reach it now: active members of its classes, or the chosen
+   * students still in one of the teacher's classes; nobody restricted.
+   */
+  public Set<Long> eligibleStudentsOf(final ExamRound round) {
+    final Set<Long> eligible = new LinkedHashSet<>(activeStudentsOf(round));
+    roundRepository.participantsOf(round.id()).stream()
+        .filter(participant -> participant.restrictedAt() != null)
+        .forEach(participant -> eligible.remove(participant.studentId()));
+    return eligible;
+  }
+
+  private Set<Long> activeStudentsOf(final ExamRound round) {
+    if (round.settings().audience() == RoundAudience.CLASSES) {
+      return classRoster.activeMembersOf(round.settings().classIds()).stream()
+          .map(ClassMembership::studentId)
+          .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+    final List<ClassMembership> memberships =
+        classRoster.activeClassesOf(round.settings().studentIds());
+    final Map<Long, ClassHead> heads =
+        classRoster.classes(memberships.stream().map(ClassMembership::classId).distinct().toList());
+    final Set<Long> own =
+        memberships.stream()
+            .filter(membership -> heads.get(membership.classId()).ownerId().equals(round.ownerId()))
+            .map(ClassMembership::studentId)
+            .collect(Collectors.toSet());
+    return round.settings().studentIds().stream()
+        .filter(own::contains)
+        .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   private static Set<Long> studentsOf(

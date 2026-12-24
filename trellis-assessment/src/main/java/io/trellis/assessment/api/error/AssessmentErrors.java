@@ -12,6 +12,7 @@ import java.util.Map;
 /** Exceptions of the Assessment module, so every entry point reports the same code and wording. */
 public final class AssessmentErrors {
   private static final String FIELDS_PROPERTY = "fields";
+  private static final String RUNNING_PROPERTY = "running";
 
   private AssessmentErrors() {}
 
@@ -76,6 +77,23 @@ public final class AssessmentErrors {
   public static ConflictException roundState(final String id, final RoundState state) {
     return new ConflictException(
         AssessmentErrorCode.EXAM_ROUND_STATE, AssessmentMessages.ROUND_STATE.formatted(id, state));
+  }
+
+  public static TrellisException roundAttemptsRunning(final String id, final int running) {
+    return running(AssessmentErrorCode.EXAM_ROUND_ATTEMPTS_RUNNING, id, running);
+  }
+
+  public static TrellisException roundInUse(final String id, final int running) {
+    return running(AssessmentErrorCode.EXAM_ROUND_IN_USE, id, running);
+  }
+
+  private static TrellisException running(
+      final AssessmentErrorCode code, final String id, final int running) {
+    return new TrellisException(
+        code,
+        AssessmentMessages.ROUND_ATTEMPTS_RUNNING.formatted(id, running),
+        Map.of(RUNNING_PROPERTY, running),
+        null);
   }
 
   public static TrellisException roundLocked(final String id, final List<String> fields) {

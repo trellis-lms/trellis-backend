@@ -19,6 +19,11 @@ public interface ExamRoundParticipantJpaRepository
   List<ExamRoundParticipantEntity> ofRounds(@Param("roundIds") Long[] roundIds);
 
   @Query(
+      value = "SELECT p.* FROM exam_round_participant p WHERE p.round_id = :roundId ORDER BY p.id",
+      nativeQuery = true)
+  List<ExamRoundParticipantEntity> ofRound(@Param("roundId") Long roundId);
+
+  @Query(
       value =
           """
           SELECT count(*) FILTER (WHERE p.started_at IS NOT NULL) AS "started",

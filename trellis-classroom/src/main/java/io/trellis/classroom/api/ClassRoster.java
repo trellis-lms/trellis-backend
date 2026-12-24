@@ -16,6 +16,13 @@ public interface ClassRoster {
   /** Active memberships of the given students. */
   List<ClassMembership> activeClassesOf(Collection<Long> studentIds);
 
+  /**
+   * The same as {@link #classes}, holding those classes against archive and restore until the
+   * caller's transaction ends. A module that gives work to a class asks this way, so the class it
+   * found active cannot be archived before the work is committed. Needs a transaction.
+   */
+  Map<Long, ClassHead> lockClasses(Collection<Long> classIds);
+
   /** The classes that exist among the given ids, by id. */
   Map<Long, ClassHead> classes(Collection<Long> classIds);
 }

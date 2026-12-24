@@ -8,8 +8,10 @@ from urllib.parse import quote
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import ExamRoundPaths
 from trellis_contracts.api.models.exam_round import (
+    CloseRoundRequest,
     CreateRoundRequest,
     RoundPage,
+    RoundReasonRequest,
     RoundView,
     UpdateRoundRequest,
 )
@@ -83,5 +85,52 @@ class ExamRoundResource:
             ExamRoundPaths.UPDATE_EXAM_ROUND.format(id=quote(str(id), safe="")),
             headers=headers,
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return RoundView.model_validate_json(response.content)
+
+    def archive_exam_round(self, id: str, body: RoundReasonRequest, *, if_match: str) -> RoundView:
+        """``POST /api/exam-rounds/{id}/archive``."""
+        headers: dict[str, str] = {}
+        headers[HeaderName.IF_MATCH] = if_match
+        response = self._http.request(
+            HttpMethod.POST,
+            ExamRoundPaths.ARCHIVE_EXAM_ROUND.format(id=quote(str(id), safe="")),
+            headers=headers,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return RoundView.model_validate_json(response.content)
+
+    def cancel_exam_round(self, id: str, body: RoundReasonRequest, *, if_match: str) -> RoundView:
+        """``POST /api/exam-rounds/{id}/cancel``."""
+        headers: dict[str, str] = {}
+        headers[HeaderName.IF_MATCH] = if_match
+        response = self._http.request(
+            HttpMethod.POST,
+            ExamRoundPaths.CANCEL_EXAM_ROUND.format(id=quote(str(id), safe="")),
+            headers=headers,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return RoundView.model_validate_json(response.content)
+
+    def close_exam_round(self, id: str, body: CloseRoundRequest, *, if_match: str) -> RoundView:
+        """``POST /api/exam-rounds/{id}/close``."""
+        headers: dict[str, str] = {}
+        headers[HeaderName.IF_MATCH] = if_match
+        response = self._http.request(
+            HttpMethod.POST,
+            ExamRoundPaths.CLOSE_EXAM_ROUND.format(id=quote(str(id), safe="")),
+            headers=headers,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return RoundView.model_validate_json(response.content)
+
+    def open_exam_round(self, id: str, *, if_match: str) -> RoundView:
+        """``POST /api/exam-rounds/{id}/open``."""
+        headers: dict[str, str] = {}
+        headers[HeaderName.IF_MATCH] = if_match
+        response = self._http.request(
+            HttpMethod.POST,
+            ExamRoundPaths.OPEN_EXAM_ROUND.format(id=quote(str(id), safe="")),
+            headers=headers,
         )
         return RoundView.model_validate_json(response.content)

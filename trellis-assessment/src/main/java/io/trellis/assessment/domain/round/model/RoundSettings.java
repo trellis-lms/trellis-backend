@@ -51,6 +51,31 @@ public record RoundSettings(
     notice = notice == null ? RichDocument.empty() : notice;
   }
 
+  public RoundSettings openingAt(final Instant instant) {
+    return new RoundSettings(
+        name,
+        mode,
+        audience,
+        classIds,
+        studentIds,
+        instant,
+        closesAt,
+        dueAt,
+        latePolicy,
+        durationMinutes,
+        maxAttempts,
+        shuffleQuestions,
+        shuffleOptions,
+        requireFullScreen,
+        leaveLimit,
+        release,
+        threshold,
+        hideIncorrectAnswers,
+        instructions,
+        notice,
+        paperHeader);
+  }
+
   public boolean sameAudience(final RoundSettings other) {
     return audience == other.audience
         && classIds.equals(other.classIds)

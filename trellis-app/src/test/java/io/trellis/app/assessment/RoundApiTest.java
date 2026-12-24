@@ -239,7 +239,7 @@ class RoundApiTest {
 
   private static Map<String, Object> request(
       final String examId, final Map<String, Object> settings) {
-    return Map.of("questionSetId", examId, "settings", settings);
+    return Map.of("questionSetId", examId, "settings", settings, "draft", true);
   }
 
   private static Map<String, Object> update(final Map<String, Object> settings) {

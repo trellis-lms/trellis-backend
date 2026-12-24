@@ -4,12 +4,18 @@ import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.round.usecase.authoring.CreateRoundUseCase;
 import io.trellis.assessment.application.round.usecase.authoring.UpdateRoundUseCase;
+import io.trellis.assessment.application.round.usecase.commands.ArchiveRoundUseCase;
+import io.trellis.assessment.application.round.usecase.commands.CancelRoundUseCase;
+import io.trellis.assessment.application.round.usecase.commands.CloseRoundUseCase;
+import io.trellis.assessment.application.round.usecase.commands.OpenRoundUseCase;
 import io.trellis.assessment.application.round.usecase.reading.GetRoundUseCase;
 import io.trellis.assessment.application.round.usecase.reading.ListRoundsQuery;
 import io.trellis.assessment.application.round.usecase.reading.ListRoundsUseCase;
 import io.trellis.assessment.application.round.view.RoundView;
+import io.trellis.assessment.web.rest.dto.rounds.CloseRoundRequest;
 import io.trellis.assessment.web.rest.dto.rounds.CreateRoundRequest;
 import io.trellis.assessment.web.rest.dto.rounds.RoundPage;
+import io.trellis.assessment.web.rest.dto.rounds.RoundReasonRequest;
 import io.trellis.assessment.web.rest.dto.rounds.UpdateRoundRequest;
 import io.trellis.assessment.web.rest.mapper.RoundResponseMapper;
 import io.trellis.common.aop.RateLimited;
@@ -44,6 +50,10 @@ class ExamRoundController {
   private final GetRoundUseCase getRound;
   private final CreateRoundUseCase createRound;
   private final UpdateRoundUseCase updateRound;
+  private final OpenRoundUseCase openRound;
+  private final CloseRoundUseCase closeRound;
+  private final CancelRoundUseCase cancelRound;
+  private final ArchiveRoundUseCase archiveRound;
 
   @GetMapping
   public RoundPage listExamRounds(
@@ -74,7 +84,12 @@ class ExamRoundController {
       @Valid @RequestBody final CreateRoundRequest request) {
     final String id =
         createRound
-            .execute(ctx, request.questionSetId(), request.settings().toSettings(), idempotencyKey)
+            .execute(
+                ctx,
+                request.questionSetId(),
+                request.settings().toSettings(),
+                Boolean.TRUE.equals(request.draft()),
+                idempotencyKey)
             .id();
     final RoundView created = getRound.execute(ctx, id);
     return ResponseEntity.created(URI.create("/api/exam-rounds/" + created.id()))
@@ -96,6 +111,53 @@ class ExamRoundController {
             AssessmentETags.expectedVersion(ifMatch),
             request.settings().toSettings(),
             request.reason()));
+  }
+
+  @PostMapping("/{id}/open")
+  @RateLimited(policy = AssessmentRateLimitPolicies.ROUND_WRITE)
+  public ResponseEntity<RoundView> openExamRound(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestHeader(HttpHeaders.IF_MATCH) final String ifMatch) {
+    return withETag(openRound.execute(ctx, id, AssessmentETags.expectedVersion(ifMatch)));
+  }
+
+  @PostMapping("/{id}/close")
+  @RateLimited(policy = AssessmentRateLimitPolicies.ROUND_WRITE)
+  public ResponseEntity<RoundView> closeExamRound(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestHeader(HttpHeaders.IF_MATCH) final String ifMatch,
+      @Valid @RequestBody final CloseRoundRequest request) {
+    return withETag(
+        closeRound.execute(
+            ctx,
+            id,
+            AssessmentETags.expectedVersion(ifMatch),
+            request.reason(),
+            Boolean.TRUE.equals(request.confirmRunning())));
+  }
+
+  @PostMapping("/{id}/cancel")
+  @RateLimited(policy = AssessmentRateLimitPolicies.ROUND_WRITE)
+  public ResponseEntity<RoundView> cancelExamRound(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestHeader(HttpHeaders.IF_MATCH) final String ifMatch,
+      @Valid @RequestBody final RoundReasonRequest request) {
+    return withETag(
+        cancelRound.execute(ctx, id, AssessmentETags.expectedVersion(ifMatch), request.reason()));
+  }
+
+  @PostMapping("/{id}/archive")
+  @RateLimited(policy = AssessmentRateLimitPolicies.ROUND_WRITE)
+  public ResponseEntity<RoundView> archiveExamRound(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestHeader(HttpHeaders.IF_MATCH) final String ifMatch,
+      @Valid @RequestBody final RoundReasonRequest request) {
+    return withETag(
+        archiveRound.execute(ctx, id, AssessmentETags.expectedVersion(ifMatch), request.reason()));
   }
 
   private static ResponseEntity<RoundView> withETag(final RoundView view) {

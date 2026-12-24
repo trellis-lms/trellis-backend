@@ -1,0 +1,16 @@
+package io.trellis.assessment.domain.round.model;
+
+/** What happened to a round, as its history records it. */
+public enum RoundAction {
+  CREATED,
+  UPDATED,
+  SCHEDULED,
+  OPENED,
+  CLOSED,
+  CANCELLED,
+  ARCHIVED,
+  RESTRICTED,
+  RESTORED,
+  ALIAS_CHANGED,
+  REMINDED
+}

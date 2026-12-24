@@ -1,6 +1,7 @@
 package io.trellis.assessment.infrastructure.persistence.round;
 
 import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.assessment.domain.round.model.RoundReleaseRules;
 import io.trellis.assessment.domain.round.model.RoundSettings;
 import java.util.List;
@@ -44,6 +45,15 @@ final class RoundEntityMapper {
     row.setCreatedAt(round.createdAt());
     row.setUpdatedAt(round.updatedAt());
     return row;
+  }
+
+  static RoundParticipant toParticipant(final ExamRoundParticipantEntity row) {
+    return new RoundParticipant(
+        row.getStudentId(),
+        row.getAlias(),
+        row.getRestrictedAt(),
+        row.getInvalidatedAt(),
+        row.getStartedAt());
   }
 
   static ExamRound toRound(

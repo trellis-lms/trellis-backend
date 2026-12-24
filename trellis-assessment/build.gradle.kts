@@ -8,6 +8,7 @@ plugins {
 dependencies {
   implementation(project(":trellis-classroom"))
   implementation(project(":trellis-common"))
+  implementation(project(":trellis-notification"))
   implementation(project(":trellis-platform"))
   implementation(libs.spring.boot.starter.data.jpa)
   // Question content and answer keys are JSONB documents.

@@ -30,6 +30,21 @@ public class RoundAudiences {
     }
   }
 
+  /**
+   * Holds the classes of a round that is, or is about to be, scheduled or open against archiving
+   * until the transaction ends, and refuses one already archived. Call it before anything else in
+   * the transaction reads those classes.
+   */
+  public void holdActive(final RoundSettings settings) {
+    classRoster.lockClasses(settings.classIds()).values().stream()
+        .filter(ClassHead::archived)
+        .findFirst()
+        .ifPresent(
+            head -> {
+              throw AssessmentErrors.roundClassArchived(head.classId().toString());
+            });
+  }
+
   private void requireClasses(final Long ownerId, final List<Long> classIds) {
     final Map<Long, ClassHead> heads = classRoster.classes(classIds);
     for (final Long classId : classIds) {

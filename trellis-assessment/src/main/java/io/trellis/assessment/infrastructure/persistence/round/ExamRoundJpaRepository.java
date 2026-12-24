@@ -1,5 +1,6 @@
 package io.trellis.assessment.infrastructure.persistence.round;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,20 @@ import org.springframework.data.repository.query.Param;
 public interface ExamRoundJpaRepository extends JpaRepository<ExamRoundEntity, Long> {
   @Query(value = "SELECT r.* FROM exam_round r WHERE r.id = :id FOR UPDATE", nativeQuery = true)
   Optional<ExamRoundEntity> lockById(@Param("id") Long id);
+
+  @Query(
+      value =
+          """
+          SELECT r.* FROM exam_round r
+           WHERE (r.state = 'SCHEDULED'
+                  AND (r.opens_at IS NULL OR r.opens_at <= :now OR r.closes_at <= :now))
+              OR (r.state = 'OPEN' AND r.closes_at <= :now)
+           ORDER BY r.id
+           LIMIT :limit
+             FOR UPDATE SKIP LOCKED
+          """,
+      nativeQuery = true)
+  List<ExamRoundEntity> lockDue(@Param("now") Instant now, @Param("limit") int limit);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(

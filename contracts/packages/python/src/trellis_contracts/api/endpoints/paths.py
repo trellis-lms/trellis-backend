@@ -100,6 +100,10 @@ class ExamRoundPaths:
     CREATE_EXAM_ROUND: Final = "/api/exam-rounds"
     GET_EXAM_ROUND: Final = "/api/exam-rounds/{id}"
     UPDATE_EXAM_ROUND: Final = "/api/exam-rounds/{id}"
+    ARCHIVE_EXAM_ROUND: Final = "/api/exam-rounds/{id}/archive"
+    CANCEL_EXAM_ROUND: Final = "/api/exam-rounds/{id}/cancel"
+    CLOSE_EXAM_ROUND: Final = "/api/exam-rounds/{id}/close"
+    OPEN_EXAM_ROUND: Final = "/api/exam-rounds/{id}/open"
 
 
 class InboxPaths:

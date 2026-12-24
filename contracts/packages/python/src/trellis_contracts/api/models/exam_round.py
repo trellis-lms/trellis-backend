@@ -10,6 +10,15 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
 
 
+class CloseRoundRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    confirm_running: Annotated[bool | None, Field(alias="confirmRunning")] = None
+    reason: str | None = None
+
+
 class RichValue(RootModel[str | float | bool | list[int]]):
     root: str | float | bool | list[int]
 
@@ -85,6 +94,14 @@ class RoundPage(BaseModel):
     has_next: Annotated[bool | None, Field(alias="hasNext")] = None
     items: list[RoundListItemView]
     next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
+
+
+class RoundReasonRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    reason: str | None = None
 
 
 class Answers(StrEnum):
@@ -251,5 +268,6 @@ class CreateRoundRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    draft: bool | None = None
     question_set_id: Annotated[str, Field(alias="questionSetId")]
     settings: RoundSettingsRequest

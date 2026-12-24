@@ -25,6 +25,9 @@ public enum AssessmentErrorCode implements ErrorCode {
       ErrorCategory.UNPROCESSABLE_ENTITY, "A chosen student is in none of your classes"),
   /** The round's state does not allow the command. */
   EXAM_ROUND_STATE(ErrorCategory.CONFLICT, "Not possible in this state of the round"),
+  /** Closing by hand while people are on the paper needs a confirmation. */
+  EXAM_ROUND_ATTEMPTS_RUNNING(ErrorCategory.CONFLICT, "Students are still taking it"),
+  EXAM_ROUND_IN_USE(ErrorCategory.CONFLICT, "Students are taking it"),
   /** A setting that the round's progress has fixed. */
   EXAM_ROUND_LOCKED(ErrorCategory.CONFLICT, "This can no longer be changed"),
   EXAM_ROUND_REASON_REQUIRED(ErrorCategory.UNPROCESSABLE_ENTITY, "A reason is required"),

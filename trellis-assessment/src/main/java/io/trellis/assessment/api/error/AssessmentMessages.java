@@ -50,6 +50,7 @@ public final class AssessmentMessages {
   public static final String ROUND_STUDENT_UNKNOWN =
       "Every chosen student must be an active member of one of your classes";
   public static final String ROUND_STATE = "Exam round %s is %s";
+  public static final String ROUND_ATTEMPTS_RUNNING = "Exam round %s has %s students taking it";
   public static final String ROUND_LOCKED = "Part of exam round %s can no longer be changed";
   public static final String REASON_REQUIRED = "A reason of at most %s characters is required";
   public static final String WINDOW_HALF = "Give both the opening and the closing time, or neither";

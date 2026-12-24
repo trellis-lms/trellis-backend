@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** {@link ClassRoster} in one query per call, whatever the number of ids. */
@@ -39,6 +40,17 @@ class JpaClassRoster implements ClassRoster {
     return members.activeOfStudents(studentIds.toArray(Long[]::new)).stream()
         .map(TeachingClassEntityMapper::toMembership)
         .toList();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Map<Long, ClassHead> lockClasses(final Collection<Long> classIds) {
+    if (classIds.isEmpty()) {
+      return Map.of();
+    }
+    return classes.lockHeads(classIds.toArray(Long[]::new)).stream()
+        .map(row -> new ClassHead(row.getId(), row.getOwnerId(), row.getName(), row.getArchived()))
+        .collect(Collectors.toMap(ClassHead::classId, Function.identity()));
   }
 
   @Override

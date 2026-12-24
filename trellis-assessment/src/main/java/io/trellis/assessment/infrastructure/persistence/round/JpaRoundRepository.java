@@ -3,7 +3,10 @@ package io.trellis.assessment.infrastructure.persistence.round;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.view.ParticipantCounts;
 import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.assessment.domain.round.model.RoundAction;
+import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +24,7 @@ class JpaRoundRepository implements RoundRepository {
   private final ExamRoundClassJpaRepository classes;
   private final ExamRoundStudentJpaRepository students;
   private final ExamRoundParticipantJpaRepository participants;
+  private final ExamRoundEventJpaRepository events;
   private final RoundRows rows;
   private final JsonMapper json;
 
@@ -60,6 +64,34 @@ class JpaRoundRepository implements RoundRepository {
             json.writeValueAsString(next.settings().instructions()),
             json.writeValueAsString(next.settings().notice()));
     JdbcSupport.requireUpdated(updated, ExamRound.AGGREGATE_TYPE, next.id());
+  }
+
+  @Override
+  public List<ExamRound> lockDue(final Instant now, final int limit) {
+    return rows.toRounds(rounds.lockDue(now, limit));
+  }
+
+  @Override
+  public List<RoundParticipant> participantsOf(final Long roundId) {
+    return participants.ofRound(roundId).stream().map(RoundEntityMapper::toParticipant).toList();
+  }
+
+  @Override
+  public void record(
+      final Long roundId,
+      final Long actorId,
+      final RoundAction action,
+      final Long studentId,
+      final String reason,
+      final Instant at) {
+    final ExamRoundEventEntity row = new ExamRoundEventEntity();
+    row.setRoundId(roundId);
+    row.setActorId(actorId);
+    row.setAction(action.name());
+    row.setStudentId(studentId);
+    row.setReason(reason);
+    row.setCreatedAt(at);
+    events.save(row);
   }
 
   @Override
