@@ -27,6 +27,20 @@ public interface ExamRoundJpaRepository extends JpaRepository<ExamRoundEntity, L
       nativeQuery = true)
   List<ExamRoundEntity> lockDue(@Param("now") Instant now, @Param("limit") int limit);
 
+  @Query(
+      value =
+          """
+          SELECT r.* FROM exam_round_class c
+            JOIN exam_round r ON r.id = c.round_id
+           WHERE c.class_id = :classId
+             AND r.state IN ('SCHEDULED', 'OPEN')
+             AND (r.closes_at IS NULL OR r.closes_at > :now)
+           ORDER BY r.id
+          """,
+      nativeQuery = true)
+  List<ExamRoundEntity> unfinishedOfClass(
+      @Param("classId") Long classId, @Param("now") Instant now);
+
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =

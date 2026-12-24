@@ -18,6 +18,10 @@ public enum AssessmentErrorCode implements ErrorCode {
   EXAM_ROUND_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam round not found"),
   /** A setting is outside its limits; the violations name each one. */
   EXAM_ROUND_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The round's settings are not valid"),
+  /** A student the round cannot reach: not in it, or removed from its classes. */
+  EXAM_ROUND_PARTICIPANT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Student is not in the round"),
+  /** Restricting a restricted student, restoring or reminding one who is not. */
+  EXAM_ROUND_PARTICIPANT_STATE(ErrorCategory.CONFLICT, "Not possible for this student"),
   EXAM_ROUND_CLASS_NOT_FOUND(ErrorCategory.NOT_FOUND, "Class not found"),
   EXAM_ROUND_CLASS_ARCHIVED(ErrorCategory.CONFLICT, "Class is archived"),
   EXAM_ROUND_NO_STUDENTS(ErrorCategory.UNPROCESSABLE_ENTITY, "Nobody would get the round"),

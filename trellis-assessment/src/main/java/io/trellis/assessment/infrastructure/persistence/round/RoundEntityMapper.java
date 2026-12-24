@@ -1,5 +1,6 @@
 package io.trellis.assessment.infrastructure.persistence.round;
 
+import io.trellis.assessment.application.round.view.RoundReminderView;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.assessment.domain.round.model.RoundReleaseRules;
@@ -54,6 +55,11 @@ final class RoundEntityMapper {
         row.getRestrictedAt(),
         row.getInvalidatedAt(),
         row.getStartedAt());
+  }
+
+  static RoundReminderView toReminderView(final ExamRoundReminderEntity row) {
+    return new RoundReminderView(
+        row.getId().toString(), row.getText(), row.getSentAt(), row.getRecipientIds().size());
   }
 
   static ExamRound toRound(

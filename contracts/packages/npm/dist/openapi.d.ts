@@ -575,6 +575,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exam-rounds/{id}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listExamRoundParticipants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exam-rounds/{id}/participants/{studentId}/alias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setExamRoundAlias"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exam-rounds/{id}/participants/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restoreExamRoundParticipants"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exam-rounds/{id}/participants/restrict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restrictExamRoundParticipants"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exam-rounds/{id}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendExamRoundReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learn/courses/{code}": {
         parameters: {
             query?: never;
@@ -2478,6 +2558,13 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        CreatedRoundReminderView: {
+            id: string;
+            /** Format: int32 */
+            recipientCount?: number;
+            /** Format: date-time */
+            sentAt: string;
+        };
         CreateRoundRequest: {
             draft?: boolean;
             questionSetId: string;
@@ -3334,6 +3421,10 @@ export interface components {
             /** @enum {string} */
             subjectType: "USER" | "SERVICE";
         };
+        RoundAliasRequest: {
+            alias?: string;
+            reason?: string;
+        };
         RoundClassView: {
             archived?: boolean;
             id: string;
@@ -3379,6 +3470,18 @@ export interface components {
             items: components["schemas"]["RoundListItemView"][];
             nextCursor?: string;
         };
+        RoundParticipantsView: {
+            items: components["schemas"]["RoundParticipantView"][];
+        };
+        RoundParticipantView: {
+            alias?: string;
+            classIds: string[];
+            name: string;
+            reachable?: boolean;
+            /** @enum {string} */
+            status: "NOT_STARTED" | "IN_PROGRESS" | "ABSENT" | "RESTRICTED";
+            studentId: string;
+        };
         RoundReasonRequest: {
             reason?: string;
         };
@@ -3391,6 +3494,22 @@ export interface components {
             responses?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
             /** @enum {string} */
             score?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
+        };
+        RoundReminderRequest: {
+            studentIds: string[];
+            text?: string;
+        };
+        RoundReminderView: {
+            id: string;
+            /** Format: int32 */
+            recipientCount?: number;
+            /** Format: date-time */
+            sentAt: string;
+            text: string;
+        };
+        RoundRestrictionRequest: {
+            reason?: string;
+            studentIds: string[];
         };
         RoundSettingsRequest: {
             /** @enum {string} */
@@ -3465,6 +3584,7 @@ export interface components {
             participantCount?: number;
             /** Format: date-time */
             publishedAt?: string;
+            reminders: components["schemas"]["RoundReminderView"][];
             settings: components["schemas"]["RoundSettingsView"];
             /** Format: int32 */
             startedCount?: number;
@@ -5227,6 +5347,180 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoundView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listExamRoundParticipants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundParticipantsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setExamRoundAlias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundAliasRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundParticipantsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restoreExamRoundParticipants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundRestrictionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundParticipantsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restrictExamRoundParticipants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundRestrictionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundParticipantsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sendExamRoundReminder: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundReminderRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatedRoundReminderView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

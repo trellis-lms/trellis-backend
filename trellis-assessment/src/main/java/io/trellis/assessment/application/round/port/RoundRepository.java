@@ -1,6 +1,8 @@
 package io.trellis.assessment.application.round.port;
 
 import io.trellis.assessment.application.round.view.ParticipantCounts;
+import io.trellis.assessment.application.round.view.RoundHead;
+import io.trellis.assessment.application.round.view.RoundReminderView;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
@@ -32,6 +34,18 @@ public interface RoundRepository {
   List<ExamRound> lockDue(Instant now, int limit);
 
   List<RoundParticipant> participantsOf(Long roundId);
+
+  /** Writes the alias and restriction of one student, adding the row if there is none. */
+  void saveParticipant(Long roundId, RoundParticipant participant, Instant now);
+
+  /** Stores a reminder and returns its id. */
+  Long addReminder(Long roundId, Long sentBy, String text, List<Long> recipientIds, Instant now);
+
+  /** Newest first. */
+  List<RoundReminderView> remindersOf(Long roundId);
+
+  /** Scheduled or open rounds of the class at {@code now}, oldest first. */
+  List<RoundHead> unfinishedOfClass(Long classId, Instant now);
 
   /**
    * @param actorId null when the schedule did it

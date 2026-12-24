@@ -4,6 +4,7 @@ import io.trellis.assessment.application.round.view.ParticipantCounts;
 import io.trellis.assessment.application.round.view.RoundClassView;
 import io.trellis.assessment.application.round.view.RoundExamView;
 import io.trellis.assessment.application.round.view.RoundListItemView;
+import io.trellis.assessment.application.round.view.RoundReminderView;
 import io.trellis.assessment.application.round.view.RoundSettingsView;
 import io.trellis.assessment.application.round.view.RoundView;
 import io.trellis.assessment.domain.round.model.ExamRound;
@@ -50,6 +51,7 @@ public final class RoundMapper {
       final List<RoundClassView> classes,
       final int participantCount,
       final ParticipantCounts counts,
+      final List<RoundReminderView> reminders,
       final Instant now) {
     return new RoundView(
         round.id().toString(),
@@ -61,6 +63,7 @@ public final class RoundMapper {
         participantCount,
         counts.started(),
         counts.taking(),
+        reminders,
         round.publishedAt(),
         round.closedAsOf(now),
         round.createdAt(),

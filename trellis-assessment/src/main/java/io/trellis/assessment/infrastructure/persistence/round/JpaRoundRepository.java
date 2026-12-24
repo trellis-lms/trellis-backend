@@ -2,6 +2,8 @@ package io.trellis.assessment.infrastructure.persistence.round;
 
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.view.ParticipantCounts;
+import io.trellis.assessment.application.round.view.RoundHead;
+import io.trellis.assessment.application.round.view.RoundReminderView;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
@@ -25,6 +27,7 @@ class JpaRoundRepository implements RoundRepository {
   private final ExamRoundStudentJpaRepository students;
   private final ExamRoundParticipantJpaRepository participants;
   private final ExamRoundEventJpaRepository events;
+  private final ExamRoundReminderJpaRepository reminders;
   private final RoundRows rows;
   private final JsonMapper json;
 
@@ -74,6 +77,41 @@ class JpaRoundRepository implements RoundRepository {
   @Override
   public List<RoundParticipant> participantsOf(final Long roundId) {
     return participants.ofRound(roundId).stream().map(RoundEntityMapper::toParticipant).toList();
+  }
+
+  @Override
+  public void saveParticipant(
+      final Long roundId, final RoundParticipant participant, final Instant now) {
+    participants.upsert(
+        roundId, participant.studentId(), participant.alias(), participant.restrictedAt(), now);
+  }
+
+  @Override
+  public Long addReminder(
+      final Long roundId,
+      final Long sentBy,
+      final String text,
+      final List<Long> recipientIds,
+      final Instant now) {
+    final ExamRoundReminderEntity row = new ExamRoundReminderEntity();
+    row.setRoundId(roundId);
+    row.setText(text);
+    row.setSentBy(sentBy);
+    row.setSentAt(now);
+    row.setRecipientIds(recipientIds);
+    return reminders.save(row).getId();
+  }
+
+  @Override
+  public List<RoundReminderView> remindersOf(final Long roundId) {
+    return reminders.ofRound(roundId).stream().map(RoundEntityMapper::toReminderView).toList();
+  }
+
+  @Override
+  public List<RoundHead> unfinishedOfClass(final Long classId, final Instant now) {
+    return rounds.unfinishedOfClass(classId, now).stream()
+        .map(row -> new RoundHead(row.getId(), row.getName()))
+        .toList();
   }
 
   @Override

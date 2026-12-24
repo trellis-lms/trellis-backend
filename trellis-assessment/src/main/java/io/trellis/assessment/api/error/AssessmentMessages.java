@@ -51,6 +51,11 @@ public final class AssessmentMessages {
       "Every chosen student must be an active member of one of your classes";
   public static final String ROUND_STATE = "Exam round %s is %s";
   public static final String ROUND_ATTEMPTS_RUNNING = "Exam round %s has %s students taking it";
+  public static final String ROUND_PARTICIPANT_NOT_FOUND = "Student %s is not in the round";
+  public static final String ROUND_PARTICIPANT_STATE = "Not possible for student %s now";
+  public static final String ALIAS_LENGTH = "alias must hold 1 to %s characters";
+  public static final String ALIAS_TAKEN = "Another student of the round has this alias";
+  public static final String REMINDER_TEXT = "text must hold 1 to %s characters";
   public static final String ROUND_LOCKED = "Part of exam round %s can no longer be changed";
   public static final String REASON_REQUIRED = "A reason of at most %s characters is required";
   public static final String WINDOW_HALF = "Give both the opening and the closing time, or neither";
@@ -81,6 +86,8 @@ public final class AssessmentMessages {
     public static final String NOTICE = "notice";
     public static final String PAPER_HEADER = "paperHeader";
     public static final String REASON = "reason";
+    public static final String ALIAS = "alias";
+    public static final String TEXT = "text";
 
     public static final String NAME = "name";
     public static final String SUBJECT = "subject";

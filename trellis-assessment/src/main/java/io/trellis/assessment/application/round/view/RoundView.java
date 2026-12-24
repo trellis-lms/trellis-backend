@@ -13,6 +13,7 @@ import java.util.List;
  * @param participantCount the students in the round, each once
  * @param startedCount how many have started; above zero, several settings are fixed and an edit
  *     needs a reason
+ * @param reminders newest first
  */
 public record RoundView(
     @NotNull String id,
@@ -24,6 +25,7 @@ public record RoundView(
     int participantCount,
     int startedCount,
     int takingCount,
+    @NotNull List<RoundReminderView> reminders,
     Instant publishedAt,
     Instant closedAt,
     @NotNull Instant createdAt,

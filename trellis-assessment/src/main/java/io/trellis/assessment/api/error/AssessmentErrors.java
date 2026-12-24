@@ -112,6 +112,50 @@ public final class AssessmentErrors {
         AssessmentMessages.REASON_REQUIRED.formatted(max));
   }
 
+  public static NotFoundException roundParticipantNotFound(final String studentId) {
+    return new NotFoundException(
+        AssessmentErrorCode.EXAM_ROUND_PARTICIPANT_NOT_FOUND,
+        AssessmentMessages.ROUND_PARTICIPANT_NOT_FOUND.formatted(studentId));
+  }
+
+  public static ConflictException roundParticipantState(final String studentId) {
+    return new ConflictException(
+        AssessmentErrorCode.EXAM_ROUND_PARTICIPANT_STATE,
+        AssessmentMessages.ROUND_PARTICIPANT_STATE.formatted(studentId));
+  }
+
+  public static ValidationException roundAliasInvalid(final int max) {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_INVALID,
+        AssessmentMessages.Fields.ALIAS,
+        AssessmentViolationCodes.TOO_LONG,
+        AssessmentMessages.ALIAS_LENGTH.formatted(max));
+  }
+
+  public static ValidationException roundAliasTaken() {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_INVALID,
+        AssessmentMessages.Fields.ALIAS,
+        AssessmentViolationCodes.DUPLICATE,
+        AssessmentMessages.ALIAS_TAKEN);
+  }
+
+  public static ValidationException roundReminderText(final int max) {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_INVALID,
+        AssessmentMessages.Fields.TEXT,
+        AssessmentViolationCodes.TOO_LONG,
+        AssessmentMessages.REMINDER_TEXT.formatted(max));
+  }
+
+  public static ValidationException roundReminderRecipients() {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_INVALID,
+        AssessmentMessages.Fields.STUDENT_IDS,
+        AssessmentViolationCodes.REQUIRED,
+        AssessmentMessages.FIELD_REQUIRED.formatted(AssessmentMessages.Fields.STUDENT_IDS));
+  }
+
   public static ValidationException roundScheduleRequired() {
     return invalidRound(
         AssessmentErrorCode.EXAM_ROUND_WINDOW_INVALID,

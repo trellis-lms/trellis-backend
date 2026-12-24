@@ -8,5 +8,8 @@ public final class AssessmentRateLimitPolicies {
   /** Every write of an exam round, per signed-in actor. */
   public static final String ROUND_WRITE = "assessment.round-write";
 
+  /** Sending a reminder, per signed-in actor: each one rings every chosen student. */
+  public static final String ROUND_REMINDER = "assessment.round-reminder";
+
   private AssessmentRateLimitPolicies() {}
 }

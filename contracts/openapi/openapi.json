@@ -1477,6 +1477,26 @@
         ],
         "type": "object"
       },
+      "CreatedRoundReminderView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "recipientCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sentAt"
+        ],
+        "type": "object"
+      },
       "DayRatingsView": {
         "properties": {
           "again": {
@@ -4437,6 +4457,17 @@
         ],
         "type": "object"
       },
+      "RoundAliasRequest": {
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RoundClassView": {
         "properties": {
           "archived": {
@@ -4586,6 +4617,58 @@
         ],
         "type": "object"
       },
+      "RoundParticipantView": {
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "classIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reachable": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "NOT_STARTED",
+              "IN_PROGRESS",
+              "ABSENT",
+              "RESTRICTED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "classIds",
+          "name",
+          "status",
+          "studentId"
+        ],
+        "type": "object"
+      },
+      "RoundParticipantsView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoundParticipantView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "RoundReasonRequest": {
         "properties": {
           "reason": {
@@ -4633,6 +4716,68 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "RoundReminderRequest": {
+        "properties": {
+          "studentIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentIds"
+        ],
+        "type": "object"
+      },
+      "RoundReminderView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "recipientCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sentAt",
+          "text"
+        ],
+        "type": "object"
+      },
+      "RoundRestrictionRequest": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "studentIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "studentIds"
+        ],
         "type": "object"
       },
       "RoundSettingsRequest": {
@@ -4867,6 +5012,12 @@
             "format": "date-time",
             "type": "string"
           },
+          "reminders": {
+            "items": {
+              "$ref": "#/components/schemas/RoundReminderView"
+            },
+            "type": "array"
+          },
           "settings": {
             "$ref": "#/components/schemas/RoundSettingsView"
           },
@@ -4903,6 +5054,7 @@
           "createdAt",
           "exam",
           "id",
+          "reminders",
           "settings",
           "state",
           "updatedAt"
@@ -8147,6 +8299,262 @@
         },
         "tags": [
           "exam-round"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/participants": {
+      "get": {
+        "operationId": "listExamRoundParticipants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/participants/restore": {
+      "post": {
+        "operationId": "restoreExamRoundParticipants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundRestrictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/participants/restrict": {
+      "post": {
+        "operationId": "restrictExamRoundParticipants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundRestrictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/participants/{studentId}/alias": {
+      "put": {
+        "operationId": "setExamRoundAlias",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundAliasRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/reminders": {
+      "post": {
+        "operationId": "sendExamRoundReminder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundReminderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRoundReminderView"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
         ]
       }
     },

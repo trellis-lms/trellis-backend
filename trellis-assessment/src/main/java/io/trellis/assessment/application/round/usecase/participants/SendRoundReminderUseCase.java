@@ -1,0 +1,88 @@
+package io.trellis.assessment.application.round.usecase.participants;
+
+import io.micrometer.observation.annotation.Observed;
+import io.trellis.assessment.api.dto.RoundState;
+import io.trellis.assessment.api.error.AssessmentErrors;
+import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.round.port.RoundRepository;
+import io.trellis.assessment.application.round.support.RoundClock;
+import io.trellis.assessment.application.round.support.RoundEvents;
+import io.trellis.assessment.application.round.support.RoundLoader;
+import io.trellis.assessment.application.round.support.RoundNotices;
+import io.trellis.assessment.application.round.support.RoundParticipants;
+import io.trellis.assessment.application.round.support.RoundTransitions;
+import io.trellis.assessment.application.round.view.CreatedRoundReminderView;
+import io.trellis.assessment.application.support.Caller;
+import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.assessment.domain.round.model.RoundAction;
+import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.common.aop.Audited;
+import io.trellis.common.aop.Idempotent;
+import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
+import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Reminds students of an open round who have not handed in. */
+@Service
+@RequiredArgsConstructor
+public class SendRoundReminderUseCase {
+  static final String AUDIT_ACTION = "exam-round.reminded";
+  static final int MAX_TEXT = 500;
+  private static final String DEDUPE_PREFIX = "exam-round-reminder-";
+
+  private final RoundLoader loader;
+  private final RoundTransitions transitions;
+  private final RoundParticipants participants;
+  private final RoundRepository roundRepository;
+  private final RoundNotices notices;
+  private final RoundEvents events;
+  private final RoundClock clock;
+
+  @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
+  @RequiresPermission(anyOf = AssessmentPermissions.EXAM_ROUND_MANAGE)
+  @Idempotent(key = "#idempotencyKey == null ? null : #ctx.actor().id() + '/' + #idempotencyKey")
+  @Transactional
+  @Audited(action = AUDIT_ACTION, aggregateType = ExamRound.AGGREGATE_TYPE, aggregateId = "#id")
+  @Observed(name = "exam-round.remind")
+  public CreatedRoundReminderView execute(
+      final RequestContext ctx,
+      final String id,
+      final List<String> studentIds,
+      final String text,
+      final String idempotencyKey) {
+    final ExamRound round = transitions.settle(ctx, loader.requireOwnedForUpdate(ctx, id));
+    if (round.state() != RoundState.OPEN) {
+      throw AssessmentErrors.roundState(id, round.state());
+    }
+    final String message = text == null ? "" : text.strip();
+    if (message.isEmpty() || message.length() > MAX_TEXT) {
+      throw AssessmentErrors.roundReminderText(MAX_TEXT);
+    }
+    final Map<Long, RoundParticipant> chosen = participants.requireReachable(round, studentIds);
+    chosen.values().stream()
+        .filter(participant -> participant.restrictedAt() != null)
+        .findFirst()
+        .ifPresent(
+            participant -> {
+              throw AssessmentErrors.roundParticipantState(participant.studentId().toString());
+            });
+    if (chosen.isEmpty()) {
+      throw AssessmentErrors.roundReminderRecipients();
+    }
+
+    final Instant now = clock.now();
+    final List<Long> recipients = List.copyOf(chosen.keySet());
+    final Long reminderId =
+        roundRepository.addReminder(round.id(), Caller.ownerId(ctx), message, recipients, now);
+    notices.reminded(ctx, round, recipients, message, DEDUPE_PREFIX + reminderId);
+    events.record(ctx, round.id(), RoundAction.REMINDED, null, null);
+    return new CreatedRoundReminderView(reminderId.toString(), recipients.size(), now);
+  }
+}

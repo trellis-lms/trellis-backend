@@ -36,6 +36,7 @@ public class RoundViews {
         classesOf(round, classRoster.classes(round.settings().classIds())),
         roster.studentsOf(List.of(round)).get(round.id()).size(),
         roundRepository.participantCountsOf(round.id()),
+        roundRepository.remindersOf(round.id()),
         clock.now());
   }
 

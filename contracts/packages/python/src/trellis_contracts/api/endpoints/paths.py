@@ -106,6 +106,16 @@ class ExamRoundPaths:
     OPEN_EXAM_ROUND: Final = "/api/exam-rounds/{id}/open"
 
 
+class ExamRoundParticipantPaths:
+    """Paths of the ``exam-round-participant`` operations."""
+
+    LIST_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants"
+    RESTORE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restore"
+    RESTRICT_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restrict"
+    SET_EXAM_ROUND_ALIAS: Final = "/api/exam-rounds/{id}/participants/{studentId}/alias"
+    SEND_EXAM_ROUND_REMINDER: Final = "/api/exam-rounds/{id}/reminders"
+
+
 class InboxPaths:
     """Paths of the ``inbox`` operations."""
 

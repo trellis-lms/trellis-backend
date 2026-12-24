@@ -60,7 +60,10 @@ public class RoundRoster {
     return eligible;
   }
 
-  private Set<Long> activeStudentsOf(final ExamRound round) {
+  /**
+   * Active members of the round's classes, or the chosen students still in one of the teacher's.
+   */
+  public Set<Long> activeStudentsOf(final ExamRound round) {
     if (round.settings().audience() == RoundAudience.CLASSES) {
       return classRoster.activeMembersOf(round.settings().classIds()).stream()
           .map(ClassMembership::studentId)

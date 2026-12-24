@@ -143,6 +143,17 @@ class RoundReleaseRules(BaseModel):
     score: Score | None = None
 
 
+class RoundReminderView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    id: str
+    recipient_count: Annotated[int | None, Field(alias="recipientCount")] = None
+    sent_at: Annotated[AwareDatetime, Field(alias="sentAt")]
+    text: str
+
+
 class LatePolicy(StrEnum):
     REJECT = "REJECT"
     UNTIL_CLOSE = "UNTIL_CLOSE"
@@ -246,6 +257,7 @@ class RoundView(BaseModel):
     id: str
     participant_count: Annotated[int | None, Field(alias="participantCount")] = None
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
+    reminders: list[RoundReminderView]
     settings: RoundSettingsView
     started_count: Annotated[int | None, Field(alias="startedCount")] = None
     state: State1

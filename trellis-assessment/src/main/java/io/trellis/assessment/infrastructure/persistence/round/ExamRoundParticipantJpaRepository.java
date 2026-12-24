@@ -1,7 +1,9 @@
 package io.trellis.assessment.infrastructure.persistence.round;
 
+import java.time.Instant;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -17,6 +19,24 @@ public interface ExamRoundParticipantJpaRepository
           """,
       nativeQuery = true)
   List<ExamRoundParticipantEntity> ofRounds(@Param("roundIds") Long[] roundIds);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          INSERT INTO exam_round_participant
+                 (round_id, student_id, alias, restricted_at, created_at)
+          VALUES (:roundId, :studentId, :alias, :restrictedAt, :now)
+          ON CONFLICT (round_id, student_id)
+          DO UPDATE SET alias = EXCLUDED.alias, restricted_at = EXCLUDED.restricted_at
+          """,
+      nativeQuery = true)
+  void upsert(
+      @Param("roundId") Long roundId,
+      @Param("studentId") Long studentId,
+      @Param("alias") String alias,
+      @Param("restrictedAt") Instant restrictedAt,
+      @Param("now") Instant now);
 
   @Query(
       value = "SELECT p.* FROM exam_round_participant p WHERE p.round_id = :roundId ORDER BY p.id",
