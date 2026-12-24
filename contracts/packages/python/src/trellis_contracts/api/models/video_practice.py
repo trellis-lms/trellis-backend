@@ -8,7 +8,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import Kind3
+from trellis_contracts.api.models.common import Kind4
 
 
 class PracticeAnswerView(BaseModel):
@@ -27,7 +27,7 @@ class RecordPracticeAnswerRequest(BaseModel):
     )
     answers: list[str]
     correct_count: Annotated[int, Field(alias="correctCount")]
-    kind: Kind3
+    kind: Kind4
     language: str
     score: int
     segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]

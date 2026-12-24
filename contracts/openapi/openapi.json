@@ -369,6 +369,31 @@
         ],
         "type": "object"
       },
+      "ApplyCardActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "SUSPEND",
+              "RESUME",
+              "BURY",
+              "RESET",
+              "DELETE"
+            ],
+            "type": "string"
+          },
+          "cardIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "cardIds"
+        ],
+        "type": "object"
+      },
       "AuditEventPage": {
         "properties": {
           "hasNext": {
@@ -1002,6 +1027,18 @@
         ],
         "type": "object"
       },
+      "CardsChangedView": {
+        "properties": {
+          "changed": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed"
+        ],
+        "type": "object"
+      },
       "ClassInvitePage": {
         "properties": {
           "hasNext": {
@@ -1423,6 +1460,60 @@
         "required": [
           "id",
           "kind"
+        ],
+        "type": "object"
+      },
+      "DeckView": {
+        "properties": {
+          "due": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fresh": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "OWN",
+              "VIDEO"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "due",
+          "fresh",
+          "id",
+          "kind",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ForecastDayView": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "day"
         ],
         "type": "object"
       },
@@ -3405,6 +3496,94 @@
         ],
         "type": "object"
       },
+      "ReviewCardDetailView": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/ReviewCardView"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewHistoryView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "card",
+          "history"
+        ],
+        "type": "object"
+      },
+      "ReviewCardPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewCardView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasNext",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ReviewCardTotalsView": {
+        "properties": {
+          "forgetful": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "learning": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mature": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "newCards": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "suspended": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "young": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "forgetful",
+          "languages",
+          "learning",
+          "mature",
+          "newCards",
+          "suspended",
+          "total",
+          "young"
+        ],
+        "type": "object"
+      },
       "ReviewCardView": {
         "properties": {
           "buriedUntil": {
@@ -3573,6 +3752,62 @@
           "surface",
           "topicChoice",
           "version"
+        ],
+        "type": "object"
+      },
+      "ReviewHistoryView": {
+        "properties": {
+          "dueAfter": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "durationMs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rating": {
+            "enum": [
+              "AGAIN",
+              "HARD",
+              "GOOD",
+              "EASY"
+            ],
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "scheduledDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stateBefore": {
+            "enum": [
+              "NEW",
+              "LEARNING",
+              "REVIEW",
+              "RELEARNING"
+            ],
+            "type": "string"
+          },
+          "studyDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "undone": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dueAfter",
+          "durationMs",
+          "rating",
+          "reviewedAt",
+          "scheduledDays",
+          "stateBefore",
+          "studyDate",
+          "undone"
         ],
         "type": "object"
       },
@@ -3782,6 +4017,47 @@
         ],
         "type": "object"
       },
+      "SaveSentenceRequest": {
+        "properties": {
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "language": {
+            "type": "string"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "spokenInVideo": {
+            "type": "boolean"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "transcriptId": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          },
+          "videoTitle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "endMs",
+          "language",
+          "sentence",
+          "startMs",
+          "videoId"
+        ],
+        "type": "object"
+      },
       "SaveTranslationRequest": {
         "properties": {
           "engine": {
@@ -3801,6 +4077,104 @@
         "required": [
           "engine",
           "segments"
+        ],
+        "type": "object"
+      },
+      "SaveWordRequest": {
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "partOfSpeech": {
+            "enum": [
+              "NOUN",
+              "VERB",
+              "ADJ",
+              "ADV"
+            ],
+            "type": "string"
+          },
+          "pronunciation": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "surface": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "source",
+          "surface"
+        ],
+        "type": "object"
+      },
+      "SavedSentenceView": {
+        "properties": {
+          "answered": {
+            "type": "boolean"
+          },
+          "cardId": {
+            "type": "string"
+          },
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "translation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answered",
+          "cardId",
+          "endMs",
+          "sentence",
+          "startMs",
+          "translation"
+        ],
+        "type": "object"
+      },
+      "SavedWordView": {
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "lemma": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "surface": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cardId",
+          "lemma",
+          "sourceId",
+          "startMs",
+          "surface"
         ],
         "type": "object"
       },
@@ -3923,6 +4297,43 @@
         ],
         "type": "object"
       },
+      "SetCardTopicRequest": {
+        "properties": {
+          "cardIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "topic": {
+            "enum": [
+              "FEELINGS",
+              "CHARACTER",
+              "PEOPLE",
+              "HOME",
+              "FOOD",
+              "CLOTHES",
+              "HEALTH",
+              "SCHOOL",
+              "WORK",
+              "MONEY",
+              "TRAVEL",
+              "NATURE",
+              "ANIMALS",
+              "ARTS",
+              "SPORTS",
+              "TECHNOLOGY",
+              "LAW",
+              "CULTURE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "cardIds"
+        ],
+        "type": "object"
+      },
       "SettleCaptionCallRequest": {
         "properties": {
           "costMicros": {
@@ -3949,6 +4360,34 @@
           "costMicros",
           "durationMs",
           "outcome"
+        ],
+        "type": "object"
+      },
+      "Source": {
+        "properties": {
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "transcriptId": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "endMs",
+          "sentence",
+          "startMs",
+          "videoId"
         ],
         "type": "object"
       },
@@ -3993,6 +4432,83 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "TopicView": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "known": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "latestAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "today": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "topic": {
+            "enum": [
+              "FEELINGS",
+              "CHARACTER",
+              "PEOPLE",
+              "HOME",
+              "FOOD",
+              "CLOTHES",
+              "HEALTH",
+              "SCHOOL",
+              "WORK",
+              "MONEY",
+              "TRAVEL",
+              "NATURE",
+              "ANIMALS",
+              "ARTS",
+              "SPORTS",
+              "TECHNOLOGY",
+              "LAW",
+              "CULTURE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "known",
+          "languages",
+          "latestAt",
+          "today",
+          "topic"
+        ],
+        "type": "object"
+      },
+      "TopicsView": {
+        "properties": {
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicView"
+            },
+            "type": "array"
+          },
+          "unsorted": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "topics",
+          "unsorted"
+        ],
         "type": "object"
       },
       "Track": {
@@ -4260,6 +4776,20 @@
         ],
         "type": "object"
       },
+      "UpdateReviewCardRequest": {
+        "properties": {
+          "meaning": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "meaning"
+        ],
+        "type": "object"
+      },
       "UpdateReviewSettingsRequest": {
         "properties": {
           "sentenceCardsAutomatic": {
@@ -4410,6 +4940,27 @@
           "updatedAt",
           "version",
           "videoId"
+        ],
+        "type": "object"
+      },
+      "VideoSavedView": {
+        "properties": {
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SavedSentenceView"
+            },
+            "type": "array"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/SavedWordView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sentences",
+          "words"
         ],
         "type": "object"
       },
@@ -8749,6 +9300,463 @@
         ]
       }
     },
+    "/api/review/cards": {
+      "get": {
+        "operationId": "listReviewCards",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "NEW",
+                "LEARNING",
+                "REVIEW",
+                "RELEARNING",
+                "SUSPENDED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cardType",
+            "required": false,
+            "schema": {
+              "enum": [
+                "WORD",
+                "SENTENCE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deck",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "topic",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "forgetful",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "DUE",
+                "ADDED",
+                "LAPSES",
+                "NAME"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCardPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-card"
+        ]
+      }
+    },
+    "/api/review/cards/actions": {
+      "post": {
+        "operationId": "applyCardAction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyCardActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardsChangedView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-card"
+        ]
+      }
+    },
+    "/api/review/cards/topic": {
+      "put": {
+        "operationId": "setCardTopic",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCardTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardsChangedView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-card"
+        ]
+      }
+    },
+    "/api/review/cards/totals": {
+      "get": {
+        "operationId": "reviewCardTotals",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCardTotalsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-card"
+        ]
+      }
+    },
+    "/api/review/cards/{cardId}/sources/{sourceId}": {
+      "delete": {
+        "operationId": "removeWordSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sourceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-saving"
+        ]
+      }
+    },
+    "/api/review/cards/{id}": {
+      "get": {
+        "operationId": "getReviewCard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCardDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-card"
+        ]
+      },
+      "put": {
+        "operationId": "updateReviewCard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReviewCardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCardView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-card"
+        ]
+      }
+    },
+    "/api/review/decks": {
+      "get": {
+        "operationId": "listReviewDecks",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeckView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-overview"
+        ]
+      }
+    },
+    "/api/review/forecast": {
+      "get": {
+        "operationId": "reviewForecast",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ForecastDayView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-overview"
+        ]
+      }
+    },
     "/api/review/queue": {
       "get": {
         "operationId": "reviewQueue",
@@ -8834,6 +9842,79 @@
         ]
       }
     },
+    "/api/review/sentences": {
+      "post": {
+        "operationId": "saveSentence",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSentenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCardView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-saving"
+        ]
+      }
+    },
+    "/api/review/sentences/{cardId}": {
+      "delete": {
+        "operationId": "removeSentence",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-saving"
+        ]
+      }
+    },
     "/api/review/settings": {
       "get": {
         "operationId": "getReviewSettings",
@@ -8909,6 +9990,126 @@
         },
         "tags": [
           "review-settings"
+        ]
+      }
+    },
+    "/api/review/topics": {
+      "get": {
+        "operationId": "listReviewTopics",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-overview"
+        ]
+      }
+    },
+    "/api/review/videos/{videoId}/saved": {
+      "get": {
+        "operationId": "savedInVideo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "videoId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSavedView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-saving"
+        ]
+      }
+    },
+    "/api/review/words": {
+      "post": {
+        "operationId": "saveWord",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCardView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-saving"
         ]
       }
     },

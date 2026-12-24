@@ -202,6 +202,35 @@ class QuestionSetPaths:
     GET_QUESTION_SET_REVISION: Final = "/api/question-sets/{id}/revisions/{number}"
 
 
+class ReviewCardPaths:
+    """Paths of the ``review-card`` operations."""
+
+    LIST_REVIEW_CARDS: Final = "/api/review/cards"
+    APPLY_CARD_ACTION: Final = "/api/review/cards/actions"
+    SET_CARD_TOPIC: Final = "/api/review/cards/topic"
+    REVIEW_CARD_TOTALS: Final = "/api/review/cards/totals"
+    GET_REVIEW_CARD: Final = "/api/review/cards/{id}"
+    UPDATE_REVIEW_CARD: Final = "/api/review/cards/{id}"
+
+
+class ReviewOverviewPaths:
+    """Paths of the ``review-overview`` operations."""
+
+    LIST_REVIEW_DECKS: Final = "/api/review/decks"
+    REVIEW_FORECAST: Final = "/api/review/forecast"
+    LIST_REVIEW_TOPICS: Final = "/api/review/topics"
+
+
+class ReviewSavingPaths:
+    """Paths of the ``review-saving`` operations."""
+
+    REMOVE_WORD_SOURCE: Final = "/api/review/cards/{cardId}/sources/{sourceId}"
+    SAVE_SENTENCE: Final = "/api/review/sentences"
+    REMOVE_SENTENCE: Final = "/api/review/sentences/{cardId}"
+    SAVED_IN_VIDEO: Final = "/api/review/videos/{videoId}/saved"
+    SAVE_WORD: Final = "/api/review/words"
+
+
 class ReviewSettingsPaths:
     """Paths of the ``review-settings`` operations."""
 

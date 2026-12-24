@@ -5,17 +5,11 @@
 from __future__ import annotations
 
 from datetime import date
-from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-
-class Rating(StrEnum):
-    AGAIN = "AGAIN"
-    HARD = "HARD"
-    GOOD = "GOOD"
-    EASY = "EASY"
+from trellis_contracts.api.models.common import Rating, ReviewCardView
 
 
 class AnswerReviewCardRequest(BaseModel):
@@ -42,48 +36,6 @@ class AnswerView(BaseModel):
     scheduled_days: Annotated[int, Field(alias="scheduledDays")]
 
 
-class CardSentenceView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    end_ms: Annotated[int, Field(alias="endMs")]
-    spoken_in_video: Annotated[bool, Field(alias="spokenInVideo")]
-    start_ms: Annotated[int, Field(alias="startMs")]
-    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
-    video_id: Annotated[str, Field(alias="videoId")]
-    video_title: Annotated[str, Field(alias="videoTitle")]
-
-
-class CardSourceView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
-    end_ms: Annotated[int, Field(alias="endMs")]
-    id: str
-    sentence: str
-    start_ms: Annotated[int, Field(alias="startMs")]
-    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
-    video_id: Annotated[str, Field(alias="videoId")]
-
-
-class Kind1(StrEnum):
-    OWN = "OWN"
-    VIDEO = "VIDEO"
-
-
-class DeckRefView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    id: str
-    kind: Kind1
-    title: str | None = None
-
-
 class QueueCountsView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -102,96 +54,6 @@ class QueueLeftView(BaseModel):
     new_cards: Annotated[int, Field(alias="newCards")]
     reviews: int
     sentences: int
-
-
-class RatingPreviewView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    due_at: Annotated[AwareDatetime, Field(alias="dueAt")]
-    rating: Rating
-    scheduled_days: Annotated[int, Field(alias="scheduledDays")]
-
-
-class CardType(StrEnum):
-    WORD = "WORD"
-    SENTENCE = "SENTENCE"
-
-
-class PartOfSpeech(StrEnum):
-    NOUN = "NOUN"
-    VERB = "VERB"
-    ADJ = "ADJ"
-    ADV = "ADV"
-
-
-class State(StrEnum):
-    NEW = "NEW"
-    LEARNING = "LEARNING"
-    REVIEW = "REVIEW"
-    RELEARNING = "RELEARNING"
-    SUSPENDED = "SUSPENDED"
-
-
-class Topic(StrEnum):
-    FEELINGS = "FEELINGS"
-    CHARACTER = "CHARACTER"
-    PEOPLE = "PEOPLE"
-    HOME = "HOME"
-    FOOD = "FOOD"
-    CLOTHES = "CLOTHES"
-    HEALTH = "HEALTH"
-    SCHOOL = "SCHOOL"
-    WORK = "WORK"
-    MONEY = "MONEY"
-    TRAVEL = "TRAVEL"
-    NATURE = "NATURE"
-    ANIMALS = "ANIMALS"
-    ARTS = "ARTS"
-    SPORTS = "SPORTS"
-    TECHNOLOGY = "TECHNOLOGY"
-    LAW = "LAW"
-    CULTURE = "CULTURE"
-
-
-class TopicChoice(StrEnum):
-    AUTOMATIC = "AUTOMATIC"
-    LEARNER = "LEARNER"
-
-
-class ReviewCardView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    buried_until: Annotated[AwareDatetime | None, Field(alias="buriedUntil")] = None
-    card_type: Annotated[CardType, Field(alias="cardType")]
-    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
-    deck: DeckRefView
-    difficulty: float
-    due_at: Annotated[AwareDatetime, Field(alias="dueAt")]
-    id: str
-    language: str
-    lapses: int
-    last_reviewed_at: Annotated[AwareDatetime | None, Field(alias="lastReviewedAt")] = None
-    learning_step: Annotated[int, Field(alias="learningStep")]
-    lemma: str
-    meaning: str
-    note: str
-    part_of_speech: Annotated[PartOfSpeech | None, Field(alias="partOfSpeech")] = None
-    previews: list[RatingPreviewView]
-    pronunciation: list[str]
-    reps: int
-    scheduled_days: Annotated[int, Field(alias="scheduledDays")]
-    sentence: CardSentenceView | None = None
-    sources: list[CardSourceView]
-    stability: float
-    state: State
-    surface: str
-    topic: Topic | None = None
-    topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]
-    version: int
 
 
 class ReviewQueueView(BaseModel):

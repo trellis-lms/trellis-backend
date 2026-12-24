@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.infrastructure.persistence.review;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -183,4 +184,204 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       value = "DELETE FROM review_card WHERE id = :id AND learner_id = :learnerId",
       nativeQuery = true)
   int deleteOwned(@Param("id") long id, @Param("learnerId") long learnerId);
+
+  /** The home's buckets in one row; young and mature split at {@code :mature} days. */
+  @Query(
+      value =
+          """
+          SELECT count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'NEW') AS "newCards",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL
+                                    AND c.state IN ('LEARNING', 'RELEARNING')) AS "learning",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'REVIEW'
+                                    AND c.scheduled_days < :mature) AS "young",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'REVIEW'
+                                    AND c.scheduled_days >= :mature) AS "mature",
+                 count(*) FILTER (WHERE c.suspended_at IS NOT NULL) AS "suspended",
+                 count(*) FILTER (WHERE c.lapses >= :forgetful) AS "forgetful",
+                 count(*) AS "total"
+            FROM review_card c
+           WHERE c.learner_id = :learnerId
+          """,
+      nativeQuery = true)
+  TotalsRow totals(
+      @Param("learnerId") long learnerId,
+      @Param("mature") int mature,
+      @Param("forgetful") int forgetful);
+
+  @Query(
+      value =
+          "SELECT DISTINCT c.language FROM review_card c WHERE c.learner_id = :learnerId"
+              + " ORDER BY c.language",
+      nativeQuery = true)
+  List<String> languages(@Param("learnerId") long learnerId);
+
+  /** Words by topic; an empty {@code :language} matches every language. */
+  @Query(
+      value =
+          """
+          SELECT c.topic AS "topic",
+                 count(*) AS "words",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'REVIEW'
+                                    AND c.scheduled_days >= :mature) AS "known",
+                 max(c.created_at) AS "latestAt",
+                 string_agg(DISTINCT c.language, ',') AS "languages",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL
+                                    AND (c.buried_until IS NULL OR c.buried_until <= :now)
+                                    AND c.state IN ('LEARNING', 'RELEARNING')
+                                    AND c.due_at <= :learnAhead) AS "learningDue",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL
+                                    AND (c.buried_until IS NULL OR c.buried_until <= :now)
+                                    AND c.state = 'REVIEW' AND c.due_at < :nextDay) AS "reviewsDue",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL
+                                    AND (c.buried_until IS NULL OR c.buried_until <= :now)
+                                    AND c.state = 'NEW') AS "fresh"
+            FROM review_card c
+           WHERE c.learner_id = :learnerId AND c.card_type = 'WORD'
+             AND (:language = '' OR c.language = :language)
+           GROUP BY c.topic
+          """,
+      nativeQuery = true)
+  List<TopicRow> topicCounts(
+      @Param("learnerId") long learnerId,
+      @Param("language") String language,
+      @Param("mature") int mature,
+      @Param("now") Instant now,
+      @Param("learnAhead") Instant learnAhead,
+      @Param("nextDay") Instant nextDay);
+
+  /** The own deck (null video) and one row per video deck. */
+  @Query(
+      value =
+          """
+          SELECT CASE WHEN c.deck_kind = 'OWN' THEN NULL ELSE c.youtube_video_id END AS "videoId",
+                 max(c.video_title) AS "title",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state <> 'NEW'
+                                    AND GREATEST(c.due_at, c.buried_until) < :nextDay) AS "due",
+                 count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'NEW'
+                                    AND (c.buried_until IS NULL OR c.buried_until <= :now))
+                     AS "fresh",
+                 count(*) AS "total"
+            FROM review_card c
+           WHERE c.learner_id = :learnerId
+           GROUP BY 1
+           ORDER BY 1 NULLS FIRST
+          """,
+      nativeQuery = true)
+  List<DeckRow> deckCounts(
+      @Param("learnerId") long learnerId,
+      @Param("now") Instant now,
+      @Param("nextDay") Instant nextDay);
+
+  /**
+   * Active cards by the study day of their effective due (the later of due and bury) in the
+   * learner's zone, a day that starts at 04:00; overdue cards count on {@code :today}.
+   */
+  @Query(
+      value =
+          """
+          SELECT GREATEST(
+                     ((GREATEST(c.due_at, c.buried_until) AT TIME ZONE :zone)
+                         - INTERVAL '4 hours')::date,
+                     :today) AS "day",
+                 count(*) AS "count"
+            FROM review_card c
+           WHERE c.learner_id = :learnerId AND c.suspended_at IS NULL AND c.state <> 'NEW'
+           GROUP BY 1
+           ORDER BY 1
+          """,
+      nativeQuery = true)
+  List<DayRow> forecast(
+      @Param("learnerId") long learnerId,
+      @Param("zone") String zone,
+      @Param("today") LocalDate today);
+
+  @Query(
+      value =
+          """
+          SELECT c.* FROM review_card c
+           WHERE c.learner_id = :learnerId AND c.card_type = 'SENTENCE'
+             AND c.youtube_video_id = :videoId
+           ORDER BY c.segment_start_ms, c.id
+          """,
+      nativeQuery = true)
+  List<ReviewCardEntity> sentencesOfVideo(
+      @Param("learnerId") long learnerId, @Param("videoId") String videoId);
+
+  @Query(
+      value =
+          """
+          SELECT c.id AS "cardId", s.id AS "sourceId", c.surface AS "surface",
+                 c.card_key AS "lemma", s.segment_start_ms AS "startMs"
+            FROM review_card_source s
+            JOIN review_card c ON c.id = s.card_id
+           WHERE s.learner_id = :learnerId AND s.youtube_video_id = :videoId
+           ORDER BY s.segment_start_ms, s.id
+          """,
+      nativeQuery = true)
+  List<SavedWordRow> wordsOfVideo(
+      @Param("learnerId") long learnerId, @Param("videoId") String videoId);
+
+  interface TotalsRow {
+    Long getNewCards();
+
+    Long getLearning();
+
+    Long getYoung();
+
+    Long getMature();
+
+    Long getSuspended();
+
+    Long getForgetful();
+
+    Long getTotal();
+  }
+
+  interface TopicRow {
+    String getTopic();
+
+    Long getWords();
+
+    Long getKnown();
+
+    Instant getLatestAt();
+
+    String getLanguages();
+
+    Long getLearningDue();
+
+    Long getReviewsDue();
+
+    Long getFresh();
+  }
+
+  interface DeckRow {
+    String getVideoId();
+
+    String getTitle();
+
+    Long getDue();
+
+    Long getFresh();
+
+    Long getTotal();
+  }
+
+  interface DayRow {
+    LocalDate getDay();
+
+    Long getCount();
+  }
+
+  interface SavedWordRow {
+    Long getCardId();
+
+    Long getSourceId();
+
+    String getSurface();
+
+    String getLemma();
+
+    Long getStartMs();
+  }
 }

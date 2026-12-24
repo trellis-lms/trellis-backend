@@ -73,6 +73,7 @@ CREATE UNIQUE INDEX uq_review_card_sentence
     ON review_card (learner_id, youtube_video_id, md5(card_key)) WHERE card_type = 'SENTENCE';
 CREATE INDEX ix_review_card_learner_due ON review_card (learner_id, due_at, id);
 CREATE INDEX ix_review_card_learner_created ON review_card (learner_id, created_at, id);
+CREATE INDEX ix_review_card_learner_list_due ON review_card (learner_id, list_due, id);
 
 -- The sentences a word card was met in; learner_id is copied so every read is scoped without
 -- a join. One sentence of a video is added to a card once (the unique index).

@@ -91,6 +91,31 @@ public record ReviewCard(
         version + 1);
   }
 
+  /** New again: a fresh schedule, not suspended, not buried. The answers stay in the log. */
+  public ReviewCard reset(final Instant now) {
+    return new ReviewCard(
+        id,
+        learnerId,
+        cardType,
+        language,
+        cardKey,
+        surface,
+        meaning,
+        note,
+        partOfSpeech,
+        pronunciation,
+        topic,
+        topicChoice,
+        deckKind,
+        sentence,
+        CardSchedule.fresh(now),
+        null,
+        null,
+        createdAt,
+        now,
+        version + 1);
+  }
+
   public ReviewCard edited(final String nextMeaning, final String nextNote, final Instant now) {
     return new ReviewCard(
         id,

@@ -1183,6 +1183,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReviewCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/cards/{cardId}/sources/{sourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeWordSource"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/cards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getReviewCard"];
+        put: operations["updateReviewCard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/cards/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["applyCardAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/cards/topic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setCardTopic"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/cards/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reviewCardTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/decks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReviewDecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reviewForecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/review/queue": {
         parameters: {
             query?: never;
@@ -1199,6 +1327,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/sentences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saveSentence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/sentences/{cardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeSentence"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/review/settings": {
         parameters: {
             query?: never;
@@ -1209,6 +1369,54 @@ export interface paths {
         get: operations["getReviewSettings"];
         put: operations["updateReviewSettings"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReviewTopics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/videos/{videoId}/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["savedInVideo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saveWord"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1754,6 +1962,11 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        ApplyCardActionRequest: {
+            /** @enum {string} */
+            action: "SUSPEND" | "RESUME" | "BURY" | "RESET" | "DELETE";
+            cardIds: string[];
+        };
         AuditEventPage: {
             hasNext: boolean;
             items: components["schemas"]["AuditEventView"][];
@@ -1912,6 +2125,10 @@ export interface components {
             /** Format: int32 */
             successes: number;
         };
+        CardsChangedView: {
+            /** Format: int32 */
+            changed: number;
+        };
         CardSentenceView: {
             /** Format: int64 */
             endMs: number;
@@ -2069,6 +2286,24 @@ export interface components {
             /** @enum {string} */
             kind: "OWN" | "VIDEO";
             title?: string;
+        };
+        DeckView: {
+            /** Format: int32 */
+            due: number;
+            /** Format: int32 */
+            fresh: number;
+            id: string;
+            /** @enum {string} */
+            kind: "OWN" | "VIDEO";
+            title?: string;
+            /** Format: int32 */
+            total: number;
+        };
+        ForecastDayView: {
+            /** Format: int32 */
+            count: number;
+            /** Format: date */
+            day: string;
         };
         ForgotPasswordRequest: {
             /** Format: email */
@@ -2641,6 +2876,32 @@ export interface components {
             answer: components["schemas"]["AnswerView"];
             card: components["schemas"]["ReviewCardView"];
         };
+        ReviewCardDetailView: {
+            card: components["schemas"]["ReviewCardView"];
+            history: components["schemas"]["ReviewHistoryView"][];
+        };
+        ReviewCardPage: {
+            hasNext: boolean;
+            items: components["schemas"]["ReviewCardView"][];
+            nextCursor?: string;
+        };
+        ReviewCardTotalsView: {
+            /** Format: int32 */
+            forgetful: number;
+            languages: string[];
+            /** Format: int32 */
+            learning: number;
+            /** Format: int32 */
+            mature: number;
+            /** Format: int32 */
+            newCards: number;
+            /** Format: int32 */
+            suspended: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            young: number;
+        };
         ReviewCardView: {
             /** Format: date-time */
             buriedUntil?: string;
@@ -2685,6 +2946,23 @@ export interface components {
             topicChoice: "AUTOMATIC" | "LEARNER";
             /** Format: int64 */
             version: number;
+        };
+        ReviewHistoryView: {
+            /** Format: date-time */
+            dueAfter: string;
+            /** Format: int32 */
+            durationMs: number;
+            /** @enum {string} */
+            rating: "AGAIN" | "HARD" | "GOOD" | "EASY";
+            /** Format: date-time */
+            reviewedAt: string;
+            /** Format: int32 */
+            scheduledDays: number;
+            /** @enum {string} */
+            stateBefore: "NEW" | "LEARNING" | "REVIEW" | "RELEARNING";
+            /** Format: date */
+            studyDate: string;
+            undone: boolean;
         };
         ReviewQueueView: {
             batch: components["schemas"]["ReviewCardView"][];
@@ -2741,13 +3019,53 @@ export interface components {
         SaveCaptionPolicyRequest: {
             sources: components["schemas"]["CaptionSourceItem"][];
         };
+        SavedSentenceView: {
+            answered: boolean;
+            cardId: string;
+            /** Format: int64 */
+            endMs: number;
+            sentence: string;
+            /** Format: int64 */
+            startMs: number;
+            translation: string;
+        };
+        SavedWordView: {
+            cardId: string;
+            lemma: string;
+            sourceId: string;
+            /** Format: int64 */
+            startMs: number;
+            surface: string;
+        };
         SaveProviderKeyRequest: {
             key: string;
+        };
+        SaveSentenceRequest: {
+            /** Format: int64 */
+            endMs: number;
+            language: string;
+            sentence: string;
+            spokenInVideo?: boolean;
+            /** Format: int64 */
+            startMs: number;
+            transcriptId?: string;
+            translation?: string;
+            videoId: string;
+            videoTitle?: string;
         };
         SaveTranslationRequest: {
             /** @enum {string} */
             engine: "BROWSER_ON_DEVICE" | "SERVER_MACHINE";
             segments: components["schemas"]["SegmentRequest"][];
+        };
+        SaveWordRequest: {
+            language: string;
+            meaning?: string;
+            /** @enum {string} */
+            partOfSpeech?: "NOUN" | "VERB" | "ADJ" | "ADV";
+            pronunciation?: string[];
+            source: components["schemas"]["Source"];
+            surface: string;
         };
         Section: {
             items: components["schemas"]["Item"][];
@@ -2783,6 +3101,11 @@ export interface components {
             startMs: number;
             text: string;
         };
+        SetCardTopicRequest: {
+            cardIds: string[];
+            /** @enum {string} */
+            topic?: "FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE";
+        };
         SettleCaptionCallRequest: {
             /** Format: int64 */
             costMicros: number;
@@ -2790,6 +3113,15 @@ export interface components {
             durationMs: number;
             /** @enum {string} */
             outcome: "SUCCEEDED" | "NO_CAPTIONS" | "BLOCKED" | "RATE_LIMITED" | "TIMEOUT" | "FAILED";
+        };
+        Source: {
+            /** Format: int64 */
+            endMs: number;
+            sentence: string;
+            /** Format: int64 */
+            startMs: number;
+            transcriptId?: string;
+            videoId: string;
         };
         StartPreviewRequest: {
             /** @enum {string} */
@@ -2802,6 +3134,24 @@ export interface components {
         StatementAnswer: {
             statementId?: string;
             statementIsTrue?: boolean;
+        };
+        TopicsView: {
+            topics: components["schemas"]["TopicView"][];
+            /** Format: int32 */
+            unsorted: number;
+        };
+        TopicView: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            known: number;
+            languages: string[];
+            /** Format: date-time */
+            latestAt: string;
+            /** Format: int32 */
+            today: number;
+            /** @enum {string} */
+            topic: "FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE";
         };
         Track: {
             /** @enum {string} */
@@ -2869,6 +3219,10 @@ export interface components {
             message: string;
             title: string;
         };
+        UpdateReviewCardRequest: {
+            meaning: string;
+            note?: string;
+        };
         UpdateReviewSettingsRequest: {
             sentenceCardsAutomatic: boolean;
             /** Format: int32 */
@@ -2914,6 +3268,10 @@ export interface components {
             /** Format: int64 */
             version: number;
             videoId: string;
+        };
+        VideoSavedView: {
+            sentences: components["schemas"]["SavedSentenceView"][];
+            words: components["schemas"]["SavedWordView"][];
         };
         Violation: {
             code: string;
@@ -5846,6 +6204,299 @@ export interface operations {
             };
         };
     };
+    listReviewCards: {
+        parameters: {
+            query?: {
+                after?: string;
+                cardType?: "WORD" | "SENTENCE";
+                deck?: string;
+                first?: number;
+                forgetful?: boolean;
+                language?: string;
+                q?: string;
+                sort?: "DUE" | "ADDED" | "LAPSES" | "NAME";
+                state?: "NEW" | "LEARNING" | "REVIEW" | "RELEARNING" | "SUSPENDED";
+                topic?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewCardPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeWordSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: string;
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getReviewCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewCardDetailView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateReviewCard: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateReviewCardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewCardView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    applyCardAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyCardActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardsChangedView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setCardTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCardTopicRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardsChangedView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reviewCardTotals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewCardTotalsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReviewDecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeckView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reviewForecast: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForecastDayView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     reviewQueue: {
         parameters: {
             query?: {
@@ -5868,6 +6519,68 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ReviewQueueView"];
                 };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveSentence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSentenceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewCardView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeSentence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error (RFC 7807 problem details) */
             default: {
@@ -5931,6 +6644,101 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReviewSettingsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReviewTopics: {
+        parameters: {
+            query?: {
+                language?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopicsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    savedInVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                videoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoSavedView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveWord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewCardView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

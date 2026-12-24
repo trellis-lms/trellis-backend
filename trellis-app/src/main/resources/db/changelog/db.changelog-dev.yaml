@@ -8,3 +8,5 @@ databaseChangeLog:
       file: db/changelog/data/dev/002-transcript-worker-user.sql
   - include:
       file: db/changelog/data/dev/003-dev-teacher.sql
+  - include:
+      file: db/changelog/data/dev/004-dev-review-cards.sql

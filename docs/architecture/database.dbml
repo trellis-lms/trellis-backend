@@ -955,6 +955,7 @@ Table review_card {
     (learner_id, youtube_video_id, `md5(card_key)`) [unique, name: 'uq_review_card_sentence', note: 'WHERE card_type = SENTENCE']
     (learner_id, due_at, id) [name: 'ix_review_card_learner_due']
     (learner_id, created_at, id) [name: 'ix_review_card_learner_created']
+    (learner_id, list_due, id) [name: 'ix_review_card_learner_list_due']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/011-review-card.sql
