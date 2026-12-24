@@ -22,6 +22,18 @@ public interface RoundRepository {
   /** Holds the round against every other command until the transaction ends. */
   Optional<ExamRound> lockById(Long id);
 
+  /**
+   * Holds the round against its commands, but not against other students, until the transaction
+   * ends.
+   */
+  Optional<ExamRound> shareById(Long id);
+
+  /** The student's row, added if missing and held until the transaction ends. */
+  RoundParticipant lockParticipant(Long roundId, Long studentId, Instant now);
+
+  /** Notes the first start of the student; later ones change nothing. */
+  void markStarted(Long roundId, Long studentId, Instant at);
+
   /** Writes only if the stored version is the one before {@code next}'s. */
   void update(ExamRound next);
 
@@ -66,7 +78,8 @@ public interface RoundRepository {
   /** The students with a participant row, by round. */
   Map<Long, Set<Long>> participantIdsOf(Collection<Long> roundIds);
 
-  ParticipantCounts participantCountsOf(Long roundId);
+  /** At {@code now}: a paper whose time has passed is not being taken. */
+  ParticipantCounts participantCountsOf(Long roundId, Instant now);
 
   /** The rounds among the ids in the order given. */
   List<ExamRound> findAllById(Collection<Long> ids);

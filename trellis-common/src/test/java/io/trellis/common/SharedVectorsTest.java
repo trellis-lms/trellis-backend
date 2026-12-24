@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.trellis.common.id.StableId;
 import io.trellis.common.json.CanonicalJson;
+import io.trellis.common.random.SeededShuffle;
 import io.trellis.common.retry.Backoff;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -18,8 +19,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Contract test: Java must produce exactly the values in {@code contracts/testdata/*.json}, which
- * the Python worker also asserts. A failure means the two languages disagree on retry timing or
- * derived ids.
+ * the other languages also assert. A failure means they disagree on retry timing, derived ids or
+ * the order of a student's paper.
  */
 class SharedVectorsTest {
   private static final Path TESTDATA =
@@ -55,6 +56,15 @@ class SharedVectorsTest {
       assertEquals(
           UUID.fromString((String) c.get("uuid")),
           StableId.of((String) c.get("namespace"), fields));
+    }
+  }
+
+  @Test
+  void attemptOrderMatchesSharedVectors() throws IOException {
+    for (val rawCase : list(read("attempt-order.json").get("cases"))) {
+      val c = map(rawCase);
+      val seed = (String) c.get("seed");
+      assertEquals(c.get("expected"), SeededShuffle.shuffled(seed, list(c.get("items"))), seed);
     }
   }
 

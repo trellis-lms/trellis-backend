@@ -59,7 +59,7 @@ public class UpdateRoundUseCase {
     final Instant now = clock.now();
     final RoundState state = round.stateAt(now);
     editRules.require(
-        round, settings, state, roundRepository.participantCountsOf(round.id()), reason, now);
+        round, settings, state, roundRepository.participantCountsOf(round.id(), now), reason, now);
     final RoundSettings applied = round.withImpliedOpening(settings);
     checks.require(ctx, round.questionSetId(), round.revision(), applied);
     // A round that stays scheduled or open must not end up in a class archived meanwhile.

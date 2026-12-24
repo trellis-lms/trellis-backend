@@ -37,6 +37,19 @@ public enum AssessmentErrorCode implements ErrorCode {
   EXAM_ROUND_REASON_REQUIRED(ErrorCategory.UNPROCESSABLE_ENTITY, "A reason is required"),
   /** A scheduled round needs an opening time, and no round may be opened past its closing. */
   EXAM_ROUND_WINDOW_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The times do not fit"),
+  /** Missing, or another student's: both answer the same. */
+  ATTEMPT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Attempt not found"),
+  /** The teacher barred the student from the round. */
+  ATTEMPT_NOT_ALLOWED(ErrorCategory.CONFLICT, "You may not take this exam"),
+  ATTEMPT_LIMIT_REACHED(ErrorCategory.CONFLICT, "No attempt is left"),
+  /** The time in which a new attempt could run has passed. */
+  ATTEMPT_WINDOW_OVER(ErrorCategory.CONFLICT, "The time for this exam has passed"),
+  /** A save or hand-in of a student the teacher barred; what was saved stays. */
+  ATTEMPT_BLOCKED(ErrorCategory.CONFLICT, "Your paper is blocked"),
+  /** The paper is handed in, so nothing more is saved. */
+  ATTEMPT_OVER(ErrorCategory.CONFLICT, "The paper is handed in"),
+  /** An answer or event that does not fit the paper; the violations name each one. */
+  ATTEMPT_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The request does not fit the paper"),
   /** The exam shows more distinct pictures than one exam may hold. */
   EXAM_TOO_MANY_PICTURES(ErrorCategory.UNPROCESSABLE_ENTITY, "The exam has too many pictures"),
   /** The content or the answer key breaks a rule of its question type. */

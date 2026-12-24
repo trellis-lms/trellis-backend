@@ -17,6 +17,17 @@ class Rating(StrEnum):
     EASY = "EASY"
 
 
+class Type2(StrEnum):
+    SINGLE_CHOICE = "SINGLE_CHOICE"
+    MULTIPLE_CHOICE = "MULTIPLE_CHOICE"
+    TRUE_FALSE = "TRUE_FALSE"
+    TRUE_FALSE_GROUP = "TRUE_FALSE_GROUP"
+    SHORT_ANSWER = "SHORT_ANSWER"
+    PAIR = "PAIR"
+    ORDERING = "ORDERING"
+    ESSAY = "ESSAY"
+
+
 class Source(StrEnum):
     YOUTUBE = "YOUTUBE"
     DAMI = "DAMI"
@@ -48,7 +59,7 @@ class ContentEntry(BaseModel):
     text: str | None = None
 
 
-class Kind2(StrEnum):
+class Kind3(StrEnum):
     OWN = "OWN"
     VIDEO = "VIDEO"
 
@@ -59,7 +70,7 @@ class DeckRefView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    kind: Kind2
+    kind: Kind3
     title: str | None = None
 
 
@@ -97,7 +108,7 @@ class PairMatch(BaseModel):
     right_id: Annotated[str | None, Field(alias="rightId")] = None
 
 
-class Kind5(StrEnum):
+class Kind7(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -120,17 +131,6 @@ class Difficulty(StrEnum):
     EASY = "EASY"
     MEDIUM = "MEDIUM"
     HARD = "HARD"
-
-
-class Type2(StrEnum):
-    SINGLE_CHOICE = "SINGLE_CHOICE"
-    MULTIPLE_CHOICE = "MULTIPLE_CHOICE"
-    TRUE_FALSE = "TRUE_FALSE"
-    TRUE_FALSE_GROUP = "TRUE_FALSE_GROUP"
-    SHORT_ANSWER = "SHORT_ANSWER"
-    PAIR = "PAIR"
-    ORDERING = "ORDERING"
-    ESSAY = "ESSAY"
 
 
 class RatingPreviewView(BaseModel):
@@ -165,7 +165,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State(StrEnum):
+class State2(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -367,7 +367,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State
+    state: State2
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]

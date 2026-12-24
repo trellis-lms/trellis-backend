@@ -11,5 +11,8 @@ public final class AssessmentRateLimitPolicies {
   /** Sending a reminder, per signed-in actor: each one rings every chosen student. */
   public static final String ROUND_REMINDER = "assessment.round-reminder";
 
+  /** Every write of an attempt, per signed-in actor; autosave sends about one a second. */
+  public static final String ATTEMPT_WRITE = "assessment.attempt-write";
+
   private AssessmentRateLimitPolicies() {}
 }

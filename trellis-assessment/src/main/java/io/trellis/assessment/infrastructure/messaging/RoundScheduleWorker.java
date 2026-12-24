@@ -1,17 +1,19 @@
 package io.trellis.assessment.infrastructure.messaging;
 
+import io.trellis.assessment.application.attempt.usecase.SettleDueAttemptsUseCase;
 import io.trellis.assessment.application.round.usecase.scheduling.SettleDueRoundsUseCase;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.common.error.TrellisException;
 import io.trellis.platform.persistence.ConditionalOnServingApp;
 import java.time.Clock;
+import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Runs the round schedule on one instance at a time. */
+/** Runs the round schedule and hands in expired papers, each on one instance at a time. */
 @Component
 @ConditionalOnProperty(
     prefix = "trellis.assessment.rounds",
@@ -24,17 +26,23 @@ public class RoundScheduleWorker {
   private static final String COMPONENT = "exam-round-schedule";
 
   private final SettleDueRoundsUseCase settleDueRounds;
+  private final SettleDueAttemptsUseCase settleDueAttempts;
   private final Clock clock;
 
   @Scheduled(fixedDelayString = "${trellis.assessment.rounds.interval:PT30S}")
   public void tick() {
+    drain(settleDueRounds::execute);
+    drain(settleDueAttempts::execute);
+  }
+
+  private void drain(final Predicate<RequestContext> batch) {
     try {
       boolean more;
       do {
-        more = settleDueRounds.execute(RequestContext.system(COMPONENT, clock));
+        more = batch.test(RequestContext.system(COMPONENT, clock));
       } while (more);
     } catch (TrellisException busy) {
-      // Another instance holds the job; it works through the same rounds.
+      // Another instance holds the job; it works through the same rows.
       if (busy.errorCode() != PlatformErrorCode.LOCK_NOT_ACQUIRED) {
         throw busy;
       }

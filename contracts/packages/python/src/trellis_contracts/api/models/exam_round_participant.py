@@ -32,6 +32,7 @@ class RoundAliasRequest(BaseModel):
 class Status8(StrEnum):
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
+    HANDED_IN = "HANDED_IN"
     ABSENT = "ABSENT"
     RESTRICTED = "RESTRICTED"
 

@@ -180,6 +180,45 @@ public final class AssessmentErrors {
     return new ValidationException(code, List.of(new Violation(field, violation, message)));
   }
 
+  public static NotFoundException attemptNotFound(final String id) {
+    return new NotFoundException(
+        AssessmentErrorCode.ATTEMPT_NOT_FOUND, AssessmentMessages.ATTEMPT_NOT_FOUND.formatted(id));
+  }
+
+  public static AttemptRefusedException attemptNotAllowed(final String roundId) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_NOT_ALLOWED,
+        AssessmentMessages.ATTEMPT_NOT_ALLOWED.formatted(roundId));
+  }
+
+  public static AttemptRefusedException attemptLimitReached(final String roundId) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_LIMIT_REACHED,
+        AssessmentMessages.ATTEMPT_LIMIT_REACHED.formatted(roundId));
+  }
+
+  public static AttemptRefusedException attemptWindowOver(final String roundId) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_WINDOW_OVER,
+        AssessmentMessages.ATTEMPT_WINDOW_OVER.formatted(roundId));
+  }
+
+  public static AttemptRefusedException attemptBlocked(final String id) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_BLOCKED, AssessmentMessages.ATTEMPT_BLOCKED.formatted(id));
+  }
+
+  public static AttemptRefusedException attemptOver(final String id) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_OVER, AssessmentMessages.ATTEMPT_OVER.formatted(id));
+  }
+
+  public static ValidationException attemptInvalid(
+      final String field, final String violation, final String message) {
+    return new ValidationException(
+        AssessmentErrorCode.ATTEMPT_INVALID, List.of(new Violation(field, violation, message)));
+  }
+
   public static ValidationException nothingToCopy() {
     return new ValidationException(
         AssessmentErrorCode.QUESTION_SET_NOTHING_TO_COPY,

@@ -33,6 +33,13 @@ final class AssessmentApi {
     return new Person(identities.externalUser(subject), TestJwtIssuer.jwt(subject, role));
   }
 
+  Person teacherWhoAlsoLearns() {
+    val subject = UUID.randomUUID().toString();
+    return new Person(
+        identities.externalUser(subject),
+        TestJwtIssuer.jwtWithRoles(subject, TEACHER_ROLE, LEARNER_ROLE));
+  }
+
   Person teacher() {
     return person(TEACHER_ROLE);
   }

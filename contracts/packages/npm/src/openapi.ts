@@ -705,6 +705,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/assignments/{roundId}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startMyAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/attempts/{attemptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyAttempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/attempts/{attemptId}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveMyAnswers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/attempts/{attemptId}/hand-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["handInMyAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/attempts/{attemptId}/leaves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordMyLeaves"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/capabilities": {
         parameters: {
             query?: never;
@@ -2241,6 +2321,36 @@ export interface components {
             pairs?: components["schemas"]["PairMatch"][];
             statementAnswers?: components["schemas"]["StatementAnswer"][];
         };
+        AnswerRequest: {
+            /** Format: int64 */
+            baseVersion?: number;
+            questionRevisionId?: string;
+            response?: components["schemas"]["AnswerResponse"];
+        };
+        AnswerResponse: {
+            optionIds?: string[];
+            orderedIds?: string[];
+            pairs?: components["schemas"]["PairChoice"][];
+            statementAnswers?: components["schemas"]["StatementValue"][];
+            text?: string;
+            value?: boolean;
+        };
+        AnswerResultsView: {
+            /** Format: date-time */
+            deadlineAt?: string;
+            items: components["schemas"]["AnswerResultView"][];
+            /** Format: date-time */
+            serverNow: string;
+        };
+        AnswerResultView: {
+            questionRevisionId: string;
+            response?: components["schemas"]["AnswerResponse"];
+            /** Format: date-time */
+            savedAt?: string;
+            stale?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
         AnswerReviewCardRequest: {
             cardId: string;
             clientReviewId: string;
@@ -2274,6 +2384,9 @@ export interface components {
             cardIds: string[];
         };
         AssignmentItem: {
+            /** Format: int32 */
+            attemptsUsed?: number;
+            canStart?: boolean;
             classId?: string;
             className?: string;
             /** Format: date-time */
@@ -2285,18 +2398,69 @@ export interface components {
             id: string;
             /** @enum {string} */
             kind: "EXAM" | "VIDEO";
+            /** Format: date-time */
+            lastHandedInAt?: string;
+            /** @enum {string} */
+            lastHandInKind?: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
             name: string;
             /** Format: date-time */
             opensAt?: string;
             /** Format: date-time */
             publishedAt?: string;
             restricted?: boolean;
+            runningAttemptId?: string;
             /** @enum {string} */
             status: "UPCOMING" | "TO_DO" | "IN_PROGRESS" | "HANDED_IN" | "MISSED";
             title: string;
         };
         AssignmentList: {
             items: components["schemas"]["AssignmentItem"][];
+        };
+        AttemptQuestionView: {
+            content: components["schemas"]["QuestionContent"];
+            points: number;
+            prompt: string;
+            questionRevisionId: string;
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+        };
+        AttemptReceiptView: {
+            /** Format: int32 */
+            answeredCount?: number;
+            attemptId: string;
+            /** Format: date-time */
+            handedInAt: string;
+            /** @enum {string} */
+            kind: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
+        };
+        AttemptSectionView: {
+            questions: components["schemas"]["AttemptQuestionView"][];
+            title: string;
+        };
+        AttemptView: {
+            answers: components["schemas"]["SavedAnswerView"][];
+            /** Format: date-time */
+            deadlineAt?: string;
+            /** Format: date-time */
+            handedInAt?: string;
+            /** @enum {string} */
+            handInKind?: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
+            id: string;
+            /** Format: int32 */
+            leaveCount?: number;
+            /** Format: int32 */
+            leaveLimit?: number;
+            /** Format: int32 */
+            number?: number;
+            requireFullScreen?: boolean;
+            roundId: string;
+            sections: components["schemas"]["AttemptSectionView"][];
+            /** Format: date-time */
+            serverNow: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** @enum {string} */
+            state: "RUNNING" | "HANDED_IN";
         };
         AuditEventPage: {
             hasNext: boolean;
@@ -2750,6 +2914,27 @@ export interface components {
             id: string;
             name: string;
         };
+        LeaveRequest: {
+            clientEventId?: string;
+            /** @enum {string} */
+            kind?: "LEFT" | "FULL_SCREEN_LEFT";
+            /** Format: date-time */
+            leftAt?: string;
+            /** Format: date-time */
+            returnedAt?: string;
+        };
+        LeaveStateView: {
+            /** Format: date-time */
+            handedInAt?: string;
+            /** @enum {string} */
+            handInKind?: "STUDENT" | "CLOCK" | "LEAVE_LIMIT" | "TEACHER_CLOSED";
+            /** Format: int32 */
+            leaveCount?: number;
+            /** Format: int32 */
+            leaveLimit?: number;
+            /** @enum {string} */
+            state: "RUNNING" | "HANDED_IN";
+        };
         LibraryImportView: {
             /** Format: int32 */
             notesAdded: number;
@@ -2916,6 +3101,10 @@ export interface components {
             language?: string;
             title: string;
             transcriptId?: string;
+        };
+        PairChoice: {
+            leftId?: string;
+            rightId?: string;
         };
         PairMatch: {
             leftId?: string;
@@ -3560,7 +3749,7 @@ export interface components {
             name: string;
             reachable?: boolean;
             /** @enum {string} */
-            status: "NOT_STARTED" | "IN_PROGRESS" | "ABSENT" | "RESTRICTED";
+            status: "NOT_STARTED" | "IN_PROGRESS" | "HANDED_IN" | "ABSENT" | "RESTRICTED";
             studentId: string;
         };
         RoundReasonRequest: {
@@ -3681,6 +3870,14 @@ export interface components {
         SaveCaptionPolicyRequest: {
             sources: components["schemas"]["CaptionSourceItem"][];
         };
+        SavedAnswerView: {
+            questionRevisionId: string;
+            response: components["schemas"]["AnswerResponse"];
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: int64 */
+            version?: number;
+        };
         SavedSentenceView: {
             answered: boolean;
             cardId: string;
@@ -3800,6 +3997,10 @@ export interface components {
         StatementAnswer: {
             statementId?: string;
             statementIsTrue?: boolean;
+        };
+        StatementValue: {
+            statementId?: string;
+            value?: boolean;
         };
         TopicsView: {
             topics: components["schemas"]["TopicView"][];
@@ -5693,6 +5894,175 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExamAssignmentDetail"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startMyAttempt: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                roundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveMyAnswers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnswerResultsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    handInMyAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AttemptReceiptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordMyLeaves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveRequest"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaveStateView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

@@ -4,7 +4,9 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.attempt.support.AttemptClosing;
 import io.trellis.assessment.application.round.port.RoundRepository;
+import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.RoundCommands;
 import io.trellis.assessment.application.round.support.RoundReasons;
 import io.trellis.assessment.application.round.support.RoundTransitions;
@@ -30,6 +32,8 @@ public class CancelRoundUseCase {
   private final RoundTransitions transitions;
   private final RoundViews views;
   private final RoundRepository roundRepository;
+  private final AttemptClosing attemptClosing;
+  private final RoundClock clock;
 
   @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = AssessmentPermissions.EXAM_ROUND_MANAGE)
@@ -46,10 +50,13 @@ public class CancelRoundUseCase {
         && round.state() != RoundState.OPEN) {
       throw AssessmentErrors.roundState(id, round.state());
     }
-    final int taking = roundRepository.participantCountsOf(round.id()).taking();
+    final int taking = roundRepository.participantCountsOf(round.id(), clock.now()).taking();
     if (taking > 0) {
       throw AssessmentErrors.roundInUse(id, taking);
     }
-    return views.viewOf(transitions.cancel(ctx, round, why));
+    final ExamRound cancelled = transitions.cancel(ctx, round, why);
+    // Only barred students can still have a running paper here; nothing else would end theirs.
+    attemptClosing.handInRunning(cancelled.id(), cancelled.updatedAt());
+    return views.viewOf(cancelled);
   }
 }

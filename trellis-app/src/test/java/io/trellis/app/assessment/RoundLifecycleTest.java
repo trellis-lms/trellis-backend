@@ -338,15 +338,8 @@ class RoundLifecycleTest {
     settleDueRounds.execute(RequestContext.system("round-test", clock));
   }
 
-  private void started(final JsonNode round, final Person student) {
-    jdbc.sql(
-            """
-            INSERT INTO exam_round_participant (round_id, student_id, started_at, created_at)
-            VALUES (:round, :student, now(), now())
-            """)
-        .param("round", Long.valueOf(round.path("id").asString()))
-        .param("student", student.id())
-        .update();
+  private void started(final JsonNode round, final Person student) throws Exception {
+    new AttemptApi(api).started(student, round);
   }
 
   private String stored(final JsonNode round) {

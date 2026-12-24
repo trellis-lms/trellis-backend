@@ -17,6 +17,13 @@ class Kind(StrEnum):
     VIDEO = "VIDEO"
 
 
+class LastHandInKind(StrEnum):
+    STUDENT = "STUDENT"
+    CLOCK = "CLOCK"
+    LEAVE_LIMIT = "LEAVE_LIMIT"
+    TEACHER_CLOSED = "TEACHER_CLOSED"
+
+
 class Status2(StrEnum):
     UPCOMING = "UPCOMING"
     TO_DO = "TO_DO"
@@ -30,6 +37,8 @@ class AssignmentItem(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    attempts_used: Annotated[int | None, Field(alias="attemptsUsed")] = None
+    can_start: Annotated[bool | None, Field(alias="canStart")] = None
     class_id: Annotated[str | None, Field(alias="classId")] = None
     class_name: Annotated[str | None, Field(alias="className")] = None
     closed_at: Annotated[AwareDatetime | None, Field(alias="closedAt")] = None
@@ -37,10 +46,13 @@ class AssignmentItem(BaseModel):
     due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None
     id: str
     kind: Kind
+    last_hand_in_kind: Annotated[LastHandInKind | None, Field(alias="lastHandInKind")] = None
+    last_handed_in_at: Annotated[AwareDatetime | None, Field(alias="lastHandedInAt")] = None
     name: str
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
     restricted: bool | None = None
+    running_attempt_id: Annotated[str | None, Field(alias="runningAttemptId")] = None
     status: Status2
     title: str
 

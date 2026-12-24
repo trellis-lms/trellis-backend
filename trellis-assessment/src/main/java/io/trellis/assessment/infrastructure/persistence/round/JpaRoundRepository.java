@@ -4,6 +4,7 @@ import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.view.ParticipantCounts;
 import io.trellis.assessment.application.round.view.RoundHead;
 import io.trellis.assessment.application.round.view.RoundReminderView;
+import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
@@ -49,6 +50,23 @@ class JpaRoundRepository implements RoundRepository {
   @Override
   public Optional<ExamRound> lockById(final Long id) {
     return rounds.lockById(id).map(row -> rows.toRounds(List.of(row)).getFirst());
+  }
+
+  @Override
+  public Optional<ExamRound> shareById(final Long id) {
+    return rounds.shareById(id).map(row -> rows.toRounds(List.of(row)).getFirst());
+  }
+
+  @Override
+  public RoundParticipant lockParticipant(
+      final Long roundId, final Long studentId, final Instant now) {
+    participants.insertIfAbsent(roundId, studentId, now);
+    return RoundEntityMapper.toParticipant(participants.lock(roundId, studentId));
+  }
+
+  @Override
+  public void markStarted(final Long roundId, final Long studentId, final Instant at) {
+    participants.markStarted(roundId, studentId, at);
   }
 
   @Override
@@ -169,8 +187,9 @@ class JpaRoundRepository implements RoundRepository {
   }
 
   @Override
-  public ParticipantCounts participantCountsOf(final Long roundId) {
-    final ExamRoundParticipantJpaRepository.CountRow row = participants.countsOf(roundId);
+  public ParticipantCounts participantCountsOf(final Long roundId, final Instant now) {
+    final ExamRoundParticipantJpaRepository.CountRow row =
+        participants.countsOf(roundId, now.minus(ExamAttempt.GRACE));
     return new ParticipantCounts(row.getStarted().intValue(), row.getTaking().intValue());
   }
 

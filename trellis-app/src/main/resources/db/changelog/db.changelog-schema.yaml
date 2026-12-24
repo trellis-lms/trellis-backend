@@ -117,6 +117,10 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/004-exam-round.sql
   - include:
       file: db/changelog/schema/assessment/005-exam-round-permissions.sql
+  - include:
+      file: db/changelog/schema/assessment/006-exam-attempt.sql
+  - include:
+      file: db/changelog/schema/assessment/007-exam-attempt-permissions.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

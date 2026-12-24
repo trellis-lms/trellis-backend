@@ -25,6 +25,7 @@ import io.trellis.common.security.SecurityAction;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,8 +67,11 @@ public class SendRoundReminderUseCase {
       throw AssessmentErrors.roundReminderText(MAX_TEXT);
     }
     final Map<Long, RoundParticipant> chosen = participants.requireReachable(round, studentIds);
+    final Set<Long> handedIn = participants.handedInStudentsOf(round);
     chosen.values().stream()
-        .filter(participant -> participant.restrictedAt() != null)
+        .filter(
+            participant ->
+                participant.restrictedAt() != null || handedIn.contains(participant.studentId()))
         .findFirst()
         .ifPresent(
             participant -> {
