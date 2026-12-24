@@ -91,7 +91,15 @@ public final class AssessmentMessages {
   public static final String ATTEMPT_LEAVE_INCOMPLETE =
       "%s needs a kind, a leftAt and a clientEventId of at most %s characters";
 
+  public static final String GRADEBOOK_SCORE_RANGE =
+      "Scores are from 0 to 10, and the lowest is not above the highest";
+  public static final String GRADEBOOK_TIME_RANGE = "The hand-in time is not a real date";
+  public static final String GRADEBOOK_EXPORT_TOO_LARGE =
+      "A download holds at most %s rows; narrow the filters";
+
   public static final class Fields {
+    public static final String MIN_SCORE = "minScore";
+    public static final String HANDED_IN_FROM = "handedInFrom";
     public static final String LEAVES = "leaves";
     public static final String ITEMS_SCORED = "items";
     public static final String POINTS = "points";

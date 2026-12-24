@@ -2224,6 +2224,190 @@
         ],
         "type": "object"
       },
+      "GradebookExportRequest": {
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "handedInFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "handedInTo": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "maxScore": {
+            "type": "number"
+          },
+          "minScore": {
+            "type": "number"
+          },
+          "q": {
+            "type": "string"
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "HANDED_IN",
+              "LATE",
+              "NOT_HANDED_IN",
+              "TO_MARK",
+              "READY",
+              "RELEASED",
+              "CHANGED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GradebookExportView": {
+        "properties": {
+          "exportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/GradebookRowView"
+            },
+            "type": "array"
+          },
+          "teacherName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exportedAt",
+          "rows",
+          "teacherName"
+        ],
+        "type": "object"
+      },
+      "GradebookFiguresView": {
+        "properties": {
+          "average": {
+            "type": "number"
+          },
+          "handedIn": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "highest": {
+            "type": "number"
+          },
+          "lowest": {
+            "type": "number"
+          },
+          "rows": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "waiting": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "GradebookPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GradebookRowView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "GradebookRowView": {
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "givenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "handInStatus": {
+            "enum": [
+              "HANDED_IN",
+              "LATE",
+              "NOT_HANDED_IN"
+            ],
+            "type": "string"
+          },
+          "handedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "markingStatus": {
+            "enum": [
+              "TO_MARK",
+              "READY",
+              "RELEASED",
+              "CHANGED"
+            ],
+            "type": "string"
+          },
+          "maxScore": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "roundName": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "scoreOutOfTen": {
+            "type": "number"
+          },
+          "studentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "givenAt",
+          "handInStatus",
+          "name",
+          "roundId",
+          "roundName",
+          "studentId"
+        ],
+        "type": "object"
+      },
       "ImportVideoLibraryRequest": {
         "properties": {
           "notes": {
@@ -10001,6 +10185,278 @@
         },
         "tags": [
           "exam-round-participant"
+        ]
+      }
+    },
+    "/api/gradebook": {
+      "get": {
+        "operationId": "listGradebook",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "roundId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "HANDED_IN",
+                "LATE",
+                "NOT_HANDED_IN",
+                "TO_MARK",
+                "READY",
+                "RELEASED",
+                "CHANGED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minScore",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxScore",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "handedInFrom",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "handedInTo",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradebookPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "gradebook"
+        ]
+      }
+    },
+    "/api/gradebook/exports": {
+      "post": {
+        "operationId": "exportGradebook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradebookExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradebookExportView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "gradebook"
+        ]
+      }
+    },
+    "/api/gradebook/figures": {
+      "get": {
+        "operationId": "getGradebookFigures",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "roundId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "HANDED_IN",
+                "LATE",
+                "NOT_HANDED_IN",
+                "TO_MARK",
+                "READY",
+                "RELEASED",
+                "CHANGED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minScore",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxScore",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "handedInFrom",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "handedInTo",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradebookFiguresView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "gradebook"
         ]
       }
     },

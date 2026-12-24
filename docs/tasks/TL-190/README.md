@@ -2,10 +2,10 @@
 
 Jira: [TL-190](https://tama-nguyen.atlassian.net/browse/TL-190), with
 [TL-31](https://tama-nguyen.atlassian.net/browse/TL-31) (the student's result and feedback). Status on
-2026-12-25: backend hand scoring, release and voiding done; gradebook and web open. Roadmap order 9 (`docs/tasks/TL-207/backend-integration-roadmap.md` §4.8).
+2026-12-25: backend hand scoring, release, voiding and gradebook done; web open. Roadmap order 9 (`docs/tasks/TL-207/backend-integration-roadmap.md` §4.8).
 
 | Document | Purpose / status | Affected areas | Commits |
 | --- | --- | --- | --- |
-| [results-plan.md](results-plan.md) | Implementation plan, 2026-12-25 | `trellis-assessment` features `grading`, `round` and new `gradebook`; changesets `assessment/009`; `trellis-identity` and `trellis-notification` `api`; `/api/exam-attempts`, `/api/exam-rounds/{id}/releases`, `/api/gradebook`; web `studio/results`, round results, paper page | `feat(assessment): score papers by hand`, then release and void |
+| [results-plan.md](results-plan.md) | Implementation plan, 2026-12-25 | `trellis-assessment` features `grading`, `round` and new `gradebook`; changesets `assessment/009`; `trellis-identity` and `trellis-notification` `api`; `/api/exam-attempts`, `/api/exam-rounds/{id}/releases`, `/api/gradebook`; web `studio/results`, round results, paper page | `feat(assessment): score papers by hand`, release and void, gradebook |
 
 Related: TL-30 (automatic scoring), TL-189 (rounds), TL-151 (score appeals, exam operations; backlog).

@@ -126,6 +126,14 @@ class ExamRoundParticipantPaths:
     SEND_EXAM_ROUND_REMINDER: Final = "/api/exam-rounds/{id}/reminders"
 
 
+class GradebookPaths:
+    """Paths of the ``gradebook`` operations."""
+
+    LIST_GRADEBOOK: Final = "/api/gradebook"
+    EXPORT_GRADEBOOK: Final = "/api/gradebook/exports"
+    GET_GRADEBOOK_FIGURES: Final = "/api/gradebook/figures"
+
+
 class InboxPaths:
     """Paths of the ``inbox`` operations."""
 

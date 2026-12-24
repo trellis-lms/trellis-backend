@@ -285,6 +285,32 @@ public final class AssessmentErrors {
         AssessmentMessages.VERSION_CONFLICT.formatted(id, currentVersion, expectedVersion));
   }
 
+  public static ValidationException gradebookScoreRange() {
+    return new ValidationException(
+        AssessmentErrorCode.GRADEBOOK_FILTER_INVALID,
+        List.of(
+            new Violation(
+                AssessmentMessages.Fields.MIN_SCORE,
+                AssessmentViolationCodes.RANGE,
+                AssessmentMessages.GRADEBOOK_SCORE_RANGE)));
+  }
+
+  public static ValidationException gradebookTimeRange() {
+    return new ValidationException(
+        AssessmentErrorCode.GRADEBOOK_FILTER_INVALID,
+        List.of(
+            new Violation(
+                AssessmentMessages.Fields.HANDED_IN_FROM,
+                AssessmentViolationCodes.RANGE,
+                AssessmentMessages.GRADEBOOK_TIME_RANGE)));
+  }
+
+  public static TrellisException gradebookExportTooLarge(final int max) {
+    return new TrellisException(
+        AssessmentErrorCode.GRADEBOOK_EXPORT_TOO_LARGE,
+        AssessmentMessages.GRADEBOOK_EXPORT_TOO_LARGE.formatted(max));
+  }
+
   public static TrellisException ownerRequired() {
     return new TrellisException(
         AssessmentErrorCode.ASSESSMENT_OWNER_REQUIRED, AssessmentMessages.OWNER_REQUIRED);

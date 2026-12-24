@@ -62,6 +62,10 @@ public enum AssessmentErrorCode implements ErrorCode {
   EXAM_ROUND_PAPERS_WAITING(ErrorCategory.CONFLICT, "Papers are still waiting"),
   /** The content or the answer key breaks a rule of its question type. */
   QUESTION_BANK_ARCHIVED(ErrorCategory.CONFLICT, "Question bank is archived"),
+  /** A range of the gradebook's filters is impossible. */
+  GRADEBOOK_FILTER_INVALID(ErrorCategory.VALIDATION, "The filter is not valid"),
+  /** More rows than one file may hold: the filters have to narrow them. */
+  GRADEBOOK_EXPORT_TOO_LARGE(ErrorCategory.UNPROCESSABLE_ENTITY, "Too many rows to download"),
   /** If-Match does not name the current version: someone else changed the resource. */
   ASSESSMENT_VERSION_MISMATCH(ErrorCategory.PRECONDITION_FAILED, "It was changed by someone else"),
   /** If-Match is not a version ETag of this API. */

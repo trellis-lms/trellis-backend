@@ -185,6 +185,72 @@ class ResultReleaseTest {
   }
 
   @Test
+  void theGradebookRowAgreesWithThePaperThroughMarkingReleaseAndVoiding() throws Exception {
+    // Given
+    val round = assign(false);
+    val first = handedIn(round, student);
+    assertRowAgrees(first, "TO_MARK");
+
+    // When / Then
+    score(first, 1, null, "1", null);
+    assertRowAgrees(first, "READY");
+    release(round, choice(student, first, 2));
+    assertRowAgrees(first, "RELEASED");
+    score(first, 2, "Again", "1", "Only a comment");
+    assertRowAgrees(first, "RELEASED");
+    score(first, 3, "Again", "0.5", null);
+    assertRowAgrees(first, "CHANGED");
+
+    val second = handedIn(round, student);
+    assertRowAgrees(second, "TO_MARK");
+    score(second, 1, null, "0", null);
+    // The first one counts again, with its score not yet released.
+    assertRowAgrees(first, "CHANGED");
+    score(first, 4, "Again", "0", null);
+    score(second, 2, "Again", "1", null);
+    assertRowAgrees(second, "READY");
+    release(round, choice(student, second, 3));
+    assertRowAgrees(second, "RELEASED");
+    score(second, 3, "Again", "0", null);
+    // Both score the same, so the earlier one counts; only the other has changed.
+    assertRowAgrees(first, "RELEASED");
+
+    api.json(invalidate(teacher, round, "Copying"), 200);
+    assertEquals(0, gradebook().size());
+  }
+
+  /** The row opens that paper and shows what the paper's own view says. */
+  private void assertRowAgrees(final JsonNode attempt, final String status) throws Exception {
+    val row = gradebook().path(0);
+    val paper = api.json(api.get(teacher, PAPERS + row.path("attemptId").asString()), 200);
+    assertEquals(attempt.path("id").asString(), row.path("attemptId").asString(), status);
+    assertEquals(status, row.path("markingStatus").asString());
+    assertEquals(status, paper.path("paperStatus").asString());
+    if (status.equals("TO_MARK")) {
+      assertTrue(row.path("score").isNull(), row.toString());
+    } else {
+      assertEquals(
+          0, paper.path("score").decimalValue().compareTo(row.path("score").decimalValue()));
+    }
+    val participant = participantOf(attempt);
+    assertEquals(row.path("attemptId").asString(), participant.path("openAttemptId").asString());
+  }
+
+  private JsonNode participantOf(final JsonNode attempt) throws Exception {
+    val roundId =
+        api.json(api.get(teacher, PAPERS + attempt.path("id").asString()), 200)
+            .path("roundId")
+            .asString();
+    return api.json(api.get(teacher, ROUNDS + "/" + roundId + "/participants"), 200)
+        .path("items")
+        .path(0);
+  }
+
+  private JsonNode gradebook() throws Exception {
+    return api.json(api.get(teacher, "/api/gradebook"), 200).path("items");
+  }
+
+  @Test
   void scoringTheLastEssayReleasesOnceByTheRoundsSetting() throws Exception {
     // Given
     val round = assign(true);

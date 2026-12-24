@@ -719,6 +719,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/gradebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGradebook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/gradebook/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exportGradebook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/gradebook/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getGradebookFigures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learn/courses/{code}": {
         parameters: {
             query?: never;
@@ -2956,6 +3004,64 @@ export interface components {
         ForgotPasswordRequest: {
             /** Format: email */
             email: string;
+        };
+        GradebookExportRequest: {
+            classId?: string;
+            /** Format: date-time */
+            handedInFrom?: string;
+            /** Format: date-time */
+            handedInTo?: string;
+            maxScore?: number;
+            minScore?: number;
+            q?: string;
+            roundId?: string;
+            /** @enum {string} */
+            status?: "HANDED_IN" | "LATE" | "NOT_HANDED_IN" | "TO_MARK" | "READY" | "RELEASED" | "CHANGED";
+        };
+        GradebookExportView: {
+            /** Format: date-time */
+            exportedAt: string;
+            rows: components["schemas"]["GradebookRowView"][];
+            teacherName: string;
+        };
+        GradebookFiguresView: {
+            average?: number;
+            /** Format: int64 */
+            handedIn?: number;
+            highest?: number;
+            lowest?: number;
+            /** Format: int64 */
+            rows?: number;
+            /** Format: int64 */
+            waiting?: number;
+        };
+        GradebookPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["GradebookRowView"][];
+            nextCursor?: string;
+        };
+        GradebookRowView: {
+            attemptId?: string;
+            classId?: string;
+            className?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            email?: string;
+            /** Format: date-time */
+            givenAt: string;
+            /** Format: date-time */
+            handedInAt?: string;
+            /** @enum {string} */
+            handInStatus: "HANDED_IN" | "LATE" | "NOT_HANDED_IN";
+            /** @enum {string} */
+            markingStatus?: "TO_MARK" | "READY" | "RELEASED" | "CHANGED";
+            maxScore?: number;
+            name: string;
+            roundId: string;
+            roundName: string;
+            score?: number;
+            scoreOutOfTen?: number;
+            studentId: string;
         };
         GradeEntryView: {
             automatic?: boolean;
@@ -6239,6 +6345,117 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CreatedRoundReminderView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listGradebook: {
+        parameters: {
+            query?: {
+                after?: string;
+                classId?: string;
+                first?: number;
+                handedInFrom?: string;
+                handedInTo?: string;
+                maxScore?: number;
+                minScore?: number;
+                q?: string;
+                roundId?: string;
+                status?: "HANDED_IN" | "LATE" | "NOT_HANDED_IN" | "TO_MARK" | "READY" | "RELEASED" | "CHANGED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GradebookPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportGradebook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradebookExportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GradebookExportView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getGradebookFigures: {
+        parameters: {
+            query?: {
+                classId?: string;
+                handedInFrom?: string;
+                handedInTo?: string;
+                maxScore?: number;
+                minScore?: number;
+                q?: string;
+                roundId?: string;
+                status?: "HANDED_IN" | "LATE" | "NOT_HANDED_IN" | "TO_MARK" | "READY" | "RELEASED" | "CHANGED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GradebookFiguresView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
