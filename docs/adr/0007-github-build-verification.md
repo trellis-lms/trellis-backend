@@ -3,6 +3,9 @@
 Accepted 2026-11-28. The "no release or package publication" clause is superseded by
 [ADR 0008](0008-publish-contract-packages.md) (2026-12-11); the rest stands.
 
+Amended 2026-12-24: CI no longer runs on pull requests or merge queues, only on pushes to `main`
+and manual dispatch, and its jobs are not required checks. The local gate runs before every merge.
+
 ## Context
 
 The three repositories are hosted on GitHub. Their GitLab pipelines assumed a registry, deployment
