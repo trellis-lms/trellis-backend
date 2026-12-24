@@ -58,6 +58,11 @@ class LeaveRequest(BaseModel):
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 
 
+class State2(StrEnum):
+    RUNNING = "RUNNING"
+    HANDED_IN = "HANDED_IN"
+
+
 class LeaveStateView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -67,7 +72,7 @@ class LeaveStateView(BaseModel):
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
     leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
     leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
-    state: State
+    state: State2
 
 
 class AnswerResultView(BaseModel):

@@ -12,6 +12,7 @@ from trellis_contracts.api.resources.auth import AuthResource
 from trellis_contracts.api.resources.caption_source import CaptionSourceResource
 from trellis_contracts.api.resources.class_ import ClassResource
 from trellis_contracts.api.resources.class_invite import ClassInviteResource
+from trellis_contracts.api.resources.class_post import ClassPostResource
 from trellis_contracts.api.resources.course import CourseResource
 from trellis_contracts.api.resources.exam_attempt import ExamAttemptResource
 from trellis_contracts.api.resources.exam_round import ExamRoundResource
@@ -25,6 +26,7 @@ from trellis_contracts.api.resources.my_assignment import MyAssignmentResource
 from trellis_contracts.api.resources.my_attempt import MyAttemptResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
 from trellis_contracts.api.resources.my_class import MyClassResource
+from trellis_contracts.api.resources.my_class_post import MyClassPostResource
 from trellis_contracts.api.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
@@ -89,6 +91,10 @@ class GeneratedResources:
         return ClassInviteResource(self.http)
 
     @cached_property
+    def class_post(self) -> ClassPostResource:
+        return ClassPostResource(self.http)
+
+    @cached_property
     def course(self) -> CourseResource:
         return CourseResource(self.http)
 
@@ -139,6 +145,10 @@ class GeneratedResources:
     @cached_property
     def my_class(self) -> MyClassResource:
         return MyClassResource(self.http)
+
+    @cached_property
+    def my_class_post(self) -> MyClassPostResource:
+        return MyClassPostResource(self.http)
 
     @cached_property
     def my_video_assignment(self) -> MyVideoAssignmentResource:
