@@ -9,17 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import ReadingPieceView, Source
-
-
-class ReadingsRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    kana: str | None = None
-    pinyin: str | None = None
-    zhuyin: str | None = None
+from trellis_contracts.api.models.common import ReadingPieceRequest, ReadingPieceView, Source
 
 
 class FailureCode(StrEnum):
@@ -189,16 +179,6 @@ class VideoInfoRequest(BaseModel):
     )
     channel_name: Annotated[str | None, Field(alias="channelName")] = None
     title: str | None = None
-
-
-class ReadingPieceRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    readings: ReadingsRequest | None = None
-    text: str
-    uncertain: bool | None = None
 
 
 class RecordTranscriptResultRequest(BaseModel):

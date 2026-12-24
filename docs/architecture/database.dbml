@@ -1402,6 +1402,63 @@ UNIQUE INDEX uq_video_note_import: (learner_id, youtube_video_id, at_ms, md5(bod
 '''
 }
 
+Table video_lesson {
+  id bigint [pk, not null, default: `nextval('video_lesson_id_seq')`]
+  owner_id bigint [not null]
+  youtube_video_id varchar(11) [not null]
+  title varchar(500) [not null]
+  channel_name varchar(300) [not null]
+  language varchar(35) [not null]
+  duration_seconds integer [not null]
+  key_sentence_count integer [not null]
+  word_count integer [not null]
+  latest_revision integer [not null, default: `0`]
+  draft jsonb [null]
+  draft_saved_at timestamptz [null]
+  embed_refused boolean [not null, default: `false`]
+  search_text varchar(4000) [not null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, updated_at, id) [name: 'ix_video_lesson_owner']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/018-video-lesson.sql
+A teacher's video lesson and its unsaved edits. owner_id is users.id. The figures and search_text describe the last save, or the draft while the lesson was never saved (latest_revision 0). version is the ETag. No column holds audio or a recording. No foreign keys (ADR 0004).
+CONSTRAINT ck_video_lesson_content CHECK (latest_revision > 0 OR draft IS NOT NULL)
+CONSTRAINT ck_video_lesson_draft CHECK ((draft IS NULL) = (draft_saved_at IS NULL))
+INDEX ix_video_lesson_owner: (owner_id, updated_at DESC, id DESC)
+'''
+}
+
+Table video_lesson_revision {
+  id bigint [pk, not null, default: `nextval('video_lesson_revision_id_seq')`]
+  lesson_id bigint [not null]
+  number integer [not null]
+  title varchar(160) [not null]
+  channel_name varchar(300) [not null]
+  language varchar(35) [not null]
+  duration_seconds integer [not null]
+  transcript_id bigint [null]
+  cues jsonb [not null]
+  key_cue_indexes jsonb [not null]
+  words jsonb [not null]
+  converted_from varchar(35) [null]
+  reading_style varchar(16) [null]
+  created_at timestamptz [not null]
+  indexes {
+    (lesson_id, number) [unique, name: 'ux_video_lesson_revision']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/018-video-lesson.sql
+Saved content of a video lesson, appended on every save and never changed. transcript_id is video_transcript.id when the captions came from a stored transcript.
+CONSTRAINT ck_video_lesson_revision_number CHECK (number > 0)
+CONSTRAINT ck_video_lesson_revision_documents CHECK (cues, key_cue_indexes and words are JSON arrays)
+UNIQUE INDEX ux_video_lesson_revision: (lesson_id, number)
+'''
+}
+
 Table teaching_class {
   id bigint [pk, not null, default: `nextval('teaching_class_id_seq')`]
   owner_id bigint [not null]
@@ -1551,6 +1608,8 @@ TableGroup learning_content {
   video_practice_answer
   video_library_entry
   video_note
+  video_lesson
+  video_lesson_revision
   caption_source_policy
   caption_source_setting
   caption_source_change
@@ -1650,3 +1709,6 @@ Ref logical_69: exam_grade_item.question_revision_id > question_revision.id
 Ref logical_70: exam_release.attempt_id > exam_attempt.id
 Ref logical_71: exam_release.grade_id > exam_grade.id
 Ref logical_72: exam_release.released_by > users.id
+Ref logical_73: video_lesson.owner_id > users.id
+Ref logical_74: video_lesson_revision.lesson_id > video_lesson.id
+Ref logical_75: video_lesson_revision.transcript_id > video_transcript.id

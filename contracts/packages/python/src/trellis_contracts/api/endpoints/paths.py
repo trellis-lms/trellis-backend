@@ -335,6 +335,19 @@ class UserAdminPaths:
     SUSPEND: Final = "/api/admin/users/{id}/suspend"
 
 
+class VideoLessonPaths:
+    """Paths of the ``video-lesson`` operations."""
+
+    LIST_VIDEO_LESSONS: Final = "/api/video-lessons"
+    CREATE_VIDEO_LESSON: Final = "/api/video-lessons"
+    GET_VIDEO_LESSON_TOTALS: Final = "/api/video-lessons/totals"
+    GET_VIDEO_LESSON: Final = "/api/video-lessons/{id}"
+    SAVE_VIDEO_LESSON_DRAFT: Final = "/api/video-lessons/{id}/draft"
+    DISCARD_VIDEO_LESSON_DRAFT: Final = "/api/video-lessons/{id}/draft"
+    RECORD_VIDEO_LESSON_EMBEDDING: Final = "/api/video-lessons/{id}/embedding"
+    SAVE_VIDEO_LESSON: Final = "/api/video-lessons/{id}/revisions"
+
+
 class VideoLibraryPaths:
     """Paths of the ``video-library`` operations."""
 

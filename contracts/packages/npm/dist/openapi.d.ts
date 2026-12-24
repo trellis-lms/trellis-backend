@@ -2047,6 +2047,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listVideoLessons"];
+        put?: never;
+        post: operations["createVideoLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-lessons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVideoLesson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-lessons/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveVideoLessonDraft"];
+        post?: never;
+        delete: operations["discardVideoLessonDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-lessons/{id}/embedding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["recordVideoLessonEmbedding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-lessons/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saveVideoLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-lessons/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVideoLessonTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-practice/answers": {
         parameters: {
             query?: never;
@@ -3173,6 +3269,81 @@ export interface components {
             leaveLimit?: number;
             /** @enum {string} */
             state: "RUNNING" | "HANDED_IN";
+        };
+        LessonContentRequest: {
+            channelName?: string;
+            convertedFrom?: string;
+            cues?: components["schemas"]["LessonCueRequest"][];
+            /** Format: int32 */
+            durationSeconds?: number;
+            keyCueIndexes?: number[];
+            language: string;
+            /** @enum {string} */
+            readingStyle?: "PINYIN" | "ZHUYIN";
+            title?: string;
+            transcriptId?: string;
+            videoId: string;
+            words?: components["schemas"]["LessonWordRequest"][];
+        };
+        LessonContentView: {
+            channelName: string;
+            convertedFrom?: string;
+            cues: components["schemas"]["LessonCueView"][];
+            /** Format: int32 */
+            durationSeconds: number;
+            keyCueIndexes: number[];
+            language: string;
+            /** @enum {string} */
+            readingStyle?: "PINYIN" | "ZHUYIN";
+            title: string;
+            transcriptId?: string;
+            videoId: string;
+            words: components["schemas"]["LessonWordView"][];
+        };
+        LessonCueRequest: {
+            /** Format: int64 */
+            endMs: number;
+            /** @enum {string} */
+            flag?: "UNCLEAR" | "LONG";
+            readingPieces?: components["schemas"]["ReadingPieceRequest"][];
+            /** Format: int64 */
+            startMs: number;
+            text: string;
+            translation?: string;
+        };
+        LessonCueView: {
+            /** Format: int64 */
+            endMs: number;
+            /** @enum {string} */
+            flag?: "UNCLEAR" | "LONG";
+            readingPieces: components["schemas"]["ReadingPieceView"][];
+            /** Format: int64 */
+            startMs: number;
+            text: string;
+            translation?: string;
+        };
+        LessonDraftView: {
+            /** Format: date-time */
+            draftSavedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        LessonEmbeddingRequest: {
+            refused: boolean;
+        };
+        LessonWordRequest: {
+            /** Format: int32 */
+            cueIndex: number;
+            id: string;
+            meaning: string;
+            word: string;
+        };
+        LessonWordView: {
+            /** Format: int32 */
+            cueIndex: number;
+            id: string;
+            meaning: string;
+            word: string;
         };
         LibraryImportView: {
             /** Format: int32 */
@@ -4495,6 +4666,49 @@ export interface components {
         VideoLearnerView: {
             learnerId: string;
             timeZone: string;
+        };
+        VideoLessonCardView: {
+            channelName: string;
+            /** Format: int32 */
+            durationSeconds: number;
+            embedRefused: boolean;
+            hasDraft: boolean;
+            id: string;
+            /** Format: int32 */
+            keySentenceCount: number;
+            language: string;
+            /** @enum {string} */
+            status: "DRAFT" | "UNASSIGNED";
+            title: string;
+            videoId: string;
+            /** Format: int32 */
+            wordCount: number;
+        };
+        VideoLessonPage: {
+            hasNext: boolean;
+            items: components["schemas"]["VideoLessonCardView"][];
+            nextCursor?: string;
+        };
+        VideoLessonTotalsView: {
+            languages: string[];
+            /** Format: int32 */
+            lessons: number;
+        };
+        VideoLessonView: {
+            /** Format: date-time */
+            createdAt: string;
+            draft?: components["schemas"]["LessonContentView"];
+            /** Format: date-time */
+            draftSavedAt?: string;
+            embedRefused: boolean;
+            id: string;
+            /** Format: int32 */
+            revision: number;
+            saved?: components["schemas"]["LessonContentView"];
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
         };
         VideoNotePage: {
             hasNext: boolean;
@@ -9474,6 +9688,275 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CaptionProviderUsageView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listVideoLessons: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                language?: string;
+                q?: string;
+                sort?: "UPDATED" | "TITLE";
+                status?: "DRAFT" | "UNASSIGNED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoLessonPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createVideoLesson: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonContentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoLessonView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getVideoLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoLessonView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveVideoLessonDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonContentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LessonDraftView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    discardVideoLessonDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordVideoLessonEmbedding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonEmbeddingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveVideoLesson: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonContentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoLessonView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getVideoLessonTotals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoLessonTotalsView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

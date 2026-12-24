@@ -31,6 +31,9 @@ public final class VideoRateLimitPolicies {
   /** The one-time import of browser data, per signed-in actor. */
   public static final String LIBRARY_IMPORT = "video-library-import";
 
+  /** Video lesson writes, draft autosaves included, per signed-in actor. */
+  public static final String LESSON_WRITE = "video-lesson-write";
+
   /** Writes of the caption source screen, per signed-in admin. */
   public static final String CAPTION_ADMIN = "video-caption-admin";
 }

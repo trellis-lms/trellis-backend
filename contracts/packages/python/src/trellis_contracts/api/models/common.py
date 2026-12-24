@@ -171,6 +171,16 @@ class RatingPreviewView(BaseModel):
     scheduled_days: Annotated[int, Field(alias="scheduledDays")]
 
 
+class ReadingsRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    kana: str | None = None
+    pinyin: str | None = None
+    zhuyin: str | None = None
+
+
 class ReadingsView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -345,6 +355,16 @@ class QuestionView(BaseModel):
     topic: str | None = None
     type: Type2
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
+
+
+class ReadingPieceRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    readings: ReadingsRequest | None = None
+    text: str
+    uncertain: bool | None = None
 
 
 class ReadingPieceView(BaseModel):

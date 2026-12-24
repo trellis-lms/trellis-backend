@@ -1,0 +1,35 @@
+package io.trellis.learningcontent.application.videolesson.port;
+
+import io.trellis.learningcontent.domain.videolesson.model.VideoLesson;
+import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
+import java.time.Instant;
+import java.util.Optional;
+
+public interface VideoLessonRepository {
+  /** Stores a never-saved lesson with its draft and returns it with its id. */
+  VideoLesson create(VideoLesson lesson, LessonContent draft);
+
+  Optional<VideoLesson> findById(long id);
+
+  Optional<LessonContent> findDraft(long id);
+
+  Optional<LessonContent> findRevision(VideoLesson lesson);
+
+  /**
+   * Writes the next state with its draft. False when the stored version is no longer the one before
+   * {@code next.version()}; nothing is written then.
+   */
+  boolean saveDraft(VideoLesson next, LessonContent draft);
+
+  /** Drops the draft of a saved lesson, under the same version guard. */
+  boolean dropDraft(VideoLesson next);
+
+  /** Appends revision {@code next.latestRevision()} and drops the draft, under the same guard. */
+  boolean saveRevision(VideoLesson next, LessonContent content, Instant now);
+
+  /** Deletes a lesson that was never saved, under the same guard. */
+  boolean deleteUnsaved(long id, long expectedVersion);
+
+  /** Not an edit of the content, so neither the version nor the list order changes. */
+  void setEmbedRefused(long id, boolean refused);
+}

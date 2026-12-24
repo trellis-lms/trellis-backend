@@ -82,6 +82,12 @@ public final class LearningContentMessages {
 
   public static final String YOUTUBE_VIDEO_ID_INVALID = "Not a YouTube video id";
 
+  public static final String VIDEO_LESSON_NOT_FOUND = "Video lesson %s not found";
+  public static final String VIDEO_LESSON_VERSION_CONFLICT =
+      "Video lesson %s was changed elsewhere since version %s";
+  public static final String VIDEO_LESSON_OWNER_REQUIRED =
+      "A signed-in user account is required to make video lessons";
+
   public static final class Fields {
     public static final String ANSWERED_AT = "answeredAt";
     public static final String AT_MS = "atMs";
