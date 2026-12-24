@@ -18,6 +18,12 @@ public interface AttemptRepository {
 
   Optional<ExamAttempt> lockRunning(Long roundId, Long studentId);
 
+  /** The round of an attempt, read without loading or holding it. */
+  Optional<Long> roundIdOf(Long attemptId);
+
+  /** What happened to the attempt, oldest first. */
+  List<AttemptEvent> eventsOf(Long attemptId);
+
   /** How many attempts the student has made in the round, the running one included. */
   int countOf(Long roundId, Long studentId);
 
@@ -48,6 +54,9 @@ public interface AttemptRepository {
   List<ExamAttempt> lockOverdue(Instant cutoff, int limit);
 
   List<ExamAttempt> lockRunningOfRound(Long roundId);
+
+  /** Every attempt of these students in the round, held in id order. */
+  List<ExamAttempt> lockOfStudents(Long roundId, Collection<Long> studentIds);
 
   /**
    * Locks up to {@code limit} handed-in attempts that have no grade, skipping those another

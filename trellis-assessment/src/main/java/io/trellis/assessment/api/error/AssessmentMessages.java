@@ -68,6 +68,14 @@ public final class AssessmentMessages {
       "%s must be between 0 and the exam's points with at most two decimal places";
   public static final String DOCUMENT_NOT_ALLOWED = "%s must be a text document without files";
 
+  public static final String RELEASE_REFUSED = "Nothing was released";
+  public static final String ROUND_PAPERS_WAITING =
+      "Exam round %s has %s papers to mark and %s to release";
+  public static final String GRADE_STALE = "The paper has changed since it was read";
+  public static final String GRADE_QUESTION_NOT_MARKABLE = "%s is not scored by hand";
+  public static final String GRADE_POINTS =
+      "%s must be between 0 and the question's points with at most two decimal places";
+
   public static final String ATTEMPT_NOT_FOUND = "Attempt %s not found";
   public static final String ATTEMPT_NOT_ALLOWED = "You may not take exam round %s";
   public static final String ATTEMPT_LIMIT_REACHED = "No attempt is left for exam round %s";
@@ -83,8 +91,23 @@ public final class AssessmentMessages {
   public static final String ATTEMPT_LEAVE_INCOMPLETE =
       "%s needs a kind, a leftAt and a clientEventId of at most %s characters";
 
+  public static final String GRADEBOOK_SCORE_RANGE =
+      "Scores are from 0 to 10, and the lowest is not above the highest";
+  public static final String GRADEBOOK_TIME_RANGE = "The hand-in time is not a real date";
+  public static final String GRADEBOOK_EXPORT_TOO_LARGE =
+      "A download holds at most %s rows; narrow the filters";
+
   public static final class Fields {
+    public static final String MIN_SCORE = "minScore";
+    public static final String HANDED_IN_FROM = "handedInFrom";
     public static final String LEAVES = "leaves";
+    public static final String ITEMS_SCORED = "items";
+    public static final String POINTS = "points";
+    public static final String FEEDBACK = "feedback";
+    public static final String GRADE_NUMBER = "gradeNumber";
+    public static final String PAPERS = "papers";
+    public static final String STUDENT_ID = "studentId";
+    public static final String ATTEMPT_ID = "attemptId";
     public static final String ANSWERS = "answers";
     public static final String QUESTION_REVISION_ID = "questionRevisionId";
     public static final String RESPONSE = "response";

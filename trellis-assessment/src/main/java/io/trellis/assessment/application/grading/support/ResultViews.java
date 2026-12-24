@@ -117,6 +117,7 @@ public class ResultViews {
         ResultDisclosure.pointsMayShow(item, released.open(), hidden) && item != null
             ? item.points()
             : null,
+        released.open().contains(ResultChannel.SCORE) && item != null ? item.feedback() : null,
         released.open().contains(ResultChannel.RESPONSES) ? response : null,
         released.open().contains(ResultChannel.ANSWERS) && keyMayShow ? body.answerKey() : null,
         released.open().contains(ResultChannel.EXPLANATIONS) && keyMayShow

@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.grading.support.WaitingPapers;
 import io.trellis.assessment.application.round.support.RoundCommands;
 import io.trellis.assessment.application.round.support.RoundReasons;
 import io.trellis.assessment.application.round.support.RoundTransitions;
@@ -19,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Archives a closed round. */
+/** Archives a closed round once no paper waits to be marked or released. */
 @Service
 @RequiredArgsConstructor
 public class ArchiveRoundUseCase {
@@ -28,6 +29,7 @@ public class ArchiveRoundUseCase {
   private final RoundCommands commands;
   private final RoundTransitions transitions;
   private final RoundViews views;
+  private final WaitingPapers waitingPapers;
 
   @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = AssessmentPermissions.EXAM_ROUND_MANAGE)
@@ -42,6 +44,7 @@ public class ArchiveRoundUseCase {
     if (round.state() != RoundState.CLOSED) {
       throw AssessmentErrors.roundState(id, round.state());
     }
+    waitingPapers.requireNone(ctx, round);
     return views.viewOf(transitions.archive(ctx, round, why));
   }
 }

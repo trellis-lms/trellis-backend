@@ -14,5 +14,8 @@ public final class AssessmentRateLimitPolicies {
   /** Every write of an attempt, per signed-in actor; autosave sends about one a second. */
   public static final String ATTEMPT_WRITE = "assessment.attempt-write";
 
+  /** Downloading the gradebook, per signed-in actor: each one reads every row. */
+  public static final String GRADEBOOK_EXPORT = "assessment.gradebook-export";
+
   private AssessmentRateLimitPolicies() {}
 }

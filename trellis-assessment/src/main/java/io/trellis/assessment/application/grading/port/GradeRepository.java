@@ -21,4 +21,7 @@ public interface GradeRepository {
   List<ExamGrade> gradesById(Collection<Long> gradeIds);
 
   List<GradeItem> itemsOf(Long gradeId);
+
+  /** Every grade of the attempt, newest first. */
+  List<ExamGrade> gradesOf(Long attemptId);
 }

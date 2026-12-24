@@ -93,6 +93,14 @@ class CoursePaths:
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
 
 
+class ExamAttemptPaths:
+    """Paths of the ``exam-attempt`` operations."""
+
+    GET_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}"
+    LIST_EXAM_ATTEMPT_GRADES: Final = "/api/exam-attempts/{id}/grades"
+    GRADE_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}/grades"
+
+
 class ExamRoundPaths:
     """Paths of the ``exam-round`` operations."""
 
@@ -110,10 +118,20 @@ class ExamRoundParticipantPaths:
     """Paths of the ``exam-round-participant`` operations."""
 
     LIST_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants"
+    INVALIDATE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/invalidate"
     RESTORE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restore"
     RESTRICT_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restrict"
     SET_EXAM_ROUND_ALIAS: Final = "/api/exam-rounds/{id}/participants/{studentId}/alias"
+    RELEASE_EXAM_ROUND_RESULTS: Final = "/api/exam-rounds/{id}/releases"
     SEND_EXAM_ROUND_REMINDER: Final = "/api/exam-rounds/{id}/reminders"
+
+
+class GradebookPaths:
+    """Paths of the ``gradebook`` operations."""
+
+    LIST_GRADEBOOK: Final = "/api/gradebook"
+    EXPORT_GRADEBOOK: Final = "/api/gradebook/exports"
+    GET_GRADEBOOK_FIGURES: Final = "/api/gradebook/figures"
 
 
 class InboxPaths:

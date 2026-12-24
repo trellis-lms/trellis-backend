@@ -58,6 +58,11 @@ class JpaGradeRepository implements GradeRepository {
   }
 
   @Override
+  public List<ExamGrade> gradesOf(final Long attemptId) {
+    return grades.ofAttempt(attemptId).stream().map(GradeEntityMapper::toGrade).toList();
+  }
+
+  @Override
   public List<GradeItem> itemsOf(final Long gradeId) {
     return items.ofGrade(gradeId).stream().map(GradeEntityMapper::toItem).toList();
   }

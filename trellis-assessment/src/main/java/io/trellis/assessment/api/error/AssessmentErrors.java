@@ -13,6 +13,7 @@ import java.util.Map;
 public final class AssessmentErrors {
   private static final String FIELDS_PROPERTY = "fields";
   private static final String RUNNING_PROPERTY = "running";
+  private static final String STUDENT_IDS_PROPERTY = "studentIds";
 
   private AssessmentErrors() {}
 
@@ -219,6 +220,38 @@ public final class AssessmentErrors {
         AssessmentErrorCode.ATTEMPT_INVALID, List.of(new Violation(field, violation, message)));
   }
 
+  public static TrellisException gradeStale(final List<String> studentIds) {
+    return new TrellisException(
+        AssessmentErrorCode.EXAM_GRADE_STALE,
+        AssessmentMessages.GRADE_STALE,
+        Map.of(STUDENT_IDS_PROPERTY, List.copyOf(studentIds)),
+        null);
+  }
+
+  /**
+   * @param studentIds the refused students by why, under the names the response uses
+   */
+  public static TrellisException releaseRefused(final Map<String, List<String>> studentIds) {
+    return new TrellisException(
+        AssessmentErrorCode.EXAM_RELEASE_REFUSED,
+        AssessmentMessages.RELEASE_REFUSED,
+        Map.copyOf(studentIds),
+        null);
+  }
+
+  public static TrellisException roundPapersWaiting(
+      final String id, final int toMark, final int toRelease) {
+    return new TrellisException(
+        AssessmentErrorCode.EXAM_ROUND_PAPERS_WAITING,
+        AssessmentMessages.ROUND_PAPERS_WAITING.formatted(id, toMark, toRelease),
+        Map.of("toMark", toMark, "toRelease", toRelease),
+        null);
+  }
+
+  public static ValidationException gradeInvalid(final List<Violation> violations) {
+    return new ValidationException(AssessmentErrorCode.EXAM_GRADE_INVALID, violations);
+  }
+
   public static ValidationException nothingToCopy() {
     return new ValidationException(
         AssessmentErrorCode.QUESTION_SET_NOTHING_TO_COPY,
@@ -250,6 +283,32 @@ public final class AssessmentErrors {
     return new TrellisException(
         AssessmentErrorCode.ASSESSMENT_VERSION_MISMATCH,
         AssessmentMessages.VERSION_CONFLICT.formatted(id, currentVersion, expectedVersion));
+  }
+
+  public static ValidationException gradebookScoreRange() {
+    return new ValidationException(
+        AssessmentErrorCode.GRADEBOOK_FILTER_INVALID,
+        List.of(
+            new Violation(
+                AssessmentMessages.Fields.MIN_SCORE,
+                AssessmentViolationCodes.RANGE,
+                AssessmentMessages.GRADEBOOK_SCORE_RANGE)));
+  }
+
+  public static ValidationException gradebookTimeRange() {
+    return new ValidationException(
+        AssessmentErrorCode.GRADEBOOK_FILTER_INVALID,
+        List.of(
+            new Violation(
+                AssessmentMessages.Fields.HANDED_IN_FROM,
+                AssessmentViolationCodes.RANGE,
+                AssessmentMessages.GRADEBOOK_TIME_RANGE)));
+  }
+
+  public static TrellisException gradebookExportTooLarge(final int max) {
+    return new TrellisException(
+        AssessmentErrorCode.GRADEBOOK_EXPORT_TOO_LARGE,
+        AssessmentMessages.GRADEBOOK_EXPORT_TOO_LARGE.formatted(max));
   }
 
   public static TrellisException ownerRequired() {

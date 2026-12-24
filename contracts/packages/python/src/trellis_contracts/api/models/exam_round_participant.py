@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import HandInKind
+from trellis_contracts.api.models.common import HandInKind, PaperStatus
 
 
 class CreatedRoundReminderView(BaseModel):
@@ -22,6 +22,24 @@ class CreatedRoundReminderView(BaseModel):
     sent_at: Annotated[AwareDatetime, Field(alias="sentAt")]
 
 
+class Paper(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    attempt_id: Annotated[str | None, Field(alias="attemptId")] = None
+    grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None
+    student_id: Annotated[str | None, Field(alias="studentId")] = None
+
+
+class ReleaseRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    papers: Annotated[list[Paper], Field(max_length=200, min_length=0)]
+
+
 class RoundAliasRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -31,13 +49,7 @@ class RoundAliasRequest(BaseModel):
     reason: str | None = None
 
 
-class PaperStatus(StrEnum):
-    TO_MARK = "TO_MARK"
-    READY = "READY"
-    RELEASED = "RELEASED"
-
-
-class Status9(StrEnum):
+class Status10(StrEnum):
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
     HANDED_IN = "HANDED_IN"
@@ -51,17 +63,22 @@ class RoundParticipantView(BaseModel):
         populate_by_name=True,
     )
     alias: str | None = None
+    attempt_id: Annotated[str | None, Field(alias="attemptId")] = None
     class_ids: Annotated[list[str], Field(alias="classIds")]
+    grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None
     hand_in_kind: Annotated[HandInKind | None, Field(alias="handInKind")] = None
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
     late: bool | None = None
     max_score: Annotated[float | None, Field(alias="maxScore")] = None
     name: str
+    open_attempt_id: Annotated[str | None, Field(alias="openAttemptId")] = None
     paper_status: Annotated[PaperStatus | None, Field(alias="paperStatus")] = None
     reachable: bool | None = None
+    released_at: Annotated[AwareDatetime | None, Field(alias="releasedAt")] = None
     score: float | None = None
-    status: Status9
+    status: Status10
     student_id: Annotated[str, Field(alias="studentId")]
+    voided_at: Annotated[AwareDatetime | None, Field(alias="voidedAt")] = None
 
 
 class RoundParticipantsView(BaseModel):

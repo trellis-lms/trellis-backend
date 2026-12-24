@@ -24,6 +24,9 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
   Optional<ExamAttemptEntity> lockRunning(
       @Param("roundId") Long roundId, @Param("studentId") Long studentId);
 
+  @Query(value = "SELECT a.round_id FROM exam_attempt a WHERE a.id = :id", nativeQuery = true)
+  Optional<Long> roundIdOf(@Param("id") Long id);
+
   @Query(
       value =
           "SELECT count(*) FROM exam_attempt a"
@@ -72,6 +75,18 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
           """,
       nativeQuery = true)
   List<ExamAttemptEntity> lockRunningOfRound(@Param("roundId") Long roundId);
+
+  @Query(
+      value =
+          """
+          SELECT a.* FROM exam_attempt a
+           WHERE a.round_id = :roundId AND a.student_id = ANY(CAST(:studentIds AS bigint[]))
+           ORDER BY a.id
+             FOR UPDATE
+          """,
+      nativeQuery = true)
+  List<ExamAttemptEntity> lockOfStudents(
+      @Param("roundId") Long roundId, @Param("studentIds") Long[] studentIds);
 
   @Query(
       value =

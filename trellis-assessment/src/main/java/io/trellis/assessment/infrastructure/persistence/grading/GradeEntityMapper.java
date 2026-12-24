@@ -28,6 +28,7 @@ final class GradeEntityMapper {
     row.setQuestionRevisionId(item.questionRevisionId());
     row.setPoints(item.points());
     row.setMaxPoints(item.maxPoints());
+    row.setFeedback(item.feedback());
     return row;
   }
 
@@ -45,7 +46,8 @@ final class GradeEntityMapper {
   }
 
   static GradeItem toItem(final ExamGradeItemEntity row) {
-    return new GradeItem(row.getQuestionRevisionId(), row.getPoints(), row.getMaxPoints());
+    return new GradeItem(
+        row.getQuestionRevisionId(), row.getPoints(), row.getMaxPoints(), row.getFeedback());
   }
 
   static ExamReleaseEntity toEntity(final ExamRelease release) {

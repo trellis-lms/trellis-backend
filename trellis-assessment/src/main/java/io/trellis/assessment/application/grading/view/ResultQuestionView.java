@@ -12,6 +12,7 @@ import java.math.BigDecimal;
  * One question of a released paper.
  *
  * @param points what it earned
+ * @param feedback the teacher's comment, open with the score
  * @param response what the student answered, with every part null when they did not
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -22,6 +23,7 @@ public record ResultQuestionView(
     @NotNull QuestionContent content,
     @NotNull BigDecimal maxPoints,
     BigDecimal points,
+    String feedback,
     AnswerResponse response,
     AnswerKey answerKey,
     String explanation) {}

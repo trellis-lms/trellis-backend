@@ -1,5 +1,7 @@
 package io.trellis.notification.infrastructure.persistence.inbox;
 
+import io.trellis.notification.api.dto.InboxItemKind;
+import io.trellis.notification.api.dto.InboxTargetType;
 import io.trellis.notification.application.inbox.port.InboxItemRepository;
 import io.trellis.notification.domain.inbox.model.InboxDelivery;
 import java.time.Instant;
@@ -31,6 +33,16 @@ class JpaInboxItemRepository implements InboxItemRepository {
   @Override
   public boolean markRead(final Long recipientId, final Long itemId, final Instant readAt) {
     return inboxItems.markRead(recipientId, itemId, readAt) > 0;
+  }
+
+  @Override
+  public int markReadAbout(
+      final Long recipientId,
+      final InboxItemKind kind,
+      final InboxTargetType targetType,
+      final Long targetId,
+      final Instant readAt) {
+    return inboxItems.markReadAbout(recipientId, kind.name(), targetType.name(), targetId, readAt);
   }
 
   @Override

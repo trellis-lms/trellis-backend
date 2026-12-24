@@ -13,8 +13,10 @@ from trellis_contracts.api.resources.caption_source import CaptionSourceResource
 from trellis_contracts.api.resources.class_ import ClassResource
 from trellis_contracts.api.resources.class_invite import ClassInviteResource
 from trellis_contracts.api.resources.course import CourseResource
+from trellis_contracts.api.resources.exam_attempt import ExamAttemptResource
 from trellis_contracts.api.resources.exam_round import ExamRoundResource
 from trellis_contracts.api.resources.exam_round_participant import ExamRoundParticipantResource
+from trellis_contracts.api.resources.gradebook import GradebookResource
 from trellis_contracts.api.resources.inbox import InboxResource
 from trellis_contracts.api.resources.learner_course import LearnerCourseResource
 from trellis_contracts.api.resources.maintenance import MaintenanceResource
@@ -88,12 +90,20 @@ class GeneratedResources:
         return CourseResource(self.http)
 
     @cached_property
+    def exam_attempt(self) -> ExamAttemptResource:
+        return ExamAttemptResource(self.http)
+
+    @cached_property
     def exam_round(self) -> ExamRoundResource:
         return ExamRoundResource(self.http)
 
     @cached_property
     def exam_round_participant(self) -> ExamRoundParticipantResource:
         return ExamRoundParticipantResource(self.http)
+
+    @cached_property
+    def gradebook(self) -> GradebookResource:
+        return GradebookResource(self.http)
 
     @cached_property
     def inbox(self) -> InboxResource:

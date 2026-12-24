@@ -3,7 +3,9 @@ package io.trellis.assessment.infrastructure.persistence.attempt;
 import io.trellis.assessment.application.attempt.port.AttemptRepository;
 import io.trellis.assessment.application.attempt.view.MarkingAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptAnswer;
+import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.assessment.domain.attempt.model.AttemptEvent;
+import io.trellis.assessment.domain.attempt.model.AttemptEventKind;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import java.time.Instant;
@@ -34,6 +36,27 @@ class JpaAttemptRepository implements AttemptRepository {
   @Override
   public Optional<ExamAttempt> lockRunning(final Long roundId, final Long studentId) {
     return attempts.lockRunning(roundId, studentId).map(mapper::toDomain);
+  }
+
+  @Override
+  public Optional<Long> roundIdOf(final Long attemptId) {
+    return attempts.roundIdOf(attemptId);
+  }
+
+  @Override
+  public List<AttemptEvent> eventsOf(final Long attemptId) {
+    return events.ofAttempt(attemptId).stream()
+        .map(
+            row ->
+                new AttemptEvent(
+                    attemptId,
+                    AttemptEventKind.valueOf(row.getKind()),
+                    null,
+                    row.getLeftAt(),
+                    row.getReturnedAt(),
+                    new AttemptClient(row.getAddress(), row.getUserAgent()),
+                    row.getCreatedAt()))
+        .toList();
   }
 
   @Override
@@ -99,6 +122,16 @@ class JpaAttemptRepository implements AttemptRepository {
   @Override
   public List<ExamAttempt> lockRunningOfRound(final Long roundId) {
     return attempts.lockRunningOfRound(roundId).stream().map(mapper::toDomain).toList();
+  }
+
+  @Override
+  public List<ExamAttempt> lockOfStudents(final Long roundId, final Collection<Long> studentIds) {
+    if (studentIds.isEmpty()) {
+      return List.of();
+    }
+    return attempts.lockOfStudents(roundId, studentIds.toArray(Long[]::new)).stream()
+        .map(mapper::toDomain)
+        .toList();
   }
 
   @Override
