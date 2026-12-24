@@ -17,6 +17,12 @@ public enum VideoErrorCode implements ErrorCode {
   /** No server translation was requested for the transcript and language. */
   VIDEO_TRANSLATION_REQUEST_NOT_FOUND(
       ErrorCategory.NOT_FOUND, "Video transcript translation request not found"),
+  /** No readings were requested for the transcript. */
+  VIDEO_TRANSCRIPT_READINGS_NOT_FOUND(
+      ErrorCategory.NOT_FOUND, "Video transcript readings not found"),
+  /** The captions are neither Japanese nor Simplified Chinese. */
+  VIDEO_TRANSCRIPT_READINGS_LANGUAGE_UNSUPPORTED(
+      ErrorCategory.UNPROCESSABLE_ENTITY, "Readings are not offered for this language"),
   /** Translations are only accepted for a ready transcript. */
   VIDEO_TRANSCRIPT_NOT_READY(ErrorCategory.CONFLICT, "Video transcript is not ready"),
   /** The result answers an earlier request than the one now pending or answered. */

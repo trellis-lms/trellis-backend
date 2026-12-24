@@ -91,6 +91,7 @@ public final class SensitiveProperties {
           "trellis.video.caption-sources.active-key-id",
           "trellis.video.caption-sources.available",
           "trellis.video.caption-sources.purge.**",
+          "trellis.video.readings.**",
           "trellis.video.transcript.**",
           "trellis.setup.**",
           "trellis.storage.s3.endpoint",

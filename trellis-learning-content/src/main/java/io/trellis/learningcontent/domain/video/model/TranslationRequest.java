@@ -4,6 +4,7 @@ import io.trellis.common.validation.Checks;
 import io.trellis.learningcontent.api.dto.TranscriptStatus;
 import io.trellis.learningcontent.api.dto.TranslationFailureCode;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
+import io.trellis.learningcontent.domain.video.policy.WorkerRequestDue;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import java.time.Duration;
 import java.time.Instant;
@@ -59,10 +60,8 @@ public record TranslationRequest(
   /** A failure old enough to try again, or a pending request whose event got no answer in time. */
   public boolean isDue(
       final Instant now, final Duration retryDelay, final Duration pendingTimeout) {
-    if (status == TranscriptStatus.FAILED) {
-      return !completedAt.plus(retryDelay).isAfter(now);
-    }
-    return isPending() && !requestedAt.plus(pendingTimeout).isAfter(now);
+    return WorkerRequestDue.isDue(
+        status, requestedAt, completedAt, now, retryDelay, pendingTimeout);
   }
 
   /**

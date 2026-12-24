@@ -10,7 +10,7 @@ import io.trellis.learningcontent.LearningContentModule;
  */
 @PermissionCatalog(module = LearningContentModule.NAME)
 public final class VideoPermissions {
-  /** Record the result of a transcript or translation request (the worker's writes). */
+  /** Record the result of a transcript, translation or readings request (the worker's writes). */
   public static final String RECORD = "video-transcript:record";
 
   /** Use the signed-in learner endpoints of the video study feature. */

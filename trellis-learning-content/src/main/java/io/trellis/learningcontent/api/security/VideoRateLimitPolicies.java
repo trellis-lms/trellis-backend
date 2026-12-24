@@ -16,6 +16,9 @@ public final class VideoRateLimitPolicies {
   /** Server translation requests, per signed-in actor. */
   public static final String TRANSLATION_REQUEST = "video-transcript-translation-request";
 
+  /** Reading requests, per signed-in actor. */
+  public static final String READINGS_REQUEST = "video-transcript-readings-request";
+
   /** Practice answers, per signed-in actor. */
   public static final String PRACTICE_ANSWER = "video-practice-answer";
 

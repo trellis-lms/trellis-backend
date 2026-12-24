@@ -1,0 +1,79 @@
+package io.trellis.learningcontent.infrastructure.persistence.video;
+
+import java.time.Instant;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/** Native SQL over {@code video_transcript_reading} (ADR 0004). */
+public interface VideoTranscriptReadingJpaRepository
+    extends JpaRepository<VideoTranscriptReadingEntity, Long> {
+
+  @Query(
+      value =
+          """
+          SELECT r.* FROM video_transcript_reading r
+           WHERE r.transcript_id = :transcriptId
+          """,
+      nativeQuery = true)
+  Optional<VideoTranscriptReadingEntity> findByTranscript(@Param("transcriptId") Long transcriptId);
+
+  @Query(
+      value =
+          """
+          SELECT CAST(r.lines AS text) FROM video_transcript_reading r
+           WHERE r.id = :id
+          """,
+      nativeQuery = true)
+  Optional<String> findLines(@Param("id") Long id);
+
+  /** Inserts unless the transcript already has a row; returns the id only when it inserted. */
+  @Query(
+      value =
+          """
+          INSERT INTO video_transcript_reading
+                 (transcript_id, status, requested_engine_version, requested_at, version)
+          VALUES (:transcriptId, :status, :requestedEngineVersion, :requestedAt, :version)
+          ON CONFLICT ON CONSTRAINT uq_video_transcript_reading DO NOTHING
+          RETURNING id
+          """,
+      nativeQuery = true)
+  Optional<Long> insertIfAbsent(
+      @Param("transcriptId") Long transcriptId,
+      @Param("status") String status,
+      @Param("requestedEngineVersion") int requestedEngineVersion,
+      @Param("requestedAt") Instant requestedAt,
+      @Param("version") long version);
+
+  /** A null {@code lines} keeps the stored ones. */
+  @Modifying
+  @Query(
+      value =
+          """
+          UPDATE video_transcript_reading
+             SET status = :status,
+                 failure_code = :failureCode,
+                 engine_version = :engineVersion,
+                 requested_engine_version = :requestedEngineVersion,
+                 lines = COALESCE(CAST(:lines AS jsonb), lines),
+                 requested_at = :requestedAt,
+                 completed_at = :completedAt,
+                 version = :version
+           WHERE id = :id
+             AND version = :expectedVersion
+          """,
+      nativeQuery = true)
+  int updateIfVersionMatches(
+      @Param("id") Long id,
+      @Param("status") String status,
+      @Param("failureCode") String failureCode,
+      @Param("engineVersion") Integer engineVersion,
+      @Param("requestedEngineVersion") int requestedEngineVersion,
+      @Param("lines") String lines,
+      @Param("requestedAt") Instant requestedAt,
+      @Param("completedAt") Instant completedAt,
+      @Param("version") long version,
+      @Param("expectedVersion") long expectedVersion);
+}

@@ -42,6 +42,15 @@ public final class LearningContentMessages {
   public static final String FAILURE_CODE_MISMATCH =
       "failureCode is set exactly when the request failed";
 
+  public static final String READING_REQUEST_NOT_PENDING =
+      "Only a pending reading request can be answered";
+  public static final String READING_VANISHED_AFTER_CONFLICT =
+      "Transcript reading vanished after conflict";
+  public static final String VIDEO_TRANSCRIPT_READINGS_NOT_FOUND =
+      "No readings were requested for video transcript %s";
+  public static final String VIDEO_TRANSCRIPT_READINGS_LANGUAGE_UNSUPPORTED =
+      "Video transcript %s is in a language without readings";
+
   public static final String LANGUAGE_CODE_UNSUPPORTED = "Unsupported language code";
 
   public static final String READY_TRANSLATION_REQUESTED =

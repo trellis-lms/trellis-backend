@@ -44,7 +44,7 @@ KAFKA_CONTAINER="trellis-kafka-1"
 # The broker's in-container listener (compose.yml); 9092 inside the container is not advertised.
 KAFKA_INTERNAL_BOOTSTRAP="kafka:29092"
 # Topics the workers consume, with their dead-letter topics; created here so `up` needs no setup job.
-VIDEO_TOPICS=(video.transcript.requested video.transcript.translation.requested)
+VIDEO_TOPICS=(video.transcript.requested video.transcript.translation.requested video.transcript.readings.requested)
 DLQ_SUFFIX=".dlq"
 
 # ---- state ----------------------------------------------------------------------------------------

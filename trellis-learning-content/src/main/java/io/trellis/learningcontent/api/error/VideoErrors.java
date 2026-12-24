@@ -35,6 +35,18 @@ public final class VideoErrors {
         "No " + language + " translation request for video transcript " + id);
   }
 
+  public static NotFoundException readingsNotFound(final String id) {
+    return new NotFoundException(
+        VideoErrorCode.VIDEO_TRANSCRIPT_READINGS_NOT_FOUND,
+        LearningContentMessages.VIDEO_TRANSCRIPT_READINGS_NOT_FOUND.formatted(id));
+  }
+
+  public static TrellisException readingsLanguageUnsupported(final String id) {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_TRANSCRIPT_READINGS_LANGUAGE_UNSUPPORTED,
+        LearningContentMessages.VIDEO_TRANSCRIPT_READINGS_LANGUAGE_UNSUPPORTED.formatted(id));
+  }
+
   public static ConflictException transcriptNotReady(final String id) {
     return new ConflictException(
         VideoErrorCode.VIDEO_TRANSCRIPT_NOT_READY, "Video transcript " + id + " is not ready");

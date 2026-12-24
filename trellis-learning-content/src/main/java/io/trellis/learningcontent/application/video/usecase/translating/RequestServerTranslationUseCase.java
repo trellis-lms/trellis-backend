@@ -15,8 +15,8 @@ import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.mapper.TranslationRequestMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.port.TranslationRequestRepository;
-import io.trellis.learningcontent.application.video.support.TranslationRetryPolicy;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
+import io.trellis.learningcontent.application.video.support.WorkerRequestRetryPolicy;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
 import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
@@ -50,7 +50,7 @@ public class RequestServerTranslationUseCase {
   private final TranscriptTranslationRepository translationRepository;
   private final TranslationRequestRepository requestRepository;
   private final ValidationPipeline<RequestServerTranslationCommand> validationPipeline;
-  private final TranslationRetryPolicy retryPolicy;
+  private final WorkerRequestRetryPolicy retryPolicy;
   private final OutboxWriter outboxWriter;
   private final Clock clock;
 

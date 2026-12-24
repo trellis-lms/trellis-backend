@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.application.video.support;
 
+import io.trellis.learningcontent.domain.video.model.TranscriptReading;
 import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import java.time.Duration;
 import java.time.Instant;
@@ -7,11 +8,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * When asking again queues another translation attempt. Shares the transcript timings: both wait on
- * the same kind of upstream (a provider outage, a lost event).
+ * When asking again queues another translation or readings attempt. Shares the transcript timings:
+ * all wait on the same kind of upstream (a provider outage, a lost event).
  */
 @Component
-public class TranslationRetryPolicy {
+public class WorkerRequestRetryPolicy {
   @Value("${trellis.video.transcript.retry-delay:PT15M}")
   private Duration retryDelay;
 
@@ -20,5 +21,10 @@ public class TranslationRetryPolicy {
 
   public boolean isDue(final TranslationRequest request, final Instant now) {
     return request.isDue(now, retryDelay, pendingTimeout);
+  }
+
+  public boolean isDue(
+      final TranscriptReading reading, final int currentEngineVersion, final Instant now) {
+    return reading.isDue(currentEngineVersion, now, retryDelay, pendingTimeout);
   }
 }

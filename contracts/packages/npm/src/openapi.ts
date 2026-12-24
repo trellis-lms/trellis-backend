@@ -1841,6 +1841,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-transcripts/{id}/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getReadings"];
+        put?: never;
+        post: operations["requestReadings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-transcripts/{id}/readings/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["recordReadingResult"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-transcripts/{id}/result": {
         parameters: {
             query?: never;
@@ -2855,6 +2887,32 @@ export interface components {
             /** Format: int32 */
             scheduledDays: number;
         };
+        ReadingLineRequest: {
+            pieces: components["schemas"]["ReadingPieceRequest"][];
+        };
+        ReadingLineView: {
+            pieces: components["schemas"]["ReadingPieceView"][];
+        };
+        ReadingPieceRequest: {
+            readings?: components["schemas"]["ReadingsRequest"];
+            text: string;
+            uncertain?: boolean;
+        };
+        ReadingPieceView: {
+            readings?: components["schemas"]["ReadingsView"];
+            text: string;
+            uncertain: boolean;
+        };
+        ReadingsRequest: {
+            kana?: string;
+            pinyin?: string;
+            zhuyin?: string;
+        };
+        ReadingsView: {
+            kana?: string;
+            pinyin?: string;
+            zhuyin?: string;
+        };
         ReadUntilRequest: {
             /** Format: date-time */
             at: string;
@@ -2888,6 +2946,15 @@ export interface components {
             translation?: string;
             videoId: string;
             videoTitle?: string;
+        };
+        RecordReadingResultRequest: {
+            /** Format: int32 */
+            engineVersion?: number;
+            /** @enum {string} */
+            failureCode?: "UNSUPPORTED_SCRIPT" | "OUTPUT_INVALID" | "ENGINE_ERROR";
+            lines?: components["schemas"]["ReadingLineRequest"][];
+            /** @enum {string} */
+            outcome: "READY" | "FAILED";
         };
         RecordTranscriptResultRequest: {
             /** Format: int32 */
@@ -3293,6 +3360,16 @@ export interface components {
             /** @enum {string} */
             kind: "MANUAL" | "GENERATED";
             sourceLanguage: string;
+        };
+        TranscriptReadingView: {
+            /** Format: int32 */
+            engineVersion?: number;
+            /** @enum {string} */
+            failureCode?: "UNSUPPORTED_SCRIPT" | "OUTPUT_INVALID" | "ENGINE_ERROR";
+            lines: components["schemas"]["ReadingLineView"][];
+            /** @enum {string} */
+            status: "PENDING" | "READY" | "FAILED";
+            transcriptId: string;
         };
         TranscriptView: {
             availableLanguages: string[];
@@ -7904,6 +7981,103 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TranscriptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getReadings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranscriptReadingView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    requestReadings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranscriptReadingView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordReadingResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordReadingResultRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranscriptReadingView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
