@@ -673,6 +673,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/assignments/{roundId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyExamAssignment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/capabilities": {
         parameters: {
             query?: never;
@@ -2241,6 +2273,29 @@ export interface components {
             action: "SUSPEND" | "RESUME" | "BURY" | "RESET" | "DELETE";
             cardIds: string[];
         };
+        AssignmentItem: {
+            classId?: string;
+            className?: string;
+            /** Format: date-time */
+            closesAt?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            id: string;
+            /** @enum {string} */
+            kind: "EXAM" | "VIDEO";
+            name: string;
+            /** Format: date-time */
+            opensAt?: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            restricted?: boolean;
+            /** @enum {string} */
+            status: "UPCOMING" | "TO_DO" | "IN_PROGRESS" | "HANDED_IN" | "MISSED";
+            title: string;
+        };
+        AssignmentList: {
+            items: components["schemas"]["AssignmentItem"][];
+        };
         AuditEventPage: {
             hasNext: boolean;
             items: components["schemas"]["AuditEventView"][];
@@ -2599,6 +2654,26 @@ export interface components {
             title?: string;
             /** Format: int32 */
             total: number;
+        };
+        ExamAssignmentDetail: {
+            /** Format: int32 */
+            durationMinutes?: number;
+            instructions: components["schemas"]["RichDocument"];
+            item: components["schemas"]["AssignmentItem"];
+            /** @enum {string} */
+            latePolicy: "REJECT" | "UNTIL_CLOSE";
+            /** Format: int32 */
+            leaveLimit?: number;
+            /** Format: int32 */
+            maxAttempts?: number;
+            /** @enum {string} */
+            mode: "EXAM" | "PRACTICE" | "HOMEWORK";
+            notice: components["schemas"]["RichDocument"];
+            paperHeader?: string;
+            /** Format: int32 */
+            questionCount?: number;
+            requireFullScreen?: boolean;
+            totalPoints: number;
         };
         ForecastDayView: {
             /** Format: int32 */
@@ -5554,6 +5629,66 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LearnerCourseResponse"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMyAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentList"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyExamAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExamAssignmentDetail"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

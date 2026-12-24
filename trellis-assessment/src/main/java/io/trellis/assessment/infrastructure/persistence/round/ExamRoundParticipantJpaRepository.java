@@ -46,6 +46,16 @@ public interface ExamRoundParticipantJpaRepository
   @Query(
       value =
           """
+          SELECT p.* FROM exam_round_participant p
+           WHERE p.student_id = :studentId AND p.round_id = ANY(CAST(:roundIds AS bigint[]))
+          """,
+      nativeQuery = true)
+  List<ExamRoundParticipantEntity> ofStudent(
+      @Param("studentId") Long studentId, @Param("roundIds") Long[] roundIds);
+
+  @Query(
+      value =
+          """
           SELECT count(*) FILTER (WHERE p.started_at IS NOT NULL) AS "started",
                  count(*) FILTER (WHERE p.started_at IS NOT NULL AND p.restricted_at IS NULL
                                     AND p.invalidated_at IS NULL) AS "taking"

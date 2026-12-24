@@ -29,7 +29,7 @@ class RoundAliasRequest(BaseModel):
     reason: str | None = None
 
 
-class Status7(StrEnum):
+class Status8(StrEnum):
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
     ABSENT = "ABSENT"
@@ -45,7 +45,7 @@ class RoundParticipantView(BaseModel):
     class_ids: Annotated[list[str], Field(alias="classIds")]
     name: str
     reachable: bool | None = None
-    status: Status7
+    status: Status8
     student_id: Annotated[str, Field(alias="studentId")]
 
 

@@ -48,6 +48,15 @@ public interface RoundRepository {
   List<RoundHead> unfinishedOfClass(Long classId, Instant now);
 
   /**
+   * Every round given to the classes, or to the student by name, that is neither a draft nor
+   * cancelled.
+   */
+  List<ExamRound> givenTo(Long studentId, Collection<Long> classIds);
+
+  /** The student's participant rows, by round id. */
+  Map<Long, RoundParticipant> participationOf(Long studentId, Collection<Long> roundIds);
+
+  /**
    * @param actorId null when the schedule did it
    * @param studentId the participant it is about, or null
    */

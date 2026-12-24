@@ -41,6 +41,24 @@ public interface ExamRoundJpaRepository extends JpaRepository<ExamRoundEntity, L
   List<ExamRoundEntity> unfinishedOfClass(
       @Param("classId") Long classId, @Param("now") Instant now);
 
+  @Query(
+      value =
+          """
+          SELECT r.* FROM exam_round r
+           WHERE r.state NOT IN ('DRAFT', 'CANCELLED')
+             AND ((r.audience = 'CLASSES'
+                   AND EXISTS (SELECT 1 FROM exam_round_class c
+                                WHERE c.round_id = r.id
+                                  AND c.class_id = ANY(CAST(:classIds AS bigint[]))))
+               OR (r.audience = 'STUDENTS'
+                   AND EXISTS (SELECT 1 FROM exam_round_student s
+                                WHERE s.round_id = r.id AND s.student_id = :studentId)))
+           ORDER BY r.id
+          """,
+      nativeQuery = true)
+  List<ExamRoundEntity> givenTo(
+      @Param("studentId") Long studentId, @Param("classIds") Long[] classIds);
+
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =

@@ -7,7 +7,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
 
 
 class Rating(StrEnum):
@@ -48,7 +48,7 @@ class ContentEntry(BaseModel):
     text: str | None = None
 
 
-class Kind1(StrEnum):
+class Kind2(StrEnum):
     OWN = "OWN"
     VIDEO = "VIDEO"
 
@@ -59,8 +59,19 @@ class DeckRefView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    kind: Kind1
+    kind: Kind2
     title: str | None = None
+
+
+class LatePolicy(StrEnum):
+    REJECT = "REJECT"
+    UNTIL_CLOSE = "UNTIL_CLOSE"
+
+
+class Mode(StrEnum):
+    EXAM = "EXAM"
+    PRACTICE = "PRACTICE"
+    HOMEWORK = "HOMEWORK"
 
 
 class MyClassListItemView(BaseModel):
@@ -86,7 +97,7 @@ class PairMatch(BaseModel):
     right_id: Annotated[str | None, Field(alias="rightId")] = None
 
 
-class Kind4(StrEnum):
+class Kind5(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -186,6 +197,10 @@ class Topic(StrEnum):
 class TopicChoice(StrEnum):
     AUTOMATIC = "AUTOMATIC"
     LEARNER = "LEARNER"
+
+
+class RichValue(RootModel[str | float | bool | list[int]]):
+    root: str | float | bool | list[int]
 
 
 class StatementAnswer(BaseModel):
@@ -290,6 +305,27 @@ class ReadingPieceView(BaseModel):
     uncertain: bool
 
 
+class RichMark(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    attrs: dict[str, RichValue] | None = None
+    type: str
+
+
+class RichNode(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    attrs: dict[str, RichValue] | None = None
+    content: list[RichNode] | None = None
+    marks: list[RichMark] | None = None
+    text: str | None = None
+    type: str
+
+
 class CardSentenceView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -336,6 +372,15 @@ class ReviewCardView(BaseModel):
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]
     version: int
+
+
+class RichDocument(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    content: list[RichNode]
+    type: str
 
 
 class ReviewCardPage(BaseModel):

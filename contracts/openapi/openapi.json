@@ -394,6 +394,83 @@
         ],
         "type": "object"
       },
+      "AssignmentItem": {
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "closesAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "EXAM",
+              "VIDEO"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "opensAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "restricted": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "UPCOMING",
+              "TO_DO",
+              "IN_PROGRESS",
+              "HANDED_IN",
+              "MISSED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "status",
+          "title"
+        ],
+        "type": "object"
+      },
+      "AssignmentList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "AuditEventPage": {
         "properties": {
           "hasNext": {
@@ -1580,6 +1657,68 @@
           "id",
           "kind",
           "total"
+        ],
+        "type": "object"
+      },
+      "ExamAssignmentDetail": {
+        "properties": {
+          "durationMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "instructions": {
+            "$ref": "#/components/schemas/RichDocument"
+          },
+          "item": {
+            "$ref": "#/components/schemas/AssignmentItem"
+          },
+          "latePolicy": {
+            "enum": [
+              "REJECT",
+              "UNTIL_CLOSE"
+            ],
+            "type": "string"
+          },
+          "leaveLimit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "EXAM",
+              "PRACTICE",
+              "HOMEWORK"
+            ],
+            "type": "string"
+          },
+          "notice": {
+            "$ref": "#/components/schemas/RichDocument"
+          },
+          "paperHeader": {
+            "type": "string"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "requireFullScreen": {
+            "type": "boolean"
+          },
+          "totalPoints": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "instructions",
+          "item",
+          "latePolicy",
+          "mode",
+          "notice",
+          "totalPoints"
         ],
         "type": "object"
       },
@@ -8595,6 +8734,76 @@
         },
         "tags": [
           "learner-course"
+        ]
+      }
+    },
+    "/api/me/assignments": {
+      "get": {
+        "operationId": "listMyAssignments",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-assignment"
+        ]
+      }
+    },
+    "/api/me/assignments/{roundId}": {
+      "get": {
+        "operationId": "getMyExamAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamAssignmentDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-assignment"
         ]
       }
     },

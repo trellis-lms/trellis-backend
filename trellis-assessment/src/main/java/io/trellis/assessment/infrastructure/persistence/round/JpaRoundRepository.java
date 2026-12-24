@@ -115,6 +115,23 @@ class JpaRoundRepository implements RoundRepository {
   }
 
   @Override
+  public List<ExamRound> givenTo(final Long studentId, final Collection<Long> classIds) {
+    return rows.toRounds(rounds.givenTo(studentId, classIds.toArray(Long[]::new)));
+  }
+
+  @Override
+  public Map<Long, RoundParticipant> participationOf(
+      final Long studentId, final Collection<Long> roundIds) {
+    if (roundIds.isEmpty()) {
+      return Map.of();
+    }
+    return participants.ofStudent(studentId, roundIds.toArray(Long[]::new)).stream()
+        .collect(
+            Collectors.toMap(
+                ExamRoundParticipantEntity::getRoundId, RoundEntityMapper::toParticipant));
+  }
+
+  @Override
   public void record(
       final Long roundId,
       final Long actorId,

@@ -7,7 +7,9 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+
+from trellis_contracts.api.models.common import LatePolicy, Mode, RichDocument
 
 
 class CloseRoundRequest(BaseModel):
@@ -17,10 +19,6 @@ class CloseRoundRequest(BaseModel):
     )
     confirm_running: Annotated[bool | None, Field(alias="confirmRunning")] = None
     reason: str | None = None
-
-
-class RichValue(RootModel[str | float | bool | list[int]]):
-    root: str | float | bool | list[int]
 
 
 class RoundClassView(BaseModel):
@@ -48,12 +46,6 @@ class RoundExamView(BaseModel):
 class Audience4(StrEnum):
     CLASSES = "CLASSES"
     STUDENTS = "STUDENTS"
-
-
-class Mode(StrEnum):
-    EXAM = "EXAM"
-    PRACTICE = "PRACTICE"
-    HOMEWORK = "HOMEWORK"
 
 
 class State1(StrEnum):
@@ -152,41 +144,6 @@ class RoundReminderView(BaseModel):
     recipient_count: Annotated[int | None, Field(alias="recipientCount")] = None
     sent_at: Annotated[AwareDatetime, Field(alias="sentAt")]
     text: str
-
-
-class LatePolicy(StrEnum):
-    REJECT = "REJECT"
-    UNTIL_CLOSE = "UNTIL_CLOSE"
-
-
-class RichMark(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    attrs: dict[str, RichValue] | None = None
-    type: str
-
-
-class RichNode(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    attrs: dict[str, RichValue] | None = None
-    content: list[RichNode] | None = None
-    marks: list[RichMark] | None = None
-    text: str | None = None
-    type: str
-
-
-class RichDocument(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    content: list[RichNode]
-    type: str
 
 
 class RoundSettingsRequest(BaseModel):

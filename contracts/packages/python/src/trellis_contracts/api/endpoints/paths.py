@@ -147,6 +147,13 @@ class MediaPaths:
     GET_MEDIA_URL: Final = "/api/media/{id}/url"
 
 
+class MyAssignmentPaths:
+    """Paths of the ``my-assignment`` operations."""
+
+    LIST_MY_ASSIGNMENTS: Final = "/api/me/assignments"
+    GET_MY_EXAM_ASSIGNMENT: Final = "/api/me/assignments/{roundId}"
+
+
 class MyCapabilitiesPaths:
     """Paths of the ``my-capabilities`` operations."""
 
