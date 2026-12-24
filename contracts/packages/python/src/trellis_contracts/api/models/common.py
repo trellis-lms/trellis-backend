@@ -315,3 +315,13 @@ class QuestionView(BaseModel):
     topic: str | None = None
     type: Type2
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
+
+
+class ReviewCardPage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool, Field(alias="hasNext")]
+    items: list[ReviewCardView]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None

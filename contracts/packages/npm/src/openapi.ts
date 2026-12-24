@@ -1281,6 +1281,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReviewDays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/days/{date}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReviewDayAnswers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/days/{date}/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReviewDayDueCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/review/decks": {
         parameters: {
             query?: never;
@@ -1305,6 +1353,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["reviewForecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getReviewProgress"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2283,6 +2347,16 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        DayRatingsView: {
+            /** Format: int32 */
+            again: number;
+            /** Format: int32 */
+            easy: number;
+            /** Format: int32 */
+            good: number;
+            /** Format: int32 */
+            hard: number;
+        };
         DeckRefView: {
             id: string;
             /** @enum {string} */
@@ -2962,6 +3036,35 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ReviewDayAnswerPage: {
+            hasNext: boolean;
+            items: components["schemas"]["ReviewDayAnswerView"][];
+            nextCursor?: string;
+        };
+        ReviewDayAnswerView: {
+            cardId?: string;
+            /** @enum {string} */
+            cardType: "WORD" | "SENTENCE";
+            clientReviewId: string;
+            /** Format: int32 */
+            durationMs: number;
+            /** @enum {string} */
+            rating: "AGAIN" | "HARD" | "GOOD" | "EASY";
+            /** Format: date-time */
+            reviewedAt: string;
+            word: string;
+        };
+        ReviewDayView: {
+            /** Format: int32 */
+            answers: number;
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            due?: number;
+            /** Format: int32 */
+            minutes: number;
+            ratings: components["schemas"]["DayRatingsView"];
+        };
         ReviewHistoryView: {
             /** Format: date-time */
             dueAfter: string;
@@ -2978,6 +3081,15 @@ export interface components {
             /** Format: date */
             studyDate: string;
             undone: boolean;
+        };
+        ReviewProgressView: {
+            /** Format: int32 */
+            minutesToday: number;
+            /** Format: double */
+            retention?: number;
+            /** Format: int32 */
+            streak: number;
+            studiedToday: boolean;
         };
         ReviewQueueView: {
             batch: components["schemas"]["ReviewCardView"][];
@@ -6456,6 +6568,105 @@ export interface operations {
             };
         };
     };
+    listReviewDays: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewDayView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReviewDayAnswers: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewDayAnswerPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReviewDayDueCards: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewCardPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listReviewDecks: {
         parameters: {
             query?: never;
@@ -6503,6 +6714,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ForecastDayView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getReviewProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewProgressView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

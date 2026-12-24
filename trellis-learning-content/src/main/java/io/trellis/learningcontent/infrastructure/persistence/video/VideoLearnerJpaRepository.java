@@ -1,7 +1,6 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -26,9 +25,9 @@ public interface VideoLearnerJpaRepository extends JpaRepository<VideoLearnerEnt
           """
           INSERT INTO video_learner
                  (user_id, time_zone, sentence_cards_automatic, sentence_cards_per_day,
-                  current_streak, longest_streak, last_study_date, created_at, updated_at, version)
+                  created_at, updated_at, version)
           VALUES (:userId, :timeZone, :sentenceCardsAutomatic, :sentenceCardsPerDay,
-                  0, 0, NULL, :now, :now, 1)
+                  :now, :now, 1)
           ON CONFLICT ON CONSTRAINT uq_video_learner_user_id DO NOTHING
           """,
       nativeQuery = true)
@@ -82,30 +81,4 @@ public interface VideoLearnerJpaRepository extends JpaRepository<VideoLearnerEnt
       @Param("perDay") int perDay,
       @Param("updatedAt") Instant updatedAt,
       @Param("expectedVersion") long expectedVersion);
-
-  /**
-   * Moves the streak for a first answer of {@code studyDate}. One guarded statement, so concurrent
-   * answers of the same learner serialize on the row and exactly one of them moves the streak: the
-   * day after the last study day extends it, any other earlier day (or none) restarts it at 1, and
-   * an answer of a day that is not after {@code last_study_date} matches no row.
-   */
-  @Modifying(flushAutomatically = true, clearAutomatically = true)
-  @Query(
-      value =
-          """
-          UPDATE video_learner
-             SET current_streak = CASE WHEN last_study_date = CAST(:studyDate AS date) - 1
-                                       THEN current_streak + 1 ELSE 1 END,
-                 longest_streak = GREATEST(longest_streak,
-                                           CASE WHEN last_study_date = CAST(:studyDate AS date) - 1
-                                                THEN current_streak + 1 ELSE 1 END),
-                 last_study_date = :studyDate,
-                 updated_at = :now,
-                 version = version + 1
-           WHERE id = :id
-             AND (last_study_date IS NULL OR last_study_date < :studyDate)
-          """,
-      nativeQuery = true)
-  int advanceStreak(
-      @Param("id") Long id, @Param("studyDate") LocalDate studyDate, @Param("now") Instant now);
 }

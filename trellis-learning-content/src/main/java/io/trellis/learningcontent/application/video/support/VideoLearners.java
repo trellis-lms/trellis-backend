@@ -26,6 +26,8 @@ public class VideoLearners {
     }
     final Long userId = ActorIds.userIdOf(ctx.actor()).orElseThrow(VideoErrors::learnerRequired);
 
-    return learnerRepository.findOrCreate(VideoLearner.draft(userId, clock.instant()));
+    return learnerRepository
+        .findOrCreate(VideoLearner.draft(userId, clock.instant()))
+        .withSupportedTimeZone();
   }
 }

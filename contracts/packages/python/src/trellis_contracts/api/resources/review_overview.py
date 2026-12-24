@@ -3,14 +3,26 @@
 """Typed operations tagged ``review-overview``."""
 
 from typing import Final
+from urllib.parse import quote
 
 from pydantic import TypeAdapter
 
 from trellis_contracts.api.endpoints.http_names import HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import ReviewOverviewPaths
-from trellis_contracts.api.models.review_overview import DeckView, ForecastDayView, TopicsView
+from trellis_contracts.api.models.common import ReviewCardPage
+from trellis_contracts.api.models.review_overview import (
+    DeckView,
+    ForecastDayView,
+    ReviewDayAnswerPage,
+    ReviewDayView,
+    ReviewProgressView,
+    TopicsView,
+)
 from trellis_contracts.transport import HttpTransport
 
+_LIST_REVIEW_DAYS_RESPONSE: Final[TypeAdapter[list[ReviewDayView]]] = TypeAdapter(
+    list[ReviewDayView]
+)
 _LIST_REVIEW_DECKS_RESPONSE: Final[TypeAdapter[list[DeckView]]] = TypeAdapter(list[DeckView])
 _REVIEW_FORECAST_RESPONSE: Final[TypeAdapter[list[ForecastDayView]]] = TypeAdapter(
     list[ForecastDayView]
@@ -22,6 +34,47 @@ class ReviewOverviewResource:
 
     def __init__(self, http: HttpTransport) -> None:
         self._http = http
+
+    def list_review_days(self, *, month: str) -> list[ReviewDayView]:
+        """``GET /api/review/days``."""
+        params: dict[str, str] = {}
+        params[QueryParam.MONTH] = month
+        response = self._http.request(
+            HttpMethod.GET, ReviewOverviewPaths.LIST_REVIEW_DAYS, params=params
+        )
+        return _LIST_REVIEW_DAYS_RESPONSE.validate_json(response.content)
+
+    def list_review_day_answers(
+        self, date: str, *, first: int | None = None, after: str | None = None
+    ) -> ReviewDayAnswerPage:
+        """``GET /api/review/days/{date}/answers``."""
+        params: dict[str, str] = {}
+        if first is not None:
+            params[QueryParam.FIRST] = str(first)
+        if after is not None:
+            params[QueryParam.AFTER] = after
+        response = self._http.request(
+            HttpMethod.GET,
+            ReviewOverviewPaths.LIST_REVIEW_DAY_ANSWERS.format(date=quote(str(date), safe="")),
+            params=params,
+        )
+        return ReviewDayAnswerPage.model_validate_json(response.content)
+
+    def list_review_day_due_cards(
+        self, date: str, *, first: int | None = None, after: str | None = None
+    ) -> ReviewCardPage:
+        """``GET /api/review/days/{date}/due``."""
+        params: dict[str, str] = {}
+        if first is not None:
+            params[QueryParam.FIRST] = str(first)
+        if after is not None:
+            params[QueryParam.AFTER] = after
+        response = self._http.request(
+            HttpMethod.GET,
+            ReviewOverviewPaths.LIST_REVIEW_DAY_DUE_CARDS.format(date=quote(str(date), safe="")),
+            params=params,
+        )
+        return ReviewCardPage.model_validate_json(response.content)
 
     def list_review_decks(self) -> list[DeckView]:
         """``GET /api/review/decks``."""
@@ -37,6 +90,11 @@ class ReviewOverviewResource:
             HttpMethod.GET, ReviewOverviewPaths.REVIEW_FORECAST, params=params
         )
         return _REVIEW_FORECAST_RESPONSE.validate_json(response.content)
+
+    def get_review_progress(self) -> ReviewProgressView:
+        """``GET /api/review/progress``."""
+        response = self._http.request(HttpMethod.GET, ReviewOverviewPaths.GET_REVIEW_PROGRESS)
+        return ReviewProgressView.model_validate_json(response.content)
 
     def list_review_topics(self, *, language: str | None = None) -> TopicsView:
         """``GET /api/review/topics``."""

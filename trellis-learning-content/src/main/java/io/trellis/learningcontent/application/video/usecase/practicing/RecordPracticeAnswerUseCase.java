@@ -12,7 +12,6 @@ import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.review.support.SentenceCards;
 import io.trellis.learningcontent.application.video.mapper.PracticeAnswerMapper;
 import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
-import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
@@ -27,6 +26,7 @@ import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.policy.PracticeOutcomes;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
+import io.trellis.learningcontent.domain.video.value.StudyDay;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Clock;
 import java.time.Instant;
@@ -40,10 +40,11 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Records one answered practice exercise, the raw material for the learner's progress, review and
  * lessons later. The learner is the signed-in user's {@link VideoLearner}; the study date is the
- * answer's calendar day in that learner's time zone. The same transaction moves the learner's
- * streak, and an {@code Idempotency-Key} makes a resend (the browser re-sends on page leave) return
- * the first result instead of a second row. A miss, or two shaky answers of a sentence in a row,
- * also makes that sentence's review card when the learner lets practice do so.
+ * answer's {@link StudyDay} in that learner's time zone, which is all the streak needs: it is read
+ * from the answers, never counted here. An {@code Idempotency-Key} makes a resend (the browser
+ * re-sends on page leave) return the first result instead of a second row. A miss, or two shaky
+ * answers of a sentence in a row, also makes that sentence's review card when the learner lets
+ * practice do so.
  */
 @Service
 @RequiredArgsConstructor
@@ -52,7 +53,6 @@ public class RecordPracticeAnswerUseCase {
 
   private final PracticeAnswerRepository answerRepository;
   private final VideoLearners learners;
-  private final VideoLearnerRepository learnerRepository;
   private final VideoTranscriptLoader transcriptLoader;
   private final ValidationPipeline<RecordPracticeAnswerCommand> validationPipeline;
   private final SentenceCards sentenceCards;
@@ -72,7 +72,7 @@ public class RecordPracticeAnswerUseCase {
 
     final VideoLearner learner = learners.resolve(ctx);
     final Instant now = DatabaseInstants.now(clock);
-    final LocalDate studyDate = LocalDate.ofInstant(now, ZoneId.of(learner.timeZone()));
+    final LocalDate studyDate = StudyDay.of(now, ZoneId.of(learner.timeZone()));
     final Long transcriptId = transcriptIdOf(command);
     final String sentenceKey = SentenceKeys.of(command.sentence());
     final PracticeOutcome outcome =
@@ -100,8 +100,6 @@ public class RecordPracticeAnswerUseCase {
                 command.selfRating(),
                 command.context(),
                 sentenceKey));
-    // One guarded statement: a second answer of the same day matches no row and changes nothing.
-    learnerRepository.recordStudyDay(learner.id(), studyDate, now);
 
     final SentenceCards.Saved card = sentenceCardIfDue(learner, command, transcriptId, now);
     return card == null

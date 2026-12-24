@@ -895,9 +895,9 @@ Table video_learner {
   time_zone varchar(64) [not null]
   sentence_cards_automatic boolean [not null, default: true]
   sentence_cards_per_day integer [not null, default: `5`]
-  current_streak integer [not null, default: `0`]
-  longest_streak integer [not null, default: `0`]
-  last_study_date date [null]
+  current_streak integer [not null, default: `0`, note: 'unused since 014: the streak is read from the days of the answers']
+  longest_streak integer [not null, default: `0`, note: 'unused since 014']
+  last_study_date date [null, note: 'unused since 014']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
   version bigint [not null]
@@ -1052,10 +1052,11 @@ Table video_practice_answer {
     (learner_id, answered_at, id) [name: 'ix_video_practice_answer_learner']
     (learner_id, youtube_video_id, answered_at) [name: 'ix_video_practice_answer_learner_video']
     (learner_id, youtube_video_id, `md5(sentence_key)`, answered_at, id) [name: 'ix_video_practice_answer_sentence']
+    (learner_id, study_date) [name: 'ix_video_practice_answer_learner_day']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/004-video-practice-answer.sql
-Every answered practice exercise of the video feature, append-only, kept for progress, review scheduling and lesson building (docs/tasks/TL-7). Only answered exercises are written. learner_id is video_learner.id; study_date is the learner's local day at answer time, stored because the time zone can change later. The two indexes are the planned read paths of the progress screens: a learner's history newest first, and per video (latest answer per segment). No foreign keys (ADR 0004): learner_id and transcript_id are ids. learner_id leads both indexes; transcript_id (nullable) has no read path, so it has no index.
+Every answered practice exercise of the video feature, append-only, kept for progress, review scheduling and lesson building (docs/tasks/TL-7). Only answered exercises are written. learner_id is video_learner.id; study_date is the learner's 04:00 study day at answer time, stored because the time zone can change later. The two indexes are the planned read paths of the progress screens: a learner's history newest first, and per video (latest answer per segment). No foreign keys (ADR 0004): learner_id and transcript_id are ids. learner_id leads both indexes; transcript_id (nullable) has no read path, so it has no index.
 Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/013-practice-answer-outcome.sql (outcome, self_rating, context, sentence_key; backfilled; LISTEN_REPEAT; the sentence index, partial WHERE sentence_key IS NOT NULL).
 CONSTRAINT ck_video_practice_answer_kind CHECK ( exercise_kind IN ('FILL_BLANK', 'DICTATION', 'SHADOWING', 'LISTEN_REPEAT'))
 CONSTRAINT ck_video_practice_answer_outcome CHECK (outcome IN ('MISSED', 'SHAKY', 'FINE'))
@@ -1067,6 +1068,7 @@ CONSTRAINT ck_video_practice_answer_answers CHECK (jsonb_typeof(answers) = 'arra
 INDEX ix_video_practice_answer_learner: (learner_id, answered_at DESC, id DESC)
 INDEX ix_video_practice_answer_learner_video: (learner_id, youtube_video_id, answered_at DESC)
 INDEX ix_video_practice_answer_sentence: (learner_id, youtube_video_id, md5(sentence_key), answered_at DESC, id DESC) WHERE sentence_key IS NOT NULL
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/014-study-day-at-four.sql (study_date recomputed to the 04:00 day; index (learner_id, study_date) for the streak's distinct days).
 '''
 }
 

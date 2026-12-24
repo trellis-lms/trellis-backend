@@ -26,6 +26,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
       "trellis.identity.bcrypt-strength=10",
+      // Every test calls from one address, so the per-address baseline would throttle whichever
+      // tests run last. BaselineQuotaTest covers the quota itself.
+      "trellis.rate-limit.http.client=1000000/PT1M",
       "trellis.security.internal-key=" + SecurityTestContext.INTERNAL_KEY
     })
 @ActiveProfiles("test")

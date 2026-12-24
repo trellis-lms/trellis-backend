@@ -1441,6 +1441,33 @@
         ],
         "type": "object"
       },
+      "DayRatingsView": {
+        "properties": {
+          "again": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "easy": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "good": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "hard": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "again",
+          "easy",
+          "good",
+          "hard"
+        ],
+        "type": "object"
+      },
       "DeckRefView": {
         "properties": {
           "id": {
@@ -3806,6 +3833,103 @@
         ],
         "type": "object"
       },
+      "ReviewDayAnswerPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewDayAnswerView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasNext",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ReviewDayAnswerView": {
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "cardType": {
+            "enum": [
+              "WORD",
+              "SENTENCE"
+            ],
+            "type": "string"
+          },
+          "clientReviewId": {
+            "type": "string"
+          },
+          "durationMs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rating": {
+            "enum": [
+              "AGAIN",
+              "HARD",
+              "GOOD",
+              "EASY"
+            ],
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "word": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cardType",
+          "clientReviewId",
+          "durationMs",
+          "rating",
+          "reviewedAt",
+          "word"
+        ],
+        "type": "object"
+      },
+      "ReviewDayView": {
+        "properties": {
+          "answers": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "due": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "minutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ratings": {
+            "$ref": "#/components/schemas/DayRatingsView"
+          }
+        },
+        "required": [
+          "answers",
+          "day",
+          "minutes",
+          "ratings"
+        ],
+        "type": "object"
+      },
       "ReviewHistoryView": {
         "properties": {
           "dueAfter": {
@@ -3859,6 +3983,31 @@
           "stateBefore",
           "studyDate",
           "undone"
+        ],
+        "type": "object"
+      },
+      "ReviewProgressView": {
+        "properties": {
+          "minutesToday": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "retention": {
+            "format": "double",
+            "type": "number"
+          },
+          "streak": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "studiedToday": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "minutesToday",
+          "streak",
+          "studiedToday"
         ],
         "type": "object"
       },
@@ -9743,6 +9892,165 @@
         ]
       }
     },
+    "/api/review/days": {
+      "get": {
+        "operationId": "listReviewDays",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewDayView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-overview"
+        ]
+      }
+    },
+    "/api/review/days/{date}/answers": {
+      "get": {
+        "operationId": "listReviewDayAnswers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDayAnswerPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-overview"
+        ]
+      }
+    },
+    "/api/review/days/{date}/due": {
+      "get": {
+        "operationId": "listReviewDayDueCards",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCardPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-overview"
+        ]
+      }
+    },
     "/api/review/decks": {
       "get": {
         "operationId": "listReviewDecks",
@@ -9800,6 +10108,36 @@
                     "$ref": "#/components/schemas/ForecastDayView"
                   },
                   "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-overview"
+        ]
+      }
+    },
+    "/api/review/progress": {
+      "get": {
+        "operationId": "getReviewProgress",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewProgressView"
                 }
               }
             },

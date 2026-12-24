@@ -30,5 +30,14 @@ public final class ReviewLimits {
   public static final int FORECAST_MAX_DAYS = 60;
   public static final int MAX_DURATION_MS = 300_000;
 
+  /** Retention is measured over this many study days, today included. */
+  public static final int RETENTION_DAYS = 30;
+
+  /** The median answer time reads at most this many of the newest answers. */
+  public static final int MEDIAN_ANSWERS_READ = 200;
+
+  /** What a card is expected to take before the learner has answered any. */
+  public static final Duration DEFAULT_ANSWER_TIME = Duration.ofSeconds(10);
+
   private ReviewLimits() {}
 }
