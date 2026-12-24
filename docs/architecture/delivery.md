@@ -6,10 +6,9 @@ GitHub Actions builds and verifies this repository under
 
 ## GitHub Actions
 
-[CI workflow](../../.github/workflows/ci.yml) runs on pull requests, pushes to `main`, merge queues
-and manual dispatch. There are no path filters, so required checks also complete for documentation
-changes. Feature branches get automatic feedback through their PR; a branch can also be selected
-when dispatching manually after the workflow is available on the default branch.
+[CI workflow](../../.github/workflows/ci.yml) runs on pushes to `main`
+and manual dispatch. Pull requests are covered by the local gate, which runs before every merge; CI
+on `main` is the after-merge check. A branch can also be selected when dispatching manually.
 
 | Job | Verification and output |
 | --- | --- |
@@ -21,9 +20,8 @@ containers; neither Docker-in-Docker nor a running shared Compose stack is neede
 
 Manual **Run workflow** offers boolean `run_tests`, default `true`. With `false`, Gradle uses
 `build -x test -x checkApiContracts`: formatting, compilation, packaging and generated-client checks
-still run, while JUnit, ArchUnit and the Docker-backed API export check are skipped. PR, push and
-merge-queue events always run tests. A manual build without tests is not equivalent to a passing PR
-check.
+still run, while JUnit, ArchUnit and the Docker-backed API export check are skipped. Runs on
+`main` always run tests. A manual build without tests is not equivalent to a passing full run.
 
 Reports are uploaded even after failure (unless cancelled), with seven-day retention. The JAR and
 contract distributions are downloadable artifacts. Container images are built locally and discarded
@@ -35,10 +33,9 @@ Only the release workflow below publishes, and only the contract packages.
 Tools are installed from `mise.toml`; workflow YAML does not duplicate their versions.
 Actions are pinned to full commit SHAs, with weekly Dependabot updates. Workflow tokens have only
 `contents: read`, except the `publish` job of the contract release workflow, which declares its own
-write permissions inside the protected `contracts-release` environment; checkout credentials are not persisted. PR code runs through `pull_request`, not
-`pull_request_target`. Gradle uses the basic GitHub cache provider, with writes restricted to the
+write permissions inside the protected `contracts-release` environment; checkout credentials are not persisted. No workflow uses `pull_request_target`. Gradle uses the basic GitHub cache provider, with writes restricted to the
 default branch. Configuration-cache entries are not shared without an encryption key. No Build Scan
-publication is enabled. Superseded PR runs are cancelled and every default-branch run can finish.
+publication is enabled. Superseded runs on other branches are cancelled and every default-branch run can finish.
 
 ## Repository setup
 
@@ -46,8 +43,8 @@ publication is enabled. Superseded PR runs are cancelled and every default-branc
    `gradle/actions` and `jdx/mise-action` actions. Choose read-only workflow
    permissions. No repository secret is required.
 2. Merge the workflow into the default branch to expose **Actions → CI → Run workflow**.
-3. Run once with `run_tests=true`, then make **Backend build** and **Contract packages** required
-   checks in the branch ruleset. Require pull requests and prevent direct pushes as appropriate.
+3. Run once with `run_tests=true`. Do not make CI jobs required checks in the branch ruleset: they do
+   not run on pull requests. Require pull requests and prevent direct pushes as appropriate.
 4. Review Dependabot action updates. Contract release settings: see below. Deployment settings
    belong to a later approved workflow.
 
