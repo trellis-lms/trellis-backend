@@ -63,10 +63,10 @@ public final class CaptionSourceMapper {
   public static CaptionSourceActivityView toCaptionSourceActivityView(
       final CaptionSource source, final CaptionUsageRecord record) {
     if (record == null) {
-      return new CaptionSourceActivityView(source, 0, 0, 0);
+      return new CaptionSourceActivityView(source, 0, 0, 0, 0);
     }
     return new CaptionSourceActivityView(
-        source, record.calls(), record.successes(), record.costMicros());
+        source, record.calls(), record.settled(), record.successes(), record.costMicros());
   }
 
   /** One entry per account and day from {@code from} to {@code to}, days without a call as zero. */
@@ -93,8 +93,8 @@ public final class CaptionSourceMapper {
         .map(
             record ->
                 new CaptionUsageDayView(
-                    day, record.calls(), record.successes(), record.costMicros()))
-        .orElseGet(() -> new CaptionUsageDayView(day, 0, 0, 0));
+                    day, record.calls(), record.settled(), record.successes(), record.costMicros()))
+        .orElseGet(() -> new CaptionUsageDayView(day, 0, 0, 0, 0));
   }
 
   public static CaptionChangeSetView toCaptionChangeSetView(

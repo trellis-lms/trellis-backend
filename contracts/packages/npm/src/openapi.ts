@@ -1734,6 +1734,8 @@ export interface components {
             calls: number;
             /** Format: int64 */
             costMicros: number;
+            /** Format: int32 */
+            settled: number;
             /** @enum {string} */
             source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
             /** Format: int32 */
@@ -1774,6 +1776,8 @@ export interface components {
             costMicros: number;
             /** Format: date */
             day: string;
+            /** Format: int32 */
+            settled: number;
             /** Format: int32 */
             successes: number;
         };

@@ -31,6 +31,9 @@ public class CaptionSourceUsageEntity {
   @Column(name = "calls", nullable = false)
   private int calls;
 
+  @Column(name = "settled", nullable = false)
+  private int settled;
+
   @Column(name = "successes", nullable = false)
   private int successes;
 

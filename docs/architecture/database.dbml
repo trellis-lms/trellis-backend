@@ -780,12 +780,14 @@ Table caption_source_usage {
   calls integer [not null]
   successes integer [not null]
   cost_micros bigint [not null]
+  settled integer [not null, default: 0]
   indexes {
     (source, usage_day) [unique, name: 'uq_caption_source_usage']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
 Calls and cost of one source on one UTC day; the caps are checked against this row in the statement that adds to it. Kept.
+`settled` (010-caption-source-usage-settled.sql) counts the calls that have ended, whatever their outcome.
 '''
 }
 

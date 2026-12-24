@@ -26,7 +26,10 @@ public interface CaptionUsageRepository {
 
   void settle(String key, CaptionCallOutcome outcome, long costMicros, long durationMs);
 
-  /** Corrects a day's cost by the difference to what was reserved, and counts a success. */
+  /**
+   * Corrects a day's cost by the difference to what was reserved and counts the call as settled,
+   * and as a success when it was one.
+   */
   void correct(CaptionSource source, LocalDate day, long costDifference, boolean succeeded);
 
   List<CaptionUsageRecord> between(LocalDate from, LocalDate to);

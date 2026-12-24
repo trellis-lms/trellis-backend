@@ -49,7 +49,7 @@ foreign keys (ADR 0004), `TIMESTAMPTZ`.
 | `caption_source_policy` | One (`id = 1`, like `platform_maintenance`) | `version`, `updated_at`, `updated_by` |
 | `caption_source_setting` | One per source | `source` unique, `position` unique and deferrable, `enabled`, `daily_cost_cap_micros`, `daily_call_cap`, `resting_until` |
 | `caption_provider_key` | At most one per provider | `provider` unique, `ciphertext`, `key_version`, `last_four`, `rejected_at`, `saved_by`, `saved_at` |
-| `caption_source_usage` | One per source and UTC day | unique (`source`, `usage_day`), `calls`, `successes`, `cost_micros` |
+| `caption_source_usage` | One per source and UTC day | unique (`source`, `usage_day`), `calls`, `settled`, `successes`, `cost_micros` |
 | `caption_source_reservation` | One per call | `reservation_key` unique, `source`, `usage_day`, `state` (`RESERVED`, `SETTLED`), `cost_micros`, `outcome`, `duration_ms`, `created_at` |
 | `caption_source_change` | One per change | `change_set_id` (one value per save, so the page shows one history entry with its list of changes), `kind`, `source` or `provider`, `changed_by`, `changed_at` |
 

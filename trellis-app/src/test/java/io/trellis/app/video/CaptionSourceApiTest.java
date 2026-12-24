@@ -551,6 +551,7 @@ class CaptionSourceApiTest {
     val repeated = reserve(worker, first);
     val settle = Map.of("outcome", "SUCCEEDED", "costMicros", 800, "durationMs", 1_200);
     val result = SOURCES + "/reservations/" + first + "/result";
+    val beforeSettle = activityToday(admin, "DAMI");
     val settled = http.request(port, "PUT", result, worker, settle);
     val settledAgain = http.request(port, "PUT", result, worker, settle);
 
@@ -559,14 +560,11 @@ class CaptionSourceApiTest {
     assertTrue(repeated);
     assertEquals(HttpStatus.NO_CONTENT.value(), settled.statusCode(), settled.body());
     assertEquals(HttpStatus.NO_CONTENT.value(), settledAgain.statusCode());
-    val today =
-        read(admin)
-            .path("today")
-            .valueStream()
-            .filter(item -> item.path("source").asString().equals("DAMI"))
-            .findFirst()
-            .orElseThrow();
+    assertEquals(3, beforeSettle.path("calls").asInt());
+    assertEquals(0, beforeSettle.path("settled").asInt());
+    val today = activityToday(admin, "DAMI");
     assertEquals(3, today.path("calls").asInt());
+    assertEquals(1, today.path("settled").asInt());
     assertEquals(1, today.path("successes").asInt());
     assertEquals(2_600, today.path("costMicros").asLong());
     // DAMI is the only Apify source used, so the account's day is its day.
@@ -583,6 +581,7 @@ class CaptionSourceApiTest {
     assertEquals(7, apify.path("days").size());
     val spent = apify.path("days").get(6);
     assertEquals(3, spent.path("calls").asInt());
+    assertEquals(1, spent.path("settled").asInt());
     assertEquals(1, spent.path("successes").asInt());
     assertEquals(2_600, spent.path("costMicros").asLong());
     assertEquals(0, apify.path("days").get(0).path("calls").asInt());
@@ -817,6 +816,15 @@ class CaptionSourceApiTest {
 
   private static String admin() {
     return jwt(UUID.randomUUID().toString(), RoleFixtures.ADMINISTRATOR_ROLE);
+  }
+
+  private JsonNode activityToday(final String token, final String source) throws Exception {
+    return read(token)
+        .path("today")
+        .valueStream()
+        .filter(item -> item.path("source").asString().equals(source))
+        .findFirst()
+        .orElseThrow();
   }
 
   private JsonNode read(final String token) throws Exception {
