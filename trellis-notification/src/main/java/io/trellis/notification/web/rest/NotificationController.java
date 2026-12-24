@@ -1,9 +1,13 @@
 package io.trellis.notification.web.rest;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.notification.api.dto.NotificationAudience;
+import io.trellis.notification.api.dto.NotificationSeverity;
+import io.trellis.notification.api.dto.NotificationStatus;
 import io.trellis.notification.api.error.NotificationErrorCode;
 import io.trellis.notification.api.security.NotificationRateLimitPolicies;
 import io.trellis.notification.application.usecase.authoring.CreateNotificationUseCase;
@@ -71,10 +75,41 @@ class NotificationController {
       RequestContext ctx,
       @RequestParam(defaultValue = "" + ListNotificationsQuery.DEFAULT_FIRST) int first,
       @RequestParam(required = false) String after,
-      @RequestParam(required = false) NotificationAudience audience,
-      @RequestParam(required = false) String query) {
-    return NotificationResponseMapper.toNotificationPage(
-        listNotifications.execute(ctx, new ListNotificationsQuery(first, after, audience, query)));
+      @Parameter(schema = @Schema(implementation = NotificationAudience.class))
+          @RequestParam(required = false)
+          String audience,
+      @RequestParam(required = false) String query,
+      @Parameter(schema = @Schema(implementation = NotificationStatus.class))
+          @RequestParam(required = false)
+          String status,
+      @Parameter(schema = @Schema(implementation = NotificationSeverity.class))
+          @RequestParam(required = false)
+          String severity,
+      @Parameter(schema = @Schema(type = "string", format = "date-time"))
+          @RequestParam(required = false)
+          String createdFrom,
+      @Parameter(schema = @Schema(type = "string", format = "date-time"))
+          @RequestParam(required = false)
+          String createdTo,
+      @Parameter(schema = @Schema(type = "string", format = "date-time"))
+          @RequestParam(required = false)
+          String publishedFrom,
+      @Parameter(schema = @Schema(type = "string", format = "date-time"))
+          @RequestParam(required = false)
+          String publishedTo) {
+    ListNotificationsQuery listQuery =
+        new ListNotificationsQuery(
+            first,
+            after,
+            audience,
+            query,
+            status,
+            severity,
+            createdFrom,
+            createdTo,
+            publishedFrom,
+            publishedTo);
+    return NotificationResponseMapper.toNotificationPage(listNotifications.execute(ctx, listQuery));
   }
 
   @GetMapping("/{code}")

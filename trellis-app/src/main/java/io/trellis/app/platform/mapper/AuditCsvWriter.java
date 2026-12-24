@@ -16,7 +16,7 @@ public final class AuditCsvWriter {
   public static final String CONTENT_TYPE = "text/csv;charset=UTF-8";
   public static final String DOWNLOAD = "attachment; filename=\"audit-events.csv\"";
   private static final String HEADER =
-      "id,eventId,occurredAt,actorType,actorId,action,aggregateType,aggregateId,correlationId,traceId\r\n";
+      "id,occurredAt,actorType,actorId,action,aggregateType,aggregateId,correlationId,traceId\r\n";
   private static final String FORMULA_PREFIXES = "=+-@";
 
   private AuditCsvWriter() {}
@@ -27,7 +27,6 @@ public final class AuditCsvWriter {
     writer.write(HEADER);
     for (final AuditEventRecord row : rows) {
       final String[] cells = {
-        Long.toString(row.id()),
         Long.toString(row.id()),
         row.occurredAt().toString(),
         row.actorType(),

@@ -54,6 +54,10 @@ public final class IdentityMessages {
 
   public static final String REVISION_BELOW_ONE = "revision must be at least 1";
 
+  public static final String NEVER_SIGNED_IN_WITH_RANGE =
+      "neverSignedIn cannot be combined with a last sign-in range";
+  public static final String ROLE_FILTER_UNKNOWN = "role must be the name of a system role";
+
   public static final String ROLE_GRANT_NOT_FOUND = "Role grant %s was not found";
   public static final String ROLE_NOT_DEFINED = "Role %s is not defined";
 

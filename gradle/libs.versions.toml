@@ -10,6 +10,8 @@ bucket4j = "8.22.0"
 json-schema-validator = "3.0.9"
 # springdoc 3.0.x is the line built on Spring Boot 4.0 (3.1+ moved to Boot 4.1).
 springdoc = "3.0.3"
+# For the module controllers that describe a parameter; keep it at the version springdoc brings.
+swagger = "2.2.47"
 
 [libraries]
 # Version comes from the Spring Boot BOM, which manages org.projectlombok:lombok.
@@ -45,4 +47,5 @@ bucket4j-core = { module = "com.bucket4j:bucket4j_jdk17-core", version.ref = "bu
 bucket4j-lettuce = { module = "com.bucket4j:bucket4j_jdk17-lettuce", version.ref = "bucket4j" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 springdoc-openapi-webmvc-api = { module = "org.springdoc:springdoc-openapi-starter-webmvc-api", version.ref = "springdoc" }
+swagger-annotations = { module = "io.swagger.core.v3:swagger-annotations-jakarta", version.ref = "swagger" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }

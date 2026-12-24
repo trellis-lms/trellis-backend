@@ -55,6 +55,13 @@ public final class CommonMessages {
 
   public static final String UUID_NOT_V7 = "Not a UUIDv7: %s";
 
+  public static final String FILTER_VALUE_UNKNOWN = "%s must be one of %s";
+  public static final String FILTER_BOOLEAN_INVALID = "%s must be true or false";
+  public static final String FILTER_INSTANT_INVALID =
+      "%s must be an ISO-8601 date-time with an offset";
+  public static final String FILTER_RANGE_INVERTED = "%s must not be after %s";
+  public static final String FILTER_TEXT_INVALID = "%s must not contain control characters";
+
   public static final class Fields {
     public static final String ACTOR = "actor";
     public static final String ACTOR_ID = "actor id";

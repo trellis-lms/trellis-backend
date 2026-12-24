@@ -179,6 +179,9 @@ class AuditExplorerTest {
     // Then
     assertEquals(200, response.statusCode(), response.body());
     assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("text/csv"));
+    assertEquals(
+        "id,occurredAt,actorType,actorId,action,aggregateType,aggregateId,correlationId,traceId",
+        response.body().lines().findFirst().orElseThrow());
     assertTrue(response.body().contains("\"'=SUM(1,2)\""));
     assertTrue(response.body().contains("\"quoted\"\"value\""));
     val trail =

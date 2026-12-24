@@ -14,6 +14,11 @@ public interface RoleRepository extends Repository<RoleEntity, Long> {
             """)
   Optional<RoleEntity> systemRole(String name);
 
+  @Query(
+      nativeQuery = true,
+      value = "SELECT r.id FROM role r WHERE r.name = :name AND r.tenant_id IS NULL")
+  Optional<Long> systemRoleId(String name);
+
   /**
    * Locks, in id order, every system role that carries the permission. Roles are defined by
    * migrations and never deleted, so while anyone holds the permission these rows exist and make a

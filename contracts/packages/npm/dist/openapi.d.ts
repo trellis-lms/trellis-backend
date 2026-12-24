@@ -4312,8 +4312,14 @@ export interface operations {
         parameters: {
             query?: {
                 after?: string;
+                createdFrom?: string;
+                createdTo?: string;
                 first?: number;
+                lastSignInFrom?: string;
+                lastSignInTo?: string;
+                neverSignedIn?: boolean;
                 q?: string;
+                role?: string;
                 status?: "PENDING_VERIFICATION" | "ACTIVE" | "DISABLED";
                 type?: "USER" | "SERVICE";
             };
@@ -6522,8 +6528,14 @@ export interface operations {
             query?: {
                 after?: string;
                 audience?: "ALL" | "STAFF";
+                createdFrom?: string;
+                createdTo?: string;
                 first?: number;
+                publishedFrom?: string;
+                publishedTo?: string;
                 query?: string;
+                severity?: "INFO" | "WARNING" | "CRITICAL";
+                status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
             };
             header?: never;
             path?: never;

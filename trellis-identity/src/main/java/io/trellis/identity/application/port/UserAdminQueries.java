@@ -10,8 +10,12 @@ import java.util.Optional;
 /** Read side of the administrator's user directory; every method is one statement. */
 public interface UserAdminQueries {
 
-  /** Users newest first, by id. */
-  CursorPage<AdminUserSummary> page(UserDirectoryFilter filter, String after, int limit);
+  /** Users newest first, by id; a role grant counts when it is unexpired at {@code now}. */
+  CursorPage<AdminUserSummary> page(
+      UserDirectoryFilter filter, Instant now, String after, int limit);
+
+  /** The id of the system role with this name, empty when there is none. */
+  Optional<Long> systemRoleId(String name);
 
   /** The account with its security summary as of {@code now}, empty when there is none. */
   Optional<AdminUserDetail> detail(Long userId, Instant now);

@@ -11,6 +11,7 @@ import io.trellis.identity.application.view.AdminUserSession;
 import io.trellis.identity.application.view.AdminUserSummary;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
+import io.trellis.identity.infrastructure.persistence.authorization.RoleRepository;
 import io.trellis.identity.infrastructure.persistence.session.UserSessionHistoryEntity;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.persistence.keyset.KeyType;
@@ -19,6 +20,7 @@ import io.trellis.platform.persistence.keyset.KeysetQuery.SortKey;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -44,6 +46,37 @@ public class JpaUserAdminQueries implements UserAdminQueries {
   private static final char LIKE_ANY_ONE = '_';
   private static final String PREFIX_MATCHES =
       "(lower(u.email) LIKE :prefix ESCAPE '!' OR lower(u.display_name) LIKE :prefix ESCAPE '!')";
+  private static final String CREATED_FROM = "u.created_at >= :createdFrom";
+  private static final String CREATED_TO = "u.created_at <= :createdTo";
+  // Which grants make a user hold a role; the list filter and the detail must not differ.
+  private static final String EFFECTIVE_GLOBAL_GRANT =
+      """
+      rg.scope_type = :global
+      AND rg.scope_id = :global
+      AND (rg.expires_at IS NULL OR rg.expires_at > :now)
+      """;
+  // By role id, not name: the planner only picks the (role_id, user_id) index for a value it knows.
+  private static final String HOLDS_ROLE =
+      """
+      EXISTS (SELECT 1
+                FROM role_grant rg
+               WHERE rg.user_id = u.id
+                 AND rg.role_id = :roleId
+                 AND %s)
+      """
+          .formatted(EFFECTIVE_GLOBAL_GRANT);
+  // The last sign-in is the newest session in the permanent history. Asking "any at or after the
+  // start" and "none after the end" says the same about that newest row without aggregating, and
+  // both are answered by the (user_id, created_at) index.
+  private static final String SIGNED_IN =
+      "EXISTS (SELECT 1 FROM user_session_history h WHERE h.user_id = u.id)";
+  private static final String NEVER_SIGNED_IN = "NOT " + SIGNED_IN;
+  private static final String SIGNED_IN_SINCE =
+      "EXISTS (SELECT 1 FROM user_session_history h"
+          + " WHERE h.user_id = u.id AND h.created_at >= :lastSignInFrom)";
+  private static final String NOT_SIGNED_IN_AFTER =
+      "NOT EXISTS (SELECT 1 FROM user_session_history h"
+          + " WHERE h.user_id = u.id AND h.created_at > :lastSignInTo)";
   private static final KeysetQuery USER_KEYSET =
       KeysetQuery.descending(SortKey.of("u.id", KeyType.LONG));
 
@@ -62,12 +95,11 @@ public class JpaUserAdminQueries implements UserAdminQueries {
                 FROM role_grant rg
                 JOIN role r ON r.id = rg.role_id AND r.tenant_id IS NULL
                WHERE rg.user_id = u.id
-                 AND rg.scope_type = :global
-                 AND rg.scope_id = :global
-                 AND (rg.expires_at IS NULL OR rg.expires_at > :now)) AS role_names
+                 AND %s) AS role_names
         FROM users u
        WHERE u.id = :userId
-      """;
+      """
+          .formatted(EFFECTIVE_GLOBAL_GRANT);
   // Role names are lower-case slugs, so a comma never occurs inside one.
   private static final String ROLE_SEPARATOR = ",";
 
@@ -93,20 +125,14 @@ public class JpaUserAdminQueries implements UserAdminQueries {
 
   @PersistenceContext private EntityManager entities;
   private final CursorCodec cursors;
+  private final RoleRepository roles;
 
   @Override
   @Transactional(readOnly = true)
   public CursorPage<AdminUserSummary> page(
-      final UserDirectoryFilter filter, final String after, final int limit) {
+      final UserDirectoryFilter filter, final Instant now, final String after, final int limit) {
     final Cursor cursor = after == null ? null : cursors.decode(after);
-    final FilteredSelect select =
-        FilteredSelect.from(LIST_SELECT)
-            .andIfPresent(STATUS_IS, "status", filter.status(), UserStatus::name)
-            .andIfPresent(TYPE_IS, "type", filter.type(), UserType::name);
-    if (filter.prefix() != null && !filter.prefix().isBlank()) {
-      select.and(PREFIX_MATCHES).bind("prefix", likePrefix(filter.prefix().strip()));
-    }
-    select.seek(USER_KEYSET, cursor, limit);
+    final FilteredSelect select = select(filter, now).seek(USER_KEYSET, cursor, limit);
 
     final List<AdminUserSummary> rows =
         run(select, UserEntity.class).stream()
@@ -156,6 +182,44 @@ public class JpaUserAdminQueries implements UserAdminQueries {
             .setParameter("userId", userId)
             .setParameter("sessionId", sessionId)
             .getSingleResult();
+  }
+
+  private static FilteredSelect select(final UserDirectoryFilter filter, final Instant now) {
+    final FilteredSelect select =
+        FilteredSelect.from(LIST_SELECT)
+            .andIfPresent(STATUS_IS, "status", filter.status(), UserStatus::name)
+            .andIfPresent(TYPE_IS, "type", filter.type(), UserType::name)
+            .andIfPresent(CREATED_FROM, "createdFrom", filter.createdFrom(), Timestamp::from)
+            .andIfPresent(CREATED_TO, "createdTo", filter.createdTo(), Timestamp::from)
+            .andIfPresent(
+                SIGNED_IN_SINCE, "lastSignInFrom", filter.lastSignInFrom(), Timestamp::from)
+            .andIfPresent(
+                NOT_SIGNED_IN_AFTER, "lastSignInTo", filter.lastSignInTo(), Timestamp::from);
+
+    // An end alone would also match an account that never signed in.
+    if (filter.lastSignInTo() != null && filter.lastSignInFrom() == null) {
+      select.and(SIGNED_IN);
+    }
+    if (filter.neverSignedIn()) {
+      select.and(NEVER_SIGNED_IN);
+    }
+    if (filter.prefix() != null) {
+      select.and(PREFIX_MATCHES).bind("prefix", likePrefix(filter.prefix()));
+    }
+    if (filter.roleId() != null) {
+      select
+          .and(HOLDS_ROLE)
+          .bind("roleId", filter.roleId())
+          .bind("global", ResourceScope.GLOBAL)
+          .bind("now", now);
+    }
+    return select;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Long> systemRoleId(final String name) {
+    return roles.systemRoleId(name);
   }
 
   private List<?> run(final FilteredSelect select, final Class<?> resultClass) {
