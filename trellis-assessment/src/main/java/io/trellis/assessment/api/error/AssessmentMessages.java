@@ -45,6 +45,10 @@ public final class AssessmentMessages {
 
   public static final String EXAM_ROUND_NOT_FOUND = "Exam round %s not found";
   public static final String EXAM_LINK_NOT_FOUND = "No exam has this link";
+  public static final String EXAM_GUEST_LIMIT_REACHED = "This exam takes no more guests";
+  public static final String GUEST_NAME_INVALID = "%s must be one line of 1 to %s characters";
+  public static final String GUEST_EMAIL_INVALID =
+      "%s must be an email address of at most %s characters";
   public static final String LINK_CODE_EXHAUSTED = "No free link code was found in %s tries";
   public static final String ROUND_CLASS_NOT_FOUND = "Class %s not found";
   public static final String ROUND_CLASS_ARCHIVED = "Class %s is archived";
@@ -116,6 +120,8 @@ public final class AssessmentMessages {
   public static final String TAKER_ONE_ID = "A seat is a student's or a guest's, exactly one";
 
   public static final class Fields {
+    public static final String GUEST_NAME = "name";
+    public static final String GUEST_EMAIL = "email";
     public static final String SECONDS_PER_QUESTION = "settings.secondsPerQuestion";
     public static final String MIN_SCORE = "minScore";
     public static final String HANDED_IN_FROM = "handedInFrom";

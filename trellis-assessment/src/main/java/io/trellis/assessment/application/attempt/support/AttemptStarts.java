@@ -7,7 +7,7 @@ import io.trellis.assessment.application.attempt.port.AttemptRepository;
 import io.trellis.assessment.application.attempt.view.CreatedAttemptView;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
-import io.trellis.assessment.application.round.support.StudentRounds;
+import io.trellis.assessment.application.round.support.SeenRound;
 import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.assessment.domain.attempt.model.AttemptEvent;
 import io.trellis.assessment.domain.attempt.model.AttemptEventKind;
@@ -42,7 +42,7 @@ public class AttemptStarts {
 
   public CreatedAttemptView start(
       final RequestContext ctx,
-      final StudentRounds.SeenRound seen,
+      final SeenRound seen,
       final Taker taker,
       final AttemptClient client) {
     final ExamRound round = seen.round();
@@ -69,10 +69,7 @@ public class AttemptStarts {
   }
 
   private Long create(
-      final StudentRounds.SeenRound seen,
-      final Taker taker,
-      final AttemptClient client,
-      final Instant now) {
+      final SeenRound seen, final Taker taker, final AttemptClient client, final Instant now) {
     final ExamRound round = seen.round();
     final int used = attemptRepository.countOf(round.id(), taker);
     requireNewAttempt(seen, used, now);
@@ -105,8 +102,7 @@ public class AttemptStarts {
     return created.id();
   }
 
-  private static void requireNewAttempt(
-      final StudentRounds.SeenRound seen, final int used, final Instant now) {
+  private static void requireNewAttempt(final SeenRound seen, final int used, final Instant now) {
     final String roundId = seen.round().id().toString();
     NewAttemptPolicy.refusal(seen.round().settings(), used, seen.linkClosed(), now)
         .ifPresent(

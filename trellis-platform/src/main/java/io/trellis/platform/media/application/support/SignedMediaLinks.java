@@ -1,6 +1,7 @@
 package io.trellis.platform.media.application.support;
 
 import io.trellis.platform.media.api.MediaLinks;
+import io.trellis.platform.media.application.MediaProperties;
 import io.trellis.platform.media.application.model.MediaStatus;
 import io.trellis.platform.media.application.model.StoredMedia;
 import io.trellis.platform.media.application.port.MediaStore;
@@ -19,6 +20,12 @@ import org.springframework.stereotype.Service;
 public class SignedMediaLinks implements MediaLinks {
   private final MediaStore mediaStore;
   private final ObjectStorage objectStorage;
+  private final MediaProperties properties;
+
+  @Override
+  public Map<String, Link> linksTo(final Collection<String> refs) {
+    return linksTo(refs, properties.urlTtl());
+  }
 
   @Override
   public Map<String, Link> linksTo(final Collection<String> refs, final Duration ttl) {
@@ -34,6 +41,6 @@ public class SignedMediaLinks implements MediaLinks {
 
   private Link linkTo(final StoredMedia media, final Duration ttl) {
     final ObjectStorage.PresignedRequest signed = objectStorage.presignGet(media.objectKey(), ttl);
-    return new Link(signed.url().toString(), signed.expiresAt());
+    return new Link(signed.url().toString(), signed.expiresAt(), media.width(), media.height());
   }
 }

@@ -21,6 +21,7 @@ public final class LinkMapper {
 
   /**
    * @param assignment a seated viewer's own line, else null
+   * @param guestName a seated guest's name, else null
    */
   public static ExamLinkView toExamLinkView(
       final ExamRound round,
@@ -28,6 +29,7 @@ public final class LinkMapper {
       final String teacherName,
       final int questionCount,
       final AssignmentItem assignment,
+      final String guestName,
       final Instant now) {
     final RoundSettings settings = round.settings();
     final RoundState state = round.stateAt(now);
@@ -50,6 +52,7 @@ public final class LinkMapper {
         settings.requireFullScreen(),
         settings.leaveLimit(),
         ResultDisclosure.opensAtHandIn(settings),
-        assignment);
+        assignment,
+        guestName);
   }
 }

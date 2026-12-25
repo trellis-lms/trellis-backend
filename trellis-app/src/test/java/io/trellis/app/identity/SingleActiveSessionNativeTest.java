@@ -75,7 +75,9 @@ import tools.jackson.databind.json.JsonMapper;
       "trellis.identity.single-session.enabled=true",
       "trellis.rate-limit.http.auth=1000/PT1M",
       "trellis.rate-limit.http.session=1000/PT1M",
-      "trellis.rate-limit.policies.identity-login=1000/PT1M"
+      "trellis.rate-limit.policies.identity-login=1000/PT1M",
+      // This test proves a forwarded address of an untrusted caller is ignored.
+      "trellis.rate-limit.http.trusted-proxies="
     })
 @RequiredArgsConstructor
 class SingleActiveSessionNativeTest {

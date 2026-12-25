@@ -10,6 +10,7 @@ import io.trellis.assessment.application.attempt.view.CreatedAttemptView;
 import io.trellis.assessment.application.link.port.LinkRepository;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
+import io.trellis.assessment.application.round.support.SeenRound;
 import io.trellis.assessment.application.round.support.StudentRounds;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.attempt.model.AttemptClient;
@@ -69,14 +70,13 @@ public class StartLinkAttemptUseCase {
       throw AssessmentErrors.attemptNotAllowed(round.id().toString());
     }
 
-    final Optional<StudentRounds.SeenRound> seen = studentRounds.find(studentId, round.id());
+    final Optional<SeenRound> seen = studentRounds.find(studentId, round.id());
     return starts.start(
         ctx, seen.orElseGet(() -> seat(studentId, round, link)), Taker.student(studentId), client);
   }
 
   /** Gives a person who does not reach the round a seat in it, through a working code. */
-  private StudentRounds.SeenRound seat(
-      final Long studentId, final ExamRound round, final ExamRoundLink link) {
+  private SeenRound seat(final Long studentId, final ExamRound round, final ExamRoundLink link) {
     if (!link.enabled()) {
       throw AssessmentErrors.examLinkNotFound();
     }

@@ -28,6 +28,9 @@ public class QuestionPictures {
   /** {@code media_ref.owner_type} of a question revision. */
   public static final String OWNER_TYPE = "QUESTION_REVISION";
 
+  /** The fields a paper shows while it is sat: never an explanation or an answer. */
+  public static final Set<MediaField> ON_THE_PAPER = Set.of(MediaField.PROMPT, MediaField.CHOICE);
+
   private final MediaReferences mediaReferences;
 
   /** Records the pictures of a revision just written; each must be a ready picture of the owner. */

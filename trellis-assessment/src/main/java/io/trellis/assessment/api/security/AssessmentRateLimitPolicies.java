@@ -29,5 +29,14 @@ public final class AssessmentRateLimitPolicies {
   /** Connections opened, per address. */
   public static final String LIVE_HANDSHAKE = "assessment.live-handshake";
 
+  /** Reading what is behind a link's code, per address. */
+  public static final String LINK_LOOKUP = "assessment.link-lookup";
+
+  /** Creating a guest, per address. */
+  public static final String GUEST_CREATE = "assessment.guest-create";
+
+  /** Every write of a guest's attempt, per guest key; many guests share one address. */
+  public static final String GUEST_WRITE = "assessment.guest-write";
+
   private AssessmentRateLimitPolicies() {}
 }

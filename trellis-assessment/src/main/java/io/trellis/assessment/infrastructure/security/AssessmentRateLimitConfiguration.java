@@ -34,6 +34,33 @@ public class AssessmentRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.assessment-live-handshake:1200/PT1M}")
   private String liveHandshake;
 
+  @Value("${trellis.rate-limit.policies.assessment-link-lookup:120/PT1M,1200/PT1H}")
+  private String linkLookup;
+
+  @Value("${trellis.rate-limit.policies.assessment-guest-create:60/PT1M,600/PT1H}")
+  private String guestCreate;
+
+  @Value("${trellis.rate-limit.policies.assessment-guest-write:120/PT1M}")
+  private String guestWrite;
+
+  @Bean
+  RateLimitPolicy assessmentLinkLookupPolicy() {
+    return RateLimitPolicies.parse(
+        AssessmentRateLimitPolicies.LINK_LOOKUP, "address", value -> value, linkLookup);
+  }
+
+  @Bean
+  RateLimitPolicy assessmentGuestCreatePolicy() {
+    return RateLimitPolicies.parse(
+        AssessmentRateLimitPolicies.GUEST_CREATE, "address", value -> value, guestCreate);
+  }
+
+  @Bean
+  RateLimitPolicy assessmentGuestWritePolicy() {
+    return RateLimitPolicies.parse(
+        AssessmentRateLimitPolicies.GUEST_WRITE, "guest", value -> value, guestWrite);
+  }
+
   @Bean
   RateLimitPolicy assessmentLiveWritePolicy() {
     return RateLimitPolicies.parse(

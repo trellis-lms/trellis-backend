@@ -6,12 +6,10 @@ import io.trellis.assessment.api.ExamAssignmentDetail;
 import io.trellis.assessment.api.dto.ExamLinkViewer;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
-import io.trellis.assessment.application.link.mapper.LinkMapper;
 import io.trellis.assessment.application.link.port.LinkRepository;
+import io.trellis.assessment.application.link.support.ExamLinkSummaries;
 import io.trellis.assessment.application.link.view.ExamLinkView;
-import io.trellis.assessment.application.round.port.RoundQueries;
 import io.trellis.assessment.application.round.port.RoundRepository;
-import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.StudentRounds;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.link.model.ExamRoundLink;
@@ -19,8 +17,6 @@ import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.id.ShortCode;
-import io.trellis.identity.api.UserDisplayNames;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,14 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class GetExamLinkUseCase {
-  private static final String UNKNOWN_NAME = "";
-
   private final LinkRepository linkRepository;
   private final RoundRepository roundRepository;
-  private final RoundQueries roundQueries;
   private final StudentRounds studentRounds;
-  private final UserDisplayNames displayNames;
-  private final RoundClock clock;
+  private final ExamLinkSummaries summaries;
 
   @RequiresPermission(
       anyOf = {AssessmentPermissions.ATTEMPT_TAKE, AssessmentPermissions.EXAM_ROUND_READ})
@@ -65,13 +57,7 @@ public class GetExamLinkUseCase {
       throw AssessmentErrors.examLinkNotFound();
     }
 
-    return LinkMapper.toExamLinkView(
-        round,
-        viewer,
-        displayNames.namesOf(List.of(round.ownerId())).getOrDefault(round.ownerId(), UNKNOWN_NAME),
-        roundQueries.examsOf(List.of(round.id())).get(round.id()).questionCount(),
-        own,
-        clock.now());
+    return summaries.of(round, viewer, own, null);
   }
 
   private static ExamLinkViewer viewerOf(final boolean owner, final AssignmentItem own) {

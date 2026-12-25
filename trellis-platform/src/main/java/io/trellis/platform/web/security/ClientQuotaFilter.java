@@ -20,6 +20,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Baseline quota per client address for every {@code /api} request (TL-170 D3), whatever its route
  * and whether or not it is authenticated. It fails open when the limiter store is down: the
  * route-specific policies of {@link HttpRateLimitFilter} still fail closed where abuse is costly.
+ * The guest routes have a wider quota of their own, because a whole class behind one address takes
+ * an exam on them without any account to be counted by.
  */
 @RequiredArgsConstructor
 public final class ClientQuotaFilter extends OncePerRequestFilter {
@@ -33,6 +35,7 @@ public final class ClientQuotaFilter extends OncePerRequestFilter {
       ClientQuotaFilter.class.getName() + ".INTERNAL_CALLER";
 
   private static final String API_PREFIX = "/api/";
+  private static final String GUEST_PREFIX = "/api/guest/";
   private final RateLimitEngine engine;
   private final ClientAddressResolver addresses;
   private final ProblemResponseWriter problems;
@@ -64,7 +67,12 @@ public final class ClientQuotaFilter extends OncePerRequestFilter {
       return;
     }
     request.setAttribute(ClientAddressResolver.ATTRIBUTE, address);
-    final Duration wait = engine.consumeFailOpen(HttpRateLimitConfiguration.CLIENT, address);
+    final Duration wait =
+        engine.consumeFailOpen(
+            request.getServletPath().startsWith(GUEST_PREFIX)
+                ? HttpRateLimitConfiguration.GUEST
+                : HttpRateLimitConfiguration.CLIENT,
+            address);
     if (!wait.isZero()) {
       problems.write(request, response, new RateLimitedException(wait));
       return;

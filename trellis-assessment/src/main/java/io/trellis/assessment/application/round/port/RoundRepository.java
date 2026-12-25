@@ -96,4 +96,10 @@ public interface RoundRepository {
 
   /** The rounds among the ids in the order given. */
   List<ExamRound> findAllById(Collection<Long> ids);
+
+  /** Held until the transaction ends, so first starts of guests are counted one at a time. */
+  void lockGuestPlaces(Long roundId);
+
+  /** The guests who have started the round, the restricted ones left out. */
+  int guestsStarted(Long roundId);
 }

@@ -1,5 +1,6 @@
 package io.trellis.app.config;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.platform.aspect.feature.FeatureFlagSource;
 import java.time.LocalDate;
@@ -66,7 +67,24 @@ public final class FeatureFlags implements FeatureFlagSource {
   @Value("${trellis.features.video-transcripts.client-visible:false}")
   private boolean videoTranscriptsClientVisible;
 
-  public FeatureFlags(Flag notificationSearch, Flag opsApi, Flag videoTranscripts) {
+  @Value("${trellis.features.guest-exam-links.enabled:false}")
+  private boolean guestExamLinksEnabled;
+
+  @Value("${trellis.features.guest-exam-links.owner:unowned}")
+  private String guestExamLinksOwner;
+
+  @Value("${trellis.features.guest-exam-links.sunset:}")
+  private LocalDate guestExamLinksSunset;
+
+  @Value("${trellis.features.guest-exam-links.client-visible:false}")
+  private boolean guestExamLinksClientVisible;
+
+  public FeatureFlags(
+      Flag notificationSearch, Flag opsApi, Flag videoTranscripts, Flag guestExamLinks) {
+    this.guestExamLinksEnabled = guestExamLinks.enabled();
+    this.guestExamLinksOwner = guestExamLinks.owner();
+    this.guestExamLinksSunset = guestExamLinks.sunset();
+    this.guestExamLinksClientVisible = guestExamLinks.clientVisible();
     this.notificationSearchEnabled = notificationSearch.enabled();
     this.notificationSearchOwner = notificationSearch.owner();
     this.notificationSearchSunset = notificationSearch.sunset();
@@ -101,9 +119,18 @@ public final class FeatureFlags implements FeatureFlagSource {
         videoTranscriptsClientVisible);
   }
 
+  public Flag guestExamLinks() {
+    return new Flag(
+        guestExamLinksEnabled,
+        guestExamLinksOwner,
+        guestExamLinksSunset,
+        guestExamLinksClientVisible);
+  }
+
   public static final String NOTIFICATION_SEARCH = "notificationSearch";
   public static final String OPS_API = "opsApi";
   public static final String VIDEO_TRANSCRIPTS = VideoFeatureFlags.TRANSCRIPTS;
+  public static final String GUEST_EXAM_LINKS = AssessmentFeatureFlags.GUEST_EXAM_LINKS;
 
   /**
    * enabled: current state; the default must be the safe value owner: team or person who removes
@@ -126,6 +153,7 @@ public final class FeatureFlags implements FeatureFlagSource {
     flags.put(NOTIFICATION_SEARCH, notificationSearch());
     flags.put(OPS_API, opsApi());
     flags.put(VIDEO_TRANSCRIPTS, videoTranscripts());
+    flags.put(GUEST_EXAM_LINKS, guestExamLinks());
     return flags;
   }
 

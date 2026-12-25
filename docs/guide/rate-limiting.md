@@ -49,6 +49,7 @@ shared buckets, all through the same engine and store, configured under `trellis
 | Policy | Default | Subject and hook |
 | --- | --- | --- |
 | `client` | 600/PT1M | the resolved client address; `ClientQuotaFilter`, in the security chain right after the internal-key filter and before the auth route policies. OPTIONS is not counted. |
+| `guest` | 3000/PT1M | the resolved client address, **instead of** `client` on `/api/guest/**`: a class behind one address takes an exam there with no account to be counted by. Attempt writes are further bounded per guest. |
 | `actor` | 1200/PT1M | the authenticated actor (`USER:<id>` or `SERVICE:<id>`); `ActorQuotaFilter`, a servlet filter ordered right after the request-context filter, so it runs after bearer and internal-key authentication and the preview lens. Anonymous and system callers are skipped. |
 
 A refused request is 429 with `Retry-After`. A request pays the client bucket, then the route policy (auth routes), then

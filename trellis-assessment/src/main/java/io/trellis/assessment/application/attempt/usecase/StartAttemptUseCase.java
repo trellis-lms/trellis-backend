@@ -7,6 +7,7 @@ import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.attempt.support.AttemptStarts;
 import io.trellis.assessment.application.attempt.view.CreatedAttemptView;
 import io.trellis.assessment.application.round.port.RoundRepository;
+import io.trellis.assessment.application.round.support.SeenRound;
 import io.trellis.assessment.application.round.support.StudentRounds;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.attempt.model.AttemptClient;
@@ -47,7 +48,7 @@ public class StartAttemptUseCase {
         Caller.parseId(roundId)
             .flatMap(roundRepository::shareById)
             .orElseThrow(() -> AssessmentErrors.roundNotFound(roundId));
-    final StudentRounds.SeenRound seen =
+    final SeenRound seen =
         studentRounds
             .find(studentId, round.id())
             .orElseThrow(() -> AssessmentErrors.roundNotFound(roundId));

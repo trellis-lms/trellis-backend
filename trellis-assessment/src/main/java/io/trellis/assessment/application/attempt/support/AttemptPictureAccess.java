@@ -7,10 +7,8 @@ import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.platform.media.api.MediaAccessPolicy;
-import io.trellis.platform.media.api.MediaField;
 import io.trellis.platform.media.api.MediaReference;
 import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,15 +19,13 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class AttemptPictureAccess implements MediaAccessPolicy {
-  private static final Set<MediaField> ON_THE_PAPER = Set.of(MediaField.PROMPT, MediaField.CHOICE);
-
   private final AttemptRepository attemptRepository;
 
   @Override
   public boolean canRead(final RequestContext ctx, final List<MediaReference> references) {
     final List<Long> shown =
         references.stream()
-            .filter(reference -> ON_THE_PAPER.contains(reference.field()))
+            .filter(reference -> QuestionPictures.ON_THE_PAPER.contains(reference.field()))
             .map(MediaReference::owner)
             .filter(
                 owner ->

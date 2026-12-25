@@ -44,6 +44,13 @@ trellis:
       sunset: 2027-12-31
     # Release flag for the signed-in video study and transcript endpoints (docs/tasks/TL-7): off by
     # default until general availability, so every environment but local development opts in.
+    # Taking an exam through its link without an account: off until guests are marked and their
+    # details are cleared on time (docs/tasks/TL-213).
+    guest-exam-links:
+      enabled: ${TRELLIS_FEATURE_GUEST_EXAM_LINKS:false}
+      owner: assessment
+      sunset: 2027-06-30
+      client-visible: true
     video-transcripts:
       enabled: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:false}
       owner: learning

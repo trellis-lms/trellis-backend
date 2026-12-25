@@ -5,4 +5,10 @@ package io.trellis.assessment.application.link.view;
  *
  * @param email null when they gave none
  */
-public record GuestContact(String name, String email) {}
+public record GuestContact(String name, String email) {
+  /** Without the name and the email, which never reach a log. */
+  @Override
+  public String toString() {
+    return "GuestContact[redacted]";
+  }
+}
