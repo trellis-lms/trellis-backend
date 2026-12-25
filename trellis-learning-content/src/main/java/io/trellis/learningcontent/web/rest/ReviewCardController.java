@@ -13,14 +13,17 @@ import io.trellis.learningcontent.application.review.usecase.managing.ListReview
 import io.trellis.learningcontent.application.review.usecase.managing.ListReviewCardsUseCase;
 import io.trellis.learningcontent.application.review.usecase.managing.SetCardTopicUseCase;
 import io.trellis.learningcontent.application.review.usecase.managing.UpdateReviewCardUseCase;
+import io.trellis.learningcontent.application.review.usecase.sorting.RecordWordTopicUseCase;
 import io.trellis.learningcontent.application.review.view.CardsChangedView;
 import io.trellis.learningcontent.application.review.view.ReviewCardDetailView;
 import io.trellis.learningcontent.application.review.view.ReviewCardStateView;
 import io.trellis.learningcontent.application.review.view.ReviewCardTotalsView;
 import io.trellis.learningcontent.application.review.view.ReviewCardView;
+import io.trellis.learningcontent.application.review.view.WordTopicResultView;
 import io.trellis.learningcontent.application.video.usecase.library.LibraryPageRequest;
 import io.trellis.learningcontent.domain.review.model.CardType;
 import io.trellis.learningcontent.web.rest.dto.review.ApplyCardActionRequest;
+import io.trellis.learningcontent.web.rest.dto.review.RecordWordTopicRequest;
 import io.trellis.learningcontent.web.rest.dto.review.ReviewCardPage;
 import io.trellis.learningcontent.web.rest.dto.review.SetCardTopicRequest;
 import io.trellis.learningcontent.web.rest.dto.review.UpdateReviewCardRequest;
@@ -56,6 +59,7 @@ class ReviewCardController {
   private final UpdateReviewCardUseCase updateCard;
   private final ApplyCardActionUseCase applyAction;
   private final SetCardTopicUseCase setTopic;
+  private final RecordWordTopicUseCase recordTopic;
 
   @GetMapping
   public ReviewCardPage listReviewCards(
@@ -107,6 +111,15 @@ class ReviewCardController {
   public CardsChangedView applyCardAction(
       final RequestContext ctx, @Valid @RequestBody final ApplyCardActionRequest request) {
     return applyAction.execute(ctx, request.toCommand());
+  }
+
+  /** The worker's answer; needs {@code review-topic:record}, never public. */
+  @PutMapping("/{id}/topic-result")
+  public WordTopicResultView recordWordTopic(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @Valid @RequestBody final RecordWordTopicRequest request) {
+    return recordTopic.execute(ctx, id, request.toCommand());
   }
 
   @PutMapping("/topic")

@@ -122,6 +122,10 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/022-video-assignment-quiz.sql
   - include:
       file: db/changelog/schema/learning-content/023-video-translation-words.sql
+  - include:
+      file: db/changelog/schema/learning-content/024-review-card-topic-suggestions.sql
+  - include:
+      file: db/changelog/schema/learning-content/025-word-topic-worker-role.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

@@ -30,7 +30,7 @@ trellis:
     # One-shot job: Liquibase, optional topics and bucket, then exit 0/1.
     enabled: ${TRELLIS_SETUP_ENABLED:false}
     create-kafka-topics: ${TRELLIS_SETUP_KAFKA_TOPICS:false}
-    topics: notification.published,video.transcript.requested,video.transcript.translation.requested,video.transcript.readings.requested,identity.session.replaced,notification.inbox-delivery.requested
+    topics: notification.published,video.transcript.requested,video.transcript.translation.requested,video.transcript.readings.requested,review.word-saved,identity.session.replaced,notification.inbox-delivery.requested
     create-s3-bucket: ${TRELLIS_SETUP_S3_BUCKET:false}
   features:
     notification-search:

@@ -13,6 +13,8 @@ import java.util.List;
  * @param id null before it is saved
  * @param cardKey the lemma of a word, the normalized sentence of a sentence card
  * @param topic null on a sentence and on a word not sorted yet
+ * @param topicSuggestions likely topics of a word automatic sorting was not sure of; empty once a
+ *     topic is set or the learner has chosen
  * @param lesson set on a card of a lesson deck, else null
  * @param sentence the video fields of a sentence card; null on a word
  * @param suspendedAt set while suspended; the FSRS state is kept, so resuming needs nothing more
@@ -31,6 +33,7 @@ public record ReviewCard(
     List<String> pronunciation,
     WordTopic topic,
     TopicChoice topicChoice,
+    List<WordTopic> topicSuggestions,
     DeckKind deckKind,
     LessonDeck lesson,
     CardSentence sentence,
@@ -41,6 +44,8 @@ public record ReviewCard(
     Instant updatedAt,
     long version) {
   public static final String AGGREGATE_TYPE = "ReviewCard";
+
+  public static final int MAX_TOPIC_SUGGESTIONS = 2;
 
   public ReviewCard {
     Checks.notNull(cardType, LearningContentMessages.Fields.CARD_TYPE);
@@ -55,6 +60,7 @@ public record ReviewCard(
     Checks.notNull(updatedAt, LearningContentMessages.Fields.UPDATED_AT);
     note = note == null ? "" : note;
     pronunciation = pronunciation == null ? List.of() : List.copyOf(pronunciation);
+    topicSuggestions = topicSuggestions == null ? List.of() : List.copyOf(topicSuggestions);
     if (cardType == CardType.SENTENCE) {
       Checks.notNull(sentence, LearningContentMessages.Fields.SENTENCE);
     }
@@ -83,6 +89,7 @@ public record ReviewCard(
         pronunciation,
         topic,
         topicChoice,
+        topicSuggestions,
         deckKind,
         lesson,
         sentence,
@@ -109,6 +116,7 @@ public record ReviewCard(
         pronunciation,
         topic,
         topicChoice,
+        topicSuggestions,
         deckKind,
         lesson,
         sentence,
@@ -134,6 +142,7 @@ public record ReviewCard(
         pronunciation,
         topic,
         topicChoice,
+        topicSuggestions,
         deckKind,
         lesson,
         sentence,
@@ -166,6 +175,7 @@ public record ReviewCard(
         pronunciation,
         topic,
         topicChoice,
+        topicSuggestions,
         deckKind,
         lesson,
         sentence,
@@ -191,6 +201,7 @@ public record ReviewCard(
         pronunciation,
         topic,
         topicChoice,
+        topicSuggestions,
         deckKind,
         lesson,
         sentence,
@@ -217,6 +228,7 @@ public record ReviewCard(
         pronunciation,
         nextTopic,
         TopicChoice.LEARNER,
+        List.of(),
         deckKind,
         lesson,
         sentence,

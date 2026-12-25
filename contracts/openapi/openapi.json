@@ -7026,6 +7026,63 @@
         ],
         "type": "object"
       },
+      "RecordWordTopicRequest": {
+        "properties": {
+          "suggestions": {
+            "items": {
+              "enum": [
+                "FEELINGS",
+                "CHARACTER",
+                "PEOPLE",
+                "HOME",
+                "FOOD",
+                "CLOTHES",
+                "HEALTH",
+                "SCHOOL",
+                "WORK",
+                "MONEY",
+                "TRAVEL",
+                "NATURE",
+                "ANIMALS",
+                "ARTS",
+                "SPORTS",
+                "TECHNOLOGY",
+                "LAW",
+                "CULTURE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "topic": {
+            "enum": [
+              "FEELINGS",
+              "CHARACTER",
+              "PEOPLE",
+              "HOME",
+              "FOOD",
+              "CLOTHES",
+              "HEALTH",
+              "SCHOOL",
+              "WORK",
+              "MONEY",
+              "TRAVEL",
+              "NATURE",
+              "ANIMALS",
+              "ARTS",
+              "SPORTS",
+              "TECHNOLOGY",
+              "LAW",
+              "CULTURE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "suggestions"
+        ],
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refreshToken": {
@@ -7538,6 +7595,32 @@
             ],
             "type": "string"
           },
+          "topicSuggestions": {
+            "items": {
+              "enum": [
+                "FEELINGS",
+                "CHARACTER",
+                "PEOPLE",
+                "HOME",
+                "FOOD",
+                "CLOTHES",
+                "HEALTH",
+                "SCHOOL",
+                "WORK",
+                "MONEY",
+                "TRAVEL",
+                "NATURE",
+                "ANIMALS",
+                "ARTS",
+                "SPORTS",
+                "TECHNOLOGY",
+                "LAW",
+                "CULTURE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "version": {
             "format": "int64",
             "type": "integer"
@@ -7565,6 +7648,7 @@
           "state",
           "surface",
           "topicChoice",
+          "topicSuggestions",
           "version"
         ],
         "type": "object"
@@ -10459,6 +10543,17 @@
           "code",
           "field",
           "message"
+        ],
+        "type": "object"
+      },
+      "WordTopicResultView": {
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "applied"
         ],
         "type": "object"
       },
@@ -19058,6 +19153,56 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ReviewCardView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-card"
+        ]
+      }
+    },
+    "/api/review/cards/{id}/topic-result": {
+      "put": {
+        "operationId": "recordWordTopic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordWordTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordTopicResultView"
                 }
               }
             },

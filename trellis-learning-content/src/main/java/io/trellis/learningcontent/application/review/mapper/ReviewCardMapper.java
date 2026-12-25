@@ -76,6 +76,7 @@ public final class ReviewCardMapper {
         card.language().value(),
         card.topic(),
         card.topicChoice(),
+        card.topicSuggestions(),
         deckOf(card),
         sentence == null ? null : sentenceView(sentence),
         sources.stream().map(ReviewCardMapper::sourceView).toList(),

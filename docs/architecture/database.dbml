@@ -1260,6 +1260,7 @@ Table review_card {
   search_text varchar(4000) [not null]
   topic varchar(32) [null]
   topic_choice varchar(16) [not null, default: 'AUTOMATIC']
+  topic_suggestions jsonb [not null, default: `'[]'`, note: 'likely topics of a word automatic sorting was not sure of']
   deck_kind varchar(16) [not null]
   youtube_video_id varchar(11) [null]
   transcript_id bigint [null]
@@ -1294,8 +1295,9 @@ Table review_card {
   }
   Note: '''
 Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/021-lesson-reminders-deck.sql (LESSON deck, lesson_id, lesson_title).
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/024-review-card-topic-suggestions.sql (topic_suggestions).
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/011-review-card.sql
-A review card of a video learner: a WORD card, one per learner, language and base form (card_key = the lemma), with the sentences it was met in as review_card_source rows; or a SENTENCE card, one per learner, video and normalized sentence. The FSRS columns are the schedule, owned by the server and pinned to ts-fsrs 6.0.1 (ADR 0022). suspended_at keeps the FSRS state. version bumps on every change and is what an answer (409) and an edit (If-Match, 412) compare. Automatic topic sorting updates topic only WHERE topic_choice = AUTOMATIC.
+A review card of a video learner: a WORD card, one per learner, language and base form (card_key = the lemma), with the sentences it was met in as review_card_source rows; or a SENTENCE card, one per learner, video and normalized sentence. The FSRS columns are the schedule, owned by the server and pinned to ts-fsrs 6.0.1 (ADR 0022). suspended_at keeps the FSRS state. version bumps on every change and is what an answer (409) and an edit (If-Match, 412) compare. Automatic topic sorting updates topic and topic_suggestions only WHERE topic_choice = AUTOMATIC, without moving version.
 CONSTRAINT ck_review_card_type CHECK (card_type IN ('WORD', 'SENTENCE'))
 CONSTRAINT ck_review_card_state CHECK (state IN ('NEW', 'LEARNING', 'REVIEW', 'RELEARNING'))
 CONSTRAINT ck_review_card_deck CHECK (deck_kind IN ('OWN', 'VIDEO', 'LESSON'))

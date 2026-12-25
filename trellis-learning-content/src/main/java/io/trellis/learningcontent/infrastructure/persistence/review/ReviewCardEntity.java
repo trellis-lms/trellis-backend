@@ -75,6 +75,10 @@ public class ReviewCardEntity {
   @Column(name = "topic_choice", nullable = false)
   private TopicChoice topicChoice;
 
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "topic_suggestions", nullable = false)
+  private String topicSuggestions;
+
   @Enumerated(EnumType.STRING)
   @Column(name = "deck_kind", nullable = false)
   private DeckKind deckKind;

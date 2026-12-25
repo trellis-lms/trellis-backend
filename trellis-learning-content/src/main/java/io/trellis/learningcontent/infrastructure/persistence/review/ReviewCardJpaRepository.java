@@ -241,6 +241,7 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
                  search_text = :searchText,
                  topic = :topic,
                  topic_choice = :topicChoice,
+                 topic_suggestions = CAST(:topicSuggestions AS jsonb),
                  state = :state,
                  suspended_at = :suspendedAt,
                  buried_until = :buriedUntil,
@@ -266,6 +267,7 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       @Param("searchText") String searchText,
       @Param("topic") String topic,
       @Param("topicChoice") String topicChoice,
+      @Param("topicSuggestions") String topicSuggestions,
       @Param("state") String state,
       @Param("suspendedAt") Instant suspendedAt,
       @Param("buriedUntil") Instant buriedUntil,
@@ -286,6 +288,18 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       value = "DELETE FROM review_card WHERE id = :id AND learner_id = :learnerId",
       nativeQuery = true)
   int deleteOwned(@Param("id") long id, @Param("learnerId") long learnerId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE review_card
+             SET topic = :topic, topic_suggestions = CAST(:suggestions AS jsonb)
+           WHERE id = :id AND card_type = 'WORD' AND topic_choice = 'AUTOMATIC'
+          """,
+      nativeQuery = true)
+  int applySortedTopic(
+      @Param("id") long id, @Param("topic") String topic, @Param("suggestions") String suggestions);
 
   /** The home's buckets in one row; young and mature split at {@code :mature} days. */
   @Query(

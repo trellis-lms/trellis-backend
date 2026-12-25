@@ -11,6 +11,7 @@ import io.trellis.learningcontent.application.review.usecase.managing.UpdateRevi
 import io.trellis.learningcontent.application.review.usecase.saving.SaveSentenceCommand;
 import io.trellis.learningcontent.application.review.usecase.saving.SaveWordCommand;
 import io.trellis.learningcontent.application.review.usecase.settings.UpdateReviewSettingsCommand;
+import io.trellis.learningcontent.application.review.usecase.sorting.RecordWordTopicCommand;
 import io.trellis.learningcontent.application.review.usecase.studying.AnswerReviewCardCommand;
 import io.trellis.learningcontent.application.video.usecase.captionsource.ReportCaptionStatusCommand;
 import io.trellis.learningcontent.application.video.usecase.captionsource.ReserveCaptionCallCommand;
@@ -219,6 +220,12 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<SetCardTopicCommand> setCardTopicValidationPipeline(
       final List<CommandValidator<SetCardTopicCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<RecordWordTopicCommand> recordWordTopicValidationPipeline(
+      final List<CommandValidator<RecordWordTopicCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 }

@@ -2225,6 +2225,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/cards/{id}/topic-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["recordWordTopic"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/review/cards/actions": {
         parameters: {
             query?: never;
@@ -5216,6 +5232,11 @@ export interface components {
             /** Format: int64 */
             positionMs: number;
         };
+        RecordWordTopicRequest: {
+            suggestions: ("FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE")[];
+            /** @enum {string} */
+            topic?: "FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE";
+        };
         RefreshRequest: {
             refreshToken: string;
         };
@@ -5356,6 +5377,7 @@ export interface components {
             topic?: "FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE";
             /** @enum {string} */
             topicChoice: "AUTOMATIC" | "LEARNER";
+            topicSuggestions: ("FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE")[];
             /** Format: int64 */
             version: number;
         };
@@ -6184,6 +6206,9 @@ export interface components {
             code: string;
             field: string;
             message: string;
+        };
+        WordTopicResultView: {
+            applied: boolean;
         };
         WorkerProviderKeyView: {
             key: string;
@@ -11652,6 +11677,41 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReviewCardView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordWordTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordWordTopicRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WordTopicResultView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

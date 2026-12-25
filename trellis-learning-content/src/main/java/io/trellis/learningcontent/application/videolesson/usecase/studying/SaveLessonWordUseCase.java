@@ -73,6 +73,7 @@ public class SaveLessonWordUseCase {
     final LessonCue cue = content.cues().get(word.cueIndex());
     final String lemma = Lemmas.of(word.word(), content.language());
     wordCards.save(
+        ctx,
         learner.id(),
         content.language(),
         lemma,
@@ -119,6 +120,7 @@ public class SaveLessonWordUseCase {
         null,
         null,
         TopicChoice.AUTOMATIC,
+        List.of(),
         DeckKind.LESSON,
         new LessonDeck(assignment.lessonId(), content.title()),
         null,

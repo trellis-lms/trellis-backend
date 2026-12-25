@@ -11,6 +11,7 @@ import io.trellis.learningcontent.domain.review.model.TopicChoice;
 import io.trellis.learningcontent.domain.review.policy.SentenceKeys;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -52,6 +53,7 @@ public class SentenceCards {
                 null,
                 null,
                 TopicChoice.AUTOMATIC,
+                List.of(),
                 DeckKind.VIDEO,
                 null,
                 video,

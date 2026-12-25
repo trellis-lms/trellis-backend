@@ -14,6 +14,7 @@ import java.util.List;
  * rule.
  *
  * @param lemma the base form of a word; the normalized sentence of a sentence card
+ * @param topicSuggestions up to two likely topics of a word with no topic, else empty
  * @param pronunciation the readings of a word, as saved; of a sentence, one pinyin per Chinese
  *     character and an empty entry per other word, or the whole sentence in kana
  * @param state the FSRS state, or {@code SUSPENDED}
@@ -33,6 +34,7 @@ public record ReviewCardView(
     @NotNull String language,
     WordTopic topic,
     @NotNull TopicChoice topicChoice,
+    @NotNull List<WordTopic> topicSuggestions,
     @NotNull DeckRefView deck,
     CardSentenceView sentence,
     @NotNull List<CardSourceView> sources,

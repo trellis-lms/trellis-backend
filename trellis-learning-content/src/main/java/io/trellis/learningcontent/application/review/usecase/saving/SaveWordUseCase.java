@@ -25,6 +25,7 @@ import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,6 +60,7 @@ public class SaveWordUseCase {
 
     final WordCards.Saved saved =
         wordCards.save(
+            ctx,
             learner.id(),
             command.language(),
             lemma,
@@ -96,6 +98,7 @@ public class SaveWordUseCase {
         command.pronunciation(),
         null,
         TopicChoice.AUTOMATIC,
+        List.of(),
         DeckKind.OWN,
         null,
         null,
