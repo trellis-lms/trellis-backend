@@ -2929,6 +2929,433 @@
         ],
         "type": "object"
       },
+      "HomeBlockHomeReview": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HomeReview"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeBlockHomeStreak": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HomeStreak"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeBlockHomeStudyTime": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HomeStudyTime"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeBlockHomeVideos": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HomeVideos"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeBlockLearnerAssignmentsBlock": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LearnerAssignmentsBlock"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeBlockLearnerClassesBlock": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LearnerClassesBlock"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeBlockLearnerResultsBlock": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LearnerResultsBlock"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeBlockTeacherClassesBlock": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TeacherClassesBlock"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeBlockTeacherLessonsBlock": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TeacherLessonsBlock"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeBlockTeacherRoundsBlock": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TeacherRoundsBlock"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
+      "HomeDueCard": {
+        "properties": {
+          "cardType": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cardType",
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "HomeLesson": {
+        "properties": {
+          "classNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "completed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "overdue": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "students": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "classNames",
+          "dueAt",
+          "lessonId",
+          "title"
+        ],
+        "type": "object"
+      },
+      "HomeResult": {
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "examTitle": {
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "maxScore": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "resultStatus": {
+            "enum": [
+              "WAITING",
+              "RELEASED"
+            ],
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attemptId",
+          "examTitle",
+          "late",
+          "name",
+          "resultStatus",
+          "submittedAt"
+        ],
+        "type": "object"
+      },
+      "HomeReview": {
+        "properties": {
+          "due": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "learned": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "next": {
+            "items": {
+              "$ref": "#/components/schemas/HomeDueCard"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "next"
+        ],
+        "type": "object"
+      },
+      "HomeRound": {
+        "properties": {
+          "averageShare": {
+            "format": "double",
+            "type": "number"
+          },
+          "classNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "closesAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "examTitle": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "EXAM",
+              "PRACTICE",
+              "HOMEWORK"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "opensAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "participants": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ready": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "DRAFT",
+              "SCHEDULED",
+              "OPEN",
+              "CLOSED",
+              "CANCELLED",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          },
+          "submitted": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "toGrade": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalPoints": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "classNames",
+          "examTitle",
+          "id",
+          "mode",
+          "name",
+          "state",
+          "totalPoints"
+        ],
+        "type": "object"
+      },
+      "HomeStreak": {
+        "properties": {
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "studiedToday": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "HomeStudyTime": {
+        "properties": {
+          "goalMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "minutesToday": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "HomeVideo": {
+        "properties": {
+          "channelName": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "language": {
+            "type": "string"
+          },
+          "lastOpenedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "resumePositionMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "transcriptId": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lastOpenedAt",
+          "title",
+          "videoId"
+        ],
+        "type": "object"
+      },
+      "HomeVideos": {
+        "properties": {
+          "continueWatching": {
+            "$ref": "#/components/schemas/HomeVideo"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/HomeVideo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "recent"
+        ],
+        "type": "object"
+      },
       "ImportVideoLibraryRequest": {
         "properties": {
           "notes": {
@@ -3131,6 +3558,83 @@
         ],
         "type": "object"
       },
+      "LearnerAssignmentsBlock": {
+        "properties": {
+          "toDo": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "toDoItems": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentItem"
+            },
+            "type": "array"
+          },
+          "upcoming": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "upcomingItems": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentItem"
+            },
+            "type": "array"
+          },
+          "videosDone": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "toDoItems",
+          "upcomingItems"
+        ],
+        "type": "object"
+      },
+      "LearnerClass": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "teacherName": {
+            "type": "string"
+          },
+          "toDo": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "classId",
+          "name",
+          "teacherName"
+        ],
+        "type": "object"
+      },
+      "LearnerClassesBlock": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LearnerClass"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "LearnerCourseResponse": {
         "properties": {
           "activatedAt": {
@@ -3155,6 +3659,67 @@
           "description",
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "LearnerHomeView": {
+        "properties": {
+          "assignments": {
+            "$ref": "#/components/schemas/HomeBlockLearnerAssignmentsBlock"
+          },
+          "classes": {
+            "$ref": "#/components/schemas/HomeBlockLearnerClassesBlock"
+          },
+          "results": {
+            "$ref": "#/components/schemas/HomeBlockLearnerResultsBlock"
+          },
+          "review": {
+            "$ref": "#/components/schemas/HomeBlockHomeReview"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/HomeBlockHomeStreak"
+          },
+          "studyTime": {
+            "$ref": "#/components/schemas/HomeBlockHomeStudyTime"
+          },
+          "videos": {
+            "$ref": "#/components/schemas/HomeBlockHomeVideos"
+          }
+        },
+        "required": [
+          "assignments",
+          "classes",
+          "results",
+          "review",
+          "streak",
+          "studyTime",
+          "videos"
+        ],
+        "type": "object"
+      },
+      "LearnerResultsBlock": {
+        "properties": {
+          "averageShare": {
+            "format": "double",
+            "type": "number"
+          },
+          "handedIn": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HomeResult"
+            },
+            "type": "array"
+          },
+          "waiting": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -8210,6 +8775,10 @@
       },
       "ReviewSettingsView": {
         "properties": {
+          "dailyGoalMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
           "newPerDay": {
             "format": "int32",
             "type": "integer"
@@ -8231,6 +8800,7 @@
           }
         },
         "required": [
+          "dailyGoalMinutes",
           "newPerDay",
           "reviewsPerDay",
           "sentenceCardsAutomatic",
@@ -9891,6 +10461,118 @@
         },
         "type": "object"
       },
+      "TeacherClass": {
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "students": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "toGrade": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "classId",
+          "name"
+        ],
+        "type": "object"
+      },
+      "TeacherClassesBlock": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherClass"
+            },
+            "type": "array"
+          },
+          "students": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "TeacherHomeView": {
+        "properties": {
+          "classes": {
+            "$ref": "#/components/schemas/HomeBlockTeacherClassesBlock"
+          },
+          "lessons": {
+            "$ref": "#/components/schemas/HomeBlockTeacherLessonsBlock"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/HomeBlockTeacherRoundsBlock"
+          }
+        },
+        "required": [
+          "classes",
+          "lessons",
+          "rounds"
+        ],
+        "type": "object"
+      },
+      "TeacherLessonsBlock": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HomeLesson"
+            },
+            "type": "array"
+          },
+          "overdueStudents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "running": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "TeacherRoundsBlock": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HomeRound"
+            },
+            "type": "array"
+          },
+          "live": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "toGrade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "TopicView": {
         "properties": {
           "count": {
@@ -10335,6 +11017,10 @@
       },
       "UpdateReviewSettingsRequest": {
         "properties": {
+          "dailyGoalMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
           "sentenceCardsAutomatic": {
             "type": "boolean"
           },
@@ -15183,6 +15869,66 @@
         },
         "tags": [
           "guest-exam-link"
+        ]
+      }
+    },
+    "/api/home/learner": {
+      "get": {
+        "operationId": "getLearnerHome",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerHomeView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "home"
+        ]
+      }
+    },
+    "/api/home/teacher": {
+      "get": {
+        "operationId": "getTeacherHome",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherHomeView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "home"
         ]
       }
     },

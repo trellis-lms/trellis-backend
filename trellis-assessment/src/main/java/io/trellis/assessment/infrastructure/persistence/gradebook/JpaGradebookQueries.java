@@ -6,6 +6,7 @@ import io.trellis.assessment.api.dto.PaperStatus;
 import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.application.gradebook.port.GradebookCandidates;
 import io.trellis.assessment.application.gradebook.port.GradebookFilter;
+import io.trellis.assessment.application.gradebook.port.GradebookHomeFigures;
 import io.trellis.assessment.application.gradebook.port.GradebookQueries;
 import io.trellis.assessment.application.gradebook.port.GradebookRow;
 import io.trellis.assessment.application.gradebook.port.GradebookScope;
@@ -30,6 +31,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +64,16 @@ class JpaGradebookQueries implements GradebookQueries {
              min(g.score_ten) AS lowest
         FROM (%s) g
        WHERE TRUE
+      """;
+  private static final String HOME =
+      """
+      SELECT GROUPING(g.round_id) AS by_class, g.round_id, g.class_id,
+             count(*) FILTER (WHERE g.hand_in_status <> 'NOT_HANDED_IN') AS submitted,
+             count(*) FILTER (WHERE g.marking_status = 'TO_MARK') AS to_mark,
+             count(*) FILTER (WHERE g.marking_status IN ('READY', 'CHANGED')) AS ready,
+             avg(g.score / NULLIF(g.max_score, 0)) AS share
+        FROM (%s) g
+       GROUP BY GROUPING SETS ((g.round_id), (g.class_id))
       """;
   private static final String HANDED_IN = "g.hand_in_status <> 'NOT_HANDED_IN'";
   private static final String HAND_IN_IS = "g.hand_in_status = :status";
@@ -126,6 +138,33 @@ class JpaGradebookQueries implements GradebookQueries {
         figures.get("average", BigDecimal.class),
         figures.get("highest", BigDecimal.class),
         figures.get("lowest", BigDecimal.class));
+  }
+
+  @Override
+  public GradebookHomeFigures homeFigures(final GradebookScope scope, final Instant now) {
+    final Map<Long, GradebookHomeFigures.Round> rounds = new HashMap<>();
+    final Map<Long, Long> toMarkByClass = new HashMap<>();
+    final GradebookFilter everything =
+        new GradebookFilter(null, null, null, null, null, null, null);
+    for (final Tuple row : run(select(HOME, scope, everything, now))) {
+      final int toMark = row.get("to_mark", Number.class).intValue();
+      if (row.get("by_class", Number.class).intValue() == 1) {
+        final Long classId = idOf(row, "class_id");
+        if (classId != null && toMark > 0) {
+          toMarkByClass.put(classId, (long) toMark);
+        }
+      } else {
+        final BigDecimal share = row.get("share", BigDecimal.class);
+        rounds.put(
+            idOf(row, "round_id"),
+            new GradebookHomeFigures.Round(
+                row.get("submitted", Number.class).intValue(),
+                toMark,
+                row.get("ready", Number.class).intValue(),
+                share == null ? null : share.doubleValue()));
+      }
+    }
+    return new GradebookHomeFigures(rounds, toMarkByClass);
   }
 
   private List<Tuple> run(final FilteredSelect select) {

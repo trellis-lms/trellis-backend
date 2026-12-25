@@ -6,6 +6,7 @@ import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import io.trellis.learningcontent.domain.videolesson.value.LessonCue;
 import io.trellis.learningcontent.domain.videolesson.value.LessonWord;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,11 @@ class JpaVideoLessonRepository implements VideoLessonRepository {
             VideoLessonEntities.searchText(lesson),
             lesson.createdAt());
     return findById(id).orElseThrow();
+  }
+
+  @Override
+  public List<VideoLesson> findByIds(final Collection<Long> ids) {
+    return lessons.findAllById(ids).stream().map(VideoLessonEntities::toDomain).toList();
   }
 
   @Override

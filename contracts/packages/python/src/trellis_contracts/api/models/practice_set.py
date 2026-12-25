@@ -140,7 +140,7 @@ class PracticeSummaryView(BaseModel):
     total: int
 
 
-class State6(StrEnum):
+class State7(StrEnum):
     KNOWN = "KNOWN"
     MISSED = "MISSED"
     NEW = "NEW"
@@ -152,7 +152,7 @@ class QuestionProgressView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    state: State6
+    state: State7
 
 
 class PracticeProgressView(BaseModel):

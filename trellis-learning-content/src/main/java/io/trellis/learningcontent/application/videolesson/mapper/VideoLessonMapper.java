@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.application.videolesson.mapper;
 
 import io.trellis.classroom.api.ClassHead;
+import io.trellis.learningcontent.api.HomeLesson;
 import io.trellis.learningcontent.application.video.mapper.TranscriptReadingMapper;
 import io.trellis.learningcontent.application.videolesson.view.LessonContentView;
 import io.trellis.learningcontent.application.videolesson.view.LessonCueView;
@@ -12,11 +13,15 @@ import io.trellis.learningcontent.application.videolesson.view.VideoLessonFigure
 import io.trellis.learningcontent.application.videolesson.view.VideoLessonView;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.model.VideoLesson;
+import io.trellis.learningcontent.domain.videolesson.policy.AssignmentFigures;
 import io.trellis.learningcontent.domain.videolesson.policy.LessonOverview;
 import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import io.trellis.learningcontent.domain.videolesson.value.LessonCue;
 import io.trellis.learningcontent.domain.videolesson.value.LessonWord;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public final class VideoLessonMapper {
   private VideoLessonMapper() {}
@@ -50,6 +55,29 @@ public final class VideoLessonMapper {
             overview.figures().students(),
             overview.figures().completed(),
             overview.figures().completionRate()));
+  }
+
+  public static HomeLesson toHomeLesson(
+      final VideoLesson lesson,
+      final List<VideoAssignment> assignments,
+      final Map<Long, ClassHead> heads,
+      final Instant dueAt,
+      final AssignmentFigures figures) {
+    return new HomeLesson(
+        String.valueOf(lesson.id()),
+        lesson.title(),
+        assignments.stream()
+            .flatMap(assignment -> assignment.classIds().stream())
+            .distinct()
+            .map(heads::get)
+            .filter(Objects::nonNull)
+            .map(ClassHead::name)
+            .sorted()
+            .toList(),
+        dueAt,
+        figures.completed(),
+        figures.students(),
+        figures.overdue());
   }
 
   public static VideoLessonView toVideoLessonView(

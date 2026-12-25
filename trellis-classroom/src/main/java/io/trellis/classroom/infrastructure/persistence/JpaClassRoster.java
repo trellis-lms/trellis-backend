@@ -33,6 +33,12 @@ class JpaClassRoster implements ClassRoster {
 
   @Override
   @Transactional(readOnly = true)
+  public List<ClassHead> ownedBy(final Long ownerId) {
+    return classes.ownedBy(ownerId).stream().map(TeachingClassEntityMapper::toHead).toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public List<ClassMembership> activeClassesOf(final Collection<Long> studentIds) {
     if (studentIds.isEmpty()) {
       return List.of();

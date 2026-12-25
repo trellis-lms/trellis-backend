@@ -1,5 +1,7 @@
 package io.trellis.assessment.application.round.mapper;
 
+import io.trellis.assessment.api.HomeRound;
+import io.trellis.assessment.application.gradebook.port.GradebookHomeFigures;
 import io.trellis.assessment.application.round.view.ParticipantCounts;
 import io.trellis.assessment.application.round.view.RoundClassView;
 import io.trellis.assessment.application.round.view.RoundExamView;
@@ -95,5 +97,25 @@ public final class RoundMapper {
         settings.dueAt(),
         round.publishedAt(),
         round.createdAt());
+  }
+
+  public static HomeRound toHomeRound(
+      final RoundListItemView view, final GradebookHomeFigures.Round figures) {
+    return new HomeRound(
+        view.id(),
+        view.name(),
+        view.exam().title(),
+        view.mode(),
+        view.state(),
+        view.classes().stream().map(RoundClassView::name).toList(),
+        view.opensAt(),
+        view.closesAt(),
+        view.dueAt(),
+        view.participantCount(),
+        figures.submitted(),
+        figures.toMark(),
+        figures.ready(),
+        view.exam().totalPoints(),
+        figures.averageShare());
   }
 }

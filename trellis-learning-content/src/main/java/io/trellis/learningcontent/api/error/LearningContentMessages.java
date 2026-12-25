@@ -17,6 +17,8 @@ public final class LearningContentMessages {
   public static final String COURSE_CODE_INVALID = "Not a course code: %s";
   public static final String COURSE_VERSION_CONFLICT = "Course %s is at version %s, not %s";
 
+  public static final String DAILY_GOAL_MINUTES_OUT_OF_RANGE =
+      "dailyGoalMinutes must be between 5 and 240";
   public static final String SENTENCE_CARDS_PER_DAY_OUT_OF_RANGE =
       "sentenceCardsPerDay out of range";
 

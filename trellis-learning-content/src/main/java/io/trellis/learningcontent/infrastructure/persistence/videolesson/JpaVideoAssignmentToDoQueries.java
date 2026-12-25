@@ -48,7 +48,10 @@ class JpaVideoAssignmentToDoQueries implements VideoAssignmentToDoQueries {
                                         AND c.class_id = ANY(CAST(:openClassIds AS bigint[])))
                       THEN 'DONE'
                     WHEN a.opens_at > :now THEN 'UPCOMING'
-                    ELSE 'TO_DO' END AS assignment_group
+                    ELSE 'TO_DO' END AS assignment_group,
+               p.completed_at IS NOT NULL
+                 AND (a.quiz_round_id IS NULL
+                      OR a.quiz_round_id = ANY(CAST(:handedIn AS bigint[]))) AS finished
           FROM video_assignment a
           LEFT JOIN video_assignment_progress p
             ON p.assignment_id = a.id AND p.student_id = :studentId
@@ -64,6 +67,7 @@ class JpaVideoAssignmentToDoQueries implements VideoAssignmentToDoQueries {
   private static final String COUNTS =
       LINES
           + "SELECT l.assignment_group, count(*) AS total FROM lines l GROUP BY l.assignment_group";
+  private static final String COMPLETED = LINES + "SELECT count(*) FROM lines l WHERE l.finished";
   private static final String EXAMS_OF_COMPLETED =
       """
       SELECT DISTINCT a.quiz_round_id
@@ -126,6 +130,14 @@ class JpaVideoAssignmentToDoQueries implements VideoAssignmentToDoQueries {
           row.get(TOTAL_COLUMN, Number.class).longValue());
     }
     return counts;
+  }
+
+  @Override
+  public long completedCount(final Scope scope) {
+    final FilteredSelect select = bind(FilteredSelect.from(COMPLETED), scope);
+    final Query query = entityManager.createNativeQuery(select.sql(), Long.class);
+    select.parameters().forEach(query::setParameter);
+    return (Long) query.getSingleResult();
   }
 
   @Override

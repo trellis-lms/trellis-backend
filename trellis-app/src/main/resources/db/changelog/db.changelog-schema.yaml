@@ -128,6 +128,8 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/025-word-topic-worker-role.sql
   - include:
       file: db/changelog/schema/learning-content/026-practice-study-day.sql
+  - include:
+      file: db/changelog/schema/learning-content/027-video-study-time.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

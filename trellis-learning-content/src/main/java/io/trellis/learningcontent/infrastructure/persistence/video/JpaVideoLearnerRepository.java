@@ -46,11 +46,12 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
   }
 
   @Override
-  public boolean updateSentenceCards(final VideoLearner next) {
-    return learners.updateSentenceCards(
+  public boolean updateStudySettings(final VideoLearner next) {
+    return learners.updateStudySettings(
             next.id(),
             next.sentenceCardsAutomatic(),
             next.sentenceCardsPerDay(),
+            next.dailyGoalMinutes(),
             next.updatedAt(),
             next.version() - 1)
         > 0;
@@ -63,6 +64,7 @@ class JpaVideoLearnerRepository implements VideoLearnerRepository {
         row.getTimeZone(),
         row.isSentenceCardsAutomatic(),
         row.getSentenceCardsPerDay(),
+        row.getDailyGoalMinutes(),
         row.getCreatedAt(),
         row.getUpdatedAt(),
         row.getVersion());

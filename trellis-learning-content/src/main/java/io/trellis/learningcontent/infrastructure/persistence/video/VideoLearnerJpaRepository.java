@@ -70,15 +70,17 @@ public interface VideoLearnerJpaRepository extends JpaRepository<VideoLearnerEnt
           UPDATE video_learner
              SET sentence_cards_automatic = :automatic,
                  sentence_cards_per_day = :perDay,
+                 daily_goal_minutes = :goalMinutes,
                  updated_at = :updatedAt,
                  version = version + 1
            WHERE id = :id AND version = :expectedVersion
           """,
       nativeQuery = true)
-  int updateSentenceCards(
+  int updateStudySettings(
       @Param("id") Long id,
       @Param("automatic") boolean automatic,
       @Param("perDay") int perDay,
+      @Param("goalMinutes") int goalMinutes,
       @Param("updatedAt") Instant updatedAt,
       @Param("expectedVersion") long expectedVersion);
 }

@@ -13,6 +13,9 @@ public interface ClassRoster {
   /** Active members of the given classes; unknown ids give nothing. */
   List<ClassMembership> activeMembersOf(Collection<Long> classIds);
 
+  /** The classes the teacher owns, newest first, archived ones included. */
+  List<ClassHead> ownedBy(Long ownerId);
+
   /** Active memberships of the given students. */
   List<ClassMembership> activeClassesOf(Collection<Long> studentIds);
 

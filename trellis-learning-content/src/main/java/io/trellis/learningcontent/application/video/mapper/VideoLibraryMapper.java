@@ -1,7 +1,11 @@
 package io.trellis.learningcontent.application.video.mapper;
 
+import io.trellis.learningcontent.api.HomeDueCard;
+import io.trellis.learningcontent.api.HomeVideo;
 import io.trellis.learningcontent.application.video.usecase.library.ImportVideoLibraryCommand;
 import io.trellis.learningcontent.application.video.usecase.library.OpenLibraryVideoCommand;
+import io.trellis.learningcontent.application.video.view.LibraryVideoView;
+import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.video.value.ImportedLibraryVideo;
 import io.trellis.learningcontent.domain.video.value.ImportedVideoNote;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
@@ -51,5 +55,21 @@ public final class VideoLibraryMapper {
   private static Instant notAfter(final Instant claimed, final Instant now) {
     final Instant bounded = claimed.isAfter(now) ? now : claimed;
     return bounded.truncatedTo(ChronoUnit.MICROS);
+  }
+
+  public static HomeVideo toHomeVideo(final LibraryVideoView video) {
+    return new HomeVideo(
+        video.videoId(),
+        video.title(),
+        video.channelName(),
+        video.durationSeconds(),
+        video.language(),
+        video.transcriptId(),
+        video.resumePositionMs(),
+        video.lastOpenedAt());
+  }
+
+  public static HomeDueCard toHomeDueCard(final ReviewCard card) {
+    return new HomeDueCard(String.valueOf(card.id()), card.cardType().name(), card.surface());
   }
 }

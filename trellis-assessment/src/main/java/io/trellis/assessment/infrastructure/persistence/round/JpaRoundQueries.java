@@ -45,6 +45,13 @@ class JpaRoundQueries implements RoundQueries {
   private static final String FOR_EXAM = "r.question_set_id = :questionSetId";
   private static final String NAME_CONTAINS = "r.name ILIKE :name";
 
+  private static final String LIVE_IDS =
+      """
+      SELECT r.id FROM exam_round r
+       WHERE r.owner_id = :ownerId AND r.state IN ('SCHEDULED', 'OPEN')
+         AND (r.closes_at IS NULL OR r.closes_at > :now)
+      """;
+
   @PersistenceContext private EntityManager entityManager;
 
   private final CursorCodec cursors;
@@ -87,6 +94,17 @@ class JpaRoundQueries implements RoundQueries {
         rows.toRounds(page.items()).stream()
             .collect(Collectors.toMap(ExamRound::id, round -> round));
     return page.map(row -> byId.get(row.getId()));
+  }
+
+  @Override
+  public List<Long> liveIdsOwnedBy(final Long ownerId, final Instant now) {
+    final Query query = entityManager.createNativeQuery(LIVE_IDS, Long.class);
+    query.setParameter("ownerId", ownerId).setParameter("now", now);
+    final List<Long> ids = new ArrayList<>();
+    for (final Object id : query.getResultList()) {
+      ids.add((Long) id);
+    }
+    return ids;
   }
 
   @Override
