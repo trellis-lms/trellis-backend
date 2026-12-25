@@ -2143,6 +2143,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-assignments/card-figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getClassCardFigures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-caption-sources": {
         parameters: {
             query?: never;
@@ -3192,6 +3208,19 @@ export interface components {
             startMs: number;
             transcriptId?: string;
             videoId: string;
+        };
+        ClassCardFiguresView: {
+            /** Format: int32 */
+            activeStudents?: number;
+            /** Format: int32 */
+            cardsDue?: number;
+            groupTooSmall: boolean;
+            /** Format: int32 */
+            minimumStudents: number;
+            /** @enum {string} */
+            retention?: "LOW" | "FAIR" | "GOOD";
+            /** Format: int32 */
+            students?: number;
         };
         ClassInvitePage: {
             hasNext?: boolean;
@@ -10460,6 +10489,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AssignmentStudentView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getClassCardFigures: {
+        parameters: {
+            query: {
+                classId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClassCardFiguresView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

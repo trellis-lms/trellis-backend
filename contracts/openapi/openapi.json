@@ -1649,6 +1649,42 @@
         ],
         "type": "object"
       },
+      "ClassCardFiguresView": {
+        "properties": {
+          "activeStudents": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "cardsDue": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "groupTooSmall": {
+            "type": "boolean"
+          },
+          "minimumStudents": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "retention": {
+            "enum": [
+              "LOW",
+              "FAIR",
+              "GOOD"
+            ],
+            "type": "string"
+          },
+          "students": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "groupTooSmall",
+          "minimumStudents"
+        ],
+        "type": "object"
+      },
       "ClassInvitePage": {
         "properties": {
           "hasNext": {
@@ -16487,6 +16523,46 @@
                     "$ref": "#/components/schemas/VideoAssignmentView"
                   },
                   "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
+        ]
+      }
+    },
+    "/api/video-assignments/card-figures": {
+      "get": {
+        "operationId": "getClassCardFigures",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassCardFiguresView"
                 }
               }
             },
