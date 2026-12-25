@@ -1441,6 +1441,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/results/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countMyResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/video-assignments/{id}": {
         parameters: {
             query?: never;
@@ -4628,6 +4660,32 @@ export interface components {
             roundId: string;
             /** @enum {string} */
             state: "NONE" | "HANDED_IN" | "MISSED" | "WAITING";
+        };
+        MyResultCountsView: {
+            /** Format: double */
+            averageShare?: number;
+            /** Format: int64 */
+            handedIn: number;
+            /** Format: int64 */
+            waiting: number;
+        };
+        MyResultPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["MyResultView"][];
+            nextCursor?: string;
+        };
+        MyResultView: {
+            attemptId: string;
+            className?: string;
+            examTitle: string;
+            late: boolean;
+            maxScore?: number;
+            name: string;
+            /** @enum {string} */
+            resultStatus: "WAITING" | "RELEASED";
+            score?: number;
+            /** Format: date-time */
+            submittedAt: string;
         };
         MyVideoAssignmentView: {
             className: string;
@@ -9608,6 +9666,67 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyLiveChallengeView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMyResults: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyResultPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    countMyResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyResultCountsView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

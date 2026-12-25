@@ -2,6 +2,7 @@ package io.trellis.assessment.application.round.port;
 
 import io.trellis.assessment.api.AssignmentPlace;
 import io.trellis.assessment.api.dto.AssignmentGroup;
+import io.trellis.common.page.CursorPage;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -23,4 +24,10 @@ public interface StudentAssignmentQueries {
       Scope scope, AssignmentGroup group, AssignmentPlace after, int limit);
 
   Map<AssignmentGroup, Long> counts(Scope scope);
+
+  /** The rounds with a handed-in paper, newest hand-in first, a page at a time. */
+  CursorPage<HandInPlace> handIns(Scope scope, String after, int limit);
+
+  /** Every round with a handed-in paper. */
+  List<Long> handedInRoundIds(Scope scope);
 }

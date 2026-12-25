@@ -10,6 +10,7 @@ import io.trellis.assessment.api.dto.AssignmentKind;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.application.link.port.LinkRepository;
+import io.trellis.assessment.application.round.port.HandInPlace;
 import io.trellis.assessment.application.round.port.RoundQueries;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.port.StudentAssignmentQueries;
@@ -23,6 +24,7 @@ import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
+import io.trellis.common.page.CursorPage;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -70,6 +72,16 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   @Override
   public Map<AssignmentGroup, Long> countsOf(final Long studentId) {
     return assignmentQueries.counts(scopeOf(studentId));
+  }
+
+  /** The rounds the student has handed a paper in to, newest hand-in first. */
+  public CursorPage<HandInPlace> handInsOf(
+      final Long studentId, final String after, final int limit) {
+    return assignmentQueries.handIns(scopeOf(studentId), after, limit);
+  }
+
+  public List<Long> handedInRoundIdsOf(final Long studentId) {
+    return assignmentQueries.handedInRoundIds(scopeOf(studentId));
   }
 
   @Override

@@ -5,7 +5,7 @@ package io.trellis.assessment.infrastructure.persistence.round;
  * line falls in. The classes of the student come in as arrays, because classroom owns them.
  */
 final class StudentAssignmentStatement {
-  static final String LINES =
+  private static final String VISIBLE =
       """
       WITH joined AS (
         SELECT j.class_id, j.joined_at
@@ -53,7 +53,13 @@ final class StudentAssignmentStatement {
                      OR EXISTS (SELECT 1 FROM exam_round_class c
                                   JOIN joined j ON j.class_id = c.class_id
                                  WHERE c.round_id = v.id
-                                   AND j.joined_at <= COALESCE(v.closed_at, v.closes_at))))),
+                                   AND j.joined_at <= COALESCE(v.closed_at, v.closes_at)))))
+      """;
+
+  static final String LINES =
+      VISIBLE
+          + """
+            ,
       lines AS (
         SELECT v.id, 'EXAM' AS kind,
                COALESCE(v.due_at, v.closes_at, v.opens_at, CAST(:unplanned AS timestamptz))
@@ -83,6 +89,26 @@ final class StudentAssignmentStatement {
                                         OR a.deadline_at >= :overdueBefore)), FALSE) AS running
              FROM exam_attempt a
             WHERE a.round_id = v.id AND a.student_id = :studentId) tries)
+      """;
+
+  /**
+   * Each visible round with its last handed-in paper: an overdue one was handed in by the clock.
+   */
+  static final String HAND_INS =
+      VISIBLE
+          + """
+            ,
+      hand_ins AS (
+        SELECT v.id, paper.handed_in_at
+          FROM visible v
+         CROSS JOIN LATERAL (
+           SELECT CASE WHEN a.state = 'RUNNING' THEN a.deadline_at
+                       ELSE a.handed_in_at END AS handed_in_at
+             FROM exam_attempt a
+            WHERE a.round_id = v.id AND a.student_id = :studentId
+              AND (a.state <> 'RUNNING' OR a.deadline_at < :overdueBefore)
+            ORDER BY a.id DESC
+            LIMIT 1) paper)
       """;
 
   private StudentAssignmentStatement() {}

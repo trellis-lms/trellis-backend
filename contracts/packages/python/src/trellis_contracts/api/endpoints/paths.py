@@ -268,6 +268,13 @@ class MyLiveChallengePaths:
     GET_MY_LIVE_CHALLENGE: Final = "/api/me/live-challenges/{id}"
 
 
+class MyResultPaths:
+    """Paths of the ``my-result`` operations."""
+
+    LIST_MY_RESULTS: Final = "/api/me/results"
+    COUNT_MY_RESULTS: Final = "/api/me/results/counts"
+
+
 class MyVideoAssignmentPaths:
     """Paths of the ``my-video-assignment`` operations."""
 

@@ -5113,6 +5113,92 @@
         ],
         "type": "object"
       },
+      "MyResultCountsView": {
+        "properties": {
+          "averageShare": {
+            "format": "double",
+            "type": "number"
+          },
+          "handedIn": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "waiting": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handedIn",
+          "waiting"
+        ],
+        "type": "object"
+      },
+      "MyResultPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyResultView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "MyResultView": {
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "examTitle": {
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "maxScore": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "resultStatus": {
+            "enum": [
+              "WAITING",
+              "RELEASED"
+            ],
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attemptId",
+          "examTitle",
+          "late",
+          "name",
+          "resultStatus",
+          "submittedAt"
+        ],
+        "type": "object"
+      },
       "MyVideoAssignmentView": {
         "properties": {
           "className": {
@@ -15731,6 +15817,86 @@
         },
         "tags": [
           "my-live-challenge"
+        ]
+      }
+    },
+    "/api/me/results": {
+      "get": {
+        "operationId": "listMyResults",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyResultPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-result"
+        ]
+      }
+    },
+    "/api/me/results/counts": {
+      "get": {
+        "operationId": "countMyResults",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyResultCountsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-result"
         ]
       }
     },
