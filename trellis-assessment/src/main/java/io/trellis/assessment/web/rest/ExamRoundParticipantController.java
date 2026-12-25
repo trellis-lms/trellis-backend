@@ -9,6 +9,7 @@ import io.trellis.assessment.application.round.usecase.participants.CountRoundPa
 import io.trellis.assessment.application.round.usecase.participants.InvalidateRoundParticipantsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.ListRoundParticipantsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.ParticipantQuery;
+import io.trellis.assessment.application.round.usecase.participants.RemoveGuestDetailsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.RestrictRoundParticipantsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.SendRoundReminderUseCase;
 import io.trellis.assessment.application.round.usecase.participants.SetRoundAliasUseCase;
@@ -30,6 +31,7 @@ import jakarta.validation.Valid;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -54,6 +56,7 @@ class ExamRoundParticipantController {
   private final SendRoundReminderUseCase sendReminder;
   private final InvalidateRoundParticipantsUseCase invalidateParticipants;
   private final ReleaseResultsUseCase releaseResults;
+  private final RemoveGuestDetailsUseCase removeGuestDetails;
 
   @GetMapping("/participants")
   public RoundParticipantPage listExamRoundParticipants(
@@ -115,6 +118,13 @@ class ExamRoundParticipantController {
       @PathVariable final String guestId,
       @Valid @RequestBody final RoundAliasRequest request) {
     return setAlias.execute(ctx, id, ChosenSeats.guest(guestId), request.alias(), request.reason());
+  }
+
+  @DeleteMapping("/guests/{guestId}/details")
+  @RateLimited(policy = AssessmentRateLimitPolicies.ROUND_WRITE)
+  public RoundParticipantsView removeExamRoundGuestDetails(
+      final RequestContext ctx, @PathVariable final String id, @PathVariable final String guestId) {
+    return removeGuestDetails.execute(ctx, id, guestId);
   }
 
   @PostMapping("/participants/invalidate")

@@ -689,6 +689,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exam-rounds/{id}/guests/{guestId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeExamRoundGuestDetails"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exam-rounds/{id}/link": {
         parameters: {
             query?: never;
@@ -4680,6 +4696,8 @@ export interface components {
         PaperView: {
             alias?: string;
             attemptId: string;
+            /** Format: date-time */
+            detailsClearedAt?: string;
             device?: string;
             email?: string;
             /** @enum {string} */
@@ -5430,6 +5448,8 @@ export interface components {
             alias?: string;
             attemptId?: string;
             classIds: string[];
+            /** Format: date-time */
+            detailsClearedAt?: string;
             email?: string;
             /** @enum {string} */
             entry: "AUDIENCE" | "LINK";
@@ -7833,6 +7853,38 @@ export interface operations {
                 "application/json": components["schemas"]["RoundAliasRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundParticipantsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeExamRoundGuestDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guestId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

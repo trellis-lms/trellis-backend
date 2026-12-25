@@ -67,6 +67,17 @@ public final class AssessmentErrors {
         AssessmentErrorCode.EXAM_GUEST_LIMIT_REACHED, AssessmentMessages.EXAM_GUEST_LIMIT_REACHED);
   }
 
+  public static ConflictException guestDetailsCleared() {
+    return new ConflictException(
+        AssessmentErrorCode.EXAM_GUEST_DETAILS_CLEARED, AssessmentMessages.GUEST_DETAILS_CLEARED);
+  }
+
+  public static ConflictException guestAttemptRunning(final String guestId) {
+    return new ConflictException(
+        AssessmentErrorCode.EXAM_GUEST_ATTEMPT_RUNNING,
+        AssessmentMessages.GUEST_ATTEMPT_RUNNING.formatted(guestId));
+  }
+
   public static NotFoundException roundClassNotFound(final String classId) {
     return new NotFoundException(
         AssessmentErrorCode.EXAM_ROUND_CLASS_NOT_FOUND,

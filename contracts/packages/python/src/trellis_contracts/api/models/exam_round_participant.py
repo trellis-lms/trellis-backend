@@ -76,6 +76,7 @@ class RoundParticipantView(BaseModel):
     alias: str | None = None
     attempt_id: Annotated[str | None, Field(alias="attemptId")] = None
     class_ids: Annotated[list[str], Field(alias="classIds")]
+    details_cleared_at: Annotated[AwareDatetime | None, Field(alias="detailsClearedAt")] = None
     email: str | None = None
     entry: Entry
     grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None

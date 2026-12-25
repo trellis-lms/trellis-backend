@@ -14,6 +14,8 @@ import java.util.List;
  * @param guestId the guest in the seat, a person without an account
  * @param name the account's display name, or what the guest typed
  * @param email what the guest typed, or null; null for a student
+ * @param detailsClearedAt when the guest's name and email were cleared, or null; the name is then
+ *     empty
  * @param startedAt when the first attempt started, or null; tells apart seats with one name
  * @param entry which way the person came to the seat
  * @param classIds the round's classes the student is an active member of; empty for one who left
@@ -37,6 +39,7 @@ public record RoundParticipantView(
     String guestId,
     @NotNull String name,
     String email,
+    Instant detailsClearedAt,
     String alias,
     @NotNull RoundParticipantStatus status,
     @NotNull RoundSeatEntry entry,

@@ -2,6 +2,7 @@ package io.trellis.assessment.infrastructure.persistence.link;
 
 import io.trellis.assessment.application.link.port.GuestQueries;
 import io.trellis.assessment.application.link.view.GuestContact;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -23,5 +24,17 @@ class JpaGuestQueries implements GuestQueries {
             Collectors.toMap(
                 ExamRoundGuestEntity::getId,
                 row -> new GuestContact(row.getName(), row.getEmail())));
+  }
+
+  @Override
+  public Map<Long, Instant> detailsClearedAtOf(final Collection<Long> guestIds) {
+    if (guestIds.isEmpty()) {
+      return Map.of();
+    }
+    return guests.cleared(guestIds.toArray(Long[]::new)).stream()
+        .collect(
+            Collectors.toMap(
+                ExamRoundGuestJpaRepository.ClearedRow::getId,
+                ExamRoundGuestJpaRepository.ClearedRow::getClearedAt));
   }
 }

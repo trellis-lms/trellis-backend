@@ -3,6 +3,7 @@ package io.trellis.assessment.application.round.usecase.participants;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.link.support.HeldGuests;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.RoundEvents;
@@ -28,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Names a student or a guest differently inside one round, or with a blank alias takes that name
- * away; two seats never share an alias.
+ * away; two seats never share an alias. A guest whose details are cleared takes none.
  */
 @Service
 @RequiredArgsConstructor
@@ -41,6 +42,7 @@ public class SetRoundAliasUseCase {
   private final RoundRepository roundRepository;
   private final RoundEvents events;
   private final RoundClock clock;
+  private final HeldGuests heldGuests;
 
   @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = AssessmentPermissions.EXAM_ROUND_MANAGE)
@@ -53,6 +55,9 @@ public class SetRoundAliasUseCase {
       final ChosenSeats seat,
       final String alias,
       final String reason) {
+    final boolean cleared =
+        seat.guestIds().stream()
+            .anyMatch(guestId -> !heldGuests.lockDetailsKept(ctx, id, guestId).orElse(true));
     final ExamRound round = rounds.requireChangeable(ctx, id);
     final String why = RoundReasons.require(reason);
     final String next = alias == null ? "" : alias.strip();
@@ -62,6 +67,10 @@ public class SetRoundAliasUseCase {
 
     final RoundParticipant participant =
         participants.requireReachable(round, seat).values().iterator().next();
+    // Clearing is for good: a new alias would name the person again.
+    if (cleared) {
+      throw AssessmentErrors.guestDetailsCleared();
+    }
     if (next.isEmpty()) {
       // A row keeps a student in the round, so clearing nothing must not create one.
       if (participant.alias() == null) {

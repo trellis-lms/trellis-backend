@@ -122,6 +122,7 @@ class PaperView(BaseModel):
     )
     alias: str | None = None
     attempt_id: Annotated[str, Field(alias="attemptId")]
+    details_cleared_at: Annotated[AwareDatetime | None, Field(alias="detailsClearedAt")] = None
     device: str | None = None
     email: str | None = None
     entry: Entry

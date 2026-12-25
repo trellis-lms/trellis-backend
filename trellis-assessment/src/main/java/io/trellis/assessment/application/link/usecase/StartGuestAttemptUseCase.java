@@ -7,6 +7,7 @@ import io.trellis.assessment.api.error.AttemptRefusedException;
 import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.application.attempt.support.AttemptStarts;
 import io.trellis.assessment.application.attempt.view.CreatedAttemptView;
+import io.trellis.assessment.application.link.port.GuestRepository;
 import io.trellis.assessment.application.link.port.LinkRepository;
 import io.trellis.assessment.application.link.support.GuestSeats;
 import io.trellis.assessment.application.round.port.RoundRepository;
@@ -28,15 +29,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Starts a guest's attempt, or gives back the running one. Locks are taken in the order of a
- * signed-in start: the round row (shared), then for a first start the round's guest places, then
- * the participant row and the running attempt. First starts wait for each other on the places, so
- * parallel ones cannot pass the limit, while students and returning guests do not wait for them.
+ * Starts a guest's attempt, or gives back the running one. After the guest's own row, locks are
+ * taken in the order of a signed-in start: the round row (shared), then for a first start the
+ * round's guest places, then the participant row and the running attempt. First starts wait for
+ * each other on the places, so parallel ones cannot pass the limit, while students and returning
+ * guests do not wait for them.
  */
 @Service
 @RequiredArgsConstructor
 public class StartGuestAttemptUseCase {
   private final GuestSeats seats;
+  private final GuestRepository guestRepository;
   private final LinkRepository linkRepository;
   private final RoundRepository roundRepository;
   private final GuestRounds guestRounds;
@@ -52,6 +55,11 @@ public class StartGuestAttemptUseCase {
       @Sensitive final String key,
       final AttemptClient client) {
     final Guest guest = seats.require(code, key);
+    // Held ahead of the round, so their details cannot be cleared, nor the unused row swept, while
+    // the paper is made.
+    if (!guestRepository.hold(guest.id(), clock.now())) {
+      throw AssessmentErrors.examLinkNotFound();
+    }
     final ExamRound round =
         roundRepository.shareById(guest.roundId()).orElseThrow(AssessmentErrors::examLinkNotFound);
     final RoundParticipant row =

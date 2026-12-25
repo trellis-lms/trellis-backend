@@ -5510,6 +5510,10 @@
           "attemptId": {
             "type": "string"
           },
+          "detailsClearedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "device": {
             "type": "string"
           },
@@ -8143,6 +8147,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "detailsClearedAt": {
+            "format": "date-time",
+            "type": "string"
           },
           "email": {
             "type": "string"
@@ -12919,6 +12927,54 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/guests/{guestId}/details": {
+      "delete": {
+        "operationId": "removeExamRoundGuestDetails",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "guestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

@@ -14,6 +14,8 @@ import java.util.List;
  * @param studentId whose paper it is; exactly one of it and {@code guestId} is set
  * @param guestId the guest whose paper it is, a person without an account
  * @param email what the guest typed, or null; null for a student
+ * @param detailsClearedAt when the guest's name and email were cleared, or null; the name is then
+ *     empty
  * @param entry which way the person came to the seat
  * @param number which attempt of the student this is
  * @param networkAddress masked; null once it is cleared
@@ -36,6 +38,7 @@ public record PaperView(
     String guestId,
     @NotNull String name,
     String email,
+    Instant detailsClearedAt,
     @NotNull RoundSeatEntry entry,
     String alias,
     int number,

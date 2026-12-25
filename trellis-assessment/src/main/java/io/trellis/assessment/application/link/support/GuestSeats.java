@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class GuestSeats {
   /** How stale the last visit may grow before it is written again; autosave comes every second. */
-  private static final Duration SEEN_EVERY = Duration.ofHours(1);
+  public static final Duration SEEN_EVERY = Duration.ofHours(1);
 
   private final GuestRepository guestRepository;
   private final RoundClock clock;

@@ -225,7 +225,7 @@ signed-in student today:
 | 2 | Link on/off/replace, `ShortCode`, signed-in summary and start, link seats in roster and lists | M | a non-member takes a round through a link |
 | 3 | Guests: key, start, take, hand-in, result, pictures, limits. Off behind a `@RequiresFeature` flag | L | full guest run on the API |
 | 4 | Teacher side: wire `guestId`, commands, grading, release, gradebook | M | a guest is marked and released; then the flag may go on |
-| 5 | Retention, sweep, early removal | S | must ship before the flag is on in production |
+| 5 | Retention, sweep, early removal (done) | S | must ship before the flag is on in production |
 | 6 | Web: share dialog, link page, cookie, take, result, badges | L | runs on the real API signed in and as guest |
 | 7 | Round with a link and no class (only if the owner agrees) | S | such a round can be created and opened |
 
@@ -317,5 +317,16 @@ in class averages (G23 stays). Coding starts after the live challenge backend is
 - The paper view still reads the whole roster and its papers to find the neighbours.
 
 **Left for later slices** (after slice 4)
-- Slice 5: nothing clears guest details or sweeps guests that never started; the flag stays off in production until then.
 - Slice 6: the reminder dialog needs how many guests are skipped; `.../participants/counts` does not say.
+
+**Settled by slice 5**
+- One daily job (`AttemptRetentionWorker`): attempt addresses, then the sweep, then guest details; each in batches under
+  its own cluster lock. Properties under `trellis.assessment.guests`: `retention.period` (`P12M`),
+  `retention.batch-size` (500, the sweep too), `unused-after` (`P1D`); the hour is `attempts.retention.cron`.
+- Clearing takes the name, email, key hash, alias and the addresses and devices of the guest's attempts. A guest with a
+  running attempt waits for the next run. The sweep also spares a guest seen in the last hour.
+- A start notes the visit and holds the guest's row before the round lock; early removal takes the same order.
+- `DELETE .../guests/{guestId}/details` answers in every state of the round, with `{items}`; a guest who never started
+  is 404, a running attempt 409 `EXAM_GUEST_ATTEMPT_RUNNING`. No reason is asked. The round's history notes it once.
+- Participants and paper carry `detailsClearedAt`; the name is then empty. Setting or clearing the alias of such a
+  guest is 409 `EXAM_GUEST_DETAILS_CLEARED`, under the guest's row taken before the round, as early removal does.

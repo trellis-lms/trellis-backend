@@ -805,6 +805,7 @@ Table exam_round_guest {
   indexes {
     token_hash [unique, name: 'ux_exam_round_guest_token']
     (round_id, id) [name: 'ix_exam_round_guest_round']
+    created_at [name: 'ix_exam_round_guest_uncleared', note: 'where cleared_at is null']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/012-exam-round-link.sql

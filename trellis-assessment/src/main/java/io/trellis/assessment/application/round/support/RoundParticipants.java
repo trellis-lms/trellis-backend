@@ -102,6 +102,7 @@ public class RoundParticipants {
                   taker.guestIdText(),
                   name.name(),
                   name.guestEmail(),
+                  name.detailsClearedAt(),
                   row == null ? null : row.alias(),
                   statusOf(row, state, own, now),
                   row == null ? RoundSeatEntry.AUDIENCE : row.entry(),
