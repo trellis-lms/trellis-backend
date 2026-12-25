@@ -53,6 +53,8 @@ public enum AssessmentErrorCode implements ErrorCode {
   EXAM_ROUND_CLASS_NOT_FOUND(ErrorCategory.NOT_FOUND, "Class not found"),
   EXAM_ROUND_CLASS_ARCHIVED(ErrorCategory.CONFLICT, "Class is archived"),
   EXAM_ROUND_NO_STUDENTS(ErrorCategory.UNPROCESSABLE_ENTITY, "Nobody would get the round"),
+  /** A round for its link alone is scheduled or open only while the link is on. */
+  EXAM_ROUND_NO_AUDIENCE(ErrorCategory.CONFLICT, "Nobody can reach the round"),
   EXAM_ROUND_STUDENT_UNKNOWN(
       ErrorCategory.UNPROCESSABLE_ENTITY, "A chosen student is in none of your classes"),
   /** The round's state does not allow the command. */

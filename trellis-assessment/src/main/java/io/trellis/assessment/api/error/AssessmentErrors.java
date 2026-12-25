@@ -98,6 +98,11 @@ public final class AssessmentErrors {
         AssessmentMessages.ROUND_WITHOUT_STUDENTS);
   }
 
+  public static ConflictException roundNoAudience() {
+    return new ConflictException(
+        AssessmentErrorCode.EXAM_ROUND_NO_AUDIENCE, AssessmentMessages.ROUND_NO_AUDIENCE);
+  }
+
   public static ValidationException roundStudentUnknown() {
     return invalidRound(
         AssessmentErrorCode.EXAM_ROUND_STUDENT_UNKNOWN,

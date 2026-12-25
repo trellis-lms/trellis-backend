@@ -8196,7 +8196,8 @@
           "audience": {
             "enum": [
               "CLASSES",
-              "STUDENTS"
+              "STUDENTS",
+              "LINK"
             ],
             "type": "string"
           },
@@ -8590,7 +8591,8 @@
           "audience": {
             "enum": [
               "CLASSES",
-              "STUDENTS"
+              "STUDENTS",
+              "LINK"
             ],
             "type": "string"
           },
@@ -8697,7 +8699,8 @@
           "audience": {
             "enum": [
               "CLASSES",
-              "STUDENTS"
+              "STUDENTS",
+              "LINK"
             ],
             "type": "string"
           },

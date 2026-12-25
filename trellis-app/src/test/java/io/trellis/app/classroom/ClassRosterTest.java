@@ -152,9 +152,11 @@ class ClassRosterTest {
         .sql(
             """
             SELECT payload::text FROM outbox_event
-             WHERE event_type = :type AND aggregate_id = :id
+             WHERE event_type = :type AND aggregate_type = :aggregate AND aggregate_id = :id
             """)
         .param("type", InboxDeliveryRequestedV1.EVENT_TYPE)
+        // Rounds and attempts count their ids apart, so a number alone can name one of them too.
+        .param("aggregate", "TeachingClass")
         .param("id", teachingClass.path("id").asString())
         .query(String.class)
         .list()

@@ -3,6 +3,7 @@ package io.trellis.assessment.application.round.usecase.authoring;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.link.support.RoundLinks;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundAudiences;
 import io.trellis.assessment.application.round.support.RoundChecks;
@@ -42,6 +43,7 @@ public class UpdateRoundUseCase {
   private final RoundEditRules editRules;
   private final RoundViews views;
   private final RoundClock clock;
+  private final RoundLinks links;
 
   @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = AssessmentPermissions.EXAM_ROUND_MANAGE)
@@ -76,6 +78,10 @@ public class UpdateRoundUseCase {
     roundRepository.update(next);
     if (audienceChanged) {
       roundRepository.replaceAudience(next);
+    }
+    // Only on the change to the link: one the teacher switched off in a draft stays off.
+    if (next.settings().linkOnly() && !round.settings().linkOnly()) {
+      links.switchOn(ctx, next.id());
     }
     events.record(ctx, next.id(), RoundAction.UPDATED, null, reason == null ? null : why(reason));
     // A scheduled round moved to a time already past opens now.
