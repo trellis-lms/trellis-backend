@@ -12,6 +12,43 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### A student's classmates come a page at a time, on their own address
+
+- **What changed:** a student's class no longer carries the list of classmates, only how many
+  students it has (`studentCount`). The names are read from `/api/me/classes/{id}/classmates` in
+  pages of 20 (up to 100), ordered by name without regard to case or Vietnamese marks, and can be
+  searched with `q`.
+- **Who is affected:** programs that read the classmates of a class.
+- **What to do:** read `items` page by page.
+
+### A student's to-do list comes a page at a time
+
+- **What changed:** `/api/me/assignments` returns pages of 20 (up to 100) instead of the whole list,
+  and can be narrowed to one group with `group=TO_DO`, `AGAIN`, `UPCOMING` or `DONE`. The numbers per
+  group are read from `/api/me/assignments/counts`. Lines with the same date are ordered by kind,
+  then by number.
+- **Who is affected:** programs that read the list and expect everything in one answer.
+- **What to do:** read `items`, and ask for the next page with `after=<nextCursor>` while `hasNext`
+  is true.
+
+### A video assignment's students come a page at a time, on their own address
+
+- **What changed:** an assignment no longer carries its students. They are read from
+  `.../video-assignments/{id}/students` in pages of 20 (up to 100), ordered by name without regard to
+  case or Vietnamese marks, and can be searched by name and filtered by status. The assignment carries
+  their totals (`rosterCounts`). Students are no longer ordered "those to chase first". A reminder
+  sent without a list of students now goes to everyone who can still do the lesson.
+- **Who is affected:** programs that read the students of an assignment.
+- **What to do:** read the totals from the assignment and the students page by page.
+
+### A lesson's and a class's video assignments come a page at a time
+
+- **What changed:** the video lessons given to a class, and the times one lesson was given, are
+  returned newest first in pages of 20 (up to 100) instead of as one plain list.
+- **Who is affected:** programs that read either list and expect everything in one answer.
+- **What to do:** read `items`, and ask for the next page with `after=<nextCursor>` while `hasNext`
+  is true.
+
 ### A round with unfinished papers can no longer be archived
 
 - **What changed:** archiving a closed exam round is now refused while a paper still waits to be

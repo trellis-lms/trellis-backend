@@ -6,13 +6,11 @@ import io.trellis.identity.api.UserDisplayNames;
 import io.trellis.learningcontent.application.videolesson.mapper.VideoAssignmentMapper;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentWorkRepository;
 import io.trellis.learningcontent.application.videolesson.view.RosterStudentView;
-import io.trellis.learningcontent.domain.review.policy.SearchText;
 import io.trellis.learningcontent.domain.video.policy.PracticeOutcomes;
 import io.trellis.learningcontent.domain.videolesson.model.AssignedStudent;
 import io.trellis.learningcontent.domain.videolesson.model.SentenceFigures;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.value.LessonStep;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,7 +27,7 @@ public class RosterSheets {
   private final ClassRoster classRoster;
   private final UserDisplayNames displayNames;
 
-  /** Those to chase first, then by name; former members after everyone. */
+  /** The rows of these students, in the order given. */
   public List<RosterStudentView> rows(
       final VideoAssignment assignment,
       final List<Integer> keyCueIndexes,
@@ -39,13 +37,7 @@ public class RosterSheets {
     final Map<Long, ClassHead> heads = classRoster.classes(assignment.classIds());
     final Map<Long, Set<LessonStep>> done =
         workRepository.doneStepsOf(assignment.id(), ids, keyCueIndexes);
-    final Comparator<AssignedStudent> order =
-        Comparator.comparing(AssignedStudent::formerMember)
-            .thenComparing(AssignedStudent::status)
-            .thenComparing(student -> SearchText.of(names.getOrDefault(student.studentId(), "")))
-            .thenComparing(AssignedStudent::studentId);
     return students.stream()
-        .sorted(order)
         .map(
             student ->
                 VideoAssignmentMapper.toRosterStudentView(

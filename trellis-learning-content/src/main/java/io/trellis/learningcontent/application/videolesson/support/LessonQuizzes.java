@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,20 @@ public class LessonQuizzes {
                         .collect(
                             Collectors.toMap(
                                 Map.Entry::getKey, entry -> toStanding(entry.getValue())))));
+  }
+
+  /** Where one student stands with these exams, by round id. */
+  public Map<Long, QuizState> statesOf(final List<Long> roundIds, final Long studentId) {
+    if (roundIds.isEmpty()) {
+      return Map.of();
+    }
+    final Map<Long, Map<Long, RoundStanding>> rounds =
+        roundStandings.of(roundIds, List.of(studentId));
+    return roundIds.stream()
+        .collect(
+            Collectors.toMap(
+                Function.identity(),
+                roundId -> toStanding(rounds.get(roundId).get(studentId)).state()));
   }
 
   /** The names of the exams of these assignments, by round id. */

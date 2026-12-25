@@ -1,4 +1,4 @@
-package io.trellis.assessment.domain.gradebook.policy;
+package io.trellis.common.text;
 
 import java.text.Normalizer;
 import java.util.Locale;

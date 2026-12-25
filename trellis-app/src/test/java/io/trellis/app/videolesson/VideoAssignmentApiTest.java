@@ -98,12 +98,20 @@ class VideoAssignmentApiTest {
     val detail = read(teacher, ASSIGNMENTS + "/" + id);
     assertEquals("Old title", detail.path("content").path("title").asString());
     assertEquals("Old title", detail.path("summary").path("title").asString());
-    assertEquals(2, detail.path("students").size());
-    assertEquals("NOT_STARTED", detail.path("students").get(0).path("status").asString());
-    assertEquals("External user", detail.path("students").get(0).path("name").asString());
-    assertEquals(id, read(teacher, assignmentsOf(lesson)).get(0).path("id").asString());
+    assertEquals(2, detail.path("rosterCounts").path("total").asInt());
+    val students = read(teacher, ASSIGNMENTS + "/" + id + "/students").path("items");
+    assertEquals(2, students.size());
+    assertEquals("NOT_STARTED", students.get(0).path("status").asString());
+    assertEquals("External user", students.get(0).path("name").asString());
     assertEquals(
-        id, read(teacher, ASSIGNMENTS + "?classId=" + evening).get(0).path("id").asString());
+        id, read(teacher, assignmentsOf(lesson)).path("items").get(0).path("id").asString());
+    assertEquals(
+        id,
+        read(teacher, ASSIGNMENTS + "?classId=" + evening)
+            .path("items")
+            .get(0)
+            .path("id")
+            .asString());
     val card = read(teacher, LESSONS).path("items").get(0);
     assertEquals("ACTIVE", card.path("status").asString());
     assertEquals("New title", card.path("title").asString());
@@ -141,16 +149,16 @@ class VideoAssignmentApiTest {
     // When
     val detail = read(teacher, ASSIGNMENTS + "/" + id);
 
-    // Then: those to chase first, then by name; the former member last and uncounted
-    val rows = list(detail.path("students"));
+    // Then: by name; the former member is listed and left out of the summary
+    val rows = list(read(teacher, ASSIGNMENTS + "/" + id + "/students").path("items"));
     assertEquals(
-        List.of("Idle", "Started", "Late", "Done", "Gone"),
+        List.of("Done", "Gone", "Idle", "Late", "Started"),
         rows.stream().map(row -> row.path("name").asString()).toList());
     assertEquals(
-        List.of("OVERDUE", "OVERDUE", "COMPLETED_LATE", "COMPLETED", "OVERDUE"),
+        List.of("COMPLETED", "OVERDUE", "OVERDUE", "COMPLETED_LATE", "OVERDUE"),
         rows.stream().map(row -> row.path("status").asString()).toList());
-    assertTrue(rows.getLast().path("formerMember").asBoolean());
-    assertTrue(rows.getLast().path("className").isNull());
+    assertTrue(rows.get(1).path("formerMember").asBoolean());
+    assertTrue(rows.get(1).path("className").isNull());
     assertEquals("Group", rows.getFirst().path("className").asString());
     assertEquals(4, detail.path("summary").path("students").asInt());
     assertEquals(2, detail.path("summary").path("completed").asInt());
@@ -165,7 +173,7 @@ class VideoAssignmentApiTest {
     assertEquals(List.of("Roster"), titles(teacher, "?status=ENDED"));
     assertEquals(List.of("Roster"), titles(teacher, "?status=OVERDUE"));
     assertEquals(2, read(teacher, LESSONS + "/totals").path("overdue").asInt());
-    assertEquals(idle.id(), Long.valueOf(rows.getFirst().path("studentId").asString()));
+    assertEquals(idle.id(), Long.valueOf(rows.get(2).path("studentId").asString()));
   }
 
   @Test
@@ -242,7 +250,7 @@ class VideoAssignmentApiTest {
     assertCode(archivedClass, 409, "VIDEO_ASSIGNMENT_CLASS_ARCHIVED");
     assertCode(foreignLesson, 404, "VIDEO_LESSON_NOT_FOUND");
     assertEquals(403, asStudent.statusCode(), asStudent.body());
-    assertEquals(0, read(teacher, assignmentsOf(lesson)).size());
+    assertEquals(0, read(teacher, assignmentsOf(lesson)).path("items").size());
     api.embedding(teacher, refused, false);
     api.json(api.assign(teacher, refused, window), 201);
   }
@@ -262,7 +270,7 @@ class VideoAssignmentApiTest {
     assertEquals(400, passed.statusCode(), passed.body());
     assertEquals(400, thisInstant.statusCode(), thisInstant.body());
     assertTrue(passed.body().contains("WINDOW"), passed.body());
-    assertEquals(0, read(teacher, assignmentsOf(lesson)).size());
+    assertEquals(0, read(teacher, assignmentsOf(lesson)).path("items").size());
   }
 
   @Test
@@ -339,7 +347,7 @@ class VideoAssignmentApiTest {
 
     // Then
     assertEquals(List.of(201, 409, 409, 409), statuses.stream().sorted().toList());
-    val assignments = read(teacher, assignmentsOf(lesson));
+    val assignments = read(teacher, assignmentsOf(lesson)).path("items");
     assertEquals(1, assignments.size());
     assertEquals(1, noticesOf(assignments.get(0).path("id").asString()).size());
   }
@@ -361,7 +369,7 @@ class VideoAssignmentApiTest {
     assertEquals(201, second.statusCode(), second.body());
     assertEquals(
         api.json(first, 201).path("id").asString(), api.json(second, 201).path("id").asString());
-    assertEquals(1, read(teacher, assignmentsOf(lesson)).size());
+    assertEquals(1, read(teacher, assignmentsOf(lesson)).path("items").size());
   }
 
   @Test

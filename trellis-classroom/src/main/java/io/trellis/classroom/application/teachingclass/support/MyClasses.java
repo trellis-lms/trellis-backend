@@ -3,16 +3,19 @@ package io.trellis.classroom.application.teachingclass.support;
 import io.trellis.classroom.api.error.ClassroomErrors;
 import io.trellis.classroom.application.support.Caller;
 import io.trellis.classroom.application.teachingclass.mapper.RosterMapper;
+import io.trellis.classroom.application.teachingclass.port.ClassmateQueries;
 import io.trellis.classroom.application.teachingclass.port.RosterQueries;
+import io.trellis.classroom.application.teachingclass.view.ClassSeatRecord;
 import io.trellis.classroom.application.teachingclass.view.MyClassListItemView;
 import io.trellis.classroom.application.teachingclass.view.MyClassRecord;
 import io.trellis.classroom.application.teachingclass.view.MyClassView;
+import io.trellis.common.page.CursorPage;
+import io.trellis.common.text.SearchFold;
 import io.trellis.identity.api.UserDisplayNames;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +25,7 @@ import org.springframework.stereotype.Service;
 public class MyClasses {
   private final RosterQueries rosterQueries;
   private final UserDisplayNames displayNames;
+  private final ClassmateQueries classmateQueries;
 
   public List<MyClassListItemView> listOf(final Long studentId) {
     final List<MyClassRecord> records = rosterQueries.classesOf(studentId);
@@ -47,17 +51,39 @@ public class MyClasses {
         Caller.parseId(classId).orElseThrow(() -> ClassroomErrors.classNotFound(classId));
     final MyClassRecord record = requireMember(id, studentId, classId);
 
-    final List<Long> members = rosterQueries.activeStudentIdsOf(id);
+    return RosterMapper.toMyClassView(record, nameOf(record.ownerId()));
+  }
+
+  /**
+   * The names of the active members by name, the student included. Another class answers as {@link
+   * #detailOf} does.
+   */
+  public CursorPage<String> classmatesOf(
+      final Long studentId,
+      final String classId,
+      final String q,
+      final int limit,
+      final String after) {
+    final Long id =
+        Caller.parseId(classId).orElseThrow(() -> ClassroomErrors.classNotFound(classId));
+    requireMember(id, studentId, classId);
+
+    final List<ClassSeatRecord> seats = rosterQueries.activeSeatsOf(id);
     final Map<Long, String> names =
-        displayNames.namesOf(
-            Stream.concat(members.stream(), Stream.of(record.ownerId()))
-                .collect(Collectors.toSet()));
-    final List<String> classmates =
-        members.stream()
-            .map(member -> names.getOrDefault(member, ClassViews.UNKNOWN_NAME))
+        displayNames.namesOf(seats.stream().map(ClassSeatRecord::studentId).toList());
+    final Map<Long, String> byMember =
+        seats.stream()
+            .collect(
+                Collectors.toMap(
+                    ClassSeatRecord::memberId,
+                    seat -> names.getOrDefault(seat.studentId(), ClassViews.UNKNOWN_NAME)));
+    final List<ClassmateQueries.Seat> sortable =
+        byMember.entrySet().stream()
+            .map(seat -> new ClassmateQueries.Seat(seat.getKey(), SearchFold.fold(seat.getValue())))
             .toList();
-    return RosterMapper.toMyClassView(
-        record, names.getOrDefault(record.ownerId(), ClassViews.UNKNOWN_NAME), classmates);
+    final String text = q == null || q.isBlank() ? null : SearchFold.fold(q.strip());
+
+    return classmateQueries.page(sortable, text, after, limit).map(byMember::get);
   }
 
   private MyClassRecord requireMember(

@@ -3,24 +3,29 @@ package io.trellis.learningcontent.web.rest;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
+import io.trellis.common.page.CursorPage;
 import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
 import io.trellis.learningcontent.application.videolesson.usecase.assigning.AssignVideoLessonUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetAssignmentStudentUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetClassCardFiguresUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetVideoAssignmentUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListAssignmentStudentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListClassVideoAssignmentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListLessonAssignmentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.RemindVideoAssignmentUseCase;
 import io.trellis.learningcontent.application.videolesson.view.AssignmentStudentView;
 import io.trellis.learningcontent.application.videolesson.view.ClassCardFiguresView;
 import io.trellis.learningcontent.application.videolesson.view.CreatedAssignmentReminderView;
+import io.trellis.learningcontent.application.videolesson.view.RosterStudentView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentDetailView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentView;
+import io.trellis.learningcontent.domain.videolesson.value.RosterStatus;
 import io.trellis.learningcontent.web.rest.dto.videolesson.AssignVideoLessonRequest;
+import io.trellis.learningcontent.web.rest.dto.videolesson.AssignmentStudentPage;
 import io.trellis.learningcontent.web.rest.dto.videolesson.RemindVideoAssignmentRequest;
+import io.trellis.learningcontent.web.rest.dto.videolesson.VideoAssignmentPage;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -48,13 +53,17 @@ class VideoAssignmentController {
   private final ListClassVideoAssignmentsUseCase listOfClass;
   private final GetVideoAssignmentUseCase getAssignment;
   private final GetAssignmentStudentUseCase getStudent;
+  private final ListAssignmentStudentsUseCase listStudents;
   private final RemindVideoAssignmentUseCase remind;
   private final GetClassCardFiguresUseCase getCardFigures;
 
   @GetMapping(OF_LESSON)
-  public List<VideoAssignmentView> listLessonAssignments(
-      final RequestContext ctx, @PathVariable final String id) {
-    return listOfLesson.execute(ctx, id);
+  public VideoAssignmentPage listLessonAssignments(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestParam(defaultValue = "" + ListLessonAssignmentsUseCase.DEFAULT_FIRST) final int first,
+      @RequestParam(required = false) final String after) {
+    return pageOf(listOfLesson.execute(ctx, id, first, after));
   }
 
   @PostMapping(OF_LESSON)
@@ -71,9 +80,13 @@ class VideoAssignmentController {
   }
 
   @GetMapping(BASE_PATH)
-  public List<VideoAssignmentView> listClassVideoAssignments(
-      final RequestContext ctx, @RequestParam final String classId) {
-    return listOfClass.execute(ctx, classId);
+  public VideoAssignmentPage listClassVideoAssignments(
+      final RequestContext ctx,
+      @RequestParam final String classId,
+      @RequestParam(defaultValue = "" + ListClassVideoAssignmentsUseCase.DEFAULT_FIRST)
+          final int first,
+      @RequestParam(required = false) final String after) {
+    return pageOf(listOfClass.execute(ctx, classId, first, after));
   }
 
   @GetMapping(BASE_PATH + "/card-figures")
@@ -86,6 +99,20 @@ class VideoAssignmentController {
   public VideoAssignmentDetailView getVideoAssignment(
       final RequestContext ctx, @PathVariable final String id) {
     return getAssignment.execute(ctx, id);
+  }
+
+  @GetMapping(BASE_PATH + "/{id}/students")
+  public AssignmentStudentPage listAssignmentStudents(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestParam(required = false) final String q,
+      @RequestParam(required = false) final RosterStatus status,
+      @RequestParam(defaultValue = "" + ListAssignmentStudentsUseCase.DEFAULT_FIRST)
+          final int first,
+      @RequestParam(required = false) final String after) {
+    final CursorPage<RosterStudentView> page =
+        listStudents.execute(ctx, id, q, status, first, after);
+    return new AssignmentStudentPage(page.items(), page.nextCursor(), page.hasNext());
   }
 
   @GetMapping(BASE_PATH + "/{id}/students/{studentId}")
@@ -106,5 +133,9 @@ class VideoAssignmentController {
           final String idempotencyKey,
       @Valid @RequestBody final RemindVideoAssignmentRequest request) {
     return remind.execute(ctx, id, request.studentIds(), request.text(), idempotencyKey);
+  }
+
+  private static VideoAssignmentPage pageOf(final CursorPage<VideoAssignmentView> page) {
+    return new VideoAssignmentPage(page.items(), page.nextCursor(), page.hasNext());
   }
 }

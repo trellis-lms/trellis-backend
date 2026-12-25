@@ -8,7 +8,6 @@ import io.trellis.classroom.application.teachingclass.view.MyClassRecord;
 import io.trellis.classroom.application.teachingclass.view.MyClassView;
 import io.trellis.classroom.domain.teachingclass.model.ClassInvite;
 import java.time.Instant;
-import java.util.List;
 
 public final class RosterMapper {
   private RosterMapper() {}
@@ -43,8 +42,7 @@ public final class RosterMapper {
         record.studentCount());
   }
 
-  public static MyClassView toMyClassView(
-      final MyClassRecord record, final String teacherName, final List<String> classmates) {
+  public static MyClassView toMyClassView(final MyClassRecord record, final String teacherName) {
     return new MyClassView(
         record.classId().toString(),
         record.name(),
@@ -52,6 +50,6 @@ public final class RosterMapper {
         teacherName,
         record.archived(),
         record.joinedAt(),
-        classmates);
+        record.studentCount());
   }
 }

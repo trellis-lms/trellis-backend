@@ -97,6 +97,7 @@ Khi cần một tiện ích, tìm theo chủ đề:
 | Mã cho người đọc, gõ, đọc qua điện thoại | `ReferenceCodeGenerator` | chuỗi random tự chế; bộ chữ Crockford bỏ các ký tự dễ nhầm |
 | Id ổn định suy ra từ nội dung | `StableId` | hash tự viết; bên Python phải ra cùng kết quả |
 | Thử lại | `Backoff` | vòng `sleep` cố định; thiếu jitter thì mọi client dội lại cùng lúc |
+| Tìm và xếp tên không phân biệt dấu | `SearchFold` | tự bỏ dấu; mỗi nơi một kiểu thì kết quả tìm lệch nhau |
 | Phân trang | `CursorPage` + `CursorCodec` | `OFFSET` lớn; vừa chậm vừa lệch khi dữ liệu thay đổi |
 | Kiểm tra đầu vào | `ValidationPipeline` | ném ở lỗi đầu tiên; người dùng phải sửa từng lỗi một |
 | Tên header, tên field log | `HttpHeaderNames`, `LogKeys` | chuỗi viết thẳng |

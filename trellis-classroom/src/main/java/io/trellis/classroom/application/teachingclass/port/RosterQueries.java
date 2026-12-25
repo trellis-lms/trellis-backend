@@ -1,5 +1,6 @@
 package io.trellis.classroom.application.teachingclass.port;
 
+import io.trellis.classroom.application.teachingclass.view.ClassSeatRecord;
 import io.trellis.classroom.application.teachingclass.view.MemberRecord;
 import io.trellis.classroom.application.teachingclass.view.MyClassRecord;
 import io.trellis.classroom.domain.teachingclass.model.ClassInvite;
@@ -21,6 +22,6 @@ public interface RosterQueries {
   /** The class, when the student is an active member of it. */
   Optional<MyClassRecord> classOf(Long classId, Long studentId);
 
-  /** Active members of the class, in the order they joined. */
-  List<Long> activeStudentIdsOf(Long classId);
+  /** The places of the class's active members. */
+  List<ClassSeatRecord> activeSeatsOf(Long classId);
 }

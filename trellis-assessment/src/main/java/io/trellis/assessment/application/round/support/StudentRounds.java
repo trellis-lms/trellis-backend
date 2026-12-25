@@ -2,13 +2,18 @@ package io.trellis.assessment.application.round.support;
 
 import io.trellis.assessment.api.AssignmentFeed;
 import io.trellis.assessment.api.AssignmentItem;
+import io.trellis.assessment.api.AssignmentPlace;
 import io.trellis.assessment.api.ExamAssignmentDetail;
 import io.trellis.assessment.api.ExamAssignments;
+import io.trellis.assessment.api.dto.AssignmentGroup;
+import io.trellis.assessment.api.dto.AssignmentKind;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.application.link.port.LinkRepository;
+import io.trellis.assessment.application.round.port.HandInPlace;
 import io.trellis.assessment.application.round.port.RoundQueries;
 import io.trellis.assessment.application.round.port.RoundRepository;
+import io.trellis.assessment.application.round.port.StudentAssignmentQueries;
 import io.trellis.assessment.application.round.view.RoundExamView;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
@@ -19,6 +24,7 @@ import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
+import io.trellis.common.page.CursorPage;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -27,6 +33,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,10 +53,40 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   private final RoundClock clock;
   private final AssignmentLines lines;
   private final LinkRepository linkRepository;
+  private final StudentAssignmentQueries assignmentQueries;
 
   @Override
-  public List<AssignmentItem> assignmentsOf(final Long studentId) {
-    final Seen seen = seenBy(studentId);
+  public AssignmentKind kind() {
+    return AssignmentKind.EXAM;
+  }
+
+  @Override
+  public List<AssignmentPlace> placesOf(
+      final Long studentId,
+      final AssignmentGroup group,
+      final AssignmentPlace after,
+      final int limit) {
+    return assignmentQueries.places(scopeOf(studentId), group, after, limit);
+  }
+
+  @Override
+  public Map<AssignmentGroup, Long> countsOf(final Long studentId) {
+    return assignmentQueries.counts(scopeOf(studentId));
+  }
+
+  /** The rounds the student has handed a paper in to, newest hand-in first. */
+  public CursorPage<HandInPlace> handInsOf(
+      final Long studentId, final String after, final int limit) {
+    return assignmentQueries.handIns(scopeOf(studentId), after, limit);
+  }
+
+  public List<Long> handedInRoundIdsOf(final Long studentId) {
+    return assignmentQueries.handedInRoundIds(scopeOf(studentId));
+  }
+
+  @Override
+  public List<AssignmentItem> itemsOf(final Long studentId, final List<Long> ids) {
+    final Seen seen = seenBy(studentId, joined -> roundRepository.findAllById(ids));
     return lines.of(
         Taker.student(studentId),
         seen.rounds().stream().map(seen::of).toList(),
@@ -103,15 +140,35 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
         .map(seen::of);
   }
 
-  private Seen seenBy(final Long studentId) {
-    final Map<Long, Instant> joinedAt =
-        classRoster.activeClassesOf(List.of(studentId)).stream()
-            .collect(Collectors.toMap(ClassMembership::classId, ClassMembership::joinedAt));
-    final Map<Long, ClassHead> heads = classRoster.classes(joinedAt.keySet());
-    final Set<Long> teachers =
-        heads.values().stream().map(ClassHead::ownerId).collect(Collectors.toSet());
+  private StudentAssignmentQueries.Scope scopeOf(final Long studentId) {
+    final Map<Long, Instant> joinedAt = joinedAtOf(studentId);
+    return new StudentAssignmentQueries.Scope(
+        studentId, joinedAt, ownersOf(classRoster.classes(joinedAt.keySet())), clock.now());
+  }
 
-    final List<ExamRound> given = roundRepository.givenTo(studentId, joinedAt.keySet());
+  private Map<Long, Instant> joinedAtOf(final Long studentId) {
+    return classRoster.activeClassesOf(List.of(studentId)).stream()
+        .collect(Collectors.toMap(ClassMembership::classId, ClassMembership::joinedAt));
+  }
+
+  private static Set<Long> ownersOf(final Map<Long, ClassHead> heads) {
+    return heads.values().stream().map(ClassHead::ownerId).collect(Collectors.toSet());
+  }
+
+  private Seen seenBy(final Long studentId) {
+    return seenBy(studentId, joined -> roundRepository.givenTo(studentId, joined));
+  }
+
+  /**
+   * @param candidates the rounds to look at, given the student's classes; those not shown to the
+   *     student are left out
+   */
+  private Seen seenBy(final Long studentId, final Function<Set<Long>, List<ExamRound>> candidates) {
+    final Map<Long, Instant> joinedAt = joinedAtOf(studentId);
+    final Map<Long, ClassHead> heads = classRoster.classes(joinedAt.keySet());
+    final Set<Long> teachers = ownersOf(heads);
+
+    final List<ExamRound> given = candidates.apply(joinedAt.keySet());
     final Map<Long, RoundParticipant> rows =
         roundRepository.participationOf(
             Taker.student(studentId), given.stream().map(ExamRound::id).toList());

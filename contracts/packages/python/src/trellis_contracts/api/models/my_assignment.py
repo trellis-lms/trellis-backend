@@ -11,12 +11,25 @@ from pydantic import BaseModel, ConfigDict, Field
 from trellis_contracts.api.models.common import AssignmentItem, LatePolicy, Mode, RichDocument
 
 
-class AssignmentList(BaseModel):
+class AssignmentCounts(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
+    again: int
+    done: int
+    to_do: Annotated[int, Field(alias="toDo")]
+    upcoming: int
+
+
+class AssignmentPage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool | None, Field(alias="hasNext")] = None
     items: list[AssignmentItem]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
 
 
 class ExamAssignmentDetail(BaseModel):

@@ -32,6 +32,7 @@ from trellis_contracts.api.resources.my_class import MyClassResource
 from trellis_contracts.api.resources.my_class_post import MyClassPostResource
 from trellis_contracts.api.resources.my_exam_link import MyExamLinkResource
 from trellis_contracts.api.resources.my_live_challenge import MyLiveChallengeResource
+from trellis_contracts.api.resources.my_result import MyResultResource
 from trellis_contracts.api.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
@@ -174,6 +175,10 @@ class GeneratedResources:
     @cached_property
     def my_live_challenge(self) -> MyLiveChallengeResource:
         return MyLiveChallengeResource(self.http)
+
+    @cached_property
+    def my_result(self) -> MyResultResource:
+        return MyResultResource(self.http)
 
     @cached_property
     def my_video_assignment(self) -> MyVideoAssignmentResource:

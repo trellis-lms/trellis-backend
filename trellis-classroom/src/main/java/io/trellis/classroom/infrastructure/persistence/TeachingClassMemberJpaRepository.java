@@ -55,12 +55,17 @@ public interface TeachingClassMemberJpaRepository
   @Query(
       value =
           """
-          SELECT m.student_id FROM teaching_class_member m
+          SELECT m.id AS "memberId", m.student_id AS "studentId" FROM teaching_class_member m
            WHERE m.class_id = :classId AND m.removed_at IS NULL
-           ORDER BY m.id
           """,
       nativeQuery = true)
-  List<Long> activeStudentIdsOf(@Param("classId") Long classId);
+  List<Seat> activeSeatsOf(@Param("classId") Long classId);
+
+  interface Seat {
+    Long getMemberId();
+
+    Long getStudentId();
+  }
 
   @Query(
       value =

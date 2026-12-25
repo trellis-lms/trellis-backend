@@ -23,16 +23,20 @@ import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.policy.ReminderRules;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Reminds chosen students who have not finished. Nothing is sent when one of them cannot be. */
+/**
+ * Reminds students who have not finished: the named ones, or with no list at all everyone who can
+ * still do the lesson. Nothing is sent when a named one cannot be.
+ */
 @Service
 @RequiredArgsConstructor
 public class RemindVideoAssignmentUseCase {
@@ -76,7 +80,27 @@ public class RemindVideoAssignmentUseCase {
     if (students.values().stream().allMatch(student -> student.status().isFinished())) {
       throw VideoLessonErrors.allFinished(id);
     }
-    final Map<Long, AssignedStudent> chosen = new LinkedHashMap<>();
+    final List<Long> recipients =
+        studentIds == null
+            ? students.values().stream()
+                .filter(AssignedStudent::remindable)
+                .map(AssignedStudent::studentId)
+                .sorted()
+                .toList()
+            : chosenAmong(students, studentIds);
+
+    final AssignmentReminder reminder =
+        reminderRepository.add(
+            new AssignmentReminder(
+                null, assignment.id(), message, assignment.ownerId(), now, recipients));
+    notices.reminded(ctx, assignment, reminder.recipientIds(), message, reminder.id(), now);
+    return new CreatedAssignmentReminderView(
+        String.valueOf(reminder.id()), reminder.recipientIds().size(), now);
+  }
+
+  private static List<Long> chosenAmong(
+      final Map<Long, AssignedStudent> students, final List<String> studentIds) {
+    final Set<Long> chosen = new LinkedHashSet<>();
     for (final String studentId : studentIds) {
       final AssignedStudent student = students.get(idOf(studentId));
       if (student == null) {
@@ -85,21 +109,9 @@ public class RemindVideoAssignmentUseCase {
       if (student.status().isFinished()) {
         throw VideoLessonErrors.studentFinished(studentId);
       }
-      chosen.put(student.studentId(), student);
+      chosen.add(student.studentId());
     }
-
-    final AssignmentReminder reminder =
-        reminderRepository.add(
-            new AssignmentReminder(
-                null,
-                assignment.id(),
-                message,
-                assignment.ownerId(),
-                now,
-                List.copyOf(chosen.keySet())));
-    notices.reminded(ctx, assignment, reminder.recipientIds(), message, reminder.id(), now);
-    return new CreatedAssignmentReminderView(
-        String.valueOf(reminder.id()), reminder.recipientIds().size(), now);
+    return List.copyOf(chosen);
   }
 
   private static Long idOf(final String studentId) {

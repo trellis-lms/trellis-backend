@@ -8,6 +8,7 @@ import io.trellis.learningcontent.application.videolesson.view.AssignmentReminde
 import io.trellis.learningcontent.application.videolesson.view.MyLessonProgressView;
 import io.trellis.learningcontent.application.videolesson.view.MyQuizView;
 import io.trellis.learningcontent.application.videolesson.view.QuizView;
+import io.trellis.learningcontent.application.videolesson.view.RosterCountsView;
 import io.trellis.learningcontent.application.videolesson.view.RosterStudentView;
 import io.trellis.learningcontent.application.videolesson.view.SentenceFiguresView;
 import io.trellis.learningcontent.application.videolesson.view.SentenceProgressView;
@@ -19,7 +20,9 @@ import io.trellis.learningcontent.domain.videolesson.model.SentenceProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.policy.AssignmentFigures;
 import io.trellis.learningcontent.domain.videolesson.value.QuizStanding;
+import io.trellis.learningcontent.domain.videolesson.value.RosterStatus;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -56,6 +59,28 @@ public final class VideoAssignmentMapper {
                 new AssignmentClassView(
                     String.valueOf(head.classId()), head.name(), head.archived()))
         .toList();
+  }
+
+  public static RosterCountsView toRosterCountsView(
+      final List<AssignedStudent> roster, final boolean open) {
+    final Map<RosterStatus, Integer> statuses = new EnumMap<>(RosterStatus.class);
+    int formerMembers = 0;
+    int remindable = 0;
+    for (final AssignedStudent student : roster) {
+      statuses.merge(student.status(), 1, Integer::sum);
+      formerMembers += student.formerMember() ? 1 : 0;
+      remindable += open && student.remindable() ? 1 : 0;
+    }
+    return new RosterCountsView(
+        roster.size(),
+        formerMembers,
+        statuses.getOrDefault(RosterStatus.OVERDUE, 0),
+        statuses.getOrDefault(RosterStatus.NOT_STARTED, 0),
+        statuses.getOrDefault(RosterStatus.STARTED, 0),
+        statuses.getOrDefault(RosterStatus.QUIZ_MISSED, 0),
+        statuses.getOrDefault(RosterStatus.COMPLETED_LATE, 0),
+        statuses.getOrDefault(RosterStatus.COMPLETED, 0),
+        remindable);
   }
 
   public static RosterStudentView toRosterStudentView(

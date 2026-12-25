@@ -46,6 +46,7 @@ class QueryParam(StrEnum):
     EXTRA_NEW = "extraNew"
     FIRST = "first"
     FORGETFUL = "forgetful"
+    GROUP = "group"
     HANDED_IN_FROM = "handedInFrom"
     HANDED_IN_TO = "handedInTo"
     INCLUDE_REMOVED = "includeRemoved"

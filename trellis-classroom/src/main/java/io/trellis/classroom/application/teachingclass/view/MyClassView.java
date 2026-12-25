@@ -2,12 +2,11 @@ package io.trellis.classroom.application.teachingclass.view;
 
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
-import java.util.List;
 
 /**
  * One class of the signed-in student.
  *
- * @param classmates the names of the active members, the student included; names only
+ * @param studentCount the active members, the student included; their names are a list of their own
  */
 public record MyClassView(
     @NotNull String id,
@@ -16,4 +15,4 @@ public record MyClassView(
     @NotNull String teacherName,
     boolean archived,
     @NotNull Instant joinedAt,
-    @NotNull List<String> classmates) {}
+    long studentCount) {}

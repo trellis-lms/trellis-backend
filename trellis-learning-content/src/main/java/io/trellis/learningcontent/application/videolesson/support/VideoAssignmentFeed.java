@@ -2,6 +2,8 @@ package io.trellis.learningcontent.application.videolesson.support;
 
 import io.trellis.assessment.api.AssignmentFeed;
 import io.trellis.assessment.api.AssignmentItem;
+import io.trellis.assessment.api.AssignmentPlace;
+import io.trellis.assessment.api.dto.AssignmentGroup;
 import io.trellis.assessment.api.dto.AssignmentKind;
 import io.trellis.assessment.api.dto.AssignmentStatus;
 import io.trellis.classroom.api.ClassHead;
@@ -12,17 +14,20 @@ import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentHeading;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentRepository;
+import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentToDoQueries;
 import io.trellis.learningcontent.domain.videolesson.model.AssignedStudent;
 import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.policy.AssignmentRosters;
 import io.trellis.learningcontent.domain.videolesson.value.QuizStanding;
+import io.trellis.learningcontent.domain.videolesson.value.QuizState;
 import io.trellis.learningcontent.domain.videolesson.value.RosterStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -39,22 +44,40 @@ public class VideoAssignmentFeed implements AssignmentFeed {
   private final VideoAssignmentRepository assignmentRepository;
   private final ClassRoster classRoster;
   private final LessonQuizzes quizzes;
+  private final VideoAssignmentToDoQueries toDoQueries;
   private final Clock clock;
 
   @Override
+  public AssignmentKind kind() {
+    return AssignmentKind.VIDEO;
+  }
+
+  @Override
   // With the feature off the lessons cannot be opened, so the list goes without them.
-  @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS, fallback = "none")
-  public List<AssignmentItem> assignmentsOf(final Long studentId) {
+  @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS, fallback = "noPlaces")
+  public List<AssignmentPlace> placesOf(
+      final Long studentId,
+      final AssignmentGroup group,
+      final AssignmentPlace after,
+      final int limit) {
+    return toDoQueries.places(scopeOf(studentId), group, after, limit);
+  }
+
+  @Override
+  @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS, fallback = "noCounts")
+  public Map<AssignmentGroup, Long> countsOf(final Long studentId) {
+    return toDoQueries.counts(scopeOf(studentId));
+  }
+
+  @Override
+  @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS, fallback = "noItems")
+  public List<AssignmentItem> itemsOf(final Long studentId, final List<Long> ids) {
     final List<ClassMembership> memberships = classRoster.activeClassesOf(List.of(studentId));
-    if (memberships.isEmpty()) {
+    final List<VideoAssignment> assignments = assignmentRepository.ofIds(ids);
+    if (memberships.isEmpty() || assignments.isEmpty()) {
       return List.of();
     }
     final List<Long> classIds = memberships.stream().map(ClassMembership::classId).toList();
-    final List<VideoAssignment> assignments = assignmentRepository.ofClasses(classIds);
-    if (assignments.isEmpty()) {
-      return List.of();
-    }
-    final List<Long> ids = assignments.stream().map(VideoAssignment::id).toList();
     final Map<Long, AssignmentProgress> progress =
         assignmentRepository.progressOfStudent(studentId, ids).stream()
             .collect(Collectors.toMap(AssignmentProgress::assignmentId, Function.identity()));
@@ -99,8 +122,51 @@ public class VideoAssignmentFeed implements AssignmentFeed {
         .toList();
   }
 
+  private VideoAssignmentToDoQueries.Scope scopeOf(final Long studentId) {
+    final Map<Long, Instant> joinedAt =
+        classRoster.activeClassesOf(List.of(studentId)).stream()
+            .collect(Collectors.toMap(ClassMembership::classId, ClassMembership::joinedAt));
+    final Set<Long> openClassIds =
+        classRoster.classes(joinedAt.keySet()).values().stream()
+            .filter(head -> !head.archived())
+            .map(ClassHead::classId)
+            .collect(Collectors.toSet());
+    final Map<Long, QuizState> exams =
+        quizzes.statesOf(toDoQueries.examsOfCompleted(studentId), studentId);
+
+    return new VideoAssignmentToDoQueries.Scope(
+        studentId,
+        joinedAt,
+        openClassIds,
+        roundsIn(exams, QuizState.NONE, QuizState.HANDED_IN),
+        roundsIn(exams, QuizState.MISSED),
+        DatabaseInstants.now(clock));
+  }
+
+  private static Set<Long> roundsIn(final Map<Long, QuizState> exams, final QuizState... states) {
+    final Set<QuizState> wanted = Set.of(states);
+    return exams.entrySet().stream()
+        .filter(exam -> wanted.contains(exam.getValue()))
+        .map(Map.Entry::getKey)
+        .collect(Collectors.toSet());
+  }
+
   @SuppressWarnings("unused")
-  private List<AssignmentItem> none(final Long studentId) {
+  private List<AssignmentPlace> noPlaces(
+      final Long studentId,
+      final AssignmentGroup group,
+      final AssignmentPlace after,
+      final int limit) {
+    return List.of();
+  }
+
+  @SuppressWarnings("unused")
+  private Map<AssignmentGroup, Long> noCounts(final Long studentId) {
+    return Map.of();
+  }
+
+  @SuppressWarnings("unused")
+  private List<AssignmentItem> noItems(final Long studentId, final List<Long> ids) {
     return List.of();
   }
 

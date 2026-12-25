@@ -1185,6 +1185,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/assignments/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countMyAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/attempts/{attemptId}": {
         parameters: {
             query?: never;
@@ -1329,6 +1345,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/classes/{id}/classmates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyClassmates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/classes/{id}/posts": {
         parameters: {
             query?: never;
@@ -1401,6 +1433,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getMyLiveChallenge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/results/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countMyResults"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2465,6 +2529,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-assignments/{id}/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAssignmentStudents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-assignments/{id}/students/{studentId}": {
         parameters: {
             query?: never;
@@ -3234,6 +3314,16 @@ export interface components {
             id: string;
             name: string;
         };
+        AssignmentCounts: {
+            /** Format: int64 */
+            again: number;
+            /** Format: int64 */
+            done: number;
+            /** Format: int64 */
+            toDo: number;
+            /** Format: int64 */
+            upcoming: number;
+        };
         AssignmentItem: {
             /** Format: int32 */
             attemptsUsed?: number;
@@ -3271,8 +3361,10 @@ export interface components {
             status: "UPCOMING" | "TO_DO" | "IN_PROGRESS" | "HANDED_IN" | "MISSED";
             title: string;
         };
-        AssignmentList: {
+        AssignmentPage: {
+            hasNext?: boolean;
             items: components["schemas"]["AssignmentItem"][];
+            nextCursor?: string;
         };
         AssignmentReminderView: {
             /** Format: int32 */
@@ -3280,6 +3372,11 @@ export interface components {
             /** Format: date-time */
             sentAt: string;
             text: string;
+        };
+        AssignmentStudentPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["RosterStudentView"][];
+            nextCursor?: string;
         };
         AssignmentStudentView: {
             /** Format: int32 */
@@ -4483,6 +4580,11 @@ export interface components {
             studentCount?: number;
             teacherName: string;
         };
+        MyClassmatePage: {
+            hasNext?: boolean;
+            items: string[];
+            nextCursor?: string;
+        };
         MyClassPostPage: {
             hasNext?: boolean;
             items: components["schemas"]["MyClassPostView"][];
@@ -4503,12 +4605,13 @@ export interface components {
         };
         MyClassView: {
             archived?: boolean;
-            classmates: string[];
             description?: string;
             id: string;
             /** Format: date-time */
             joinedAt: string;
             name: string;
+            /** Format: int64 */
+            studentCount?: number;
             teacherName: string;
         };
         MyLessonProgressView: {
@@ -4557,6 +4660,32 @@ export interface components {
             roundId: string;
             /** @enum {string} */
             state: "NONE" | "HANDED_IN" | "MISSED" | "WAITING";
+        };
+        MyResultCountsView: {
+            /** Format: double */
+            averageShare?: number;
+            /** Format: int64 */
+            handedIn: number;
+            /** Format: int64 */
+            waiting: number;
+        };
+        MyResultPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["MyResultView"][];
+            nextCursor?: string;
+        };
+        MyResultView: {
+            attemptId: string;
+            className?: string;
+            examTitle: string;
+            late: boolean;
+            maxScore?: number;
+            name: string;
+            /** @enum {string} */
+            resultStatus: "WAITING" | "RELEASED";
+            score?: number;
+            /** Format: date-time */
+            submittedAt: string;
         };
         MyVideoAssignmentView: {
             className: string;
@@ -5105,7 +5234,7 @@ export interface components {
             papers: components["schemas"]["Paper"][];
         };
         RemindVideoAssignmentRequest: {
-            studentIds: string[];
+            studentIds?: string[];
             text: string;
         };
         ReplayResponse: {
@@ -5355,6 +5484,26 @@ export interface components {
             subjectId: string;
             /** @enum {string} */
             subjectType: "USER" | "SERVICE";
+        };
+        RosterCountsView: {
+            /** Format: int32 */
+            completed: number;
+            /** Format: int32 */
+            completedLate: number;
+            /** Format: int32 */
+            formerMembers: number;
+            /** Format: int32 */
+            notStarted: number;
+            /** Format: int32 */
+            overdue: number;
+            /** Format: int32 */
+            quizMissed: number;
+            /** Format: int32 */
+            remindable: number;
+            /** Format: int32 */
+            started: number;
+            /** Format: int32 */
+            total: number;
         };
         RosterStudentView: {
             className?: string;
@@ -5877,10 +6026,15 @@ export interface components {
         VideoAssignmentDetailView: {
             content: components["schemas"]["LessonContentView"];
             reminders: components["schemas"]["AssignmentReminderView"][];
+            rosterCounts: components["schemas"]["RosterCountsView"];
             sentences: components["schemas"]["SentenceFiguresView"][];
-            students: components["schemas"]["RosterStudentView"][];
             summary: components["schemas"]["VideoAssignmentView"];
             weakCueIndexes: number[];
+        };
+        VideoAssignmentPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["VideoAssignmentView"][];
+            nextCursor?: string;
         };
         VideoAssignmentView: {
             classes: components["schemas"]["AssignmentClassView"][];
@@ -8914,7 +9068,11 @@ export interface operations {
     };
     listMyAssignments: {
         parameters: {
-            query?: never;
+            query?: {
+                after?: string;
+                first?: number;
+                group?: "TO_DO" | "AGAIN" | "UPCOMING" | "DONE";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8927,7 +9085,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AssignmentList"];
+                    "*/*": components["schemas"]["AssignmentPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -8992,6 +9150,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    countMyAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentCounts"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -9294,6 +9481,41 @@ export interface operations {
             };
         };
     };
+    listMyClassmates: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyClassmatePage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listMyClassPosts: {
         parameters: {
             query?: {
@@ -9444,6 +9666,67 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyLiveChallengeView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMyResults: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyResultPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    countMyResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyResultCountsView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -11909,7 +12192,9 @@ export interface operations {
     listClassVideoAssignments: {
         parameters: {
             query: {
+                after?: string;
                 classId: string;
+                first?: number;
             };
             header?: never;
             path?: never;
@@ -11923,7 +12208,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["VideoAssignmentView"][];
+                    "*/*": components["schemas"]["VideoAssignmentPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -11992,6 +12277,42 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CreatedAssignmentReminderView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAssignmentStudents: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                q?: string;
+                status?: "OVERDUE" | "NOT_STARTED" | "STARTED" | "QUIZ_MISSED" | "COMPLETED_LATE" | "COMPLETED";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentStudentPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -12522,7 +12843,10 @@ export interface operations {
     };
     listLessonAssignments: {
         parameters: {
-            query?: never;
+            query?: {
+                after?: string;
+                first?: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -12537,7 +12861,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["VideoAssignmentView"][];
+                    "*/*": components["schemas"]["VideoAssignmentPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

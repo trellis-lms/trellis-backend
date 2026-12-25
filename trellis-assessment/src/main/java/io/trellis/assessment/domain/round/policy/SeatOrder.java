@@ -1,7 +1,7 @@
 package io.trellis.assessment.domain.round.policy;
 
-import io.trellis.assessment.domain.gradebook.policy.SearchFold;
 import io.trellis.assessment.domain.round.model.Taker;
+import io.trellis.common.text.SearchFold;
 import java.util.Comparator;
 import java.util.function.Function;
 

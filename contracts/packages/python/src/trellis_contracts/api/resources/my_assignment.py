@@ -2,11 +2,16 @@
 # Change the backend, run ./gradlew :trellis-app:exportApiContracts, then: scripts/contracts/generate.sh
 """Typed operations tagged ``my-assignment``."""
 
+from typing import Literal
 from urllib.parse import quote
 
-from trellis_contracts.api.endpoints.http_names import HttpMethod
+from trellis_contracts.api.endpoints.http_names import HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import MyAssignmentPaths
-from trellis_contracts.api.models.my_assignment import AssignmentList, ExamAssignmentDetail
+from trellis_contracts.api.models.my_assignment import (
+    AssignmentCounts,
+    AssignmentPage,
+    ExamAssignmentDetail,
+)
 from trellis_contracts.transport import HttpTransport
 
 
@@ -16,10 +21,30 @@ class MyAssignmentResource:
     def __init__(self, http: HttpTransport) -> None:
         self._http = http
 
-    def list_my_assignments(self) -> AssignmentList:
+    def list_my_assignments(
+        self,
+        *,
+        group: Literal["TO_DO", "AGAIN", "UPCOMING", "DONE"] | None = None,
+        first: int | None = None,
+        after: str | None = None,
+    ) -> AssignmentPage:
         """``GET /api/me/assignments``."""
-        response = self._http.request(HttpMethod.GET, MyAssignmentPaths.LIST_MY_ASSIGNMENTS)
-        return AssignmentList.model_validate_json(response.content)
+        params: dict[str, str] = {}
+        if group is not None:
+            params[QueryParam.GROUP] = str(group)
+        if first is not None:
+            params[QueryParam.FIRST] = str(first)
+        if after is not None:
+            params[QueryParam.AFTER] = after
+        response = self._http.request(
+            HttpMethod.GET, MyAssignmentPaths.LIST_MY_ASSIGNMENTS, params=params
+        )
+        return AssignmentPage.model_validate_json(response.content)
+
+    def count_my_assignments(self) -> AssignmentCounts:
+        """``GET /api/me/assignments/counts``."""
+        response = self._http.request(HttpMethod.GET, MyAssignmentPaths.COUNT_MY_ASSIGNMENTS)
+        return AssignmentCounts.model_validate_json(response.content)
 
     def get_my_exam_assignment(self, round_id: str) -> ExamAssignmentDetail:
         """``GET /api/me/assignments/{roundId}``."""

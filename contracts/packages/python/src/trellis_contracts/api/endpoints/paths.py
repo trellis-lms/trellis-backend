@@ -218,6 +218,7 @@ class MyAssignmentPaths:
     """Paths of the ``my-assignment`` operations."""
 
     LIST_MY_ASSIGNMENTS: Final = "/api/me/assignments"
+    COUNT_MY_ASSIGNMENTS: Final = "/api/me/assignments/counts"
     GET_MY_EXAM_ASSIGNMENT: Final = "/api/me/assignments/{roundId}"
 
 
@@ -243,6 +244,7 @@ class MyClassPaths:
 
     LIST_MY_CLASSES: Final = "/api/me/classes"
     GET_MY_CLASS: Final = "/api/me/classes/{id}"
+    LIST_MY_CLASSMATES: Final = "/api/me/classes/{id}/classmates"
 
 
 class MyClassPostPaths:
@@ -264,6 +266,13 @@ class MyLiveChallengePaths:
 
     LIST_MY_LIVE_CHALLENGES: Final = "/api/me/live-challenges"
     GET_MY_LIVE_CHALLENGE: Final = "/api/me/live-challenges/{id}"
+
+
+class MyResultPaths:
+    """Paths of the ``my-result`` operations."""
+
+    LIST_MY_RESULTS: Final = "/api/me/results"
+    COUNT_MY_RESULTS: Final = "/api/me/results/counts"
 
 
 class MyVideoAssignmentPaths:
@@ -422,6 +431,7 @@ class VideoAssignmentPaths:
     GET_CLASS_CARD_FIGURES: Final = "/api/video-assignments/card-figures"
     GET_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}"
     REMIND_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}/reminders"
+    LIST_ASSIGNMENT_STUDENTS: Final = "/api/video-assignments/{id}/students"
     GET_ASSIGNMENT_STUDENT: Final = "/api/video-assignments/{id}/students/{studentId}"
     LIST_LESSON_ASSIGNMENTS: Final = "/api/video-lessons/{id}/assignments"
     ASSIGN_VIDEO_LESSON: Final = "/api/video-lessons/{id}/assignments"
