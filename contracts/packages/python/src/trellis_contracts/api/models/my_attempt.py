@@ -42,11 +42,6 @@ class Status3(StrEnum):
     RELEASED = "RELEASED"
 
 
-class State(StrEnum):
-    RUNNING = "RUNNING"
-    HANDED_IN = "HANDED_IN"
-
-
 class LeaveRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -58,7 +53,7 @@ class LeaveRequest(BaseModel):
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 
 
-class State2(StrEnum):
+class State3(StrEnum):
     RUNNING = "RUNNING"
     HANDED_IN = "HANDED_IN"
 
@@ -72,7 +67,7 @@ class LeaveStateView(BaseModel):
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
     leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
     leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
-    state: State2
+    state: State3
 
 
 class AnswerResultView(BaseModel):
@@ -95,27 +90,6 @@ class AnswerResultsView(BaseModel):
     deadline_at: Annotated[AwareDatetime | None, Field(alias="deadlineAt")] = None
     items: list[AnswerResultView]
     server_now: Annotated[AwareDatetime, Field(alias="serverNow")]
-
-
-class AttemptQuestionView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    content: QuestionContent
-    points: float
-    prompt: str
-    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
-    type: Type2
-
-
-class AttemptSectionView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    questions: list[AttemptQuestionView]
-    title: str
 
 
 class ResultQuestionView(BaseModel):
@@ -142,17 +116,6 @@ class ResultSectionView(BaseModel):
     )
     questions: list[ResultQuestionView]
     title: str
-
-
-class SavedAnswerView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
-    response: AnswerResponse
-    saved_at: Annotated[AwareDatetime, Field(alias="savedAt")]
-    version: int | None = None
 
 
 class AnswerRequest(BaseModel):
@@ -183,24 +146,3 @@ class AttemptResultView(BaseModel):
     sections: list[ResultSectionView] | None = None
     status: Status3
     title: str
-
-
-class AttemptView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    answers: list[SavedAnswerView]
-    deadline_at: Annotated[AwareDatetime | None, Field(alias="deadlineAt")] = None
-    hand_in_kind: Annotated[HandInKind | None, Field(alias="handInKind")] = None
-    handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
-    id: str
-    leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
-    leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
-    number: int | None = None
-    require_full_screen: Annotated[bool | None, Field(alias="requireFullScreen")] = None
-    round_id: Annotated[str, Field(alias="roundId")]
-    sections: list[AttemptSectionView]
-    server_now: Annotated[AwareDatetime, Field(alias="serverNow")]
-    started_at: Annotated[AwareDatetime, Field(alias="startedAt")]
-    state: State

@@ -33,6 +33,11 @@ public enum AssessmentErrorCode implements ErrorCode {
   QUESTION_SET_REVISION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam revision not found"),
   /** Missing, or another teacher's: both answer the same. */
   EXAM_ROUND_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam round not found"),
+  /**
+   * No exam behind the link, or the round never had one: unknown, replaced and switched-off codes
+   * all answer the same.
+   */
+  EXAM_LINK_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam link not found"),
   /** A setting is outside its limits; the violations name each one. */
   EXAM_ROUND_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The round's settings are not valid"),
   /** A student the round cannot reach: not in it, or removed from its classes. */
@@ -61,6 +66,8 @@ public enum AssessmentErrorCode implements ErrorCode {
   ATTEMPT_LIMIT_REACHED(ErrorCategory.CONFLICT, "No attempt is left"),
   /** The time in which a new attempt could run has passed. */
   ATTEMPT_WINDOW_OVER(ErrorCategory.CONFLICT, "The time for this exam has passed"),
+  /** The seat came through the round's link, which is off for new attempts. */
+  ATTEMPT_LINK_CLOSED(ErrorCategory.CONFLICT, "The link is closed to new attempts"),
   /** A save or hand-in of a student the teacher barred; what was saved stays. */
   ATTEMPT_BLOCKED(ErrorCategory.CONFLICT, "Your paper is blocked"),
   /** The paper is handed in, so nothing more is saved. */

@@ -10,6 +10,7 @@ import io.trellis.assessment.application.round.support.RoundEvents;
 import io.trellis.assessment.application.round.support.RoundLoader;
 import io.trellis.assessment.application.round.support.RoundNotices;
 import io.trellis.assessment.application.round.support.RoundParticipants;
+import io.trellis.assessment.application.round.support.RoundRoster;
 import io.trellis.assessment.application.round.support.RoundTransitions;
 import io.trellis.assessment.application.round.view.CreatedRoundReminderView;
 import io.trellis.assessment.application.support.Caller;
@@ -31,7 +32,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Reminds students of an open round who have not handed in. */
+/**
+ * Reminds students of an open round who have not handed in. Only the round's audience is told: a
+ * student who reaches it only through its link is left out of the recipients.
+ */
 @Service
 @RequiredArgsConstructor
 public class SendRoundReminderUseCase {
@@ -42,6 +46,7 @@ public class SendRoundReminderUseCase {
   private final RoundLoader loader;
   private final RoundTransitions transitions;
   private final RoundParticipants participants;
+  private final RoundRoster roster;
   private final RoundRepository roundRepository;
   private final RoundNotices notices;
   private final RoundEvents events;
@@ -78,12 +83,14 @@ public class SendRoundReminderUseCase {
             participant -> {
               throw AssessmentErrors.roundParticipantState(participant.taker().studentIdText());
             });
-    if (chosen.isEmpty()) {
+    final Set<Long> audience = roster.activeStudentsOf(round);
+    final List<Long> recipients =
+        chosen.keySet().stream().map(Taker::studentId).filter(audience::contains).toList();
+    if (recipients.isEmpty()) {
       throw AssessmentErrors.roundReminderRecipients();
     }
 
     final Instant now = clock.now();
-    final List<Long> recipients = chosen.keySet().stream().map(Taker::studentId).toList();
     final Long reminderId =
         roundRepository.addReminder(round.id(), Caller.ownerId(ctx), message, recipients, now);
     notices.reminded(ctx, round, recipients, message, DEDUPE_PREFIX + reminderId);

@@ -3,12 +3,14 @@ package io.trellis.assessment.application.round.view;
 import io.trellis.assessment.api.dto.HandInKind;
 import io.trellis.assessment.api.dto.PaperStatus;
 import io.trellis.assessment.api.dto.RoundParticipantStatus;
+import io.trellis.assessment.api.dto.RoundSeatEntry;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
 /**
+ * @param entry which way the person came to the seat
  * @param classIds the round's classes the student is an active member of; empty for one who left
  * @param reachable still has access to the round; false after being removed from every class
  * @param attemptId the latest handed-in paper, which a release names; null before one
@@ -30,6 +32,7 @@ public record RoundParticipantView(
     @NotNull String name,
     String alias,
     @NotNull RoundParticipantStatus status,
+    @NotNull RoundSeatEntry entry,
     @NotNull List<String> classIds,
     boolean reachable,
     Instant handedInAt,

@@ -8,15 +8,17 @@ import io.trellis.assessment.api.dto.AssignmentKind;
 import io.trellis.assessment.api.dto.AssignmentStatus;
 import io.trellis.assessment.api.dto.ResultStatus;
 import io.trellis.assessment.api.dto.RoundAudience;
+import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.application.attempt.port.AttemptRepository;
 import io.trellis.assessment.application.grading.support.ReleasedPapers;
+import io.trellis.assessment.application.link.port.LinkRepository;
 import io.trellis.assessment.application.round.port.RoundQueries;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.view.RoundExamView;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
-import io.trellis.assessment.domain.attempt.policy.AttemptDeadline;
+import io.trellis.assessment.domain.attempt.policy.NewAttemptPolicy;
 import io.trellis.assessment.domain.grading.policy.PaperStanding;
 import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
@@ -27,6 +29,8 @@ import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,10 +41,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * The rounds one student sees. They need an active place in one of the round's classes, or, for a
- * round of chosen students, to be chosen and still in one of the teacher's classes. Someone who
- * joined after a round closed does not see it, unless the round already kept something about them.
- * Drafts and cancelled rounds are never shown.
+ * The rounds one student sees: those given to them and those they have a link seat in. A round is
+ * given to the active members of its classes, or to the chosen students still in one of the
+ * teacher's classes; someone who joined after it closed does not see it, unless it already kept
+ * something about them. Drafts and cancelled rounds are never shown.
  */
 @Service
 @RequiredArgsConstructor
@@ -51,6 +55,7 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   private final RoundClock clock;
   private final AttemptRepository attemptRepository;
   private final ReleasedPapers releasedPapers;
+  private final LinkRepository linkRepository;
 
   @Override
   public List<AssignmentItem> assignmentsOf(final Long studentId) {
@@ -102,8 +107,7 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
                   settings.instructions(),
                   settings.notice(),
                   settings.paperHeader(),
-                  settings.releaseAtHandIn()
-                      && ResultDisclosure.opensSomething(settings.release()));
+                  ResultDisclosure.opensAtHandIn(settings));
             });
   }
 
@@ -113,16 +117,16 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
     return seen.rounds().stream()
         .filter(round -> round.id().equals(roundId))
         .findFirst()
-        .map(round -> new SeenRound(round, seen.rows().get(roundId)));
+        .map(seen::of);
   }
 
   /**
    * @param participant null when the round keeps nothing about the student
+   * @param linkClosed the student reaches the round only through its link, and the link is off
    */
-  public record SeenRound(ExamRound round, RoundParticipant participant) {
+  public record SeenRound(ExamRound round, RoundParticipant participant, boolean linkClosed) {
     public boolean barred() {
-      return participant != null
-          && (participant.restrictedAt() != null || participant.invalidatedAt() != null);
+      return participant != null && participant.barred();
     }
   }
 
@@ -145,9 +149,7 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
                         .map(
                             attempt ->
                                 new ReleasedPapers.Asked(
-                                    attempt.id(),
-                                    round,
-                                    new SeenRound(round, seen.rows().get(round.id())).barred())))
+                                    attempt.id(), round, seen.of(round).barred())))
             .toList());
   }
 
@@ -164,15 +166,40 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
         roundRepository.participationOf(
             Taker.student(studentId), given.stream().map(ExamRound::id).toList());
     final Instant now = clock.now();
-    final List<ExamRound> visible =
-        given.stream()
-            .filter(
-                round ->
-                    round.settings().audience() == RoundAudience.STUDENTS
-                        ? teachers.contains(round.ownerId())
-                        : rows.containsKey(round.id()) || openedTo(round, joinedAt, now))
-            .toList();
-    return new Seen(visible, joinedAt, heads, rows, now);
+    final List<ExamRound> visible = new ArrayList<>();
+    final Set<Long> linkClosed = new HashSet<>();
+    for (final ExamRound round : given) {
+      final RoundParticipant row = rows.get(round.id());
+      final boolean invited = invited(round, studentId, joinedAt, teachers);
+      final boolean linked = row != null && row.entry() == RoundSeatEntry.LINK;
+      final boolean shownToInvited =
+          round.settings().audience() == RoundAudience.STUDENTS
+              || row != null
+              || openedTo(round, joinedAt, now);
+      if (linked || (invited && shownToInvited)) {
+        visible.add(round);
+      }
+      if (linked && !invited) {
+        linkClosed.add(round.id());
+      }
+    }
+
+    // So far every round reached only by link; those with the link on are not closed.
+    if (!linkClosed.isEmpty()) {
+      linkClosed.removeAll(linkRepository.roundsWithLinkOn(linkClosed));
+    }
+    return new Seen(visible, joinedAt, heads, rows, linkClosed, now);
+  }
+
+  /** Whether the round's audience holds the student now, whatever its link says. */
+  private static boolean invited(
+      final ExamRound round,
+      final Long studentId,
+      final Map<Long, Instant> joinedAt,
+      final Set<Long> teachers) {
+    return round.settings().audience() == RoundAudience.STUDENTS
+        ? round.settings().studentIds().contains(studentId) && teachers.contains(round.ownerId())
+        : round.settings().classIds().stream().anyMatch(joinedAt::containsKey);
   }
 
   /** Whether the student was already in one of the round's classes before it closed. */
@@ -191,7 +218,12 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
       Map<Long, Instant> joinedAt,
       Map<Long, ClassHead> heads,
       Map<Long, RoundParticipant> rows,
+      Set<Long> linkClosed,
       Instant now) {
+
+    SeenRound of(final ExamRound round) {
+      return new SeenRound(round, rows.get(round.id()), linkClosed.contains(round.id()));
+    }
 
     /** The papers that count as handed in, from attempts given oldest first. */
     List<ExamAttempt> handedIn(final List<ExamAttempt> attempts) {
@@ -240,14 +272,12 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
               .map(heads::get)
               .findFirst()
               .orElse(null);
-      final RoundParticipant row = rows.get(round.id());
+      final SeenRound seen = of(round);
       final RoundState state = round.stateAt(now);
       final ExamAttempt running =
           attempts.stream().filter(attempt -> attempt.active(now)).findFirst().orElse(null);
-      final Instant deadline = AttemptDeadline.of(settings, now);
       final boolean startable =
-          (settings.maxAttempts() == null || attempts.size() < settings.maxAttempts())
-              && (deadline == null || now.isBefore(deadline));
+          NewAttemptPolicy.refusal(settings, attempts.size(), seen.linkClosed(), now).isEmpty();
       final List<ExamAttempt> handedIn = handedIn(attempts);
       final Optional<ExamAttempt> lastHandedIn =
           handedIn.stream().reduce((earlier, later) -> later);
@@ -267,10 +297,10 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
           round.closedAsOf(now),
           settings.dueAt(),
           statusOf(state, running != null, !attempts.isEmpty(), startable),
-          new SeenRound(round, row).barred(),
+          seen.barred(),
           attempts.size(),
           running == null ? null : running.id().toString(),
-          state == RoundState.OPEN && startable && !new SeenRound(round, row).barred(),
+          state == RoundState.OPEN && startable && !seen.barred(),
           lastHandedIn.map(ExamAttempt::handedInAt).orElse(null),
           lastHandedIn.map(ExamAttempt::handInKind).orElse(null),
           lastHandedIn.map(attempt -> settings.late(attempt.handedInAt())).orElse(false),

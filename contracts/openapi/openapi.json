@@ -2469,6 +2469,75 @@
         ],
         "type": "object"
       },
+      "ExamLinkView": {
+        "properties": {
+          "assignment": {
+            "$ref": "#/components/schemas/AssignmentItem"
+          },
+          "closesAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "durationMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "leaveLimit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "opensAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "releaseAtHandIn": {
+            "type": "boolean"
+          },
+          "requireFullScreen": {
+            "type": "boolean"
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "NOT_YET",
+              "OPEN",
+              "CLOSED"
+            ],
+            "type": "string"
+          },
+          "teacherName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "viewer": {
+            "enum": [
+              "OWNER",
+              "NEW",
+              "SEATED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "teacherName",
+          "title",
+          "viewer"
+        ],
+        "type": "object"
+      },
       "ForecastDayView": {
         "properties": {
           "count": {
@@ -7811,6 +7880,31 @@
         ],
         "type": "object"
       },
+      "RoundLinkRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "RoundLinkView": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
       "RoundListItemView": {
         "properties": {
           "audience": {
@@ -7933,6 +8027,13 @@
             },
             "type": "array"
           },
+          "entry": {
+            "enum": [
+              "AUDIENCE",
+              "LINK"
+            ],
+            "type": "string"
+          },
           "gradeNumber": {
             "format": "int32",
             "type": "integer"
@@ -8001,6 +8102,7 @@
         },
         "required": [
           "classIds",
+          "entry",
           "name",
           "status",
           "studentId"
@@ -12650,6 +12752,142 @@
         ]
       }
     },
+    "/api/exam-rounds/{id}/link": {
+      "get": {
+        "operationId": "getExamRoundLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundLinkView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-link"
+        ]
+      },
+      "put": {
+        "operationId": "switchExamRoundLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundLinkView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-link"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/link/replacement": {
+      "post": {
+        "operationId": "replaceExamRoundLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundLinkView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-link"
+        ]
+      }
+    },
     "/api/exam-rounds/{id}/open": {
       "post": {
         "operationId": "openExamRound",
@@ -14129,6 +14367,94 @@
         },
         "tags": [
           "my-class-post"
+        ]
+      }
+    },
+    "/api/me/exam-links/{code}": {
+      "get": {
+        "operationId": "getMyExamLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamLinkView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-exam-link"
+        ]
+      }
+    },
+    "/api/me/exam-links/{code}/attempts": {
+      "post": {
+        "operationId": "startMyLinkAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-exam-link"
         ]
       }
     },

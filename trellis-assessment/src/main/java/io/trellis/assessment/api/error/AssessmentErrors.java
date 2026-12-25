@@ -47,6 +47,12 @@ public final class AssessmentErrors {
         AssessmentMessages.EXAM_ROUND_NOT_FOUND.formatted(id));
   }
 
+  /** The same for every link that leads nowhere, so a code is never confirmed to exist. */
+  public static NotFoundException examLinkNotFound() {
+    return new NotFoundException(
+        AssessmentErrorCode.EXAM_LINK_NOT_FOUND, AssessmentMessages.EXAM_LINK_NOT_FOUND);
+  }
+
   public static NotFoundException roundClassNotFound(final String classId) {
     return new NotFoundException(
         AssessmentErrorCode.EXAM_ROUND_CLASS_NOT_FOUND,
@@ -196,6 +202,12 @@ public final class AssessmentErrors {
     return new AttemptRefusedException(
         AssessmentErrorCode.ATTEMPT_LIMIT_REACHED,
         AssessmentMessages.ATTEMPT_LIMIT_REACHED.formatted(roundId));
+  }
+
+  public static AttemptRefusedException attemptLinkClosed(final String roundId) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.ATTEMPT_LINK_CLOSED,
+        AssessmentMessages.ATTEMPT_LINK_CLOSED.formatted(roundId));
   }
 
   public static AttemptRefusedException attemptWindowOver(final String roundId) {

@@ -4,68 +4,11 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import LatePolicy, Mode, RichDocument
-
-
-class Kind1(StrEnum):
-    EXAM = "EXAM"
-    VIDEO = "VIDEO"
-
-
-class LastHandInKind(StrEnum):
-    STUDENT = "STUDENT"
-    CLOCK = "CLOCK"
-    LEAVE_LIMIT = "LEAVE_LIMIT"
-    TEACHER_CLOSED = "TEACHER_CLOSED"
-
-
-class ResultStatus(StrEnum):
-    WAITING = "WAITING"
-    RELEASED = "RELEASED"
-
-
-class Status2(StrEnum):
-    UPCOMING = "UPCOMING"
-    TO_DO = "TO_DO"
-    IN_PROGRESS = "IN_PROGRESS"
-    HANDED_IN = "HANDED_IN"
-    MISSED = "MISSED"
-
-
-class AssignmentItem(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    attempts_used: Annotated[int | None, Field(alias="attemptsUsed")] = None
-    can_start: Annotated[bool | None, Field(alias="canStart")] = None
-    class_id: Annotated[str | None, Field(alias="classId")] = None
-    class_name: Annotated[str | None, Field(alias="className")] = None
-    closed_at: Annotated[AwareDatetime | None, Field(alias="closedAt")] = None
-    closes_at: Annotated[AwareDatetime | None, Field(alias="closesAt")] = None
-    due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None
-    id: str
-    kind: Kind1
-    last_hand_in_kind: Annotated[LastHandInKind | None, Field(alias="lastHandInKind")] = None
-    last_handed_in_at: Annotated[AwareDatetime | None, Field(alias="lastHandedInAt")] = None
-    last_handed_in_attempt_id: Annotated[str | None, Field(alias="lastHandedInAttemptId")] = None
-    late: bool | None = None
-    max_score: Annotated[float | None, Field(alias="maxScore")] = None
-    name: str
-    opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
-    published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
-    restricted: bool | None = None
-    result_attempt_id: Annotated[str | None, Field(alias="resultAttemptId")] = None
-    result_status: Annotated[ResultStatus | None, Field(alias="resultStatus")] = None
-    running_attempt_id: Annotated[str | None, Field(alias="runningAttemptId")] = None
-    score: float | None = None
-    status: Status2
-    title: str
+from trellis_contracts.api.models.common import AssignmentItem, LatePolicy, Mode, RichDocument
 
 
 class AssignmentList(BaseModel):

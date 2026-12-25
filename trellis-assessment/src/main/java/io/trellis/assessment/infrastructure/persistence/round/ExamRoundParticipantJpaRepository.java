@@ -94,6 +94,22 @@ public interface ExamRoundParticipantJpaRepository
       value =
           """
           UPDATE exam_round_participant
+             SET entry = :entry
+           WHERE round_id = :roundId
+             AND (student_id = CAST(:studentId AS bigint) OR guest_id = CAST(:guestId AS bigint))
+          """,
+      nativeQuery = true)
+  void enterThroughLink(
+      @Param("roundId") Long roundId,
+      @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId,
+      @Param("entry") String entry);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE exam_round_participant
              SET started_at = :startedAt
            WHERE round_id = :roundId
              AND (student_id = CAST(:studentId AS bigint) OR guest_id = CAST(:guestId AS bigint)) AND started_at IS NULL

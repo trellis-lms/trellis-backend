@@ -49,6 +49,11 @@ class RoundAliasRequest(BaseModel):
     reason: str | None = None
 
 
+class Entry(StrEnum):
+    AUDIENCE = "AUDIENCE"
+    LINK = "LINK"
+
+
 class Status11(StrEnum):
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
@@ -65,6 +70,7 @@ class RoundParticipantView(BaseModel):
     alias: str | None = None
     attempt_id: Annotated[str | None, Field(alias="attemptId")] = None
     class_ids: Annotated[list[str], Field(alias="classIds")]
+    entry: Entry
     grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None
     hand_in_kind: Annotated[HandInKind | None, Field(alias="handInKind")] = None
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
