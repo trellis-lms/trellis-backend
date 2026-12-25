@@ -47,6 +47,15 @@ public class VideoRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.video-caption-admin:30/PT1M}")
   private String captionAdmin;
 
+  @Value("${trellis.rate-limit.policies.video-public-moderation:30/PT1M}")
+  private String publicModeration;
+
+  @Bean
+  RateLimitPolicy videoPublicModerationPolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.PUBLIC_MODERATION, SUBJECT_ACTOR, value -> value, publicModeration);
+  }
+
   @Bean
   RateLimitPolicy videoAssignmentReminderPolicy() {
     return RateLimitPolicies.parse(

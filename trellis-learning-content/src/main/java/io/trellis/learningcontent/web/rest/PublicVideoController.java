@@ -1,0 +1,65 @@
+package io.trellis.learningcontent.web.rest;
+
+import io.trellis.common.context.RequestContext;
+import io.trellis.learningcontent.api.dto.CaptionTrackKind;
+import io.trellis.learningcontent.api.dto.CefrLevel;
+import io.trellis.learningcontent.api.dto.LengthBand;
+import io.trellis.learningcontent.api.dto.VideoKind;
+import io.trellis.learningcontent.application.video.usecase.publiclibrary.ListPublicVideosUseCase;
+import io.trellis.learningcontent.application.video.usecase.publiclibrary.PublicVideoPageRequest;
+import io.trellis.learningcontent.application.video.usecase.publiclibrary.RecordVideoGroupsUseCase;
+import io.trellis.learningcontent.application.video.view.PublicVideoPageView;
+import io.trellis.learningcontent.application.video.view.VideoGroupsView;
+import io.trellis.learningcontent.domain.review.model.WordTopic;
+import io.trellis.learningcontent.domain.video.value.LanguageCode;
+import io.trellis.learningcontent.domain.video.value.PublicVideoFilter;
+import io.trellis.learningcontent.web.rest.dto.publiclibrary.RecordVideoGroupsRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * The public video list for signed-in users, and the worker's sorting write, which needs {@code
+ * public-video:classify}.
+ */
+@RestController
+@RequestMapping("/api/videos/public")
+@RequiredArgsConstructor
+class PublicVideoController {
+  private final ListPublicVideosUseCase listVideos;
+  private final RecordVideoGroupsUseCase recordGroups;
+
+  @GetMapping
+  public PublicVideoPageView listPublicVideos(
+      final RequestContext ctx,
+      @RequestParam(defaultValue = "0") final int page,
+      @RequestParam(defaultValue = "" + PublicVideoPageRequest.DEFAULT_SIZE) final int size,
+      @RequestParam(required = false) final String q,
+      @RequestParam(required = false) final String language,
+      @RequestParam(required = false) final VideoKind kind,
+      @RequestParam(required = false) final WordTopic topic,
+      @RequestParam(required = false) final CefrLevel level,
+      @RequestParam(required = false) final LengthBand length,
+      @RequestParam(required = false) final CaptionTrackKind captionKind) {
+    final LanguageCode wanted =
+        language == null || language.isBlank() ? null : new LanguageCode(language);
+    return listVideos.execute(
+        ctx,
+        new PublicVideoFilter(q, wanted, kind, topic, level, length, captionKind),
+        new PublicVideoPageRequest(page, size));
+  }
+
+  @PutMapping("/{videoId}/groups")
+  public VideoGroupsView recordVideoGroups(
+      final RequestContext ctx,
+      @PathVariable final String videoId,
+      @Valid @RequestBody final RecordVideoGroupsRequest request) {
+    return recordGroups.execute(ctx, videoId, request.toGroups(), request.toAvailability());
+  }
+}

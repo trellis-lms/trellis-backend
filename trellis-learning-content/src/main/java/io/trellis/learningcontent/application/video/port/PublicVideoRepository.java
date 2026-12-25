@@ -1,0 +1,46 @@
+package io.trellis.learningcontent.application.video.port;
+
+import io.trellis.learningcontent.domain.video.value.VideoAvailability;
+import io.trellis.learningcontent.domain.video.value.VideoGroups;
+import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Writes the public list's columns of {@code video_source}. Runs inside the caller's transaction.
+ *
+ * <p>A sort request is claimed by marking the row, so each video asks to be sorted once however
+ * many callers try.
+ */
+public interface PublicVideoRepository {
+  /**
+   * Keeps the transcript as the one the list opens, unless the video has one already; a transcript
+   * without a translation replaces one with.
+   *
+   * @param reportedDuration what the worker read about the video, or null
+   * @param captionedDuration where the last caption ends, used while nothing was reported
+   */
+  void offerTranscript(
+      long videoSourceId,
+      long transcriptId,
+      boolean translated,
+      Integer reportedDuration,
+      int captionedDuration,
+      Instant now);
+
+  /** Empty when already claimed, or when the video is known not to be listable. */
+  Optional<SortCandidateRecord> claimSortRequest(long videoSourceId, Instant now);
+
+  List<SortCandidateRecord> claimPendingSortRequests(int limit, Instant now);
+
+  /** False when no video with a stored transcript has this id. */
+  boolean setVisibility(YoutubeVideoId videoId, boolean hidden, String reason, Instant now);
+
+  /**
+   * Replaces the groups; an availability value that is null keeps the stored one.
+   *
+   * @return false when no video with a stored transcript has this id
+   */
+  boolean recordGroups(YoutubeVideoId videoId, VideoGroups groups, VideoAvailability availability);
+}

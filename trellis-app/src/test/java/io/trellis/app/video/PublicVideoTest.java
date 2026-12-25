@@ -1,0 +1,396 @@
+package io.trellis.app.video;
+
+import static io.trellis.app.support.TestJwtIssuer.jwt;
+import static io.trellis.app.support.TestJwtIssuer.serviceJwt;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.trellis.app.support.RoleFixtures;
+import io.trellis.app.support.SecurityTestContext;
+import io.trellis.app.support.TestApiClient;
+import io.trellis.common.context.RequestContext;
+import io.trellis.common.time.MutableClock;
+import io.trellis.learningcontent.application.video.usecase.publiclibrary.RequestPendingSortsUseCase;
+import java.net.http.HttpResponse;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.val;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.databind.JsonNode;
+
+@SecurityTestContext
+@RequiredArgsConstructor
+class PublicVideoTest {
+  private static final String TRANSCRIPTS = "/api/video-transcripts";
+  private static final String PUBLIC = "/api/videos/public";
+  private static final String ADMIN = "/api/admin/videos";
+  private static final String LIBRARY = "/api/video-study/me";
+
+  @LocalServerPort private int port;
+
+  private final TestApiClient http;
+  // The shared database holds other tests' rows, so events are read per video.
+  private final JdbcClient jdbc;
+  private final MutableClock clock;
+  private final RequestPendingSortsUseCase requestPendingSorts;
+
+  @Test
+  void onlyVideosKnownToBePublicEmbeddableAndUnrestrictedAreListed() throws Exception {
+    // Given: one listable video and one for each reason not to list.
+    val tag = tag();
+    val listed = ready(video(tag, Map.of()));
+    ready(video(tag, Map.of("privacy", "UNLISTED")));
+    ready(video(tag, Map.of("privacy", "PRIVATE")));
+    ready(video(tag, Map.of("embeddable", false)));
+    ready(video(tag, Map.of("ageRestricted", true)));
+    ready(Map.of("title", tag + " nothing known", "channelName", "Example"));
+    requested(randomVideoId());
+
+    // When
+    val page = list("?q=" + tag);
+
+    // Then
+    assertEquals(1, page.path("total").asInt());
+    val item = page.path("items").get(0);
+    assertEquals(listed, item.path("videoId").asString());
+    assertEquals("MANUAL", item.path("captionKind").asString());
+    assertEquals("SHORT", item.path("lengthBand").asString());
+    assertEquals(0, item.path("learners").asInt());
+    assertFalse(item.has("kind") && !item.path("kind").isNull());
+  }
+
+  @Test
+  void theListIsPagedSearchedFilteredAndOrderedByLearners() throws Exception {
+    // Given: three videos, the second kept by two learners and the third by one.
+    val tag = tag();
+    val first = ready(video(tag, Map.of("durationSeconds", 100)));
+    val second = ready(video(tag, Map.of("durationSeconds", 600)));
+    val third = ready(video(tag, Map.of("durationSeconds", 1_800)), "ja", "GENERATED");
+    val reader = learner();
+    keep(reader, second);
+    keep(reader, second);
+    keep(learner(), second);
+    keep(learner(), third);
+    keep(reader, first);
+    send("DELETE", LIBRARY + "/videos/" + first, reader, null);
+    send("DELETE", LIBRARY + "/videos/" + first, reader, null);
+    sort(first, Map.of("kind", "NEWS", "topic", "WORK", "level", "B1"));
+
+    // When
+    val pageOne = list("?q=" + tag + "&size=2");
+    val pageTwo = list("?q=" + tag + "&size=2&page=1");
+
+    // Then
+    assertEquals(List.of(second, third), ids(pageOne));
+    assertEquals(List.of(first), ids(pageTwo));
+    assertEquals(3, pageTwo.path("total").asInt());
+    assertEquals(2, pageOne.path("items").get(0).path("learners").asInt());
+    assertEquals(0, pageTwo.path("items").get(0).path("learners").asInt());
+    assertEquals(100, list("?size=1000").path("size").asInt());
+    assertEquals(List.of(third), ids(list("?q=" + tag + "&language=ja")));
+    assertEquals(List.of(third), ids(list("?q=" + tag + "&captionKind=GENERATED")));
+    assertEquals(List.of(third), ids(list("?q=" + tag + "&length=LONG")));
+    assertEquals(List.of(second), ids(list("?q=" + tag + "&length=MEDIUM")));
+    assertEquals(
+        List.of(first), ids(list("?q=" + tag + "&kind=NEWS&topic=WORK&level=B1&length=SHORT")));
+    assertEquals(List.of(), ids(list("?q=" + tag + "%25")));
+    val facets = list("?q=" + tag + "&language=ja").path("facets");
+    assertEquals("en", facets.path("language").get(0).path("value").asString());
+    assertEquals(2, facets.path("language").get(0).path("count").asInt());
+    assertEquals("NEWS", facets.path("kind").get(0).path("value").asString());
+    assertEquals(3, facets.path("length").size());
+  }
+
+  @Test
+  void importingTheBrowsersLibraryCountsEachVideoOnce() throws Exception {
+    // Given
+    val tag = tag();
+    val video = ready(video(tag, Map.of()));
+    val reader = learner();
+    val body =
+        Map.of(
+            "videos",
+            List.of(Map.of("videoId", video, "title", "T", "lastOpenedAt", "2026-12-01T00:00:00Z")),
+            "notes",
+            List.of());
+
+    // When
+    body(send("POST", LIBRARY + "/import", reader, body), HttpStatus.OK);
+    body(send("POST", LIBRARY + "/import", reader, body), HttpStatus.OK);
+    keep(reader, video);
+
+    // Then
+    assertEquals(1, list("?q=" + tag).path("items").get(0).path("learners").asInt());
+  }
+
+  @Test
+  void openingAListedVideoAsksNoProvider() throws Exception {
+    // Given
+    val tag = tag();
+    val video = ready(video(tag, Map.of()));
+    val item = list("?q=" + tag).path("items").get(0);
+
+    // When
+    val byId =
+        body(
+            send("GET", TRANSCRIPTS + "/" + item.path("transcriptId").asString(), learner(), null),
+            HttpStatus.OK);
+    val byRequest =
+        body(
+            send(
+                "POST",
+                TRANSCRIPTS,
+                learner(),
+                Map.of("videoId", video, "language", item.path("language").asString())),
+            HttpStatus.OK);
+
+    // Then: the only request the worker ever got is the first one.
+    assertEquals("READY", byId.path("status").asString());
+    assertEquals(byId.path("id"), byRequest.path("id"));
+    assertEquals(1, events("video.transcript.requested", "videoId", video).size());
+  }
+
+  @Test
+  void aVideoAsksToBeSortedOnce() throws Exception {
+    // Given
+    val tag = tag();
+    val video = ready(video(tag, Map.of()));
+
+    // When: a second language becomes ready, and the job runs.
+    complete(requested(video, "ja"), video(tag, Map.of()), "ja", "MANUAL");
+    backfill();
+
+    // Then
+    val events = events("video.public.sort-requested", "videoId", video);
+    assertEquals(1, events.size());
+    assertTrue(events.getFirst().contains("\"textSample\": \"hello there\""), events.getFirst());
+    assertTrue(events.getFirst().contains("\"availabilityKnown\": true"), events.getFirst());
+  }
+
+  @Test
+  void aStoredVideoNobodyAskedForIsSortedAndListedOnceItsAvailabilityIsReported() throws Exception {
+    // Given: a ready video from before availability was reported, never asked to be sorted.
+    val tag = tag();
+    val video = ready(Map.of("title", tag, "channelName", "Example"));
+    jdbc.sql("DELETE FROM outbox_event WHERE aggregate_id = :id").param("id", video).update();
+    jdbc.sql("UPDATE video_source SET sort_requested_at = NULL WHERE youtube_video_id = :id")
+        .param("id", video)
+        .update();
+
+    // When
+    backfill();
+    backfill();
+    val before = list("?q=" + tag).path("total").asInt();
+    sort(
+        video,
+        Map.of(
+            "availability",
+            Map.of("privacy", "PUBLIC", "embeddable", true, "ageRestricted", false)));
+
+    // Then
+    val events = events("video.public.sort-requested", "videoId", video);
+    assertEquals(1, events.size());
+    assertTrue(events.getFirst().contains("\"availabilityKnown\": false"), events.getFirst());
+    assertEquals(0, before);
+    assertEquals(1, list("?q=" + tag).path("total").asInt());
+  }
+
+  @Test
+  void anAdminHidesAndShowsAVideoAndItsOwnersKeepIt() throws Exception {
+    // Given
+    val tag = tag();
+    val video = ready(video(tag, Map.of()));
+    val owner = learner();
+    keep(owner, video);
+    val admin = admin();
+
+    // When
+    val noReason = send("PUT", ADMIN + "/" + video + "/visibility", admin, Map.of("hidden", true));
+    body(hide(admin, video, true, "Not suitable"), HttpStatus.OK);
+    sort(video, Map.of("kind", "VLOG"));
+    val whileHidden = list("?q=" + tag).path("total").asInt();
+    val hidden = body(send("GET", ADMIN + "/hidden?size=100", admin, null), HttpStatus.OK);
+    val kept = body(send("GET", LIBRARY + "/videos/" + video, owner, null), HttpStatus.OK);
+    body(hide(admin, video, false, null), HttpStatus.OK);
+
+    // Then
+    assertEquals(HttpStatus.BAD_REQUEST.value(), noReason.statusCode(), noReason.body());
+    assertEquals(0, whileHidden);
+    assertTrue(
+        hidden
+            .path("items")
+            .valueStream()
+            .anyMatch(
+                item ->
+                    item.path("videoId").asString().equals(video)
+                        && item.path("reason").asString().equals("Not suitable")));
+    assertEquals(video, kept.path("videoId").asString());
+    assertEquals(1, list("?q=" + tag).path("total").asInt());
+    val missing = body(hide(admin, randomVideoId(), true, "x"), HttpStatus.NOT_FOUND);
+    assertEquals("VIDEO_PUBLIC_NOT_FOUND", missing.path("code").asString());
+  }
+
+  @Test
+  void theWorkerWritesGroupsRepeatablyAndNobodyElseDoes() throws Exception {
+    // Given
+    val tag = tag();
+    val video = ready(video(tag, Map.of()));
+    val groups = Map.of("kind", "TALK", "level", "C1");
+    val path = PUBLIC + "/" + video + "/groups";
+
+    // When
+    val once = body(send("PUT", path, sorter(), groups), HttpStatus.OK);
+    val again = body(send("PUT", path, sorter(), groups), HttpStatus.OK);
+    val unclear = body(send("PUT", path, sorter(), Map.of()), HttpStatus.OK);
+
+    // Then
+    assertEquals(once, again);
+    assertFalse(unclear.has("kind") && !unclear.path("kind").isNull());
+    body(send("PUT", path, learner(), groups), HttpStatus.FORBIDDEN);
+    body(send("PUT", path, admin(), groups), HttpStatus.FORBIDDEN);
+    body(send("GET", PUBLIC, sorter(), null), HttpStatus.FORBIDDEN);
+    body(hide(learner(), video, true, "x"), HttpStatus.FORBIDDEN);
+    body(hide(sorter(), video, true, "x"), HttpStatus.FORBIDDEN);
+    body(send("GET", ADMIN + "/hidden", learner(), null), HttpStatus.FORBIDDEN);
+    body(
+        send("PUT", PUBLIC + "/" + randomVideoId() + "/groups", sorter(), groups),
+        HttpStatus.NOT_FOUND);
+  }
+
+  private void backfill() {
+    requestPendingSorts.execute(RequestContext.system("test", clock), 1_000);
+  }
+
+  private static Map<String, Object> video(final String tag, final Map<String, Object> overrides) {
+    final Map<String, Object> video = new HashMap<>();
+    video.put("title", tag + " a talk");
+    video.put("channelName", "Example Channel");
+    video.put("privacy", "PUBLIC");
+    video.put("embeddable", true);
+    video.put("ageRestricted", false);
+    video.putAll(overrides);
+    return video;
+  }
+
+  private String ready(final Map<String, Object> video) throws Exception {
+    return ready(video, "en", "MANUAL");
+  }
+
+  private String ready(final Map<String, Object> video, final String language, final String kind)
+      throws Exception {
+    val videoId = randomVideoId();
+    complete(requested(videoId, language), video, language, kind);
+    return videoId;
+  }
+
+  private void requested(final String videoId) throws Exception {
+    requested(videoId, "en");
+  }
+
+  private String requested(final String videoId, final String language) throws Exception {
+    return body(
+            send("POST", TRANSCRIPTS, learner(), Map.of("videoId", videoId, "language", language)),
+            HttpStatus.ACCEPTED)
+        .path("id")
+        .asString();
+  }
+
+  private void complete(
+      final String transcriptId,
+      final Map<String, Object> video,
+      final String language,
+      final String kind)
+      throws Exception {
+    body(
+        send(
+            "PUT",
+            TRANSCRIPTS + "/" + transcriptId + "/result",
+            serviceJwt(UUID.randomUUID().toString(), "transcript-worker"),
+            Map.of(
+                "outcome",
+                "READY",
+                "video",
+                video,
+                "track",
+                Map.of("kind", kind, "sourceLanguage", language),
+                "segments",
+                List.of(
+                    Map.of("startMs", 0, "endMs", 900, "text", "hello"),
+                    Map.of("startMs", 1_000, "endMs", 90_000, "text", "there")))),
+        HttpStatus.OK);
+  }
+
+  private void keep(final String token, final String videoId) throws Exception {
+    body(
+        send("PUT", LIBRARY + "/videos/" + videoId, token, Map.of("title", "Kept")), HttpStatus.OK);
+  }
+
+  private void sort(final String videoId, final Map<String, Object> groups) throws Exception {
+    body(send("PUT", PUBLIC + "/" + videoId + "/groups", sorter(), groups), HttpStatus.OK);
+  }
+
+  private HttpResponse<String> hide(
+      final String token, final String videoId, final boolean hidden, final String reason)
+      throws Exception {
+    final Map<String, Object> body = new HashMap<>();
+    body.put("hidden", hidden);
+    body.put("reason", reason);
+    return send("PUT", ADMIN + "/" + videoId + "/visibility", token, body);
+  }
+
+  private JsonNode list(final String query) throws Exception {
+    return body(send("GET", PUBLIC + query, learner(), null), HttpStatus.OK);
+  }
+
+  private static List<String> ids(final JsonNode page) {
+    return page.path("items").valueStream().map(item -> item.path("videoId").asString()).toList();
+  }
+
+  private List<String> events(final String type, final String field, final String value) {
+    return jdbc.sql(
+            "SELECT payload::text FROM outbox_event"
+                + " WHERE event_type = :type AND payload->>:field = :value")
+        .param("type", type)
+        .param("field", field)
+        .param("value", value)
+        .query(String.class)
+        .list();
+  }
+
+  private HttpResponse<String> send(
+      final String method, final String path, final String token, final Object body)
+      throws Exception {
+    return http.request(port, method, path, token, body);
+  }
+
+  private JsonNode body(final HttpResponse<String> response, final HttpStatus expected) {
+    return http.assertJsonBody(response, expected.value());
+  }
+
+  private static String tag() {
+    return "tag" + randomVideoId();
+  }
+
+  private static String randomVideoId() {
+    return UUID.randomUUID().toString().replace("-", "").substring(0, 11);
+  }
+
+  private static String learner() {
+    return jwt(UUID.randomUUID().toString(), "learner");
+  }
+
+  private static String admin() {
+    return jwt(UUID.randomUUID().toString(), RoleFixtures.ADMINISTRATOR_ROLE);
+  }
+
+  private static String sorter() {
+    return serviceJwt(UUID.randomUUID().toString(), "video-sort-worker");
+  }
+}

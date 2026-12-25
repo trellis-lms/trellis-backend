@@ -130,6 +130,12 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/026-practice-study-day.sql
   - include:
       file: db/changelog/schema/learning-content/027-video-study-time.sql
+  - include:
+      file: db/changelog/schema/learning-content/028-public-video.sql
+  - include:
+      file: db/changelog/schema/learning-content/029-public-video-backfill.sql
+  - include:
+      file: db/changelog/schema/learning-content/030-public-video-permissions.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

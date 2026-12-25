@@ -339,6 +339,13 @@ class PreviewPaths:
     END: Final = "/api/previews/{id}"
 
 
+class PublicVideoPaths:
+    """Paths of the ``public-video`` operations."""
+
+    LIST_PUBLIC_VIDEOS: Final = "/api/videos/public"
+    RECORD_VIDEO_GROUPS: Final = "/api/videos/public/{videoId}/groups"
+
+
 class QuestionPaths:
     """Paths of the ``question`` operations."""
 
@@ -484,6 +491,13 @@ class VideoLibraryPaths:
     LIST_NOTES: Final = "/api/video-study/me/videos/{videoId}/notes"
     ADD_NOTE: Final = "/api/video-study/me/videos/{videoId}/notes"
     RECORD_POSITION: Final = "/api/video-study/me/videos/{videoId}/position"
+
+
+class VideoModerationPaths:
+    """Paths of the ``video-moderation`` operations."""
+
+    LIST_HIDDEN_VIDEOS: Final = "/api/admin/videos/hidden"
+    SET_VIDEO_VISIBILITY: Final = "/api/admin/videos/{videoId}/visibility"
 
 
 class VideoPracticePaths:

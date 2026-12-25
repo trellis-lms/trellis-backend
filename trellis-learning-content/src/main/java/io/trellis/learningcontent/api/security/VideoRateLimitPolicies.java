@@ -40,6 +40,9 @@ public final class VideoRateLimitPolicies {
   /** Video lesson writes, draft autosaves included, per signed-in actor. */
   public static final String LESSON_WRITE = "video-lesson-write";
 
+  /** An admin hiding or showing public videos, per signed-in admin. */
+  public static final String PUBLIC_MODERATION = "video-public-moderation";
+
   /** Writes of the caption source screen, per signed-in admin. */
   public static final String CAPTION_ADMIN = "video-caption-admin";
 }
