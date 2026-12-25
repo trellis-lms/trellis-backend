@@ -10,6 +10,11 @@ import java.time.Instant;
 import java.util.List;
 
 /**
+ * @param studentId the student in the seat; exactly one of it and {@code guestId} is set
+ * @param guestId the guest in the seat, a person without an account
+ * @param name the account's display name, or what the guest typed
+ * @param email what the guest typed, or null; null for a student
+ * @param startedAt when the first attempt started, or null; tells apart seats with one name
  * @param entry which way the person came to the seat
  * @param classIds the round's classes the student is an active member of; empty for one who left
  * @param reachable still has access to the round; false after being removed from every class
@@ -28,13 +33,16 @@ import java.util.List;
  *     score or grade here
  */
 public record RoundParticipantView(
-    @NotNull String studentId,
+    String studentId,
+    String guestId,
     @NotNull String name,
+    String email,
     String alias,
     @NotNull RoundParticipantStatus status,
     @NotNull RoundSeatEntry entry,
     @NotNull List<String> classIds,
     boolean reachable,
+    Instant startedAt,
     Instant handedInAt,
     HandInKind handInKind,
     boolean late,

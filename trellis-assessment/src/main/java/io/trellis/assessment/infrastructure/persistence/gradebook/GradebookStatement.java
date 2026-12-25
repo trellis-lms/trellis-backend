@@ -80,7 +80,7 @@ final class GradebookStatement {
       """
       SELECT -CAST(EXTRACT(EPOCH FROM m.given_at) * 1000000 AS bigint) AS given_key,
              x.round_id, COALESCE(ct.sort_name, '') COLLATE "C" AS sort_name, x.seat_key,
-             x.student_id, x.guest_id, x.class_id, m.name AS round_name, m.given_at, m.due_at,
+             x.student_id, x.guest_id, COALESCE(p.entry, 'AUDIENCE') AS entry, x.class_id, m.name AS round_name, m.given_at, m.due_at,
              CASE WHEN paper.id IS NULL THEN 'NOT_HANDED_IN'
                   WHEN paper.handed_at > m.due_at THEN 'LATE'
                   ELSE 'HANDED_IN' END AS hand_in_status,

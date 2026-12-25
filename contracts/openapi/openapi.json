@@ -2798,8 +2798,18 @@
           "email": {
             "type": "string"
           },
+          "entry": {
+            "enum": [
+              "AUDIENCE",
+              "LINK"
+            ],
+            "type": "string"
+          },
           "givenAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "guestId": {
             "type": "string"
           },
           "handInStatus": {
@@ -2846,12 +2856,12 @@
           }
         },
         "required": [
+          "entry",
           "givenAt",
           "handInStatus",
           "name",
           "roundId",
-          "roundName",
-          "studentId"
+          "roundName"
         ],
         "type": "object"
       },
@@ -5343,6 +5353,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "guestId": {
+            "type": "string"
+          },
           "studentId": {
             "type": "string"
           }
@@ -5500,9 +5513,22 @@
           "device": {
             "type": "string"
           },
+          "email": {
+            "type": "string"
+          },
+          "entry": {
+            "enum": [
+              "AUDIENCE",
+              "LINK"
+            ],
+            "type": "string"
+          },
           "gradeNumber": {
             "format": "int32",
             "type": "integer"
+          },
+          "guestId": {
+            "type": "string"
           },
           "handInKind": {
             "enum": [
@@ -5610,6 +5636,7 @@
         },
         "required": [
           "attemptId",
+          "entry",
           "handInKind",
           "handedInAt",
           "leaves",
@@ -5619,7 +5646,6 @@
           "roundName",
           "sections",
           "startedAt",
-          "studentId",
           "title"
         ],
         "type": "object"
@@ -8062,6 +8088,48 @@
         ],
         "type": "object"
       },
+      "RoundParticipantCountsView": {
+        "properties": {
+          "releasable": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "remindable": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "releasable",
+          "remindable",
+          "total"
+        ],
+        "type": "object"
+      },
+      "RoundParticipantPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoundParticipantView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "RoundParticipantView": {
         "properties": {
           "alias": {
@@ -8076,6 +8144,9 @@
             },
             "type": "array"
           },
+          "email": {
+            "type": "string"
+          },
           "entry": {
             "enum": [
               "AUDIENCE",
@@ -8086,6 +8157,9 @@
           "gradeNumber": {
             "format": "int32",
             "type": "integer"
+          },
+          "guestId": {
+            "type": "string"
           },
           "handInKind": {
             "enum": [
@@ -8131,6 +8205,10 @@
           "score": {
             "type": "number"
           },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "NOT_STARTED",
@@ -8153,8 +8231,7 @@
           "classIds",
           "entry",
           "name",
-          "status",
-          "studentId"
+          "status"
         ],
         "type": "object"
       },
@@ -8223,6 +8300,14 @@
       },
       "RoundReminderRequest": {
         "properties": {
+          "guestIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          },
           "studentIds": {
             "items": {
               "type": "string"
@@ -8235,9 +8320,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "studentIds"
-        ],
         "type": "object"
       },
       "RoundReminderView": {
@@ -8266,6 +8348,14 @@
       },
       "RoundRestrictionRequest": {
         "properties": {
+          "guestIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          },
           "reason": {
             "type": "string"
           },
@@ -8278,9 +8368,6 @@
             "type": "array"
           }
         },
-        "required": [
-          "studentIds"
-        ],
         "type": "object"
       },
       "RoundSettingsRequest": {
@@ -12801,6 +12888,64 @@
         ]
       }
     },
+    "/api/exam-rounds/{id}/guests/{guestId}/alias": {
+      "put": {
+        "operationId": "setExamRoundGuestAlias",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "guestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundAliasRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
     "/api/exam-rounds/{id}/link": {
       "get": {
         "operationId": "getExamRoundLink",
@@ -12996,6 +13141,85 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entry",
+            "required": false,
+            "schema": {
+              "enum": [
+                "AUDIENCE",
+                "LINK"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "NOT_STARTED",
+                "IN_PROGRESS",
+                "HANDED_IN",
+                "ABSENT",
+                "RESTRICTED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paperStatus",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "TO_MARK",
+                  "READY",
+                  "RELEASED",
+                  "CHANGED"
+                ],
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13003,7 +13227,47 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/RoundParticipantsView"
+                  "$ref": "#/components/schemas/RoundParticipantPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/participants/counts": {
+      "get": {
+        "operationId": "countExamRoundParticipants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantCountsView"
                 }
               }
             },

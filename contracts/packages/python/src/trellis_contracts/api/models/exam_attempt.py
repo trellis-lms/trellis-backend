@@ -11,6 +11,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from trellis_contracts.api.models.common import (
     AnswerKey,
     AnswerResponse,
+    Entry,
     HandInKind,
     Kind7,
     PaperStatus,
@@ -122,7 +123,10 @@ class PaperView(BaseModel):
     alias: str | None = None
     attempt_id: Annotated[str, Field(alias="attemptId")]
     device: str | None = None
+    email: str | None = None
+    entry: Entry
     grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None
+    guest_id: Annotated[str | None, Field(alias="guestId")] = None
     hand_in_kind: Annotated[HandInKind, Field(alias="handInKind")]
     handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
     late: bool | None = None
@@ -145,6 +149,6 @@ class PaperView(BaseModel):
     score: float | None = None
     sections: list[PaperSectionView]
     started_at: Annotated[AwareDatetime, Field(alias="startedAt")]
-    student_id: Annotated[str, Field(alias="studentId")]
+    student_id: Annotated[str | None, Field(alias="studentId")] = None
     title: str
     voided_at: Annotated[AwareDatetime | None, Field(alias="voidedAt")] = None

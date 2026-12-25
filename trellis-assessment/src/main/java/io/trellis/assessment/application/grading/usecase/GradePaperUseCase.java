@@ -17,6 +17,7 @@ import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.RoundEvents;
 import io.trellis.assessment.application.round.support.RoundNotices;
+import io.trellis.assessment.application.round.support.RoundParticipants;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.grading.model.ExamGrade;
@@ -32,6 +33,7 @@ import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.error.TrellisException;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.Violation;
 import io.trellis.notification.api.InboxItems;
@@ -96,7 +98,7 @@ public class GradePaperUseCase {
         gradeRepository.currentGradesOf(List.of(attempt.id())).stream()
             .filter(grade -> grade.number() == gradeNumber)
             .findFirst()
-            .orElseThrow(() -> AssessmentErrors.gradeStale(studentIdsOf(attempt)));
+            .orElseThrow(() -> stale(attempt.taker()));
     final List<GradeItem> before = gradeRepository.itemsOf(current.id());
     final List<GradeItem> after =
         handGrading.apply(before, views.manualQuestions(round, attempt), changes);
@@ -143,13 +145,14 @@ public class GradePaperUseCase {
         roundRepository.participantsOf(round.id()).stream()
             .anyMatch(row -> row.taker().equals(attempt.taker()) && row.invalidatedAt() != null);
     if (voided) {
-      throw AssessmentErrors.roundParticipantState(attempt.taker().idText());
+      throw RoundParticipants.stateRefusal(attempt.taker());
     }
   }
 
-  /** The refusal names students only; a guest has no student id. */
-  private static List<String> studentIdsOf(final ExamAttempt attempt) {
-    return attempt.taker().isGuest() ? List.of() : List.of(attempt.taker().studentIdText());
+  private static TrellisException stale(final Taker taker) {
+    return taker.isGuest()
+        ? AssessmentErrors.gradeStale(List.of(), List.of(taker.guestIdText()))
+        : AssessmentErrors.gradeStale(List.of(taker.studentIdText()), List.of());
   }
 
   private static boolean unchanged(final List<GradeItem> before, final List<GradeItem> after) {

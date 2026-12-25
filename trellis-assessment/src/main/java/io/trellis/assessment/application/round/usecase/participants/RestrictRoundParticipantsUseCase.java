@@ -10,21 +10,25 @@ import io.trellis.assessment.application.round.support.RoundParticipantRounds;
 import io.trellis.assessment.application.round.support.RoundParticipants;
 import io.trellis.assessment.application.round.support.RoundReasons;
 import io.trellis.assessment.application.round.view.RoundParticipantsView;
+import io.trellis.assessment.domain.round.model.ChosenSeats;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import java.time.Instant;
-import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Bars students from a round, or lets them back in; their rows and work stay either way. */
+/**
+ * Bars students and guests from a round, or lets them back in; their rows and work stay either way.
+ */
 @Service
 @RequiredArgsConstructor
 public class RestrictRoundParticipantsUseCase {
@@ -37,7 +41,7 @@ public class RestrictRoundParticipantsUseCase {
   private final RoundClock clock;
 
   /**
-   * @param restrict true to bar the students, false to let them back
+   * @param restrict true to bar them, false to let them back
    */
   @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = AssessmentPermissions.EXAM_ROUND_MANAGE)
@@ -47,17 +51,21 @@ public class RestrictRoundParticipantsUseCase {
   public RoundParticipantsView execute(
       final RequestContext ctx,
       final String id,
-      final List<String> studentIds,
+      final ChosenSeats seats,
       final String reason,
       final boolean restrict) {
     final ExamRound round = rounds.requireChangeable(ctx, id);
     final String why = RoundReasons.require(reason);
+    if (seats.isEmpty()) {
+      throw AssessmentErrors.roundSeatsRequired();
+    }
     final Instant now = clock.now();
 
-    for (final RoundParticipant participant :
-        participants.requireReachable(round, studentIds).values()) {
+    final Map<Taker, RoundParticipant> chosen = participants.requireReachable(round, seats);
+
+    for (final RoundParticipant participant : chosen.values()) {
       if ((participant.restrictedAt() != null) == restrict) {
-        throw AssessmentErrors.roundParticipantState(participant.taker().studentIdText());
+        throw RoundParticipants.stateRefusal(participant.taker());
       }
       roundRepository.saveParticipant(
           round.id(), participant.withRestrictedAt(restrict ? now : null), now);
@@ -68,6 +76,6 @@ public class RestrictRoundParticipantsUseCase {
           participant.taker(),
           why);
     }
-    return participants.viewOf(round);
+    return participants.changedOf(round, chosen.keySet());
   }
 }

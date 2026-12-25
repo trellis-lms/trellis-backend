@@ -6,6 +6,7 @@ import io.trellis.common.error.NotFoundException;
 import io.trellis.common.error.TrellisException;
 import io.trellis.common.error.ValidationException;
 import io.trellis.common.validation.Violation;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -14,6 +15,8 @@ public final class AssessmentErrors {
   private static final String FIELDS_PROPERTY = "fields";
   private static final String RUNNING_PROPERTY = "running";
   private static final String STUDENT_IDS_PROPERTY = "studentIds";
+  private static final String GUEST_IDS_PROPERTY = "guestIds";
+  private static final String GUESTS_PROPERTY = "guests";
 
   private AssessmentErrors() {}
 
@@ -142,6 +145,18 @@ public final class AssessmentErrors {
         AssessmentMessages.ROUND_PARTICIPANT_STATE.formatted(studentId));
   }
 
+  public static NotFoundException roundGuestNotFound(final String guestId) {
+    return new NotFoundException(
+        AssessmentErrorCode.EXAM_ROUND_PARTICIPANT_NOT_FOUND,
+        AssessmentMessages.ROUND_GUEST_NOT_FOUND.formatted(guestId));
+  }
+
+  public static ConflictException roundGuestState(final String guestId) {
+    return new ConflictException(
+        AssessmentErrorCode.EXAM_ROUND_PARTICIPANT_STATE,
+        AssessmentMessages.ROUND_GUEST_STATE.formatted(guestId));
+  }
+
   public static ValidationException roundAliasInvalid(final int max) {
     return invalidRound(
         AssessmentErrorCode.EXAM_ROUND_INVALID,
@@ -166,7 +181,24 @@ public final class AssessmentErrors {
         AssessmentMessages.REMINDER_TEXT.formatted(max));
   }
 
-  public static ValidationException roundReminderRecipients() {
+  public static ValidationException roundReminderGuests() {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_INVALID,
+        AssessmentMessages.Fields.GUEST_IDS,
+        AssessmentViolationCodes.NOT_ALLOWED,
+        AssessmentMessages.REMINDER_GUESTS);
+  }
+
+  public static ValidationException roundReminderNobody() {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_INVALID,
+        AssessmentMessages.Fields.STUDENT_IDS,
+        AssessmentViolationCodes.REQUIRED,
+        AssessmentMessages.REMINDER_NOBODY);
+  }
+
+  /** A command that needs a seat and names none. */
+  public static ValidationException roundSeatsRequired() {
     return invalidRound(
         AssessmentErrorCode.EXAM_ROUND_INVALID,
         AssessmentMessages.Fields.STUDENT_IDS,
@@ -243,22 +275,31 @@ public final class AssessmentErrors {
         AssessmentErrorCode.ATTEMPT_INVALID, List.of(new Violation(field, violation, message)));
   }
 
-  public static TrellisException gradeStale(final List<String> studentIds) {
+  public static TrellisException gradeStale(
+      final List<String> studentIds, final List<String> guestIds) {
     return new TrellisException(
         AssessmentErrorCode.EXAM_GRADE_STALE,
         AssessmentMessages.GRADE_STALE,
-        Map.of(STUDENT_IDS_PROPERTY, List.copyOf(studentIds)),
+        Map.of(
+            STUDENT_IDS_PROPERTY,
+            List.copyOf(studentIds),
+            GUEST_IDS_PROPERTY,
+            List.copyOf(guestIds)),
         null);
   }
 
   /**
    * @param studentIds the refused students by why, under the names the response uses
+   * @param guestIds the refused guests in the same shape
    */
-  public static TrellisException releaseRefused(final Map<String, List<String>> studentIds) {
+  public static TrellisException releaseRefused(
+      final Map<String, List<String>> studentIds, final Map<String, List<String>> guestIds) {
+    final Map<String, Object> properties = new HashMap<>(studentIds);
+    properties.put(GUESTS_PROPERTY, Map.copyOf(guestIds));
     return new TrellisException(
         AssessmentErrorCode.EXAM_RELEASE_REFUSED,
         AssessmentMessages.RELEASE_REFUSED,
-        Map.copyOf(studentIds),
+        Map.copyOf(properties),
         null);
   }
 

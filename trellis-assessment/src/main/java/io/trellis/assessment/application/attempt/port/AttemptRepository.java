@@ -67,6 +67,9 @@ public interface AttemptRepository {
 
   List<ExamAttempt> ofRound(Long roundId);
 
+  /** Every attempt of these seats in the round, oldest first. */
+  List<ExamAttempt> ofTakers(Long roundId, Collection<Taker> takers);
+
   /** The seat's attempts in the rounds, oldest first. */
   List<ExamAttempt> ofTaker(Taker taker, Collection<Long> roundIds);
 

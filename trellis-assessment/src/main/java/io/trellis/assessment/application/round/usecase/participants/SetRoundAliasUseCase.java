@@ -10,6 +10,7 @@ import io.trellis.assessment.application.round.support.RoundParticipantRounds;
 import io.trellis.assessment.application.round.support.RoundParticipants;
 import io.trellis.assessment.application.round.support.RoundReasons;
 import io.trellis.assessment.application.round.view.RoundParticipantsView;
+import io.trellis.assessment.domain.round.model.ChosenSeats;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
@@ -26,8 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Names a student differently inside one round, or with a blank alias takes that name away; two
- * students never share an alias.
+ * Names a student or a guest differently inside one round, or with a blank alias takes that name
+ * away; two seats never share an alias.
  */
 @Service
 @RequiredArgsConstructor
@@ -49,7 +50,7 @@ public class SetRoundAliasUseCase {
   public RoundParticipantsView execute(
       final RequestContext ctx,
       final String id,
-      final String studentId,
+      final ChosenSeats seat,
       final String alias,
       final String reason) {
     final ExamRound round = rounds.requireChangeable(ctx, id);
@@ -60,11 +61,11 @@ public class SetRoundAliasUseCase {
     }
 
     final RoundParticipant participant =
-        participants.requireReachable(round, List.of(studentId)).values().iterator().next();
+        participants.requireReachable(round, seat).values().iterator().next();
     if (next.isEmpty()) {
       // A row keeps a student in the round, so clearing nothing must not create one.
       if (participant.alias() == null) {
-        return participants.viewOf(round);
+        return participants.changedOf(round, List.of(participant.taker()));
       }
     } else if (isTaken(round, participant.taker(), next)) {
       throw AssessmentErrors.roundAliasTaken();
@@ -72,16 +73,15 @@ public class SetRoundAliasUseCase {
     roundRepository.saveParticipant(
         round.id(), participant.withAlias(next.isEmpty() ? null : next), clock.now());
     events.record(ctx, round.id(), RoundAction.ALIAS_CHANGED, participant.taker(), why);
-    return participants.viewOf(round);
+    return participants.changedOf(round, List.of(participant.taker()));
   }
 
   private boolean isTaken(final ExamRound round, final Taker taker, final String alias) {
     final String wanted = alias.toLowerCase(Locale.ROOT);
-    return roundRepository.participantsOf(round.id()).stream()
+    return roundRepository.aliasedParticipantsOf(round.id()).stream()
         .anyMatch(
             other ->
                 !other.taker().equals(taker)
-                    && other.alias() != null
                     && other.alias().toLowerCase(Locale.ROOT).equals(wanted));
   }
 }

@@ -233,6 +233,11 @@ class ExamLinkView(BaseModel):
     viewer: Viewer
 
 
+class Entry(StrEnum):
+    AUDIENCE = "AUDIENCE"
+    LINK = "LINK"
+
+
 class Kind7(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"

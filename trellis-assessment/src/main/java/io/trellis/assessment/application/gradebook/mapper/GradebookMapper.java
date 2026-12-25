@@ -11,8 +11,10 @@ public final class GradebookMapper {
       final GradebookRow row, final UserContact contact, final String className) {
     return new GradebookRowView(
         row.taker().studentIdText(),
+        row.taker().guestIdText(),
         contact.name(),
         contact.email(),
+        row.entry(),
         row.classId() == null ? null : row.classId().toString(),
         className,
         row.roundId().toString(),

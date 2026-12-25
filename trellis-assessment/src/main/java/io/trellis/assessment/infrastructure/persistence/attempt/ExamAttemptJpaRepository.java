@@ -126,6 +126,21 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
       value =
           """
           SELECT a.* FROM exam_attempt a
+           WHERE a.round_id = :roundId
+             AND (a.student_id = ANY(CAST(:studentIds AS bigint[]))
+                  OR a.guest_id = ANY(CAST(:guestIds AS bigint[])))
+           ORDER BY a.id
+          """,
+      nativeQuery = true)
+  List<ExamAttemptEntity> ofTakers(
+      @Param("roundId") Long roundId,
+      @Param("studentIds") Long[] studentIds,
+      @Param("guestIds") Long[] guestIds);
+
+  @Query(
+      value =
+          """
+          SELECT a.* FROM exam_attempt a
            WHERE a.round_id = ANY(CAST(:roundIds AS bigint[]))
              AND (a.student_id = CAST(:studentId AS bigint) OR a.guest_id = CAST(:guestId AS bigint))
            ORDER BY a.id
