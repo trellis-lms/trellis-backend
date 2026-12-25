@@ -38,6 +38,10 @@ public enum AssessmentErrorCode implements ErrorCode {
    * all answer the same.
    */
   EXAM_LINK_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam link not found"),
+  /** What a guest typed about themselves; the violations name each field. */
+  EXAM_GUEST_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The guest's details are not valid"),
+  /** The round holds as many guests as one round may. */
+  EXAM_GUEST_LIMIT_REACHED(ErrorCategory.CONFLICT, "The exam takes no more guests"),
   /** A setting is outside its limits; the violations name each one. */
   EXAM_ROUND_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The round's settings are not valid"),
   /** A student the round cannot reach: not in it, or removed from its classes. */

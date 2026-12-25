@@ -33,6 +33,8 @@ trellis:
       # Local only: a published key that protects nothing outside this profile.
       keys: ${TRELLIS_ASSESSMENT_ANSWER_KEYS:v1:ZGV2LW9ubHktYW5zd2VyLWtleS0wMTIzNDU2Nzg5YWI=}
   features:
+    guest-exam-links:
+      enabled: true
     # On for every test so the video endpoints share the default cached Spring context; a per-class
     # property override would build one more context and exhausted the CI heap.
     video-transcripts:

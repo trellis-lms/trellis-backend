@@ -30,7 +30,9 @@ class MyExamLinkController {
   private final GetAttemptUseCase getAttempt;
 
   @GetMapping
-  public ExamLinkView getMyExamLink(final RequestContext ctx, @PathVariable final String code) {
+  @RateLimited(policy = AssessmentRateLimitPolicies.LINK_LOOKUP, key = "#address.value()")
+  public ExamLinkView getMyExamLink(
+      final RequestContext ctx, @PathVariable final String code, final ClientAddress address) {
     return getLink.execute(ctx, code);
   }
 

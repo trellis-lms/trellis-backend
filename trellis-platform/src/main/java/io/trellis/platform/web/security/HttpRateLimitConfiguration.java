@@ -28,6 +28,9 @@ public class HttpRateLimitConfiguration {
 
   public static final String ACTOR = "http.actor";
 
+  /** Takes the place of {@link #CLIENT} on the guest routes, where many share one address. */
+  public static final String GUEST = "http.guest";
+
   @Value("${trellis.rate-limit.http.trusted-proxies:}")
   private String trustedProxies;
 
@@ -49,6 +52,9 @@ public class HttpRateLimitConfiguration {
   @Value("${trellis.rate-limit.http.client:600/PT1M}")
   private String client;
 
+  @Value("${trellis.rate-limit.http.guest:3000/PT1M}")
+  private String guest;
+
   @Value("${trellis.rate-limit.http.actor:1200/PT1M}")
   private String actor;
 
@@ -61,6 +67,11 @@ public class HttpRateLimitConfiguration {
   @Bean
   RateLimitPolicy httpClientPolicy() {
     return policy(CLIENT, client);
+  }
+
+  @Bean
+  RateLimitPolicy httpGuestPolicy() {
+    return policy(GUEST, guest);
   }
 
   @Bean

@@ -106,11 +106,34 @@ class Type2(StrEnum):
     ESSAY = "ESSAY"
 
 
+class Kind2(StrEnum):
+    STUDENT = "STUDENT"
+    CLOCK = "CLOCK"
+    LEAVE_LIMIT = "LEAVE_LIMIT"
+    TEACHER_CLOSED = "TEACHER_CLOSED"
+
+
+class AttemptReceiptView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int | None, Field(alias="answeredCount")] = None
+    attempt_id: Annotated[str, Field(alias="attemptId")]
+    handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
+    kind: Kind2
+
+
 class HandInKind(StrEnum):
     STUDENT = "STUDENT"
     CLOCK = "CLOCK"
     LEAVE_LIMIT = "LEAVE_LIMIT"
     TEACHER_CLOSED = "TEACHER_CLOSED"
+
+
+class Status3(StrEnum):
+    WAITING = "WAITING"
+    RELEASED = "RELEASED"
 
 
 class State(StrEnum):
@@ -176,9 +199,71 @@ class Mode(StrEnum):
     HOMEWORK = "HOMEWORK"
 
 
+class State2(StrEnum):
+    NOT_YET = "NOT_YET"
+    OPEN = "OPEN"
+    CLOSED = "CLOSED"
+
+
+class Viewer(StrEnum):
+    OWNER = "OWNER"
+    NEW = "NEW"
+    SEATED = "SEATED"
+
+
+class ExamLinkView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    assignment: AssignmentItem | None = None
+    closes_at: Annotated[AwareDatetime | None, Field(alias="closesAt")] = None
+    duration_minutes: Annotated[int | None, Field(alias="durationMinutes")] = None
+    guest_name: Annotated[str | None, Field(alias="guestName")] = None
+    leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
+    max_attempts: Annotated[int | None, Field(alias="maxAttempts")] = None
+    opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
+    question_count: Annotated[int | None, Field(alias="questionCount")] = None
+    release_at_hand_in: Annotated[bool | None, Field(alias="releaseAtHandIn")] = None
+    require_full_screen: Annotated[bool | None, Field(alias="requireFullScreen")] = None
+    round_id: Annotated[str | None, Field(alias="roundId")] = None
+    state: State2
+    teacher_name: Annotated[str, Field(alias="teacherName")]
+    title: str
+    viewer: Viewer
+
+
 class Kind7(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
+
+
+class LeaveRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    client_event_id: Annotated[str | None, Field(alias="clientEventId")] = None
+    kind: Kind7 | None = None
+    left_at: Annotated[AwareDatetime | None, Field(alias="leftAt")] = None
+    returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
+
+
+class State3(StrEnum):
+    RUNNING = "RUNNING"
+    HANDED_IN = "HANDED_IN"
+
+
+class LeaveStateView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    hand_in_kind: Annotated[HandInKind | None, Field(alias="handInKind")] = None
+    handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
+    leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
+    leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
+    state: State3
 
 
 class ReadingStyle(StrEnum):
@@ -690,6 +775,28 @@ class AnswerResponse(BaseModel):
     value: bool | None = None
 
 
+class AnswerResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
+    response: AnswerResponse | None = None
+    saved_at: Annotated[AwareDatetime | None, Field(alias="savedAt")] = None
+    stale: bool | None = None
+    version: int | None = None
+
+
+class AnswerResultsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    deadline_at: Annotated[AwareDatetime | None, Field(alias="deadlineAt")] = None
+    items: list[AnswerResultView]
+    server_now: Annotated[AwareDatetime, Field(alias="serverNow")]
+
+
 class AttemptQuestionView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -880,6 +987,32 @@ class ReadingPieceView(BaseModel):
     uncertain: bool
 
 
+class ResultQuestionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answer_key: Annotated[AnswerKey | None, Field(alias="answerKey")] = None
+    content: QuestionContent
+    explanation: str | None = None
+    feedback: str | None = None
+    max_points: Annotated[float, Field(alias="maxPoints")]
+    points: float | None = None
+    prompt: str
+    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
+    response: AnswerResponse | None = None
+    type: Type2
+
+
+class ResultSectionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    questions: list[ResultQuestionView]
+    title: str
+
+
 class RichMark(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -910,6 +1043,36 @@ class SavedAnswerView(BaseModel):
     response: AnswerResponse
     saved_at: Annotated[AwareDatetime, Field(alias="savedAt")]
     version: int | None = None
+
+
+class AnswerRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    base_version: Annotated[int | None, Field(alias="baseVersion")] = None
+    question_revision_id: Annotated[str | None, Field(alias="questionRevisionId")] = None
+    response: AnswerResponse | None = None
+
+
+class AttemptResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int | None, Field(alias="answeredCount")] = None
+    attempt_id: Annotated[str, Field(alias="attemptId")]
+    hand_in_kind: Annotated[HandInKind, Field(alias="handInKind")]
+    handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
+    late: bool | None = None
+    max_score: Annotated[float | None, Field(alias="maxScore")] = None
+    name: str
+    number: int | None = None
+    round_id: Annotated[str, Field(alias="roundId")]
+    score: float | None = None
+    sections: list[ResultSectionView] | None = None
+    status: Status3
+    title: str
 
 
 class AttemptView(BaseModel):

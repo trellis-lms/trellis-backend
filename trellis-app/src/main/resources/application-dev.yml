@@ -38,6 +38,8 @@ trellis:
     live-challenge:
       allowed-origins: ${TRELLIS_LIVE_CHALLENGE_ORIGINS:http://localhost:3000,http://localhost:13000}
   features:
+    guest-exam-links:
+      enabled: ${TRELLIS_FEATURE_GUEST_EXAM_LINKS:true}
     video-transcripts:
       enabled: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:true}
   security:

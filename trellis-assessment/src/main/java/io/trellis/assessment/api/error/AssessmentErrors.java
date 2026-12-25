@@ -53,6 +53,17 @@ public final class AssessmentErrors {
         AssessmentErrorCode.EXAM_LINK_NOT_FOUND, AssessmentMessages.EXAM_LINK_NOT_FOUND);
   }
 
+  public static ValidationException guestInvalid(
+      final String field, final String violation, final String message) {
+    return new ValidationException(
+        AssessmentErrorCode.EXAM_GUEST_INVALID, List.of(new Violation(field, violation, message)));
+  }
+
+  public static ConflictException guestLimitReached() {
+    return new ConflictException(
+        AssessmentErrorCode.EXAM_GUEST_LIMIT_REACHED, AssessmentMessages.EXAM_GUEST_LIMIT_REACHED);
+  }
+
   public static NotFoundException roundClassNotFound(final String classId) {
     return new NotFoundException(
         AssessmentErrorCode.EXAM_ROUND_CLASS_NOT_FOUND,

@@ -1,5 +1,6 @@
 package io.trellis.assessment.application.link.view;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.trellis.assessment.api.AssignmentItem;
 import io.trellis.assessment.api.dto.ExamLinkState;
 import io.trellis.assessment.api.dto.ExamLinkViewer;
@@ -7,8 +8,8 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 
 /**
- * What a signed-in person reads behind a link before taking the exam: no question, and nothing
- * about who else takes it.
+ * What a person reads behind a link before taking the exam: no question, and nothing about who else
+ * takes it.
  *
  * @param roundId only for the owner and a seated viewer
  * @param title the name the teacher gave the round
@@ -22,6 +23,7 @@ import java.time.Instant;
  * @param releaseAtHandIn a result, or part of it, can open without the teacher releasing it
  * @param assignment a seated viewer's own line, with their attempts; absent when the round's state
  *     hides it from their assignments
+ * @param guestName the name a seated guest typed; left out for everyone else
  */
 public record ExamLinkView(
     @NotNull ExamLinkState state,
@@ -37,4 +39,5 @@ public record ExamLinkView(
     boolean requireFullScreen,
     Integer leaveLimit,
     boolean releaseAtHandIn,
-    AssignmentItem assignment) {}
+    AssignmentItem assignment,
+    @JsonInclude(JsonInclude.Include.NON_NULL) String guestName) {}

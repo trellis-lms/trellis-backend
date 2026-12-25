@@ -24,6 +24,12 @@ trellis:
       assessment-round-reminder: ${TRELLIS_RATE_LIMIT_ASSESSMENT_ROUND_REMINDER:10/PT1M}
       # Every write of an exam attempt, per signed-in actor; autosave sends about one a second.
       assessment-attempt-write: ${TRELLIS_RATE_LIMIT_ASSESSMENT_ATTEMPT_WRITE:120/PT1M}
+      # Reading what is behind an exam link's code, per client address, signed in or not.
+      assessment-link-lookup: ${TRELLIS_RATE_LIMIT_ASSESSMENT_LINK_LOOKUP:120/PT1M,1200/PT1H}
+      # New guests, per client address; wide, because classes of one school share it.
+      assessment-guest-create: ${TRELLIS_RATE_LIMIT_ASSESSMENT_GUEST_CREATE:60/PT1M,600/PT1H}
+      # Every write of a guest's attempt, per guest and not per address.
+      assessment-guest-write: ${TRELLIS_RATE_LIMIT_ASSESSMENT_GUEST_WRITE:120/PT1M}
       # Gradebook downloads, per signed-in actor; each reads every row of the filters.
       assessment-gradebook-export: ${TRELLIS_RATE_LIMIT_ASSESSMENT_GRADEBOOK_EXPORT:10/PT1M}
       # Live challenges created, per signed-in actor.
@@ -75,6 +81,9 @@ trellis:
       # when Redis is down (provisional; the failure policy is an owner decision, see the guide).
       # Per client address, every /api request. Callers verified by the internal key are not charged.
       client: 600/PT1M
+      # Instead of "client" on /api/guest/**: a class of 50 guests behind one address autosaves
+      # about once a second each.
+      guest: 3000/PT1M
       client-quota:
         # false switches the per-address baseline off. The prod profile refuses to start with it on
         # and an empty trusted-proxies, because behind the web proxy every caller would then share

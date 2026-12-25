@@ -4,22 +4,13 @@ import io.trellis.assessment.api.AssignmentFeed;
 import io.trellis.assessment.api.AssignmentItem;
 import io.trellis.assessment.api.ExamAssignmentDetail;
 import io.trellis.assessment.api.ExamAssignments;
-import io.trellis.assessment.api.dto.AssignmentKind;
-import io.trellis.assessment.api.dto.AssignmentStatus;
-import io.trellis.assessment.api.dto.ResultStatus;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundSeatEntry;
-import io.trellis.assessment.api.dto.RoundState;
-import io.trellis.assessment.application.attempt.port.AttemptRepository;
-import io.trellis.assessment.application.grading.support.ReleasedPapers;
 import io.trellis.assessment.application.link.port.LinkRepository;
 import io.trellis.assessment.application.round.port.RoundQueries;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.view.RoundExamView;
 import io.trellis.assessment.application.support.Caller;
-import io.trellis.assessment.domain.attempt.model.ExamAttempt;
-import io.trellis.assessment.domain.attempt.policy.NewAttemptPolicy;
-import io.trellis.assessment.domain.grading.policy.PaperStanding;
 import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
@@ -53,26 +44,17 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   private final RoundQueries roundQueries;
   private final ClassRoster classRoster;
   private final RoundClock clock;
-  private final AttemptRepository attemptRepository;
-  private final ReleasedPapers releasedPapers;
+  private final AssignmentLines lines;
   private final LinkRepository linkRepository;
 
   @Override
   public List<AssignmentItem> assignmentsOf(final Long studentId) {
     final Seen seen = seenBy(studentId);
-    final Map<Long, RoundExamView> exams =
-        roundQueries.examsOf(seen.rounds().stream().map(ExamRound::id).toList());
-    final Map<Long, List<ExamAttempt>> attempts = attemptsOf(studentId, seen.rounds());
-    final Map<Long, ReleasedPapers.Released> results = resultsOf(seen, seen.rounds(), attempts);
-    return seen.rounds().stream()
-        .map(
-            round ->
-                seen.itemOf(
-                    round,
-                    exams.get(round.id()),
-                    attempts.getOrDefault(round.id(), List.of()),
-                    results))
-        .toList();
+    return lines.of(
+        Taker.student(studentId),
+        seen.rounds().stream().map(seen::of).toList(),
+        seen::classOf,
+        seen.now());
   }
 
   @Override
@@ -89,13 +71,14 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
             round -> {
               final RoundExamView exam = roundQueries.examsOf(List.of(round.id())).get(round.id());
               final RoundSettings settings = round.settings();
-              final Map<Long, List<ExamAttempt>> attempts = attemptsOf(studentId, List.of(round));
               return new ExamAssignmentDetail(
-                  seen.itemOf(
-                      round,
-                      exam,
-                      attempts.getOrDefault(round.id(), List.of()),
-                      resultsOf(seen, List.of(round), attempts)),
+                  lines
+                      .of(
+                          Taker.student(studentId),
+                          List.of(seen.of(round)),
+                          seen::classOf,
+                          seen.now())
+                      .getFirst(),
                   settings.mode(),
                   settings.durationMinutes(),
                   settings.maxAttempts(),
@@ -118,39 +101,6 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
         .filter(round -> round.id().equals(roundId))
         .findFirst()
         .map(seen::of);
-  }
-
-  /**
-   * @param participant null when the round keeps nothing about the student
-   * @param linkClosed the student reaches the round only through its link, and the link is off
-   */
-  public record SeenRound(ExamRound round, RoundParticipant participant, boolean linkClosed) {
-    public boolean barred() {
-      return participant != null && participant.barred();
-    }
-  }
-
-  private Map<Long, List<ExamAttempt>> attemptsOf(
-      final Long studentId, final List<ExamRound> rounds) {
-    return attemptRepository
-        .ofTaker(Taker.student(studentId), rounds.stream().map(ExamRound::id).toList())
-        .stream()
-        .collect(Collectors.groupingBy(ExamAttempt::roundId));
-  }
-
-  /** What is open of every handed-in paper of the rounds, by attempt id. */
-  private Map<Long, ReleasedPapers.Released> resultsOf(
-      final Seen seen, final List<ExamRound> rounds, final Map<Long, List<ExamAttempt>> attempts) {
-    return releasedPapers.of(
-        rounds.stream()
-            .flatMap(
-                round ->
-                    seen.handedIn(attempts.getOrDefault(round.id(), List.of())).stream()
-                        .map(
-                            attempt ->
-                                new ReleasedPapers.Asked(
-                                    attempt.id(), round, seen.of(round).barred())))
-            .toList());
   }
 
   private Seen seenBy(final Long studentId) {
@@ -225,111 +175,13 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
       return new SeenRound(round, rows.get(round.id()), linkClosed.contains(round.id()));
     }
 
-    /** The papers that count as handed in, from attempts given oldest first. */
-    List<ExamAttempt> handedIn(final List<ExamAttempt> attempts) {
-      return attempts.stream()
-          .map(attempt -> attempt.asOf(now))
-          .filter(attempt -> !attempt.running())
-          .toList();
-    }
-
-    /**
-     * The paper the list speaks of: the highest released score, else the latest paper with anything
-     * open.
-     */
-    private static Optional<ExamAttempt> shown(
-        final List<ExamAttempt> handedIn, final Map<Long, ReleasedPapers.Released> results) {
-      final List<ExamAttempt> released =
-          handedIn.stream().filter(attempt -> results.containsKey(attempt.id())).toList();
-      return PaperStanding.counted(
-              released.stream()
-                  .filter(attempt -> results.get(attempt.id()).score() != null)
-                  .map(
-                      attempt ->
-                          new PaperStanding.Candidate(
-                              attempt.id(),
-                              attempt.number(),
-                              results.get(attempt.id()).score(),
-                              false))
-                  .toList())
-          .flatMap(
-              counted ->
-                  released.stream()
-                      .filter(attempt -> attempt.id().equals(counted.attemptId()))
-                      .findFirst())
-          .or(() -> released.stream().reduce((earlier, later) -> later));
-    }
-
-    AssignmentItem itemOf(
-        final ExamRound round,
-        final RoundExamView exam,
-        final List<ExamAttempt> attempts,
-        final Map<Long, ReleasedPapers.Released> results) {
-      final RoundSettings settings = round.settings();
-      final ClassHead head =
-          settings.classIds().stream()
-              .filter(joinedAt::containsKey)
-              .map(heads::get)
-              .findFirst()
-              .orElse(null);
-      final SeenRound seen = of(round);
-      final RoundState state = round.stateAt(now);
-      final ExamAttempt running =
-          attempts.stream().filter(attempt -> attempt.active(now)).findFirst().orElse(null);
-      final boolean startable =
-          NewAttemptPolicy.refusal(settings, attempts.size(), seen.linkClosed(), now).isEmpty();
-      final List<ExamAttempt> handedIn = handedIn(attempts);
-      final Optional<ExamAttempt> lastHandedIn =
-          handedIn.stream().reduce((earlier, later) -> later);
-      final Optional<ExamAttempt> shown = shown(handedIn, results);
-      final Optional<ReleasedPapers.Released> result =
-          shown.map(attempt -> results.get(attempt.id()));
-      return new AssignmentItem(
-          AssignmentKind.EXAM,
-          round.id().toString(),
-          settings.name(),
-          exam.title(),
-          head == null ? null : head.classId().toString(),
-          head == null ? null : head.name(),
-          settings.opensAt(),
-          round.publishedAt(),
-          settings.closesAt(),
-          round.closedAsOf(now),
-          settings.dueAt(),
-          statusOf(state, running != null, !attempts.isEmpty(), startable),
-          seen.barred(),
-          attempts.size(),
-          running == null ? null : running.id().toString(),
-          state == RoundState.OPEN && startable && !seen.barred(),
-          lastHandedIn.map(ExamAttempt::handedInAt).orElse(null),
-          lastHandedIn.map(ExamAttempt::handInKind).orElse(null),
-          lastHandedIn.map(attempt -> settings.late(attempt.handedInAt())).orElse(false),
-          lastHandedIn.map(attempt -> attempt.id().toString()).orElse(null),
-          result.map(ReleasedPapers.Released::score).orElse(null),
-          result.map(ReleasedPapers.Released::maxScore).orElse(null),
-          lastHandedIn
-              .map(attempt -> shown.isPresent() ? ResultStatus.RELEASED : ResultStatus.WAITING)
-              .orElse(null),
-          shown.map(attempt -> attempt.id().toString()).orElse(null));
-    }
-
-    private static AssignmentStatus statusOf(
-        final RoundState state,
-        final boolean running,
-        final boolean attempted,
-        final boolean startable) {
-      if (running) {
-        return AssignmentStatus.IN_PROGRESS;
-      }
-      final boolean stillOpen = state == RoundState.SCHEDULED || state == RoundState.OPEN;
-      if (attempted && !(stillOpen && startable)) {
-        return AssignmentStatus.HANDED_IN;
-      }
-      return switch (state) {
-        case SCHEDULED -> AssignmentStatus.UPCOMING;
-        case OPEN -> AssignmentStatus.TO_DO;
-        default -> AssignmentStatus.MISSED;
-      };
+    /** The first of the round's classes the student is in, or null for a chosen student. */
+    ClassHead classOf(final ExamRound round) {
+      return round.settings().classIds().stream()
+          .filter(joinedAt::containsKey)
+          .map(heads::get)
+          .findFirst()
+          .orElse(null);
     }
   }
 }

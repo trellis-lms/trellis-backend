@@ -6,12 +6,12 @@ from urllib.parse import quote
 
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod
 from trellis_contracts.api.endpoints.paths import MyAttemptPaths
-from trellis_contracts.api.models.common import AttemptView
-from trellis_contracts.api.models.my_attempt import (
+from trellis_contracts.api.models.common import (
     AnswerRequest,
     AnswerResultsView,
     AttemptReceiptView,
     AttemptResultView,
+    AttemptView,
     LeaveRequest,
     LeaveStateView,
 )

@@ -279,3 +279,24 @@ limits. Not reusable: the seat table and its 12 months. A live room would keep i
 Reviewed. The owner was told these defaults and did not object: a round may have only a link and no class (slice 7 is
 in); a teacher may clear one guest's details early (G31 stays); guests count in the round's figures and export, never
 in class averages (G23 stays). Coding starts after the live challenge backend is merged.
+
+**Settled by slice 3**
+- Flag `guestExamLinks` (`trellis.features.guest-exam-links`), off by default, on in dev and test, client-visible. Off:
+  every guest route is 404 `FEATURE_DISABLED`.
+- A key belongs to the code it was made through: behind another code, of the same round too, it is no key at all. So a
+  guest who follows a new code is a new person on the server as in the browser.
+- Summary: the signed-in `ExamLinkView` plus `guestName` for a `SEATED` guest. A missing or wrong key reads as `NEW`
+  (404 with the link off). `SEATED` = the key names a guest of this code; with the link off only once they started.
+- Errors: 404 `EXAM_LINK_NOT_FOUND` for every dead code or key and every paper that is not the guest's; 409
+  `EXAM_GUEST_LIMIT_REACHED`; 422 `EXAM_GUEST_INVALID` with a violation per field.
+- First starts of guests take a transaction advisory lock per round, after the shared round lock, so the 500 limit
+  holds under parallel starts without blocking students or returning guests.
+- Seat work is shared: `SeatPapers` and `AttemptLeaves` take the paper `PaperAccess` reached for a `Taker`;
+  `AssignmentLines` builds the line of a student and of a guest. `OpaqueKeys` makes and hashes the key.
+- Pictures are signed by `MediaLinks` after the use case found the ref on a prompt or choice of that paper.
+- The address limit on lookups covers the two `GET` summaries. `last_seen_at` is written at most once an hour.
+
+**Left for later slices** (after slice 3)
+- Slice 4: a teacher cannot yet release, restrict, void, alias or mark a guest by command; a guest reads a result only
+  where the round releases at hand-in. Response fields for guests (`guestId`, `entry`, `email`) are still to add.
+- Slice 5: nothing clears guest details or sweeps guests that never started; the flag stays off in production until then.

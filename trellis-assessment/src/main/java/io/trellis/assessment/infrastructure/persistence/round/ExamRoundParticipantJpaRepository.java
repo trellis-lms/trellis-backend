@@ -157,6 +157,26 @@ public interface ExamRoundParticipantJpaRepository
       nativeQuery = true)
   CountRow countsOf(@Param("roundId") Long roundId, @Param("cutoff") Instant cutoff);
 
+  /** A transaction lock of its own: the round row is only shared by a start. */
+  @Query(
+      value =
+          """
+          SELECT CAST(pg_advisory_xact_lock(
+                   hashtextextended('exam-round-guest-places', :roundId)) AS text)
+          """,
+      nativeQuery = true)
+  String lockGuestPlaces(@Param("roundId") Long roundId);
+
+  @Query(
+      value =
+          """
+          SELECT count(*) FROM exam_round_participant p
+           WHERE p.round_id = :roundId AND p.guest_id IS NOT NULL
+             AND p.started_at IS NOT NULL AND p.restricted_at IS NULL
+          """,
+      nativeQuery = true)
+  int guestsStarted(@Param("roundId") Long roundId);
+
   interface CountRow {
     Long getStarted();
 

@@ -155,6 +155,22 @@ class GradebookPaths:
     GET_GRADEBOOK_FIGURES: Final = "/api/gradebook/figures"
 
 
+class GuestExamLinkPaths:
+    """Paths of the ``guest-exam-link`` operations."""
+
+    GET_GUEST_EXAM_LINK: Final = "/api/guest/exam-links/{code}"
+    START_GUEST_ATTEMPT: Final = "/api/guest/exam-links/{code}/attempts"
+    GET_GUEST_ATTEMPT: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}"
+    SAVE_GUEST_ANSWERS: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}/answers"
+    HAND_IN_GUEST_ATTEMPT: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}/hand-in"
+    RECORD_GUEST_LEAVES: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}/leaves"
+    GET_GUEST_PICTURE: Final = (
+        "/api/guest/exam-links/{code}/attempts/{attemptId}/pictures/{mediaId}"
+    )
+    GET_GUEST_ATTEMPT_RESULT: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}/result"
+    CREATE_GUEST: Final = "/api/guest/exam-links/{code}/guests"
+
+
 class InboxPaths:
     """Paths of the ``inbox`` operations."""
 

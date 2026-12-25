@@ -12,7 +12,6 @@ import io.trellis.assessment.application.attempt.view.AttemptView;
 import io.trellis.assessment.application.attempt.view.LeaveStateView;
 import io.trellis.assessment.application.grading.usecase.GetAttemptResultUseCase;
 import io.trellis.assessment.application.grading.view.AttemptResultView;
-import io.trellis.assessment.domain.attempt.model.AnswerChange;
 import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.assessment.web.rest.dto.attempts.AnswerRequest;
 import io.trellis.assessment.web.rest.dto.attempts.LeaveRequest;
@@ -78,7 +77,7 @@ class MyAttemptController {
       final RequestContext ctx,
       @PathVariable final String attemptId,
       @RequestBody final List<AnswerRequest> answers) {
-    return saveAnswers.execute(ctx, attemptId, changes(answers));
+    return saveAnswers.execute(ctx, attemptId, AnswerRequest.changes(answers));
   }
 
   @PostMapping("/attempts/{attemptId}/hand-in")
@@ -90,7 +89,10 @@ class MyAttemptController {
       final ClientAddress address,
       final ClientUserAgent userAgent) {
     return handInAttempt.execute(
-        ctx, attemptId, changes(answers), new AttemptClient(address.value(), userAgent.value()));
+        ctx,
+        attemptId,
+        AnswerRequest.changes(answers),
+        new AttemptClient(address.value(), userAgent.value()));
   }
 
   @PostMapping("/attempts/{attemptId}/leaves")
@@ -104,16 +106,7 @@ class MyAttemptController {
     return recordLeaves.execute(
         ctx,
         attemptId,
-        leaves.stream().map(leave -> leave == null ? null : leave.toReport()).toList(),
+        LeaveRequest.reports(leaves),
         new AttemptClient(address.value(), userAgent.value()));
-  }
-
-  /** A null entry stays in place, to be reported as a missing one. */
-  private static List<AnswerChange> changes(final List<AnswerRequest> answers) {
-    return answers == null
-        ? List.of()
-        : answers.stream()
-            .map(answer -> answer == null ? new AnswerChange(null, null, null) : answer.toChange())
-            .toList();
   }
 }

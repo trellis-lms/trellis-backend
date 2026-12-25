@@ -225,6 +225,16 @@ class JpaRoundRepository implements RoundRepository {
     return new ParticipantCounts(row.getStarted().intValue(), row.getTaking().intValue());
   }
 
+  @Override
+  public void lockGuestPlaces(final Long roundId) {
+    participants.lockGuestPlaces(roundId);
+  }
+
+  @Override
+  public int guestsStarted(final Long roundId) {
+    return participants.guestsStarted(roundId);
+  }
+
   private void insertAudience(final ExamRound round) {
     classes.saveAll(
         round.settings().classIds().stream()
