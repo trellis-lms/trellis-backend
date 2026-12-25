@@ -22,6 +22,42 @@ public class AssessmentRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.assessment-attempt-write:120/PT1M}")
   private String attemptWrite;
 
+  @Value("${trellis.rate-limit.policies.assessment-live-write:30/PT1M}")
+  private String liveWrite;
+
+  @Value("${trellis.rate-limit.policies.assessment-live-ticket:30/PT1M}")
+  private String liveTicket;
+
+  @Value("${trellis.rate-limit.policies.assessment-live-read:120/PT1M}")
+  private String liveRead;
+
+  @Value("${trellis.rate-limit.policies.assessment-live-handshake:1200/PT1M}")
+  private String liveHandshake;
+
+  @Bean
+  RateLimitPolicy assessmentLiveWritePolicy() {
+    return RateLimitPolicies.parse(
+        AssessmentRateLimitPolicies.LIVE_WRITE, "actor", value -> value, liveWrite);
+  }
+
+  @Bean
+  RateLimitPolicy assessmentLiveTicketPolicy() {
+    return RateLimitPolicies.parse(
+        AssessmentRateLimitPolicies.LIVE_TICKET, "actor", value -> value, liveTicket);
+  }
+
+  @Bean
+  RateLimitPolicy assessmentLiveReadPolicy() {
+    return RateLimitPolicies.parse(
+        AssessmentRateLimitPolicies.LIVE_READ, "actor", value -> value, liveRead);
+  }
+
+  @Bean
+  RateLimitPolicy assessmentLiveHandshakePolicy() {
+    return RateLimitPolicies.parse(
+        AssessmentRateLimitPolicies.LIVE_HANDSHAKE, "address", value -> value, liveHandshake);
+  }
+
   @Bean
   RateLimitPolicy assessmentAttemptWritePolicy() {
     return RateLimitPolicies.parse(

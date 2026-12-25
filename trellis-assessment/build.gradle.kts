@@ -12,6 +12,8 @@ dependencies {
   implementation(project(":trellis-notification"))
   implementation(project(":trellis-platform"))
   implementation(libs.spring.boot.starter.data.jpa)
+  // Live challenges (ADR 0023).
+  implementation(libs.spring.boot.starter.websocket)
   // Question content and answer keys are JSONB documents.
   implementation("tools.jackson.core:jackson-databind")
   implementation("io.micrometer:micrometer-observation")

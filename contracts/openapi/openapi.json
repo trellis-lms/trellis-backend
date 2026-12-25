@@ -2215,6 +2215,27 @@
         ],
         "type": "object"
       },
+      "CreateLiveChallengeRequest": {
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "confirmExamInUse": {
+            "type": "boolean"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/LiveSettings"
+          }
+        },
+        "required": [
+          "classId",
+          "examId"
+        ],
+        "type": "object"
+      },
       "CreateRoundRequest": {
         "properties": {
           "draft": {
@@ -2251,6 +2272,27 @@
           "id",
           "recipientCount",
           "sentAt"
+        ],
+        "type": "object"
+      },
+      "CreatedLiveChallengeView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "skippedCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "questionCount",
+          "skippedCount"
         ],
         "type": "object"
       },
@@ -2820,7 +2862,8 @@
               "REMINDER",
               "RESULT_RELEASED",
               "HAND_IN",
-              "CLASS_POST"
+              "CLASS_POST",
+              "LIVE_CHALLENGE_OPEN"
             ],
             "type": "string"
           },
@@ -2847,7 +2890,8 @@
               "EXAM_ROUND",
               "VIDEO_ASSIGNMENT",
               "EXAM_ATTEMPT",
-              "CLASS_POST"
+              "CLASS_POST",
+              "LIVE_CHALLENGE"
             ],
             "type": "string"
           }
@@ -3383,6 +3427,1035 @@
         ],
         "type": "object"
       },
+      "LiveAnswerAcceptedMessage": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "choices",
+          "position"
+        ],
+        "type": "object"
+      },
+      "LiveAnswerCommand": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "choices",
+          "position"
+        ],
+        "type": "object"
+      },
+      "LiveAnswerRefusedMessage": {
+        "properties": {
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "NOT_OPEN",
+              "TOO_LATE",
+              "INVALID",
+              "NOT_PLAYER",
+              "NOT_STORED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "LiveAnswerResultView": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correct": {
+            "type": "boolean"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "choices",
+          "correct",
+          "points",
+          "position"
+        ],
+        "type": "object"
+      },
+      "LiveChallengeHeadView": {
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "examTitle": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "LOBBY",
+              "PREPARE",
+              "OPEN",
+              "CLOSING",
+              "REVEAL",
+              "FINISHED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "playerCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/LiveSettings"
+          },
+          "skippedCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "OPEN",
+              "FINISHED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "teacherName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "classId",
+          "createdAt",
+          "examId",
+          "examTitle",
+          "id",
+          "phase",
+          "playerCount",
+          "position",
+          "questionCount",
+          "settings",
+          "skippedCount",
+          "state",
+          "teacherName"
+        ],
+        "type": "object"
+      },
+      "LiveChallengePage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveChallengeHeadView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "LiveChallengeView": {
+        "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/LiveChallengeHeadView"
+          },
+          "results": {
+            "$ref": "#/components/schemas/LiveResultsView"
+          }
+        },
+        "required": [
+          "challenge"
+        ],
+        "type": "object"
+      },
+      "LiveErrorMessage": {
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "LiveFinishedMessage": {
+        "properties": {
+          "leaderboard": {
+            "items": {
+              "$ref": "#/components/schemas/LiveStanding"
+            },
+            "type": "array"
+          },
+          "moreAtLastRank": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "phase": {
+            "enum": [
+              "LOBBY",
+              "PREPARE",
+              "OPEN",
+              "CLOSING",
+              "REVEAL",
+              "FINISHED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "playerCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "you": {
+            "$ref": "#/components/schemas/LiveOwnResult"
+          }
+        },
+        "required": [
+          "leaderboard",
+          "moreAtLastRank",
+          "phase",
+          "playerCount"
+        ],
+        "type": "object"
+      },
+      "LiveHostCommand": {
+        "properties": {
+          "phase": {
+            "enum": [
+              "LOBBY",
+              "PREPARE",
+              "OPEN",
+              "CLOSING",
+              "REVEAL",
+              "FINISHED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phase",
+          "position"
+        ],
+        "type": "object"
+      },
+      "LiveLobbyMessage": {
+        "properties": {
+          "connectedCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "playerCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/LivePlayer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "connectedCount",
+          "playerCount",
+          "players"
+        ],
+        "type": "object"
+      },
+      "LiveOption": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "LiveOptionCount": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "id"
+        ],
+        "type": "object"
+      },
+      "LiveOwnResult": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correct": {
+            "type": "boolean"
+          },
+          "earned": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "previousRank": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "choices",
+          "correct",
+          "earned",
+          "points"
+        ],
+        "type": "object"
+      },
+      "LivePicture": {
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "ref",
+          "url"
+        ],
+        "type": "object"
+      },
+      "LivePingCommand": {
+        "properties": {
+          "sentAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sentAt"
+        ],
+        "type": "object"
+      },
+      "LivePlayer": {
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connected",
+          "name",
+          "playerId",
+          "points"
+        ],
+        "type": "object"
+      },
+      "LivePlayerResultView": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/LiveAnswerResultView"
+            },
+            "type": "array"
+          },
+          "correctCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answers",
+          "correctCount",
+          "name",
+          "playerId",
+          "points",
+          "rank"
+        ],
+        "type": "object"
+      },
+      "LivePongMessage": {
+        "properties": {
+          "sentAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "serverTime": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sentAt",
+          "serverTime"
+        ],
+        "type": "object"
+      },
+      "LiveProgressMessage": {
+        "properties": {
+          "answeredCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "answeredPlayerIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "connectedCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answeredCount",
+          "answeredPlayerIds",
+          "connectedCount",
+          "position"
+        ],
+        "type": "object"
+      },
+      "LiveQuestionClosedMessage": {
+        "properties": {
+          "answeredCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "correctChoices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "leaderboard": {
+            "items": {
+              "$ref": "#/components/schemas/LiveStanding"
+            },
+            "type": "array"
+          },
+          "moreAtLastRank": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "nextAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "nextPictures": {
+            "items": {
+              "$ref": "#/components/schemas/LivePicture"
+            },
+            "type": "array"
+          },
+          "optionCounts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveOptionCount"
+            },
+            "type": "array"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "pictures": {
+            "items": {
+              "$ref": "#/components/schemas/LivePicture"
+            },
+            "type": "array"
+          },
+          "playerCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "voided": {
+            "type": "boolean"
+          },
+          "you": {
+            "$ref": "#/components/schemas/LiveOwnResult"
+          }
+        },
+        "required": [
+          "answeredCount",
+          "correctChoices",
+          "last",
+          "leaderboard",
+          "moreAtLastRank",
+          "nextPictures",
+          "optionCounts",
+          "paused",
+          "pictures",
+          "playerCount",
+          "position",
+          "voided"
+        ],
+        "type": "object"
+      },
+      "LiveQuestionClosingMessage": {
+        "properties": {
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "saving": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "position",
+          "saving"
+        ],
+        "type": "object"
+      },
+      "LiveQuestionOpenMessage": {
+        "properties": {
+          "closesAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "opensAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/LiveOption"
+            },
+            "type": "array"
+          },
+          "pictures": {
+            "items": {
+              "$ref": "#/components/schemas/LivePicture"
+            },
+            "type": "array"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "SINGLE_CHOICE",
+              "MULTIPLE_CHOICE",
+              "TRUE_FALSE",
+              "TRUE_FALSE_GROUP",
+              "SHORT_ANSWER",
+              "PAIR",
+              "ORDERING",
+              "ESSAY"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "closesAt",
+          "opensAt",
+          "options",
+          "pictures",
+          "position",
+          "prompt",
+          "questionCount",
+          "type"
+        ],
+        "type": "object"
+      },
+      "LiveQuestionPrepareMessage": {
+        "properties": {
+          "opensAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pictures": {
+            "items": {
+              "$ref": "#/components/schemas/LivePicture"
+            },
+            "type": "array"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "SINGLE_CHOICE",
+              "MULTIPLE_CHOICE",
+              "TRUE_FALSE",
+              "TRUE_FALSE_GROUP",
+              "SHORT_ANSWER",
+              "PAIR",
+              "ORDERING",
+              "ESSAY"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "opensAt",
+          "pictures",
+          "position",
+          "prompt",
+          "questionCount",
+          "type"
+        ],
+        "type": "object"
+      },
+      "LiveQuestionResultView": {
+        "properties": {
+          "answeredCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "correctChoices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "optionCounts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveOptionCount"
+            },
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/LiveOption"
+            },
+            "type": "array"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "SINGLE_CHOICE",
+              "MULTIPLE_CHOICE",
+              "TRUE_FALSE",
+              "TRUE_FALSE_GROUP",
+              "SHORT_ANSWER",
+              "PAIR",
+              "ORDERING",
+              "ESSAY"
+            ],
+            "type": "string"
+          },
+          "voided": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "answeredCount",
+          "correctChoices",
+          "optionCounts",
+          "options",
+          "position",
+          "prompt",
+          "type",
+          "voided"
+        ],
+        "type": "object"
+      },
+      "LiveRemovePlayerCommand": {
+        "properties": {
+          "phase": {
+            "enum": [
+              "LOBBY",
+              "PREPARE",
+              "OPEN",
+              "CLOSING",
+              "REVEAL",
+              "FINISHED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phase",
+          "playerId",
+          "position"
+        ],
+        "type": "object"
+      },
+      "LiveRemovedMessage": {
+        "properties": {
+          "reason": {
+            "enum": [
+              "BY_TEACHER",
+              "LEFT_CLASS",
+              "ROOM_FULL"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "LiveResultsView": {
+        "properties": {
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/LivePlayerResultView"
+            },
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/LiveQuestionResultView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "players",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "LiveRoomPausedMessage": {
+        "properties": {
+          "nextAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paused"
+        ],
+        "type": "object"
+      },
+      "LiveSettings": {
+        "properties": {
+          "secondsPerQuestion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "showLeaderboard": {
+            "type": "boolean"
+          },
+          "speedPoints": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "secondsPerQuestion",
+          "showLeaderboard",
+          "speedPoints"
+        ],
+        "type": "object"
+      },
+      "LiveSnapshotMessage": {
+        "properties": {
+          "answered": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "challengeId": {
+            "type": "string"
+          },
+          "closed": {
+            "$ref": "#/components/schemas/LiveQuestionClosedMessage"
+          },
+          "lobby": {
+            "$ref": "#/components/schemas/LiveLobbyMessage"
+          },
+          "nextAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "phase": {
+            "enum": [
+              "LOBBY",
+              "PREPARE",
+              "OPEN",
+              "CLOSING",
+              "REVEAL",
+              "FINISHED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "prepare": {
+            "$ref": "#/components/schemas/LiveQuestionPrepareMessage"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/LiveProgressMessage"
+          },
+          "question": {
+            "$ref": "#/components/schemas/LiveQuestionOpenMessage"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "HOST",
+              "PLAYER"
+            ],
+            "type": "string"
+          },
+          "serverTime": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/LiveSettings"
+          },
+          "you": {
+            "$ref": "#/components/schemas/LivePlayer"
+          }
+        },
+        "required": [
+          "challengeId",
+          "lobby",
+          "paused",
+          "phase",
+          "position",
+          "questionCount",
+          "role",
+          "serverTime",
+          "settings"
+        ],
+        "type": "object"
+      },
+      "LiveStanding": {
+        "properties": {
+          "earned": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "previousRank": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "earned",
+          "name",
+          "playerId",
+          "points",
+          "rank"
+        ],
+        "type": "object"
+      },
+      "LiveTicketView": {
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "ticket",
+          "url"
+        ],
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -3734,6 +4807,110 @@
           "late",
           "savedWordIds",
           "sentences"
+        ],
+        "type": "object"
+      },
+      "MyLiveChallengeItemView": {
+        "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/LiveChallengeHeadView"
+          },
+          "mine": {
+            "$ref": "#/components/schemas/MyLiveStandingView"
+          }
+        },
+        "required": [
+          "challenge"
+        ],
+        "type": "object"
+      },
+      "MyLiveChallengePage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyLiveChallengeItemView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "MyLiveChallengeView": {
+        "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/LiveChallengeHeadView"
+          },
+          "result": {
+            "$ref": "#/components/schemas/MyLiveResultView"
+          }
+        },
+        "required": [
+          "challenge"
+        ],
+        "type": "object"
+      },
+      "MyLiveResultView": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/LiveAnswerResultView"
+            },
+            "type": "array"
+          },
+          "correctCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "playerCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/LiveQuestionResultView"
+            },
+            "type": "array"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answers",
+          "correctCount",
+          "playerCount",
+          "points",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "MyLiveStandingView": {
+        "properties": {
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "points"
         ],
         "type": "object"
       },
@@ -12189,6 +13366,205 @@
         ]
       }
     },
+    "/api/live-challenges": {
+      "get": {
+        "operationId": "listLiveChallenges",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "OPEN",
+                "FINISHED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveChallengePage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "live-challenge"
+        ]
+      },
+      "post": {
+        "operationId": "createLiveChallenge",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLiveChallengeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedLiveChallengeView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "live-challenge"
+        ]
+      }
+    },
+    "/api/live-challenges/{id}": {
+      "get": {
+        "operationId": "getLiveChallenge",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveChallengeView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "live-challenge"
+        ]
+      }
+    },
+    "/api/live-challenges/{id}/tickets": {
+      "post": {
+        "operationId": "issueLiveChallengeTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveTicketView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "live-challenge"
+        ]
+      }
+    },
     "/api/me/assignments": {
       "get": {
         "operationId": "listMyAssignments",
@@ -12756,6 +14132,117 @@
         ]
       }
     },
+    "/api/me/live-challenges": {
+      "get": {
+        "operationId": "listMyLiveChallenges",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "OPEN",
+                "FINISHED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyLiveChallengePage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-live-challenge"
+        ]
+      }
+    },
+    "/api/me/live-challenges/{id}": {
+      "get": {
+        "operationId": "getMyLiveChallenge",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyLiveChallengeView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-live-challenge"
+        ]
+      }
+    },
     "/api/me/video-assignments/{id}": {
       "get": {
         "operationId": "getMyVideoAssignment",
@@ -13159,7 +14646,8 @@
                 "REMINDER",
                 "RESULT_RELEASED",
                 "HAND_IN",
-                "CLASS_POST"
+                "CLASS_POST",
+                "LIVE_CHALLENGE_OPEN"
               ],
               "type": "string"
             }

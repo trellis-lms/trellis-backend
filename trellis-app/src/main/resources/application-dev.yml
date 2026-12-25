@@ -35,6 +35,8 @@ trellis:
     answer-key:
       # Local only: a published key that protects nothing outside this profile.
       keys: ${TRELLIS_ASSESSMENT_ANSWER_KEYS:v1:ZGV2LW9ubHktYW5zd2VyLWtleS0wMTIzNDU2Nzg5YWI=}
+    live-challenge:
+      allowed-origins: ${TRELLIS_LIVE_CHALLENGE_ORIGINS:http://localhost:3000,http://localhost:13000}
   features:
     video-transcripts:
       enabled: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:true}

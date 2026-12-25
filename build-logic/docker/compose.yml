@@ -67,6 +67,9 @@ x-backend-env: &backend-env
   # network, because `localhost` inside this container is the container itself.
   TRELLIS_OIDC_ISSUER_URI: ${TRELLIS_OIDC_ISSUER_URI:-http://localhost:${TRELLIS_KEYCLOAK_PORT:-18180}/realms/trellis}
   TRELLIS_OIDC_JWK_SET_URI: http://keycloak:8080/realms/trellis/protocol/openid-connect/certs
+  # Live challenges: browsers connect to the backend itself, on its host port, from these origins.
+  TRELLIS_LIVE_CHALLENGE_ORIGINS: ${TRELLIS_APP_ORIGINS:-http://localhost:${TRELLIS_WEB_PORT:-13000},http://localhost:3000}
+  TRELLIS_LIVE_CHALLENGE_PUBLIC_URL: ${TRELLIS_LIVE_CHALLENGE_PUBLIC_URL:-ws://localhost:${TRELLIS_BACKEND_PORT:-18080}}
   TRELLIS_SMTP_HOST: mailpit
   TRELLIS_SMTP_PORT: 1025
   MANAGEMENT_TRACING_ENABLED: ${TRELLIS_OTEL_ENABLED:-false}

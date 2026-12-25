@@ -26,6 +26,14 @@ trellis:
       assessment-attempt-write: ${TRELLIS_RATE_LIMIT_ASSESSMENT_ATTEMPT_WRITE:120/PT1M}
       # Gradebook downloads, per signed-in actor; each reads every row of the filters.
       assessment-gradebook-export: ${TRELLIS_RATE_LIMIT_ASSESSMENT_GRADEBOOK_EXPORT:10/PT1M}
+      # Live challenges created, per signed-in actor.
+      assessment-live-write: ${TRELLIS_RATE_LIMIT_ASSESSMENT_LIVE_WRITE:30/PT1M}
+      # Connection tickets, per signed-in actor: every connection and reconnection takes one.
+      assessment-live-ticket: ${TRELLIS_RATE_LIMIT_ASSESSMENT_LIVE_TICKET:30/PT1M}
+      # A student's reads of their live challenges, per signed-in actor.
+      assessment-live-read: ${TRELLIS_RATE_LIMIT_ASSESSMENT_LIVE_READ:120/PT1M}
+      # Live connections opened, per client address; wide, because a school shares one address.
+      assessment-live-handshake: ${TRELLIS_RATE_LIMIT_ASSESSMENT_LIVE_HANDSHAKE:1200/PT1M}
       # Picture upload requests, per signed-in actor.
       media-upload: ${TRELLIS_RATE_LIMIT_MEDIA_UPLOAD:20/PT1M}
       # Every teacher write of a class, invite code or removal, per signed-in actor. No hourly cap:

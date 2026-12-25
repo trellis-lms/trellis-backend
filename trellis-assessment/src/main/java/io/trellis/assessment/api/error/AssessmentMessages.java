@@ -97,7 +97,20 @@ public final class AssessmentMessages {
   public static final String GRADEBOOK_EXPORT_TOO_LARGE =
       "A download holds at most %s rows; narrow the filters";
 
+  public static final String LIVE_CHALLENGE_NOT_FOUND = "Live challenge %s not found";
+  public static final String LIVE_CHALLENGE_NO_QUESTION =
+      "The exam has no single choice, multiple choice or true/false question";
+  public static final String LIVE_CHALLENGE_CLASS_BUSY =
+      "Class %s already has a live challenge that has not ended";
+  public static final String LIVE_CHALLENGE_EXAM_IN_USE =
+      "Exam %s is in a scheduled or open round; confirm to show its answers to this class";
+  public static final String LIVE_CHALLENGE_FULL = "Live challenge %s already has %d players";
+  public static final String LIVE_CHALLENGE_OVER = "Live challenge %s has ended";
+  public static final String LIVE_CHALLENGE_TAKEN_OVER = "Live challenge %s changed elsewhere";
+  public static final String LIVE_TICKET_HASH_UNAVAILABLE = "Tickets cannot be hashed";
+
   public static final class Fields {
+    public static final String SECONDS_PER_QUESTION = "settings.secondsPerQuestion";
     public static final String MIN_SCORE = "minScore";
     public static final String HANDED_IN_FROM = "handedInFrom";
     public static final String LEAVES = "leaves";

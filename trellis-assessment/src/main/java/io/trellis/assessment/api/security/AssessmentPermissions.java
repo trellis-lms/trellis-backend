@@ -30,5 +30,14 @@ public final class AssessmentPermissions {
   /** Start, answer and hand in the exams given to the caller. */
   public static final String ATTEMPT_TAKE = "attempt:take";
 
+  /** Read the live challenges the caller ran. */
+  public static final String LIVE_CHALLENGE_READ = "live-challenge:read";
+
+  /** Run live challenges for the caller's classes. */
+  public static final String LIVE_CHALLENGE_MANAGE = "live-challenge:manage";
+
+  /** Play the live challenges of the classes the caller is in. */
+  public static final String LIVE_CHALLENGE_PLAY = "live-challenge:play";
+
   private AssessmentPermissions() {}
 }

@@ -36,7 +36,11 @@ public class RoundAudiences {
    * the transaction reads those classes.
    */
   public void holdActive(final RoundSettings settings) {
-    classRoster.lockClasses(settings.classIds()).values().stream()
+    holdActive(settings.classIds());
+  }
+
+  public void holdActive(final List<Long> classIds) {
+    classRoster.lockClasses(classIds).values().stream()
         .filter(ClassHead::archived)
         .findFirst()
         .ifPresent(
@@ -45,7 +49,8 @@ public class RoundAudiences {
             });
   }
 
-  private void requireClasses(final Long ownerId, final List<Long> classIds) {
+  /** The teacher's own classes, not archived, with at least one student. */
+  public void requireClasses(final Long ownerId, final List<Long> classIds) {
     final Map<Long, ClassHead> heads = classRoster.classes(classIds);
     for (final Long classId : classIds) {
       final ClassHead head = heads.get(classId);

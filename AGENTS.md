@@ -57,8 +57,8 @@ Combine skills when the task crosses boundaries.
 | Concurrent writes, stale revisions, transaction retries, idempotency or outbox/inbox delivery | [Database consistency](.agent-skills/skills/database-consistency/SKILL.md) |
 | Measured contention, retention, partitioning, projections or selective Redis caching | [Database scalability](.agent-skills/skills/database-scalability/SKILL.md) |
 
-PostgreSQL owns durable state. REST is the only API transport ([ADR 0017](docs/adr/0017-rest-only.md)):
-controllers call authorized application services. Follow the [transport policy](docs/architecture/backend.md), the
+PostgreSQL owns durable state. REST is the API transport ([ADR 0017](docs/adr/0017-rest-only.md)), with one
+WebSocket for live challenges ([ADR 0023](docs/adr/0023-websocket-live-challenges.md)); controllers call authorized application services. Follow the [transport policy](docs/architecture/backend.md), the
 persistence ADR and the testing policy below when applying these skills.
 
 ## Essential commands
@@ -268,8 +268,9 @@ still go through the domain.
 
 ## REST and generated clients (decision T12, [ADR 0017](docs/adr/0017-rest-only.md))
 
-REST (`web/rest`) serves every read, command, integration, worker and ops call. There is no second API
-transport; do not add one without a new ADR. A screen that needs composed data gets a small REST read, and a
+REST (`web/rest`) serves every read, command, integration, worker and ops call. The one exception is the
+WebSocket of live challenges ([ADR 0023](docs/adr/0023-websocket-live-challenges.md)); do not add another
+transport or use without a new ADR. A screen that needs composed data gets a small REST read, and a
 list that needs a value per row gets it from one batched query. Before writing an endpoint, read
 [conventions for REST](docs/architecture/backend.md#conventions-for-rest).
 

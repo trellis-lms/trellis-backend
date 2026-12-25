@@ -369,6 +369,18 @@ uv lock --check && uv run ruff check && uv run mypy && uv run pytest
 uv run pytest -m integration        # cần Docker, tự bật container riêng
 ```
 
+### Reverse proxy cho thử thách trực tiếp
+
+Trình duyệt nối thẳng WebSocket tới backend tại `/ws/live-challenges/{id}` (ADR 0023). Proxy đứng trước cần:
+
+- chuyển tiếp yêu cầu nâng cấp (`Upgrade`, `Connection`) bằng HTTP/1.1, giữ nguyên `Origin` và
+  `Sec-WebSocket-Protocol`, và không ghi header sau vào log vì nó chứa vé;
+- cho kết nối im lặng sống lâu hơn 30 giây (server ping mỗi 10 giây) và không đệm dữ liệu;
+- khi chạy nhiều instance, đưa cùng một phòng tới cùng một instance, ví dụ băm nhất quán theo đường dẫn.
+
+Đặt `TRELLIS_LIVE_CHALLENGE_PUBLIC_URL` (địa chỉ `wss://` mà trình duyệt dùng) và
+`TRELLIS_LIVE_CHALLENGE_ORIGINS` (các origin của web). Danh sách origin trống thì mọi kết nối bị từ chối.
+
 ---
 
 ## 8. Gặp sự cố

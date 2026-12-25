@@ -24,7 +24,13 @@ class InboxResource:
         after: str | None = None,
         unread: bool | None = None,
         kind: Literal[
-            "STUDENT_JOINED", "ROUND_OPENED", "REMINDER", "RESULT_RELEASED", "HAND_IN", "CLASS_POST"
+            "STUDENT_JOINED",
+            "ROUND_OPENED",
+            "REMINDER",
+            "RESULT_RELEASED",
+            "HAND_IN",
+            "CLASS_POST",
+            "LIVE_CHALLENGE_OPEN",
         ]
         | None = None,
     ) -> InboxPage:

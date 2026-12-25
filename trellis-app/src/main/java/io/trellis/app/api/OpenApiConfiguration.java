@@ -1,7 +1,9 @@
 package io.trellis.app.api;
 
+import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.BooleanSchema;
@@ -20,6 +22,28 @@ import io.swagger.v3.oas.models.servers.Server;
 import io.trellis.assessment.api.dto.RichMark;
 import io.trellis.assessment.api.dto.RichNode;
 import io.trellis.assessment.api.dto.RichValue;
+import io.trellis.assessment.api.live.LiveAnswerAcceptedMessage;
+import io.trellis.assessment.api.live.LiveAnswerCommand;
+import io.trellis.assessment.api.live.LiveAnswerRefusedMessage;
+import io.trellis.assessment.api.live.LiveClientMessageType;
+import io.trellis.assessment.api.live.LiveErrorMessage;
+import io.trellis.assessment.api.live.LiveFinishedMessage;
+import io.trellis.assessment.api.live.LiveHostCommand;
+import io.trellis.assessment.api.live.LiveLobbyMessage;
+import io.trellis.assessment.api.live.LivePingCommand;
+import io.trellis.assessment.api.live.LivePongMessage;
+import io.trellis.assessment.api.live.LiveProgressMessage;
+import io.trellis.assessment.api.live.LiveQuestionClosedMessage;
+import io.trellis.assessment.api.live.LiveQuestionClosingMessage;
+import io.trellis.assessment.api.live.LiveQuestionOpenMessage;
+import io.trellis.assessment.api.live.LiveQuestionPrepareMessage;
+import io.trellis.assessment.api.live.LiveRefusalReason;
+import io.trellis.assessment.api.live.LiveRemovalReason;
+import io.trellis.assessment.api.live.LiveRemovePlayerCommand;
+import io.trellis.assessment.api.live.LiveRemovedMessage;
+import io.trellis.assessment.api.live.LiveRoomPausedMessage;
+import io.trellis.assessment.api.live.LiveServerMessageType;
+import io.trellis.assessment.api.live.LiveSnapshotMessage;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.ProblemFields;
 import io.trellis.common.error.ProblemTypes;
@@ -140,6 +164,46 @@ class OpenApiConfiguration {
             .addSchemas(RichValue.class.getSimpleName(), richValueSchema())
             .addSchemas(RichMark.class.getSimpleName(), richMarkSchema())
             .addSchemas(RichNode.class.getSimpleName(), richNodeSchema());
+  }
+
+  /**
+   * The messages of the live WebSocket (ADR 0023). No operation refers to them; they are listed so
+   * that generated clients get their types with the rest.
+   */
+  private static final List<Class<?>> LIVE_MESSAGES =
+      List.of(
+          LiveAnswerAcceptedMessage.class,
+          LiveAnswerCommand.class,
+          LiveAnswerRefusedMessage.class,
+          LiveClientMessageType.class,
+          LiveErrorMessage.class,
+          LiveFinishedMessage.class,
+          LiveHostCommand.class,
+          LiveLobbyMessage.class,
+          LivePingCommand.class,
+          LivePongMessage.class,
+          LiveProgressMessage.class,
+          LiveQuestionClosedMessage.class,
+          LiveQuestionClosingMessage.class,
+          LiveQuestionOpenMessage.class,
+          LiveQuestionPrepareMessage.class,
+          LiveRefusalReason.class,
+          LiveRemovalReason.class,
+          LiveRemovePlayerCommand.class,
+          LiveRemovedMessage.class,
+          LiveRoomPausedMessage.class,
+          LiveServerMessageType.class,
+          LiveSnapshotMessage.class);
+
+  @Bean
+  OpenApiCustomizer liveMessageSchemas() {
+    return openApi -> {
+      final ModelConverters converters =
+          ModelConverters.getInstance(openApi.getSpecVersion() == SpecVersion.V31);
+      LIVE_MESSAGES.forEach(
+          type ->
+              converters.readAll(type).forEach(openApi.getComponents().getSchemas()::putIfAbsent));
+    };
   }
 
   private static Schema<?> richValueSchema() {

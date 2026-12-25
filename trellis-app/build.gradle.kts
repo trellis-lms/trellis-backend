@@ -20,6 +20,8 @@ dependencies {
   // Bounded, expiring cache of the maintenance gate's per-actor permission decision.
   implementation(libs.caffeine)
 
+  // Tests of one live connection stand in for the session (ADR 0023).
+  testImplementation(libs.spring.boot.starter.websocket)
   testImplementation(testFixtures(project(":trellis-common")))
   testImplementation(libs.spring.boot.testcontainers)
   testImplementation(libs.testcontainers.postgresql)

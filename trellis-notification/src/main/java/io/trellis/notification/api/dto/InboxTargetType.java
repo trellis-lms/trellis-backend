@@ -6,5 +6,6 @@ public enum InboxTargetType {
   EXAM_ROUND,
   VIDEO_ASSIGNMENT,
   EXAM_ATTEMPT,
-  CLASS_POST
+  CLASS_POST,
+  LIVE_CHALLENGE
 }

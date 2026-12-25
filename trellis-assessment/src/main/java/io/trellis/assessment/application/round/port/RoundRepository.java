@@ -62,6 +62,9 @@ public interface RoundRepository {
   /** Scheduled or open rounds of the class at {@code now}, oldest first. */
   List<RoundHead> unfinishedOfClass(Long classId, Instant now);
 
+  /** Whether a round of the exam is scheduled or open at {@code now}. */
+  boolean usesExam(Long questionSetId, Instant now);
+
   /**
    * Every round given to the classes, or to the student by name, that is neither a draft nor
    * cancelled.
