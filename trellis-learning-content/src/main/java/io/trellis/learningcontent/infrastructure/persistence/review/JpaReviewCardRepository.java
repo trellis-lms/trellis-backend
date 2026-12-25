@@ -7,6 +7,7 @@ import io.trellis.learningcontent.domain.review.model.CardSchedule;
 import io.trellis.learningcontent.domain.review.model.CardSentence;
 import io.trellis.learningcontent.domain.review.model.CardType;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
+import io.trellis.learningcontent.domain.review.model.WordTopic;
 import io.trellis.learningcontent.domain.review.policy.SearchText;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import jakarta.persistence.EntityManager;
@@ -156,6 +157,7 @@ class JpaReviewCardRepository implements ReviewCardRepository {
             searchTextOf(next),
             next.topic() == null ? null : next.topic().name(),
             next.topicChoice().name(),
+            json.writeValueAsString(next.topicSuggestions()),
             schedule.state().name(),
             next.suspendedAt(),
             next.buriedUntil(),
@@ -176,6 +178,19 @@ class JpaReviewCardRepository implements ReviewCardRepository {
   @Override
   public void copyTranscriptReadings(final long transcriptId) {
     cards.copyReadings(transcriptId, null);
+  }
+
+  @Override
+  public boolean applySortedTopic(
+      final long id, final WordTopic topic, final List<WordTopic> suggestions) {
+    return cards.applySortedTopic(
+            id, topic == null ? null : topic.name(), json.writeValueAsString(suggestions))
+        > 0;
+  }
+
+  @Override
+  public boolean exists(final long id) {
+    return cards.existsById(id);
   }
 
   @Override

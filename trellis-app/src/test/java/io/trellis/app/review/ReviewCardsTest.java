@@ -1,6 +1,7 @@
 package io.trellis.app.review;
 
 import static io.trellis.app.support.TestJwtIssuer.jwt;
+import static io.trellis.app.support.TestJwtIssuer.serviceJwt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -172,6 +173,73 @@ class ReviewCardsTest {
     assertEquals("FOOD", topics.path("topics").get(0).path("topic").asString());
     assertEquals(1, topics.path("topics").get(0).path("count").asInt());
     assertEquals(0, topics.path("unsorted").asInt());
+  }
+
+  @Test
+  void aSortedTopicIsWrittenOnceAndNeverOverTheLearnersChoice() throws Exception {
+    // Given
+    val learner = learner();
+    val worker = serviceJwt(UUID.randomUUID().toString(), "word-topic-worker");
+    val id =
+        body(send("POST", WORDS, learner, word("recipe", "công thức", "A recipe.", 0)))
+            .path("id")
+            .asString();
+    val unclear = Map.<String, Object>of("suggestions", List.of("FOOD", "HOME"));
+    val sorted = Map.<String, Object>of("topic", "FOOD", "suggestions", List.of());
+    val path = CARDS + "/" + id + "/topic-result";
+
+    // When
+    val asLearner = send("PUT", path, learner, sorted);
+    send("PUT", path, worker, unclear);
+    val suggested = card(learner, id);
+    send("PUT", path, worker, sorted);
+    val again = send("PUT", path, worker, sorted);
+    val written = card(learner, id);
+    send("PUT", CARDS + "/topic", learner, Map.of("cardIds", List.of(id), "topic", "WORK"));
+    val late = send("PUT", path, worker, unclear);
+    val chosen = card(learner, id);
+    val both = send("PUT", path, worker, Map.of("topic", "FOOD", "suggestions", List.of("HOME")));
+    val unknown = send("PUT", CARDS + "/999999999/topic-result", worker, sorted);
+
+    // Then
+    assertEquals(HttpStatus.FORBIDDEN.value(), asLearner.statusCode(), asLearner.body());
+    assertTrue(suggested.path("topic").isNull());
+    assertEquals(2, suggested.path("topicSuggestions").size());
+    assertTrue(body(again).path("applied").asBoolean());
+    assertEquals("FOOD", written.path("topic").asString());
+    assertTrue(written.path("topicSuggestions").isEmpty());
+    assertEquals(0, written.path("version").asInt());
+    assertFalse(body(late).path("applied").asBoolean());
+    assertEquals("WORK", chosen.path("topic").asString());
+    assertTrue(chosen.path("topicSuggestions").isEmpty());
+    assertEquals(HttpStatus.BAD_REQUEST.value(), both.statusCode(), both.body());
+    assertEquals(HttpStatus.NOT_FOUND.value(), unknown.statusCode(), unknown.body());
+  }
+
+  @Test
+  void aNewWordAsksForATopicAndAWordAlreadySortedDoesNotAskAgain() throws Exception {
+    // Given
+    val learner = learner();
+    val first = body(send("POST", WORDS, learner, word("quill", "", "A quill pen.", 0)));
+    val id = first.path("id").asString();
+
+    // When: the meaning arrives with a later save, then the word is saved once more.
+    send("POST", WORDS, learner, word("quill", "bút lông", "Her quill.", 4_000));
+    send("POST", WORDS, learner, word("quill", "bút lông", "One more quill.", 8_000));
+
+    // Then
+    val events =
+        jdbc.sql(
+                "SELECT payload::text FROM outbox_event WHERE event_type = 'review.word-saved'"
+                    + " AND aggregate_id = :id ORDER BY id")
+            .param("id", id)
+            .query(String.class)
+            .list();
+    assertEquals(2, events.size());
+    val asked = json.readTree(events.getLast());
+    assertEquals("bút lông", asked.path("meaning").asString());
+    assertEquals("Her quill.", asked.path("sentence").asString());
+    assertEquals("quill", asked.path("lemma").asString());
   }
 
   @Test

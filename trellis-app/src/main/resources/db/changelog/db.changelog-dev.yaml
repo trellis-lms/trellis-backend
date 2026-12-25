@@ -20,3 +20,5 @@ databaseChangeLog:
       file: db/changelog/data/dev/008-dev-video-study.sql
   - include:
       file: db/changelog/data/dev/009-dev-video-lessons.sql
+  - include:
+      file: db/changelog/data/dev/010-word-topic-worker-user.sql

@@ -2,6 +2,7 @@ package io.trellis.learningcontent.application.review.port;
 
 import io.trellis.learningcontent.domain.review.model.CardType;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
+import io.trellis.learningcontent.domain.review.model.WordTopic;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -30,6 +31,14 @@ public interface ReviewCardRepository {
 
   /** Writes {@code next} if the stored version is still {@code next.version() - 1}. */
   void update(ReviewCard next);
+
+  /**
+   * Writes an automatically sorted topic on a word card whose topic the learner has not chosen;
+   * false when nothing was written. The card's version does not move.
+   */
+  boolean applySortedTopic(long id, WordTopic topic, List<WordTopic> suggestions);
+
+  boolean exists(long id);
 
   /** Deletes the card and its sentences; its answers stay. */
   void delete(long id, long learnerId);

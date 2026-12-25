@@ -9,6 +9,7 @@ import io.trellis.learningcontent.domain.review.model.DeckKind;
 import io.trellis.learningcontent.domain.review.model.LessonDeck;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.model.ReviewLog;
+import io.trellis.learningcontent.domain.review.model.WordTopic;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.ReadingPiece;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
@@ -20,6 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** The one place that converts between the review aggregates and their rows (ADR 0004). */
 final class ReviewEntities {
   private static final TypeReference<List<String>> STRINGS = new TypeReference<>() {};
+  private static final TypeReference<List<WordTopic>> TOPICS = new TypeReference<>() {};
   private static final TypeReference<List<ReadingPiece>> PIECES = new TypeReference<>() {};
 
   private ReviewEntities() {}
@@ -38,6 +40,7 @@ final class ReviewEntities {
         row.getCardType() == CardType.WORD ? json.readValue(row.getPronunciation(), STRINGS) : null,
         row.getTopic(),
         row.getTopicChoice(),
+        json.readValue(row.getTopicSuggestions(), TOPICS),
         row.getDeckKind(),
         row.getDeckKind() == DeckKind.LESSON
             ? new LessonDeck(row.getLessonId(), row.getLessonTitle())

@@ -1,10 +1,15 @@
 package io.trellis.learningcontent.application.review.support;
 
+import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
+import io.trellis.learningcontent.api.event.ReviewWordSavedV1;
 import io.trellis.learningcontent.application.review.port.CardSourceRepository;
 import io.trellis.learningcontent.application.review.port.ReviewCardRepository;
 import io.trellis.learningcontent.domain.review.model.CardSource;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
+import io.trellis.learningcontent.domain.review.model.TopicChoice;
+import io.trellis.platform.events.outbox.OutboxMessage;
+import io.trellis.platform.events.outbox.OutboxWriter;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -20,6 +25,7 @@ import org.springframework.stereotype.Component;
 public class WordCards {
   private final ReviewCardRepository cards;
   private final CardSourceRepository sources;
+  private final OutboxWriter outboxWriter;
 
   /** The card and whether this call made it. */
   public record Saved(ReviewCard card, boolean created) {}
@@ -29,10 +35,14 @@ public class WordCards {
    * there is none. A card that exists stays in its deck and takes the meaning only when it has
    * none. A first save of a word made at once on two devices lands once.
    *
+   * <p>A new card, and an unsorted one that just got its meaning, asks for a topic through {@code
+   * review.word-saved} in the same transaction.
+   *
    * @param draft the new card, asked for only when needed
    * @param sentence the sentence the word was met in; its card id is filled in here
    */
   public Saved save(
+      final RequestContext ctx,
       final long learnerId,
       final String language,
       final String lemma,
@@ -66,9 +76,35 @@ public class WordCards {
       if (withMeaning != card) {
         cards.update(withMeaning);
         card = withMeaning;
+        if (card.topic() == null && card.topicChoice() == TopicChoice.AUTOMATIC) {
+          askForTopic(ctx, card, sentence.sentence(), now);
+        }
       }
+    } else {
+      askForTopic(ctx, card, sentence.sentence(), now);
     }
     return new Saved(card, created);
+  }
+
+  private void askForTopic(
+      final RequestContext ctx, final ReviewCard card, final String sentence, final Instant now) {
+    final ReviewWordSavedV1 event =
+        new ReviewWordSavedV1(
+            String.valueOf(card.id()),
+            card.language().value(),
+            card.surface(),
+            card.cardKey(),
+            card.meaning(),
+            sentence,
+            now);
+    outboxWriter.append(
+        ctx,
+        OutboxMessage.of(
+                ReviewWordSavedV1.EVENT_TYPE,
+                ReviewCard.AGGREGATE_TYPE,
+                String.valueOf(card.id()),
+                event)
+            .withVersion(ReviewWordSavedV1.EVENT_VERSION));
   }
 
   /**
