@@ -47,15 +47,21 @@ public interface ExamRoundJpaRepository extends JpaRepository<ExamRoundEntity, L
   @Query(
       value =
           """
+          -- Each way into a round is found by its own index. A link seat has no audience to match.
+          WITH given AS (
+            SELECT c.round_id, 'CLASSES' AS audience FROM exam_round_class c
+             WHERE c.class_id = ANY(CAST(:classIds AS bigint[]))
+            UNION ALL
+            SELECT s.round_id, 'STUDENTS' FROM exam_round_student s
+             WHERE s.student_id = :studentId
+            UNION ALL
+            SELECT p.round_id, CAST(NULL AS text) FROM exam_round_participant p
+             WHERE p.student_id = :studentId AND p.entry = 'LINK')
           SELECT r.* FROM exam_round r
            WHERE r.state NOT IN ('DRAFT', 'CANCELLED')
-             AND ((r.audience = 'CLASSES'
-                   AND EXISTS (SELECT 1 FROM exam_round_class c
-                                WHERE c.round_id = r.id
-                                  AND c.class_id = ANY(CAST(:classIds AS bigint[]))))
-               OR (r.audience = 'STUDENTS'
-                   AND EXISTS (SELECT 1 FROM exam_round_student s
-                                WHERE s.round_id = r.id AND s.student_id = :studentId)))
+             AND EXISTS (SELECT 1 FROM given g
+                          WHERE g.round_id = r.id
+                            AND (g.audience IS NULL OR g.audience = r.audience))
            ORDER BY r.id
           """,
       nativeQuery = true)

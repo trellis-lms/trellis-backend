@@ -117,9 +117,7 @@ public class GradePaperUseCase {
     final RoundSettings settings = round.settings();
     final PaperStandings.Standing standing =
         standings.of(List.of(grade.attemptId())).get(grade.attemptId());
-    if (!settings.releaseAtHandIn()
-        || standing.release() != null
-        || !ResultDisclosure.opensSomething(settings.release())) {
+    if (standing.release() != null || !ResultDisclosure.opensAtHandIn(settings)) {
       return;
     }
     releasing.release(round, grade, standing, null);

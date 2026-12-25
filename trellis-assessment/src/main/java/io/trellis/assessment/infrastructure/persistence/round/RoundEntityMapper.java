@@ -1,5 +1,6 @@
 package io.trellis.assessment.infrastructure.persistence.round;
 
+import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.application.round.view.RoundReminderView;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
@@ -54,6 +55,7 @@ final class RoundEntityMapper {
   static RoundParticipant toParticipant(final ExamRoundParticipantEntity row) {
     return new RoundParticipant(
         new Taker(row.getStudentId(), row.getGuestId()),
+        RoundSeatEntry.valueOf(row.getEntry()),
         row.getAlias(),
         row.getRestrictedAt(),
         row.getInvalidatedAt(),

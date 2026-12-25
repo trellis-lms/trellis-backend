@@ -127,6 +127,14 @@ class ExamRoundPaths:
     OPEN_EXAM_ROUND: Final = "/api/exam-rounds/{id}/open"
 
 
+class ExamRoundLinkPaths:
+    """Paths of the ``exam-round-link`` operations."""
+
+    GET_EXAM_ROUND_LINK: Final = "/api/exam-rounds/{id}/link"
+    SWITCH_EXAM_ROUND_LINK: Final = "/api/exam-rounds/{id}/link"
+    REPLACE_EXAM_ROUND_LINK: Final = "/api/exam-rounds/{id}/link/replacement"
+
+
 class ExamRoundParticipantPaths:
     """Paths of the ``exam-round-participant`` operations."""
 
@@ -223,6 +231,13 @@ class MyClassPostPaths:
 
     GET_MY_CLASS_POST: Final = "/api/me/class-posts/{id}"
     LIST_MY_CLASS_POSTS: Final = "/api/me/classes/{id}/posts"
+
+
+class MyExamLinkPaths:
+    """Paths of the ``my-exam-link`` operations."""
+
+    GET_MY_EXAM_LINK: Final = "/api/me/exam-links/{code}"
+    START_MY_LINK_ATTEMPT: Final = "/api/me/exam-links/{code}/attempts"
 
 
 class MyLiveChallengePaths:

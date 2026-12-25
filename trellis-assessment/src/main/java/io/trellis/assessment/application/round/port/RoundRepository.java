@@ -66,9 +66,12 @@ public interface RoundRepository {
   /** Whether a round of the exam is scheduled or open at {@code now}. */
   boolean usesExam(Long questionSetId, Instant now);
 
+  /** Marks the seat's row as one that came through the round's link. */
+  void enterThroughLink(Long roundId, Taker taker);
+
   /**
-   * Every round given to the classes, or to the student by name, that is neither a draft nor
-   * cancelled.
+   * Every round given to the classes, or to the student by name, or where the student has a link
+   * seat, that is neither a draft nor cancelled.
    */
   List<ExamRound> givenTo(Long studentId, Collection<Long> classIds);
 

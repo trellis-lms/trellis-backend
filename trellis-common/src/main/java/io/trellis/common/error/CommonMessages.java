@@ -40,6 +40,8 @@ public final class CommonMessages {
   public static final String PERMISSION_FORMAT_INVALID =
       "Permission must look like 'resource:action': %s";
 
+  public static final String SHORT_CODE_INVALID = "A code is %s of %s";
+
   public static final String PREVIEW_READ_ONLY = "A preview is read-only";
   public static final String PREVIEW_SIDE_EFFECT_FORBIDDEN =
       "A request under a preview must not write side effects";

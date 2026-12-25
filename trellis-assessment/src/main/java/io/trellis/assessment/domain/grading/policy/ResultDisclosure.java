@@ -7,6 +7,7 @@ import io.trellis.assessment.domain.grading.model.ExamRelease;
 import io.trellis.assessment.domain.grading.model.GradeItem;
 import io.trellis.assessment.domain.grading.model.ResultChannel;
 import io.trellis.assessment.domain.round.model.RoundReleaseRules;
+import io.trellis.assessment.domain.round.model.RoundSettings;
 import java.math.BigDecimal;
 import java.util.EnumSet;
 import java.util.Set;
@@ -20,6 +21,14 @@ public final class ResultDisclosure {
   public static boolean opensSomething(final RoundReleaseRules rules) {
     return Stream.of(rules.score(), rules.responses(), rules.answers(), rules.explanations())
         .anyMatch(rule -> rule != RoundRelease.NEVER);
+  }
+
+  /**
+   * Whether a result, or part of it, can open as a paper is handed in, without the teacher
+   * releasing it: the round asks for that and its rules open something.
+   */
+  public static boolean opensAtHandIn(final RoundSettings settings) {
+    return settings.releaseAtHandIn() && opensSomething(settings.release());
   }
 
   /**

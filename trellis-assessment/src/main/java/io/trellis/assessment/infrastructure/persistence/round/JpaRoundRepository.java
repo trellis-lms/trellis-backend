@@ -1,5 +1,6 @@
 package io.trellis.assessment.infrastructure.persistence.round;
 
+import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.view.ParticipantCounts;
 import io.trellis.assessment.application.round.view.RoundHead;
@@ -64,6 +65,12 @@ class JpaRoundRepository implements RoundRepository {
     participants.insertIfAbsent(roundId, taker.studentId(), taker.guestId(), now);
     return RoundEntityMapper.toParticipant(
         participants.lock(roundId, taker.studentId(), taker.guestId()));
+  }
+
+  @Override
+  public void enterThroughLink(final Long roundId, final Taker taker) {
+    participants.enterThroughLink(
+        roundId, taker.studentId(), taker.guestId(), RoundSeatEntry.LINK.name());
   }
 
   @Override

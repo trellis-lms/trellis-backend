@@ -17,7 +17,9 @@ leave open. `A/` is `trellis-assessment/src/main/java/io/trellis/assessment/`.
   says `NOT_YET` (draft shows no time, scheduled shows the opening time), `OPEN`, or `CLOSED` (closed, cancelled,
   archived). No state shows questions or the number of takers.
 - G5. The summary holds only the title, the teacher's display name, window, duration, attempts allowed, question count
-  and whether leaving the page is recorded.
+  and the rules to know before starting: full screen, the leave limit and whether a result can open at hand-in. Every
+  viewer reads them in every state. Leaving the page is always recorded, so the web page always says so; the summary
+  has no field for it.
 
 **Who takes it**
 - G6. Signed in: they take it as themselves, one seat per person whichever door they used. A class student keeps their
@@ -140,7 +142,7 @@ exam_round_event: guest_id bigint null; ck: num_nonnulls(student_id, guest_id) <
 | `GET /api/exam-rounds/{id}/link` | owner | `{code, enabled}` or 404 when never turned on |
 | `PUT /api/exam-rounds/{id}/link` `{enabled}` | owner | on or off; makes the code the first time |
 | `POST /api/exam-rounds/{id}/link/replacement` | owner | retires the code, returns a new one, keeps on/off |
-| `GET /api/me/exam-links/{code}` | signed in | summary, `viewer` = `OWNER`, `NEW`, `SEATED`, own attempts |
+| `GET /api/me/exam-links/{code}` | signed in | summary, `viewer` = `OWNER`, `NEW`, `SEATED`, own assignment line |
 | `POST /api/me/exam-links/{code}/attempts` | signed in | starts or returns the running attempt; then the existing `/api/me/attempts/...` |
 | `GET /api/guest/exam-links/{code}` | public, key optional | summary, `viewer` = `NEW` or `SEATED`, own attempts |
 | `POST /api/guest/exam-links/{code}/guests` `{name, email}` | public | 201 `{key}`, once |
@@ -229,11 +231,27 @@ signed-in student today:
 
 In that order. Slice 1 touches the gradebook query TL-190 is changing: start after TL-190 merges.
 
-**Left by slice 1 for later slices**
+**Left for later slices** (slice 1 merged as `b1207964`)
 - Responses carry `studentId` null for a guest, and the contract still marks it required: slice 4 adds `guestId`.
 - Release, restrict, void, alias and reminder commands read student ids only, and their errors name students only (4).
-- `StudentRounds` and `givenTo` reach a round through a class or the chosen list only; link seats are slice 2.
-- The attempt use cases still resolve a student. Slice 3 moves their bodies to support classes that take a `Taker`.
+- The attempt reads, saves and hand-in still resolve a student. Slice 3 moves them to support classes that take a
+  `Taker`; starting is already there (`AttemptStarts`, with `StudentRounds.SeenRound` carrying "link closed").
+- The guest summary and start must answer like `GetExamLinkUseCase` and `StartLinkAttemptUseCase`: one 404
+  (`EXAM_LINK_NOT_FOUND`), the link read again under the round's share lock, `NewAttemptPolicy` for new attempts.
+- Address limits for code lookups (G25) do not exist yet, for signed-in people either: only the general quota.
+
+**Settled by slice 2**
+- `GET .../link` answers in every state of the round; switching and replacing only in draft, scheduled and open.
+  Switching off a round that never had a code makes one, off.
+- Signed-in summary: `state`, `viewer`, `roundId`, `title` (the round's name), `teacherName`, `opensAt`, `closesAt`,
+  `durationMinutes`, `maxAttempts`, `questionCount`, `requireFullScreen`, `leaveLimit`, `releaseAtHandIn` (as the
+  assignment detail has them) and, for a seated viewer, `assignment`, the line of the assignment list. No field says
+  whether leaving the page is recorded: every attempt records it, so the web page always says it. A draft
+  or cancelled round is in nobody's list, so its audience is `NEW` there.
+- A link seat is a participant row with entry `LINK`. A person the audience holds now is never limited by the link,
+  whatever their row says.
+- A reminder leaves link students out of its recipients; with nobody else chosen it is refused.
+- Lock order for a start: round row (shared; exclusive for link changes), participant row, running attempt.
 
 ## 7. Tests
 - Authorization matrix: owner, other teacher, class student, signed-in stranger, guest A, guest B, guest of another

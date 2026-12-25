@@ -673,6 +673,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exam-rounds/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getExamRoundLink"];
+        put: operations["switchExamRoundLink"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exam-rounds/{id}/link/replacement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["replaceExamRoundLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exam-rounds/{id}/open": {
         parameters: {
             query?: never;
@@ -1115,6 +1147,38 @@ export interface paths {
         get: operations["listMyClassPosts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/exam-links/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyExamLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/exam-links/{code}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startMyLinkAttempt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3553,6 +3617,30 @@ export interface components {
             requireFullScreen?: boolean;
             totalPoints: number;
         };
+        ExamLinkView: {
+            assignment?: components["schemas"]["AssignmentItem"];
+            /** Format: date-time */
+            closesAt?: string;
+            /** Format: int32 */
+            durationMinutes?: number;
+            /** Format: int32 */
+            leaveLimit?: number;
+            /** Format: int32 */
+            maxAttempts?: number;
+            /** Format: date-time */
+            opensAt?: string;
+            /** Format: int32 */
+            questionCount?: number;
+            releaseAtHandIn?: boolean;
+            requireFullScreen?: boolean;
+            roundId?: string;
+            /** @enum {string} */
+            state: "NOT_YET" | "OPEN" | "CLOSED";
+            teacherName: string;
+            title: string;
+            /** @enum {string} */
+            viewer: "OWNER" | "NEW" | "SEATED";
+        };
         ForecastDayView: {
             /** Format: int32 */
             count: number;
@@ -5081,6 +5169,13 @@ export interface components {
             title: string;
             totalPoints: number;
         };
+        RoundLinkRequest: {
+            enabled: boolean;
+        };
+        RoundLinkView: {
+            code: string;
+            enabled?: boolean;
+        };
         RoundListItemView: {
             /** @enum {string} */
             audience: "CLASSES" | "STUDENTS";
@@ -5121,6 +5216,8 @@ export interface components {
             alias?: string;
             attemptId?: string;
             classIds: string[];
+            /** @enum {string} */
+            entry: "AUDIENCE" | "LINK";
             /** Format: int32 */
             gradeNumber?: number;
             /** Format: date-time */
@@ -7501,6 +7598,105 @@ export interface operations {
             };
         };
     };
+    getExamRoundLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundLinkView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    switchExamRoundLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundLinkView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    replaceExamRoundLink: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundLinkView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     openExamRound: {
         parameters: {
             query?: never;
@@ -8454,6 +8650,70 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyClassPostPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyExamLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExamLinkView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startMyLinkAttempt: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AttemptView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

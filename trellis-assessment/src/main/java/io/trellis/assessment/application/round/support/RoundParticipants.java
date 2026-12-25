@@ -1,6 +1,7 @@
 package io.trellis.assessment.application.round.support;
 
 import io.trellis.assessment.api.dto.RoundParticipantStatus;
+import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.application.attempt.port.AttemptRepository;
@@ -92,9 +93,10 @@ public class RoundParticipants {
                       names.getOrDefault(taker, UNKNOWN_NAME),
                       row == null ? null : row.alias(),
                       statusOf(row, state, own, now),
+                      row == null ? RoundSeatEntry.AUDIENCE : row.entry(),
                       classIds.getOrDefault(taker.studentId(), List.of()),
-                      // A guest's way in is the link, not a class.
-                      taker.isGuest() || reachable.contains(taker.studentId()),
+                      // A link seat's way in is the link, not a class.
+                      linked(row) || reachable.contains(taker.studentId()),
                       paper.map(ExamAttempt::handedInAt).orElse(null),
                       paper.map(ExamAttempt::handInKind).orElse(null),
                       paper.map(last -> round.settings().late(last.handedInAt())).orElse(false),
@@ -138,13 +140,16 @@ public class RoundParticipants {
     for (final String text : studentIds) {
       final Long studentId =
           Caller.parseId(text)
-              .filter(reachable::contains)
+              .filter(id -> reachable.contains(id) || linked(rows.get(Taker.student(id))))
               .orElseThrow(() -> AssessmentErrors.roundParticipantNotFound(text));
       final Taker taker = Taker.student(studentId);
-      chosen.put(
-          taker, rows.getOrDefault(taker, new RoundParticipant(taker, null, null, null, null)));
+      chosen.put(taker, rows.getOrDefault(taker, RoundParticipant.of(taker)));
     }
     return chosen;
+  }
+
+  private static boolean linked(final RoundParticipant row) {
+    return row != null && row.entry() == RoundSeatEntry.LINK;
   }
 
   /** The papers that count as handed in, from attempts given oldest first. */

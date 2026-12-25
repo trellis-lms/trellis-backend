@@ -18,6 +18,7 @@ import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
+import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.application.attempt.port.AttemptRepository;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.port.RoundStandingQueries;
@@ -208,7 +209,8 @@ class GuestSeatTest {
         () -> {
           rounds.saveParticipant(
               roundId,
-              new RoundParticipant(guest, "Lan B", clock.instant(), null, null),
+              new RoundParticipant(
+                  guest, RoundSeatEntry.LINK, "Lan B", clock.instant(), null, null),
               clock.instant());
           rounds.record(
               roundId, teacher.id(), RoundAction.RESTRICTED, guest, "Test", clock.instant());

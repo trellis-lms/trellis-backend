@@ -44,6 +44,8 @@ public final class AssessmentMessages {
   public static final String ORDER_MISMATCH = "%s must list every item exactly once";
 
   public static final String EXAM_ROUND_NOT_FOUND = "Exam round %s not found";
+  public static final String EXAM_LINK_NOT_FOUND = "No exam has this link";
+  public static final String LINK_CODE_EXHAUSTED = "No free link code was found in %s tries";
   public static final String ROUND_CLASS_NOT_FOUND = "Class %s not found";
   public static final String ROUND_CLASS_ARCHIVED = "Class %s is archived";
   public static final String ROUND_WITHOUT_STUDENTS = "The chosen classes have no student";
@@ -81,6 +83,8 @@ public final class AssessmentMessages {
   public static final String ATTEMPT_LIMIT_REACHED = "No attempt is left for exam round %s";
   public static final String ATTEMPT_WINDOW_OVER = "The time for exam round %s has passed";
 
+  public static final String ATTEMPT_LINK_CLOSED =
+      "The link of exam round %s is off for new attempts";
   public static final String ATTEMPT_BLOCKED = "Attempt %s is blocked by the teacher";
   public static final String ATTEMPT_OVER = "Attempt %s is handed in";
   public static final String ATTEMPT_ITEMS = "%s must hold 1 to %s entries";

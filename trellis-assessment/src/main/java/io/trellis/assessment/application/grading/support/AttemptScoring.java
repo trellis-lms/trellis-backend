@@ -129,9 +129,7 @@ public class AttemptScoring {
    */
   private void releaseAtHandIn(final Sheet sheet, final ExamGrade grade) {
     final RoundSettings settings = sheet.round().settings();
-    if (!settings.releaseAtHandIn()
-        || grade.pendingCount() > 0
-        || !ResultDisclosure.opensSomething(settings.release())) {
+    if (grade.pendingCount() > 0 || !ResultDisclosure.opensAtHandIn(settings)) {
       return;
     }
     releasing.release(sheet.round(), grade, new PaperStandings.Standing(grade, null, null), null);
