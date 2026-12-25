@@ -35,6 +35,9 @@ fi
 # Pinned exactly: the generated models (and the drift check) depend on this output.
 DATAMODEL_CODE_GENERATOR=0.96.0
 RUFF=0.14.5
+# Type-checks the published package: drift checks alone pass code that only fails when called.
+MYPY=2.5.0
+PYDANTIC=2.14.4
 # A real venv, not `uv run --with`: the generators shell out to `python -m ruff`, which needs the
 # ruff binary next to the interpreter. Build output, so it is gitignored and cheap to throw away.
 VENV="${TRELLIS_CONTRACTS_VENV:-$ROOT/build/contracts-venv}"
@@ -43,11 +46,14 @@ if [ -n "$WANT_PYTHON" ]; then
   echo "== python contracts"
   uv venv --quiet --allow-existing --python 3.12 "$VENV"
   VIRTUAL_ENV="$VENV" uv pip install --quiet \
-    "datamodel-code-generator==$DATAMODEL_CODE_GENERATOR" "ruff==$RUFF"
+    "datamodel-code-generator==$DATAMODEL_CODE_GENERATOR" "ruff==$RUFF" \
+    "mypy==$MYPY" "pydantic[email]==$PYDANTIC"
   "$VENV/bin/python" -m unittest discover -s "$ROOT/contracts/codegen/python" -p 'test_*.py'
   "$VENV/bin/python" "$ROOT/contracts/codegen/python/generate.py" $MODE
   "$VENV/bin/python" "$ROOT/contracts/codegen/python/generate_sdk.py" $MODE
   "$VENV/bin/python" "$ROOT/contracts/codegen/python/generate_resources.py" $MODE
+  (cd "$ROOT/contracts/packages/python/src" &&
+    "$VENV/bin/python" -m mypy --strict --config-file= --cache-dir "$VENV/mypy-cache" -p trellis_contracts)
 fi
 
 if [ -n "$WANT_TYPESCRIPT" ]; then

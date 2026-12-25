@@ -65,7 +65,7 @@ class InboxResource:
     def stream_inbox(self) -> str:
         """``GET /api/notification-inbox/stream``."""
         response = self._http.request(HttpMethod.GET, InboxPaths.STREAM_INBOX)
-        return response.text
+        return response.content.decode()
 
     def get_unread_count(self) -> UnreadCountView:
         """``GET /api/notification-inbox/unread-count``."""

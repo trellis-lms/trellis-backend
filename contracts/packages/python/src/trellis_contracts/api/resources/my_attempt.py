@@ -2,7 +2,10 @@
 # Change the backend, run ./gradlew :trellis-app:exportApiContracts, then: scripts/contracts/generate.sh
 """Typed operations tagged ``my-attempt``."""
 
+from typing import Final
 from urllib.parse import quote
+
+from pydantic import TypeAdapter
 
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod
 from trellis_contracts.api.endpoints.paths import MyAttemptPaths
@@ -16,6 +19,9 @@ from trellis_contracts.api.models.common import (
     LeaveStateView,
 )
 from trellis_contracts.transport import HttpTransport
+
+_RECORD_MY_LEAVES_BODY: Final[TypeAdapter[list[LeaveRequest]]] = TypeAdapter(list[LeaveRequest])
+_SAVE_MY_ANSWERS_BODY: Final[TypeAdapter[list[AnswerRequest]]] = TypeAdapter(list[AnswerRequest])
 
 
 class MyAttemptResource:
@@ -49,7 +55,9 @@ class MyAttemptResource:
         response = self._http.request(
             HttpMethod.PUT,
             MyAttemptPaths.SAVE_MY_ANSWERS.format(attemptId=quote(str(attempt_id), safe="")),
-            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+            json=_SAVE_MY_ANSWERS_BODY.dump_python(
+                body, mode="json", by_alias=True, exclude_none=True
+            ),
         )
         return AnswerResultsView.model_validate_json(response.content)
 
@@ -58,7 +66,9 @@ class MyAttemptResource:
         response = self._http.request(
             HttpMethod.POST,
             MyAttemptPaths.HAND_IN_MY_ATTEMPT.format(attemptId=quote(str(attempt_id), safe="")),
-            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+            json=_SAVE_MY_ANSWERS_BODY.dump_python(
+                body, mode="json", by_alias=True, exclude_none=True
+            ),
         )
         return AttemptReceiptView.model_validate_json(response.content)
 
@@ -67,7 +77,9 @@ class MyAttemptResource:
         response = self._http.request(
             HttpMethod.POST,
             MyAttemptPaths.RECORD_MY_LEAVES.format(attemptId=quote(str(attempt_id), safe="")),
-            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+            json=_RECORD_MY_LEAVES_BODY.dump_python(
+                body, mode="json", by_alias=True, exclude_none=True
+            ),
         )
         return LeaveStateView.model_validate_json(response.content)
 
