@@ -12,7 +12,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from trellis_contracts.api.models.common import LatePolicy, Mode, RichDocument
 
 
-class Kind(StrEnum):
+class Kind1(StrEnum):
     EXAM = "EXAM"
     VIDEO = "VIDEO"
 
@@ -50,7 +50,7 @@ class AssignmentItem(BaseModel):
     closes_at: Annotated[AwareDatetime | None, Field(alias="closesAt")] = None
     due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None
     id: str
-    kind: Kind
+    kind: Kind1
     last_hand_in_kind: Annotated[LastHandInKind | None, Field(alias="lastHandInKind")] = None
     last_handed_in_at: Annotated[AwareDatetime | None, Field(alias="lastHandedInAt")] = None
     last_handed_in_attempt_id: Annotated[str | None, Field(alias="lastHandedInAttemptId")] = None

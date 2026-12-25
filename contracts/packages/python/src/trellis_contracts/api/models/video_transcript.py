@@ -9,17 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import ReadingPieceView, Source
-
-
-class ReadingsRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    kana: str | None = None
-    pinyin: str | None = None
-    zhuyin: str | None = None
+from trellis_contracts.api.models.common import ReadingPieceRequest, ReadingPieceView, Source
 
 
 class FailureCode(StrEnum):
@@ -96,7 +86,7 @@ class SegmentRequest(BaseModel):
     text: str
 
 
-class Kind10(StrEnum):
+class Kind11(StrEnum):
     MANUAL = "MANUAL"
     GENERATED = "GENERATED"
 
@@ -106,7 +96,7 @@ class Track(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind10
+    kind: Kind11
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -115,7 +105,7 @@ class TrackRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind10
+    kind: Kind11
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -125,7 +115,7 @@ class FailureCode3(StrEnum):
     ENGINE_ERROR = "ENGINE_ERROR"
 
 
-class Status11(StrEnum):
+class Status12(StrEnum):
     PENDING = "PENDING"
     READY = "READY"
     FAILED = "FAILED"
@@ -156,7 +146,7 @@ class TranslationRequestView(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode5 | None, Field(alias="failureCode")] = None
-    status: Status11
+    status: Status12
     target_language: Annotated[str, Field(alias="targetLanguage")]
     transcript_id: Annotated[str, Field(alias="transcriptId")]
 
@@ -189,16 +179,6 @@ class VideoInfoRequest(BaseModel):
     )
     channel_name: Annotated[str | None, Field(alias="channelName")] = None
     title: str | None = None
-
-
-class ReadingPieceRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    readings: ReadingsRequest | None = None
-    text: str
-    uncertain: bool | None = None
 
 
 class RecordTranscriptResultRequest(BaseModel):
@@ -250,7 +230,7 @@ class TranscriptView(BaseModel):
     language: str
     requested_at: Annotated[AwareDatetime, Field(alias="requestedAt")]
     segments: list[Segment]
-    status: Status11
+    status: Status12
     track: Track | None = None
     translate_to: Annotated[str | None, Field(alias="translateTo")] = None
     translation: list[Segment]
@@ -293,5 +273,5 @@ class TranscriptReadingView(BaseModel):
     engine_version: Annotated[int | None, Field(alias="engineVersion")] = None
     failure_code: Annotated[FailureCode3 | None, Field(alias="failureCode")] = None
     lines: list[ReadingLineView]
-    status: Status11
+    status: Status12
     transcript_id: Annotated[str, Field(alias="transcriptId")]

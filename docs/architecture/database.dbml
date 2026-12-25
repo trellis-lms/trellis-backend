@@ -1212,6 +1212,8 @@ Table review_card {
   transcript_id bigint [null]
   segment_start_ms bigint [null]
   segment_end_ms bigint [null]
+  lesson_id bigint [null, note: 'set on a card of a lesson deck']
+  lesson_title varchar(160) [null]
   video_title varchar(300) [null]
   spoken_in_video boolean [null]
   state varchar(16) [not null]
@@ -1238,11 +1240,13 @@ Table review_card {
     (transcript_id) [name: 'ix_review_card_unread_sentence', note: 'WHERE card_type = SENTENCE AND pronunciation = []']
   }
   Note: '''
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/021-lesson-reminders-deck.sql (LESSON deck, lesson_id, lesson_title).
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/011-review-card.sql
 A review card of a video learner: a WORD card, one per learner, language and base form (card_key = the lemma), with the sentences it was met in as review_card_source rows; or a SENTENCE card, one per learner, video and normalized sentence. The FSRS columns are the schedule, owned by the server and pinned to ts-fsrs 6.0.1 (ADR 0022). suspended_at keeps the FSRS state. version bumps on every change and is what an answer (409) and an edit (If-Match, 412) compare. Automatic topic sorting updates topic only WHERE topic_choice = AUTOMATIC.
 CONSTRAINT ck_review_card_type CHECK (card_type IN ('WORD', 'SENTENCE'))
 CONSTRAINT ck_review_card_state CHECK (state IN ('NEW', 'LEARNING', 'REVIEW', 'RELEARNING'))
-CONSTRAINT ck_review_card_deck CHECK (deck_kind IN ('OWN', 'VIDEO'))
+CONSTRAINT ck_review_card_deck CHECK (deck_kind IN ('OWN', 'VIDEO', 'LESSON'))
+CONSTRAINT ck_review_card_lesson CHECK ((deck_kind = 'LESSON') = (lesson_id IS NOT NULL))
 CONSTRAINT ck_review_card_topic_choice CHECK (topic_choice IN ('AUTOMATIC', 'LEARNER'))
 CONSTRAINT ck_review_card_part_of_speech CHECK (part_of_speech IS NULL OR part_of_speech IN ('NOUN', 'VERB', 'ADJ', 'ADV'))
 CONSTRAINT ck_review_card_topic CHECK (card_type = 'WORD' OR topic IS NULL)
@@ -1328,11 +1332,13 @@ Table video_practice_answer {
   self_rating varchar(8) [null, note: 'HARD, OK or GOOD for the self-rated kinds']
   context varchar(16) [not null, default: 'SELF_STUDY']
   sentence_key varchar(1000) [null, note: 'normalized sentence, the sentence card key; null on rows before 013']
+  client_answer_id varchar(64) [null, note: 'the browser id of a lesson answer, so a resend counts once']
   indexes {
     (learner_id, answered_at, id) [name: 'ix_video_practice_answer_learner']
     (learner_id, youtube_video_id, answered_at) [name: 'ix_video_practice_answer_learner_video']
     (learner_id, youtube_video_id, `md5(sentence_key)`, answered_at, id) [name: 'ix_video_practice_answer_sentence']
     (learner_id, study_date) [name: 'ix_video_practice_answer_learner_day']
+    (learner_id, client_answer_id) [unique, name: 'ux_video_practice_answer_client']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/004-video-practice-answer.sql
@@ -1349,6 +1355,7 @@ INDEX ix_video_practice_answer_learner: (learner_id, answered_at DESC, id DESC)
 INDEX ix_video_practice_answer_learner_video: (learner_id, youtube_video_id, answered_at DESC)
 INDEX ix_video_practice_answer_sentence: (learner_id, youtube_video_id, md5(sentence_key), answered_at DESC, id DESC) WHERE sentence_key IS NOT NULL
 Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/014-study-day-at-four.sql (study_date recomputed to the 04:00 day; index (learner_id, study_date) for the streak's distinct days).
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/020-lesson-practice.sql (client_answer_id; its unique index is partial, WHERE client_answer_id IS NOT NULL).
 '''
 }
 
@@ -1399,6 +1406,169 @@ A learner's note on one video, anchored at at_ms on the video timeline. Version-
 CONSTRAINT ck_video_note_at CHECK (at_ms >= 0)
 INDEX ix_video_note_learner_video: (learner_id, youtube_video_id, at_ms, id)
 UNIQUE INDEX uq_video_note_import: (learner_id, youtube_video_id, at_ms, md5(body)) - the same note is never stored twice, so the import is safe to repeat or race
+'''
+}
+
+Table video_lesson {
+  id bigint [pk, not null, default: `nextval('video_lesson_id_seq')`]
+  owner_id bigint [not null]
+  youtube_video_id varchar(11) [not null]
+  title varchar(500) [not null]
+  channel_name varchar(300) [not null]
+  language varchar(35) [not null]
+  duration_seconds integer [not null]
+  key_sentence_count integer [not null]
+  word_count integer [not null]
+  latest_revision integer [not null, default: `0`]
+  draft jsonb [null]
+  draft_saved_at timestamptz [null]
+  embed_refused boolean [not null, default: `false`]
+  search_text varchar(4000) [not null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (owner_id, updated_at, id) [name: 'ix_video_lesson_owner']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/018-video-lesson.sql
+A teacher's video lesson and its unsaved edits. owner_id is users.id. The figures and search_text describe the last save, or the draft while the lesson was never saved (latest_revision 0). version is the ETag. No column holds audio or a recording. No foreign keys (ADR 0004).
+CONSTRAINT ck_video_lesson_content CHECK (latest_revision > 0 OR draft IS NOT NULL)
+CONSTRAINT ck_video_lesson_draft CHECK ((draft IS NULL) = (draft_saved_at IS NULL))
+INDEX ix_video_lesson_owner: (owner_id, updated_at DESC, id DESC)
+'''
+}
+
+Table video_lesson_revision {
+  id bigint [pk, not null, default: `nextval('video_lesson_revision_id_seq')`]
+  lesson_id bigint [not null]
+  number integer [not null]
+  title varchar(160) [not null]
+  channel_name varchar(300) [not null]
+  language varchar(35) [not null]
+  duration_seconds integer [not null]
+  transcript_id bigint [null]
+  cues jsonb [not null]
+  key_cue_indexes jsonb [not null]
+  words jsonb [not null]
+  converted_from varchar(35) [null]
+  reading_style varchar(16) [null]
+  created_at timestamptz [not null]
+  indexes {
+    (lesson_id, number) [unique, name: 'ux_video_lesson_revision']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/018-video-lesson.sql
+Saved content of a video lesson, appended on every save and never changed. transcript_id is video_transcript.id when the captions came from a stored transcript.
+CONSTRAINT ck_video_lesson_revision_number CHECK (number > 0)
+CONSTRAINT ck_video_lesson_revision_documents CHECK (cues, key_cue_indexes and words are JSON arrays)
+UNIQUE INDEX ux_video_lesson_revision: (lesson_id, number)
+'''
+}
+
+Table video_assignment {
+  id bigint [pk, not null, default: `nextval('video_assignment_id_seq')`]
+  owner_id bigint [not null]
+  lesson_id bigint [not null]
+  lesson_revision integer [not null]
+  opens_at timestamptz [not null]
+  due_at timestamptz [not null]
+  step_watch boolean [not null]
+  step_shadow boolean [not null]
+  step_dictation boolean [not null]
+  quiz_round_id bigint [null, note: 'the exam round that ends the lesson']
+  opened_at timestamptz [null]
+  created_at timestamptz [not null]
+  indexes {
+    (owner_id, id) [name: 'ix_video_assignment_owner']
+    (lesson_id, id) [name: 'ix_video_assignment_lesson']
+    opens_at [name: 'ix_video_assignment_unopened']
+  }
+  Note: '''
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/022-video-assignment-quiz.sql (quiz_round_id).
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/019-video-assignment.sql
+A saved lesson given to classes, pinning one revision. opened_at is null until the opening notice is queued.
+CONSTRAINT ck_video_assignment_window CHECK (due_at > opens_at)
+CONSTRAINT ck_video_assignment_steps CHECK (step_watch OR step_shadow OR step_dictation)
+INDEX ix_video_assignment_owner: (owner_id, id DESC)
+INDEX ix_video_assignment_lesson: (lesson_id, id DESC)
+PARTIAL INDEX ix_video_assignment_unopened: (opens_at) WHERE opened_at IS NULL
+'''
+}
+
+Table video_assignment_class {
+  id bigint [pk, not null, default: `nextval('video_assignment_class_id_seq')`]
+  assignment_id bigint [not null]
+  class_id bigint [not null]
+  indexes {
+    (assignment_id, class_id) [unique, name: 'ux_video_assignment_class']
+    (class_id, assignment_id) [name: 'ix_video_assignment_class_class']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/019-video-assignment.sql
+The classes one assignment was given to.
+UNIQUE INDEX ux_video_assignment_class: (assignment_id, class_id)
+'''
+}
+
+Table video_assignment_progress {
+  id bigint [pk, not null, default: `nextval('video_assignment_progress_id_seq')`]
+  assignment_id bigint [not null]
+  student_id bigint [not null]
+  saved_word_ids jsonb [not null, default: `'[]'::jsonb`]
+  completed_at timestamptz [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (assignment_id, student_id) [unique, name: 'ux_video_assignment_progress']
+    (student_id, assignment_id) [name: 'ix_video_assignment_progress_student']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/019-video-assignment.sql
+A student's work on an assignment. completed_at is set once, when the last assigned step is done. student_id is users.id.
+CONSTRAINT ck_video_assignment_progress_words CHECK (saved_word_ids is a JSON array)
+'''
+}
+
+Table video_assignment_reminder {
+  id bigint [pk, not null, default: `nextval('video_assignment_reminder_id_seq')`]
+  assignment_id bigint [not null]
+  text varchar(500) [not null]
+  sent_by bigint [not null]
+  sent_at timestamptz [not null]
+  recipient_ids jsonb [not null]
+  indexes {
+    (assignment_id, id) [name: 'ix_video_assignment_reminder']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/021-lesson-reminders-deck.sql
+A reminder a teacher sent about an assignment. sent_by and recipient_ids are users.id.
+CONSTRAINT ck_video_assignment_reminder_recipients CHECK (recipient_ids is a JSON array)
+'''
+}
+
+Table video_assignment_sentence {
+  id bigint [pk, not null, default: `nextval('video_assignment_sentence_id_seq')`]
+  assignment_id bigint [not null]
+  student_id bigint [not null]
+  cue_index integer [not null]
+  watched_at timestamptz [null]
+  self_rating varchar(8) [null, note: 'HARD, OK or GOOD; the latest']
+  shadow_tries integer [not null, default: 0]
+  dictation_best integer [null]
+  dictation_tries integer [not null, default: 0]
+  updated_at timestamptz [not null]
+  indexes {
+    (assignment_id, student_id, cue_index) [unique, name: 'ux_video_assignment_sentence']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/020-lesson-practice.sql
+One student's figures for one key sentence of an assignment. No audio, recording or typed text. student_id is users.id.
+CONSTRAINT ck_video_assignment_sentence_cue CHECK (cue_index >= 0)
+CONSTRAINT ck_video_assignment_sentence_rating CHECK (self_rating IN ('HARD', 'OK', 'GOOD'))
+CONSTRAINT ck_video_assignment_sentence_score CHECK (dictation_best BETWEEN 0 AND 100)
+CONSTRAINT ck_video_assignment_sentence_shadow CHECK (shadow_tries >= 0 AND (self_rating IS NULL) = (shadow_tries = 0))
+CONSTRAINT ck_video_assignment_sentence_dictation CHECK (dictation_tries >= 0 AND (dictation_best IS NULL) = (dictation_tries = 0))
 '''
 }
 
@@ -1551,6 +1721,13 @@ TableGroup learning_content {
   video_practice_answer
   video_library_entry
   video_note
+  video_lesson
+  video_lesson_revision
+  video_assignment
+  video_assignment_class
+  video_assignment_progress
+  video_assignment_sentence
+  video_assignment_reminder
   caption_source_policy
   caption_source_setting
   caption_source_change
@@ -1650,3 +1827,18 @@ Ref logical_69: exam_grade_item.question_revision_id > question_revision.id
 Ref logical_70: exam_release.attempt_id > exam_attempt.id
 Ref logical_71: exam_release.grade_id > exam_grade.id
 Ref logical_72: exam_release.released_by > users.id
+Ref logical_73: video_lesson.owner_id > users.id
+Ref logical_74: video_lesson_revision.lesson_id > video_lesson.id
+Ref logical_75: video_lesson_revision.transcript_id > video_transcript.id
+Ref logical_76: video_assignment.owner_id > users.id
+Ref logical_77: video_assignment.lesson_id > video_lesson.id
+Ref logical_78: video_assignment_class.assignment_id > video_assignment.id
+Ref logical_79: video_assignment_class.class_id > teaching_class.id
+Ref logical_80: video_assignment_progress.assignment_id > video_assignment.id
+Ref logical_81: video_assignment_progress.student_id > users.id
+Ref logical_82: video_assignment_sentence.assignment_id > video_assignment.id
+Ref logical_83: video_assignment_sentence.student_id > users.id
+Ref logical_84: video_assignment_reminder.assignment_id > video_assignment.id
+Ref logical_85: video_assignment_reminder.sent_by > users.id
+Ref logical_86: review_card.lesson_id > video_lesson.id
+Ref logical_87: video_assignment.quiz_round_id > exam_round.id

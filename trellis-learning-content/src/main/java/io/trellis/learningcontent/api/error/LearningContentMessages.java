@@ -82,6 +82,32 @@ public final class LearningContentMessages {
 
   public static final String YOUTUBE_VIDEO_ID_INVALID = "Not a YouTube video id";
 
+  public static final String VIDEO_LESSON_NOT_FOUND = "Video lesson %s not found";
+  public static final String VIDEO_LESSON_VERSION_CONFLICT =
+      "Video lesson %s was changed elsewhere since version %s";
+  public static final String VIDEO_LESSON_OWNER_REQUIRED =
+      "A signed-in user account is required to make video lessons";
+  public static final String VIDEO_ASSIGNMENT_NOT_FOUND = "Video assignment %s not found";
+  public static final String VIDEO_ASSIGNMENT_CLASS_NOT_FOUND = "Class %s not found";
+  public static final String VIDEO_ASSIGNMENT_CLASS_ARCHIVED = "Class %s is archived";
+  public static final String VIDEO_ASSIGNMENT_NOT_SAVED = "Video lesson %s has not been saved yet";
+  public static final String VIDEO_ASSIGNMENT_EMBED_REFUSED =
+      "The video of lesson %s cannot be played outside YouTube";
+  public static final String VIDEO_ASSIGNMENT_NOT_OPEN = "Video assignment %s opens at %s";
+  public static final String VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED = "Step %s was not assigned";
+  public static final String VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND = "Sentence %s not found";
+  public static final String VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND = "Student %s not found";
+  public static final String VIDEO_ASSIGNMENT_WORD_NOT_FOUND = "Word %s not found";
+  public static final String VIDEO_ASSIGNMENT_ALL_FINISHED =
+      "Every student of video assignment %s has finished";
+  public static final String VIDEO_ASSIGNMENT_STUDENT_FINISHED = "Student %s has finished";
+  public static final String VIDEO_ASSIGNMENT_QUIZ_NOT_FOUND = "Exam round %s not found";
+  public static final String VIDEO_ASSIGNMENT_QUIZ_NOT_USABLE =
+      "Exam round %s is not for these classes or takes no more work";
+  public static final String VIDEO_ASSIGNMENT_CLASSES_ARCHIVED =
+      "Every class of video assignment %s is archived";
+  public static final String VIDEO_ASSIGNMENT_ALREADY_GIVEN = "%s already has this lesson until %s";
+
   public static final class Fields {
     public static final String ANSWERED_AT = "answeredAt";
     public static final String AT_MS = "atMs";

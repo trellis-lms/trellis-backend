@@ -13,6 +13,7 @@ import java.util.List;
  * @param id null before it is saved
  * @param cardKey the lemma of a word, the normalized sentence of a sentence card
  * @param topic null on a sentence and on a word not sorted yet
+ * @param lesson set on a card of a lesson deck, else null
  * @param sentence the video fields of a sentence card; null on a word
  * @param suspendedAt set while suspended; the FSRS state is kept, so resuming needs nothing more
  * @param buriedUntil the card is not asked before this instant
@@ -31,6 +32,7 @@ public record ReviewCard(
     WordTopic topic,
     TopicChoice topicChoice,
     DeckKind deckKind,
+    LessonDeck lesson,
     CardSentence sentence,
     CardSchedule schedule,
     Instant suspendedAt,
@@ -82,6 +84,7 @@ public record ReviewCard(
         topic,
         topicChoice,
         deckKind,
+        lesson,
         sentence,
         next,
         suspendedAt,
@@ -107,6 +110,7 @@ public record ReviewCard(
         topic,
         topicChoice,
         deckKind,
+        lesson,
         sentence,
         CardSchedule.fresh(now),
         null,
@@ -131,6 +135,7 @@ public record ReviewCard(
         topic,
         topicChoice,
         deckKind,
+        lesson,
         sentence,
         schedule,
         suspendedAt,
@@ -162,6 +167,7 @@ public record ReviewCard(
         topic,
         topicChoice,
         deckKind,
+        lesson,
         sentence,
         schedule,
         nextSuspendedAt,
@@ -186,6 +192,7 @@ public record ReviewCard(
         topic,
         topicChoice,
         deckKind,
+        lesson,
         sentence,
         schedule,
         suspendedAt,
@@ -211,6 +218,7 @@ public record ReviewCard(
         nextTopic,
         TopicChoice.LEARNER,
         deckKind,
+        lesson,
         sentence,
         schedule,
         suspendedAt,

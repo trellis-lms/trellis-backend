@@ -10,11 +10,33 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
 
 
+class SelfRating(StrEnum):
+    HARD = "HARD"
+    OK = "OK"
+    GOOD = "GOOD"
+
+
 class Rating(StrEnum):
     AGAIN = "AGAIN"
     HARD = "HARD"
     GOOD = "GOOD"
     EASY = "EASY"
+
+
+class Step(StrEnum):
+    WATCH = "WATCH"
+    SHADOW = "SHADOW"
+    DICTATION = "DICTATION"
+
+
+class AssignmentClassView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    archived: bool
+    id: str
+    name: str
 
 
 class Type2(StrEnum):
@@ -66,9 +88,10 @@ class ContentEntry(BaseModel):
     text: str | None = None
 
 
-class Kind3(StrEnum):
+class Kind4(StrEnum):
     OWN = "OWN"
     VIDEO = "VIDEO"
+    LESSON = "LESSON"
 
 
 class DeckRefView(BaseModel):
@@ -77,7 +100,7 @@ class DeckRefView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    kind: Kind3
+    kind: Kind4
     title: str | None = None
 
 
@@ -92,9 +115,30 @@ class Mode(StrEnum):
     HOMEWORK = "HOMEWORK"
 
 
-class Kind6(StrEnum):
+class Kind7(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
+
+
+class ReadingStyle(StrEnum):
+    PINYIN = "PINYIN"
+    ZHUYIN = "ZHUYIN"
+
+
+class Flag(StrEnum):
+    UNCLEAR = "UNCLEAR"
+    LONG = "LONG"
+
+
+class LessonWordView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    cue_index: Annotated[int, Field(alias="cueIndex")]
+    id: str
+    meaning: str
+    word: str
 
 
 class MyClassListItemView(BaseModel):
@@ -136,7 +180,7 @@ class PaperStatus(StrEnum):
     CHANGED = "CHANGED"
 
 
-class Kind8(StrEnum):
+class Kind9(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -171,6 +215,16 @@ class RatingPreviewView(BaseModel):
     scheduled_days: Annotated[int, Field(alias="scheduledDays")]
 
 
+class ReadingsRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    kana: str | None = None
+    pinyin: str | None = None
+    zhuyin: str | None = None
+
+
 class ReadingsView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -193,7 +247,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State2(StrEnum):
+class State3(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -229,6 +283,19 @@ class TopicChoice(StrEnum):
 
 class RichValue(RootModel[str | float | bool | list[int]]):
     root: str | float | bool | list[int]
+
+
+class SentenceProgressView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    cue_index: Annotated[int, Field(alias="cueIndex")]
+    dictation_best: Annotated[int | None, Field(alias="dictationBest")] = None
+    dictation_tries: Annotated[int, Field(alias="dictationTries")]
+    self_rating: Annotated[SelfRating | None, Field(alias="selfRating")] = None
+    shadow_tries: Annotated[int, Field(alias="shadowTries")]
+    watched: bool
 
 
 class StatementAnswer(BaseModel):
@@ -347,6 +414,16 @@ class QuestionView(BaseModel):
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
 
 
+class ReadingPieceRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    readings: ReadingsRequest | None = None
+    text: str
+    uncertain: bool | None = None
+
+
 class ReadingPieceView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -392,6 +469,19 @@ class CardSentenceView(BaseModel):
     video_title: Annotated[str, Field(alias="videoTitle")]
 
 
+class LessonCueView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    end_ms: Annotated[int, Field(alias="endMs")]
+    flag: Flag | None = None
+    reading_pieces: Annotated[list[ReadingPieceView], Field(alias="readingPieces")]
+    start_ms: Annotated[int, Field(alias="startMs")]
+    text: str
+    translation: str | None = None
+
+
 class ReviewCardView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -419,7 +509,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State2
+    state: State3
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]
@@ -433,6 +523,24 @@ class RichDocument(BaseModel):
     )
     content: list[RichNode]
     type: str
+
+
+class LessonContentView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    channel_name: Annotated[str, Field(alias="channelName")]
+    converted_from: Annotated[str | None, Field(alias="convertedFrom")] = None
+    cues: list[LessonCueView]
+    duration_seconds: Annotated[int, Field(alias="durationSeconds")]
+    key_cue_indexes: Annotated[list[int], Field(alias="keyCueIndexes")]
+    language: str
+    reading_style: Annotated[ReadingStyle | None, Field(alias="readingStyle")] = None
+    title: str
+    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
+    video_id: Annotated[str, Field(alias="videoId")]
+    words: list[LessonWordView]
 
 
 class ReviewCardPage(BaseModel):

@@ -5,8 +5,11 @@ plugins {
 }
 
 dependencies {
+  implementation(project(":trellis-assessment"))
+  implementation(project(":trellis-classroom"))
   implementation(project(":trellis-common"))
   implementation(project(":trellis-identity"))
+  implementation(project(":trellis-notification"))
   implementation(project(":trellis-platform"))
   implementation(libs.spring.boot.starter.data.jpa)
   implementation("tools.jackson.core:jackson-databind")

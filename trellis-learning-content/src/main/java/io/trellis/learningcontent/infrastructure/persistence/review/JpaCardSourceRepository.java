@@ -41,6 +41,12 @@ class JpaCardSourceRepository implements CardSourceRepository {
   }
 
   @Override
+  public Optional<CardSource> findBySentence(
+      final long cardId, final String videoId, final long startMs) {
+    return sources.findSame(cardId, videoId, startMs).map(ReviewEntities::toDomain);
+  }
+
+  @Override
   public void delete(final long sourceId) {
     sources.deleteById(sourceId);
   }

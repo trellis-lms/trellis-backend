@@ -25,6 +25,7 @@ from trellis_contracts.api.resources.my_assignment import MyAssignmentResource
 from trellis_contracts.api.resources.my_attempt import MyAttemptResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
 from trellis_contracts.api.resources.my_class import MyClassResource
+from trellis_contracts.api.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
 from trellis_contracts.api.resources.permission import PermissionResource
@@ -40,6 +41,8 @@ from trellis_contracts.api.resources.review_study import ReviewStudyResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
 from trellis_contracts.api.resources.security_event import SecurityEventResource
 from trellis_contracts.api.resources.user_admin import UserAdminResource
+from trellis_contracts.api.resources.video_assignment import VideoAssignmentResource
+from trellis_contracts.api.resources.video_lesson import VideoLessonResource
 from trellis_contracts.api.resources.video_library import VideoLibraryResource
 from trellis_contracts.api.resources.video_practice import VideoPracticeResource
 from trellis_contracts.api.resources.video_practice_history import VideoPracticeHistoryResource
@@ -138,6 +141,10 @@ class GeneratedResources:
         return MyClassResource(self.http)
 
     @cached_property
+    def my_video_assignment(self) -> MyVideoAssignmentResource:
+        return MyVideoAssignmentResource(self.http)
+
+    @cached_property
     def notification(self) -> NotificationResource:
         return NotificationResource(self.http)
 
@@ -196,6 +203,14 @@ class GeneratedResources:
     @cached_property
     def user_admin(self) -> UserAdminResource:
         return UserAdminResource(self.http)
+
+    @cached_property
+    def video_assignment(self) -> VideoAssignmentResource:
+        return VideoAssignmentResource(self.http)
+
+    @cached_property
+    def video_lesson(self) -> VideoLessonResource:
+        return VideoLessonResource(self.http)
 
     @cached_property
     def video_library(self) -> VideoLibraryResource:

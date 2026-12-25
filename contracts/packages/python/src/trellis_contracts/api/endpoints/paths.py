@@ -196,6 +196,16 @@ class MyClassPaths:
     GET_MY_CLASS: Final = "/api/me/classes/{id}"
 
 
+class MyVideoAssignmentPaths:
+    """Paths of the ``my-video-assignment`` operations."""
+
+    GET_MY_VIDEO_ASSIGNMENT: Final = "/api/me/video-assignments/{id}"
+    ANSWER_LESSON_SENTENCE: Final = "/api/me/video-assignments/{id}/sentences/{cueIndex}/answers"
+    WATCH_LESSON_SENTENCE: Final = "/api/me/video-assignments/{id}/sentences/{cueIndex}/watched"
+    SAVE_LESSON_WORD: Final = "/api/me/video-assignments/{id}/words/{wordId}"
+    REMOVE_LESSON_WORD: Final = "/api/me/video-assignments/{id}/words/{wordId}"
+
+
 class NotificationPaths:
     """Paths of the ``notification`` operations."""
 
@@ -333,6 +343,30 @@ class UserAdminPaths:
     REVOKE_SESSIONS: Final = "/api/admin/users/{id}/sessions/revoke"
     REVOKE_SESSION: Final = "/api/admin/users/{id}/sessions/{sessionId}/revoke"
     SUSPEND: Final = "/api/admin/users/{id}/suspend"
+
+
+class VideoAssignmentPaths:
+    """Paths of the ``video-assignment`` operations."""
+
+    LIST_CLASS_VIDEO_ASSIGNMENTS: Final = "/api/video-assignments"
+    GET_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}"
+    REMIND_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}/reminders"
+    GET_ASSIGNMENT_STUDENT: Final = "/api/video-assignments/{id}/students/{studentId}"
+    LIST_LESSON_ASSIGNMENTS: Final = "/api/video-lessons/{id}/assignments"
+    ASSIGN_VIDEO_LESSON: Final = "/api/video-lessons/{id}/assignments"
+
+
+class VideoLessonPaths:
+    """Paths of the ``video-lesson`` operations."""
+
+    LIST_VIDEO_LESSONS: Final = "/api/video-lessons"
+    CREATE_VIDEO_LESSON: Final = "/api/video-lessons"
+    GET_VIDEO_LESSON_TOTALS: Final = "/api/video-lessons/totals"
+    GET_VIDEO_LESSON: Final = "/api/video-lessons/{id}"
+    SAVE_VIDEO_LESSON_DRAFT: Final = "/api/video-lessons/{id}/draft"
+    DISCARD_VIDEO_LESSON_DRAFT: Final = "/api/video-lessons/{id}/draft"
+    RECORD_VIDEO_LESSON_EMBEDDING: Final = "/api/video-lessons/{id}/embedding"
+    SAVE_VIDEO_LESSON: Final = "/api/video-lessons/{id}/revisions"
 
 
 class VideoLibraryPaths:

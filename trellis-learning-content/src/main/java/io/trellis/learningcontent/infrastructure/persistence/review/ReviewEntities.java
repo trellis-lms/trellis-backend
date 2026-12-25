@@ -5,6 +5,8 @@ import io.trellis.learningcontent.domain.review.model.CardSentence;
 import io.trellis.learningcontent.domain.review.model.CardSource;
 import io.trellis.learningcontent.domain.review.model.CardState;
 import io.trellis.learningcontent.domain.review.model.CardType;
+import io.trellis.learningcontent.domain.review.model.DeckKind;
+import io.trellis.learningcontent.domain.review.model.LessonDeck;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.model.ReviewLog;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
@@ -37,6 +39,9 @@ final class ReviewEntities {
         row.getTopic(),
         row.getTopicChoice(),
         row.getDeckKind(),
+        row.getDeckKind() == DeckKind.LESSON
+            ? new LessonDeck(row.getLessonId(), row.getLessonTitle())
+            : null,
         row.getCardType() == CardType.SENTENCE ? sentenceOf(row, json) : null,
         new CardSchedule(
             row.getState(),

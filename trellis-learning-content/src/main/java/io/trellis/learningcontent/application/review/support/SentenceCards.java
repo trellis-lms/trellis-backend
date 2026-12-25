@@ -53,6 +53,7 @@ public class SentenceCards {
                 null,
                 TopicChoice.AUTOMATIC,
                 DeckKind.VIDEO,
+                null,
                 video,
                 CardSchedule.fresh(now),
                 null,

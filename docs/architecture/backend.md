@@ -22,7 +22,7 @@ flowchart LR
   app[trellis-app<br/>only deployable]
   platform --> common
   identity & learning & notification & assessment --> common & platform
-  learning --> identity
+  learning --> identity & classroom & notification & assessment
   classroom --> common & platform & identity & notification
   app --> common & platform & identity & learning & notification & assessment & classroom
 ```
@@ -294,7 +294,7 @@ transactions and business behavior. Direct application calls have no HTTP rate-l
 | `trellis-platform` | `io.trellis.platform` (including `events` and `web`) | common | Spring infrastructure: persistence/native SQL helpers, security/authorization, observability, AOP, audit/idempotency, outbox/inbox, Kafka and in-memory transports, consumer/retry/DLQ framework, REST errors/context/filter chain, JWT decoding; stored pictures (`media`, [ADR 0021](../adr/0021-media-storage.md)) |
 | `trellis-identity`               | `io.trellis.identity`            | common, platform      | native accounts, adaptive password hashes, opaque sessions, verify/reset tokens and SMTP account mail; roles, role permissions and role grants (entities, `PermissionResolver`, grant administration API, `GrantScopeSql`); Keycloak JWT remains provider two |
 | `trellis-notification`                 | `io.trellis.notification`              | common, platform | the sample business module; copy it (`trellis-notification/README.md`)   |
-| `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
+| `trellis-learning-content`       | `io.trellis.learningcontent`     | common, platform, identity `api`, classroom `api`, notification `api`, assessment `api` | course content: the `course`, `lesson`, `authoring` and `publishing` features share one lifecycle, so they share one module (decision T26) |
 | `trellis-assessment`             | `io.trellis.assessment`          | common, platform | question sets, questions, versions, attempts, grading and answer keys; skeleton only so far ([ADR 0015](../adr/0015-assessment-module.md)). `trellis-learning-content` may depend on its `api/`, never the reverse |
 | `trellis-classroom`              | `io.trellis.classroom`           | common, platform, identity `api`, notification `api` | classes, single-use invite codes and rosters ([ADR 0020](../adr/0020-classroom-module.md)); other modules read rosters through its `ClassRoster` api |
 | `trellis-app`                    | `io.trellis.app`                 | everything                 | `TrellisApplication`, `application*.yml`, every Liquibase changeset and master (`db/changelog`, ADR 0011), `FeatureFlags`, app-config, ops, setup, dev tools, OpenAPI configuration |

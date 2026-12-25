@@ -18,6 +18,7 @@ public record CardListFilter(
     CardType cardType,
     DeckKind deckKind,
     String videoId,
+    Long lessonId,
     WordTopic topic,
     boolean noTopic,
     String language,

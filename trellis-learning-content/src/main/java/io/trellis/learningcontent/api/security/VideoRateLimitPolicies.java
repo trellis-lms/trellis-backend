@@ -20,6 +20,12 @@ public final class VideoRateLimitPolicies {
   public static final String READINGS_REQUEST = "video-transcript-readings-request";
 
   /** Practice answers, per signed-in actor. */
+  /** A student's writes while working through an assigned lesson. */
+  public static final String ASSIGNMENT_PROGRESS = "video-assignment-progress";
+
+  /** A teacher's reminders about a video assignment. */
+  public static final String ASSIGNMENT_REMINDER = "video-assignment-reminder";
+
   public static final String PRACTICE_ANSWER = "video-practice-answer";
 
   /** Library and note writes (open, remove, add, edit, delete), per signed-in actor. */
@@ -30,6 +36,9 @@ public final class VideoRateLimitPolicies {
 
   /** The one-time import of browser data, per signed-in actor. */
   public static final String LIBRARY_IMPORT = "video-library-import";
+
+  /** Video lesson writes, draft autosaves included, per signed-in actor. */
+  public static final String LESSON_WRITE = "video-lesson-write";
 
   /** Writes of the caption source screen, per signed-in admin. */
   public static final String CAPTION_ADMIN = "video-caption-admin";

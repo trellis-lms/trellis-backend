@@ -37,7 +37,7 @@ public record RecordReadingResultRequest(
   /** {@code uncertain} is false when absent. */
   public record ReadingPieceRequest(
       @NotNull String text, @Valid ReadingsRequest readings, Boolean uncertain) {
-    ReadingPiece toPiece() {
+    public ReadingPiece toPiece() {
       return new ReadingPiece(
           text, readings == null ? null : readings.toReadings(), Boolean.TRUE.equals(uncertain));
     }

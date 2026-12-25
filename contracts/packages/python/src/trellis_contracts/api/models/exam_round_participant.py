@@ -49,7 +49,7 @@ class RoundAliasRequest(BaseModel):
     reason: str | None = None
 
 
-class Status10(StrEnum):
+class Status11(StrEnum):
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
     HANDED_IN = "HANDED_IN"
@@ -76,7 +76,7 @@ class RoundParticipantView(BaseModel):
     reachable: bool | None = None
     released_at: Annotated[AwareDatetime | None, Field(alias="releasedAt")] = None
     score: float | None = None
-    status: Status10
+    status: Status11
     student_id: Annotated[str, Field(alias="studentId")]
     voided_at: Annotated[AwareDatetime | None, Field(alias="voidedAt")] = None
 

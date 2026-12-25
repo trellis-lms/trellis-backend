@@ -87,13 +87,14 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
                  (learner_id, card_type, language, card_key, surface, meaning, note,
                   part_of_speech, pronunciation, search_text, topic, topic_choice, deck_kind,
                   youtube_video_id, transcript_id, segment_start_ms, segment_end_ms, video_title,
-                  spoken_in_video, state, suspended_at, buried_until, due_at, stability,
+                  spoken_in_video, lesson_id, lesson_title, state, suspended_at, buried_until, due_at,
+                  stability,
                   difficulty, reps, lapses, learning_step, scheduled_days, last_reviewed_at,
                   created_at, updated_at, version)
           VALUES (:learnerId, :cardType, :language, :cardKey, :surface, :meaning, :note,
                   :partOfSpeech, CAST(:pronunciation AS jsonb), :searchText, :topic, :topicChoice,
                   :deckKind, :videoId, :transcriptId, :startMs, :endMs, :videoTitle,
-                  :spokenInVideo, :state, NULL, NULL, :dueAt, :stability,
+                  :spokenInVideo, :lessonId, :lessonTitle, :state, NULL, NULL, :dueAt, :stability,
                   :difficulty, :reps, :lapses, :learningStep, :scheduledDays, :lastReviewedAt,
                   :now, :now, :version)
           ON CONFLICT DO NOTHING
@@ -120,6 +121,8 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       @Param("endMs") Long endMs,
       @Param("videoTitle") String videoTitle,
       @Param("spokenInVideo") Boolean spokenInVideo,
+      @Param("lessonId") Long lessonId,
+      @Param("lessonTitle") String lessonTitle,
       @Param("state") String state,
       @Param("dueAt") Instant dueAt,
       @Param("stability") double stability,
@@ -289,12 +292,15 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       @Param("learnAhead") Instant learnAhead,
       @Param("nextDay") Instant nextDay);
 
-  /** The own deck (null video) and one row per video deck. */
+  /** The own deck (null key), then one row per video deck and per lesson deck. */
   @Query(
       value =
           """
-          SELECT CASE WHEN c.deck_kind = 'OWN' THEN NULL ELSE c.youtube_video_id END AS "videoId",
-                 max(c.video_title) AS "title",
+          SELECT c.deck_kind AS "kind",
+                 CASE c.deck_kind WHEN 'VIDEO' THEN c.youtube_video_id
+                                  WHEN 'LESSON' THEN CAST(c.lesson_id AS text) END AS "key",
+                 max(CASE WHEN c.deck_kind = 'LESSON' THEN c.lesson_title ELSE c.video_title END)
+                     AS "title",
                  count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state <> 'NEW'
                                     AND GREATEST(c.due_at, c.buried_until) < :nextDay) AS "due",
                  count(*) FILTER (WHERE c.suspended_at IS NULL AND c.state = 'NEW'
@@ -303,8 +309,8 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
                  count(*) AS "total"
             FROM review_card c
            WHERE c.learner_id = :learnerId
-           GROUP BY 1
-           ORDER BY 1 NULLS FIRST
+           GROUP BY 1, 2
+           ORDER BY c.deck_kind <> 'OWN', 1 DESC, 2
           """,
       nativeQuery = true)
   List<DeckRow> deckCounts(
@@ -397,7 +403,9 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
   }
 
   interface DeckRow {
-    String getVideoId();
+    String getKind();
+
+    String getKey();
 
     String getTitle();
 

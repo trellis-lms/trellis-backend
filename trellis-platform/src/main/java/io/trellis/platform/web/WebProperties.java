@@ -35,7 +35,7 @@ public final class WebProperties {
   @Value("${trellis.web.request-body.large-max-size:8MB}")
   private DataSize requestBodyLargeMaxSize;
 
-  @Value("${trellis.web.request-body.large-paths:/api/video-transcripts/**}")
+  @Value("${trellis.web.request-body.large-paths:/api/video-transcripts/**,/api/video-lessons/**}")
   private List<String> requestBodyLargePaths;
 
   @Value("${trellis.web.concurrency.max-in-flight:200}")

@@ -49,6 +49,11 @@ trellis:
       video-library-position: 60/PT1M
       video-library-import: 5/PT1M
       video-caption-admin: 30/PT1M
+      # Every write of a video lesson; the editor saves its draft as the teacher types.
+      video-lesson-write: 120/PT1M
+      # A student's watched sentences and answers in an assigned lesson.
+      video-assignment-progress: 120/PT1M
+      video-assignment-reminder: 10/PT1M
       # Review answers and undos, per signed-in actor; every other review write shares the second.
       review-answer: ${TRELLIS_RATE_LIMIT_REVIEW_ANSWER:120/PT1M}
       review-write: ${TRELLIS_RATE_LIMIT_REVIEW_WRITE:60/PT1M}

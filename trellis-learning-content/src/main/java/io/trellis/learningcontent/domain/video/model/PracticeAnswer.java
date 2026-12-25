@@ -26,6 +26,7 @@ import java.util.List;
  * @param outcome decided by the server from the score or the self-rating
  * @param selfRating set for the self-rated kinds only
  * @param sentenceKey the normalized sentence, the key of its sentence card
+ * @param clientAnswerId the browser's id of a lesson answer, so a resend counts once; else null
  */
 public record PracticeAnswer(
     Long id,
@@ -46,7 +47,8 @@ public record PracticeAnswer(
     PracticeOutcome outcome,
     SelfRating selfRating,
     PracticeContext context,
-    String sentenceKey) {
+    String sentenceKey,
+    String clientAnswerId) {
 
   public PracticeAnswer {
     Checks.notNull(videoId, LearningContentMessages.Fields.VIDEO_ID);

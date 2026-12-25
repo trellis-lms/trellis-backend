@@ -13,6 +13,7 @@ import io.trellis.learningcontent.domain.review.model.CardSentence;
 import io.trellis.learningcontent.domain.review.model.CardSource;
 import io.trellis.learningcontent.domain.review.model.CardType;
 import io.trellis.learningcontent.domain.review.model.DeckKind;
+import io.trellis.learningcontent.domain.review.model.LessonDeck;
 import io.trellis.learningcontent.domain.review.model.Rating;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.policy.SentencePronunciation;
@@ -29,10 +30,21 @@ public final class ReviewCardMapper {
   /** A video deck's id is this prefix and the YouTube video id. */
   public static final String VIDEO_DECK_PREFIX = "video-";
 
+  /** A lesson deck's id is this prefix and the lesson id. */
+  public static final String LESSON_DECK_PREFIX = "lesson-";
+
   private ReviewCardMapper() {}
 
-  public static String deckIdOf(final DeckKind kind, final String videoId) {
-    return kind == DeckKind.OWN ? OWN_DECK_ID : VIDEO_DECK_PREFIX + videoId;
+  /**
+   * @param key the video id of a video deck, the lesson id of a lesson deck, ignored for the own
+   *     deck
+   */
+  public static String deckIdOf(final DeckKind kind, final String key) {
+    return switch (kind) {
+      case OWN -> OWN_DECK_ID;
+      case VIDEO -> VIDEO_DECK_PREFIX + key;
+      case LESSON -> LESSON_DECK_PREFIX + key;
+    };
   }
 
   /** A card without previews, as the list and the detail read it. */
@@ -90,6 +102,13 @@ public final class ReviewCardMapper {
   }
 
   private static DeckRefView deckOf(final ReviewCard card) {
+    final LessonDeck lesson = card.lesson();
+    if (lesson != null) {
+      return new DeckRefView(
+          deckIdOf(DeckKind.LESSON, String.valueOf(lesson.lessonId())),
+          DeckKind.LESSON,
+          lesson.title());
+    }
     if (card.deckKind() == DeckKind.OWN || card.sentence() == null) {
       return new DeckRefView(OWN_DECK_ID, DeckKind.OWN, null);
     }

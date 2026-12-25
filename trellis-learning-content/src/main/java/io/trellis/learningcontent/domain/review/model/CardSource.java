@@ -31,4 +31,9 @@ public record CardSource(
     return new CardSource(
         id, nextCardId, learnerId, sentence, videoId, transcriptId, startMs, endMs, createdAt);
   }
+
+  public CardSource ofCard(final long card) {
+    return new CardSource(
+        id, card, learnerId, sentence, videoId, transcriptId, startMs, endMs, createdAt);
+  }
 }

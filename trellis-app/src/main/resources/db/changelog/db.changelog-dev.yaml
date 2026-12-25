@@ -18,3 +18,5 @@ databaseChangeLog:
       file: db/changelog/data/dev/007-dev-inbox-notifications.sql
   - include:
       file: db/changelog/data/dev/008-dev-video-study.sql
+  - include:
+      file: db/changelog/data/dev/009-dev-video-lessons.sql

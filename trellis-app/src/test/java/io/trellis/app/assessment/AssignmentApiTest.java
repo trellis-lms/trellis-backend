@@ -13,6 +13,7 @@ import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
+import io.trellis.app.videolesson.LessonApi;
 import io.trellis.common.time.MutableClock;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
@@ -160,6 +161,110 @@ class AssignmentApiTest {
 
     // Then
     assertEquals(0, list(student).size());
+  }
+
+  @Test
+  void videoLessonsStandInTheSameListSortedByDueDate() throws Exception {
+    // Given: an exam due between two lessons.
+    assign(with(window("Exam", 0, 200), "dueAt", at(120)));
+    val soon = video("Soon", 0, 60);
+    video("Later", 30, 180);
+    val done = video("Done", 0, 90);
+    val lessonsBefore = lines(list(student));
+
+    // When
+    watch(soon);
+    clock.advance(Duration.ofMinutes(91));
+    watch(done);
+    watch(done, 1);
+    val mine = list(student);
+
+    // Then
+    assertEquals(
+        List.of("Soon:TO_DO", "Done:TO_DO", "Exam:TO_DO", "Later:UPCOMING"), lessonsBefore);
+    assertEquals(
+        List.of("Soon:IN_PROGRESS", "Done:HANDED_IN", "Exam:TO_DO", "Later:TO_DO"), lines(mine));
+    val item = mine.path(1);
+    assertEquals("VIDEO", item.path("kind").asString());
+    assertEquals("Sample channel", item.path("title").asString());
+    assertEquals("Class A", item.path("className").asString());
+    assertEquals(done, item.path("id").asString());
+    assertTrue(item.path("late").asBoolean());
+    assertEquals(at(0), item.path("lastHandedInAt").asString());
+    assertTrue(item.path("closesAt").isNull());
+    assertFalse(item.path("canStart").asBoolean());
+    assertTrue(mine.path(0).path("canStart").asBoolean(), "late work is still taken");
+    assertEquals(0, item.path("attemptsUsed").asInt());
+  }
+
+  @Test
+  void aLessonLeavesTheListWithItsStudentAndIsMissedWhenTheClassIsArchived() throws Exception {
+    // Given
+    video("Lesson", 0, 30);
+    clock.advance(Duration.ofMinutes(31));
+    val late = api.student();
+    api.join(teacher, classId, late);
+    assertEquals(List.of(), lines(list(late)), "joined after the due date");
+
+    // When
+    val detail = api.json(api.get(teacher, RoundApi.CLASSES + "/" + classId), 200);
+    assertEquals(
+        200,
+        http.request(
+                port,
+                "POST",
+                RoundApi.CLASSES + "/" + classId + "/archive",
+                teacher.token(),
+                null,
+                Map.of("If-Match", "\"" + detail.path("version").asLong() + "\""))
+            .statusCode());
+
+    // Then
+    assertEquals(List.of("Lesson:MISSED"), lines(list(student)));
+    assertFalse(list(student).path(0).path("canStart").asBoolean());
+  }
+
+  /** A lesson of two captions that is finished by watching both. */
+  private String video(final String title, final int opens, final int due) throws Exception {
+    val content = LessonApi.content(title);
+    content.put("keyCueIndexes", List.of(0, 1));
+    val lesson = api.json(api.post(teacher, "/api/video-lessons", content), 201);
+    val id = lesson.path("id").asString();
+    assertEquals(
+        201,
+        http.request(
+                port,
+                "POST",
+                "/api/video-lessons/" + id + "/revisions",
+                teacher.token(),
+                content,
+                Map.of("If-Match", "\"1\""))
+            .statusCode());
+    return api.json(
+            api.post(
+                teacher,
+                "/api/video-lessons/" + id + "/assignments",
+                Map.of(
+                    "classIds",
+                    List.of(classId),
+                    "opensAt",
+                    at(opens),
+                    "dueAt",
+                    at(due),
+                    "steps",
+                    List.of("WATCH"))),
+            201)
+        .path("id")
+        .asString();
+  }
+
+  private void watch(final String assignmentId) throws Exception {
+    watch(assignmentId, 0);
+  }
+
+  private void watch(final String assignmentId, final int cue) throws Exception {
+    val path = "/api/me/video-assignments/" + assignmentId + "/sentences/" + cue + "/watched";
+    assertEquals(200, http.request(port, "PUT", path, student.token(), null).statusCode());
   }
 
   private String at(final int minutes) {

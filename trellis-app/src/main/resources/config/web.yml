@@ -35,7 +35,7 @@ trellis:
     request-body:
       max-size: ${TRELLIS_WEB_REQUEST_BODY_MAX_SIZE:1MB}
       large-max-size: ${TRELLIS_WEB_REQUEST_BODY_LARGE_MAX_SIZE:8MB}
-      large-paths: ${TRELLIS_WEB_REQUEST_BODY_LARGE_PATHS:/api/video-transcripts/**}
+      large-paths: ${TRELLIS_WEB_REQUEST_BODY_LARGE_PATHS:/api/video-transcripts/**,/api/video-lessons/**}
     # Virtual threads never run out, so this cap is the only backpressure: the request over the cap
     # is answered 503 with Retry-After at once. The management port is not counted.
     concurrency:

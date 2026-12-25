@@ -91,6 +91,12 @@ public class ReviewCardEntity {
   @Column(name = "segment_end_ms")
   private Long segmentEndMs;
 
+  @Column(name = "lesson_id")
+  private Long lessonId;
+
+  @Column(name = "lesson_title")
+  private String lessonTitle;
+
   @Column(name = "video_title")
   private String videoTitle;
 
