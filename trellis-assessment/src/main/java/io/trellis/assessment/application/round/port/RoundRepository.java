@@ -93,7 +93,7 @@ public interface RoundRepository {
 
   /**
    * The seats that participant rows add to each round's audience, by round id: every row of a class
-   * round, and of a round for chosen students those that came through its link.
+   * round; of any other, those that came through its link and those restricted, voided or started.
    */
   Map<Long, Set<Taker>> keptSeatsOf(Collection<Long> roundIds);
 

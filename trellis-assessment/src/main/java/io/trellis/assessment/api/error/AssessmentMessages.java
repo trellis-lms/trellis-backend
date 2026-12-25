@@ -52,6 +52,8 @@ public final class AssessmentMessages {
   public static final String LINK_CODE_EXHAUSTED = "No free link code was found in %s tries";
   public static final String ROUND_CLASS_NOT_FOUND = "Class %s not found";
   public static final String ROUND_CLASS_ARCHIVED = "Class %s is archived";
+  public static final String ROUND_NO_AUDIENCE =
+      "The link is the only way into this round: keep it on, or give the round to a class";
   public static final String ROUND_WITHOUT_STUDENTS = "The chosen classes have no student";
   public static final String ROUND_STUDENT_UNKNOWN =
       "Every chosen student must be an active member of one of your classes";

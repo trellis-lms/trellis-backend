@@ -20,7 +20,9 @@ public interface ExamRoundParticipantJpaRepository
           SELECT p.* FROM exam_round_participant p
             JOIN exam_round r ON r.id = p.round_id
            WHERE p.round_id = ANY(CAST(:roundIds AS bigint[]))
-             AND (r.audience = 'CLASSES' OR p.entry = 'LINK')
+             -- What the teacher or the student did to a seat outlives a change of audience.
+             AND (r.audience = 'CLASSES' OR p.entry = 'LINK' OR p.restricted_at IS NOT NULL
+                  OR p.invalidated_at IS NOT NULL OR p.started_at IS NOT NULL)
            ORDER BY p.round_id, p.id
           """,
       nativeQuery = true)

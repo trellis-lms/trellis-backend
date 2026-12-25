@@ -50,6 +50,7 @@ public class OpenRoundUseCase {
       throw AssessmentErrors.roundWindowPassed();
     }
     audiences.holdActive(round.settings());
+    audiences.requireWayIn(round.id(), round.settings());
     if (round.state() == RoundState.DRAFT) {
       audiences.requireAllowed(round.ownerId(), round.settings());
     }

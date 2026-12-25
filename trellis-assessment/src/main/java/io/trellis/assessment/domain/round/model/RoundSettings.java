@@ -127,6 +127,11 @@ public record RoundSettings(
         releaseAtHandIn == null ? releaseIfNone : releaseAtHandIn);
   }
 
+  /** Given to nobody by name: only the round's link leads to it. */
+  public boolean linkOnly() {
+    return audience == RoundAudience.LINK;
+  }
+
   public boolean sameAudience(final RoundSettings other) {
     return audience == other.audience
         && classIds.equals(other.classIds)

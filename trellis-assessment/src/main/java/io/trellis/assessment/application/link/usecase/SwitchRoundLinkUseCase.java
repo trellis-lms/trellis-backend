@@ -1,6 +1,8 @@
 package io.trellis.assessment.application.link.usecase;
 
 import io.micrometer.observation.annotation.Observed;
+import io.trellis.assessment.api.dto.RoundState;
+import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.link.mapper.LinkMapper;
 import io.trellis.assessment.application.link.port.LinkRepository;
@@ -25,7 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Turns the round's link on or off; the first time makes its code. Asking for what already is
- * changes nothing, and no switch changes the round's version.
+ * changes nothing, and no switch changes the round's version. A scheduled or open round for its
+ * link alone keeps it on.
  */
 @Service
 @RequiredArgsConstructor
@@ -45,6 +48,9 @@ public class SwitchRoundLinkUseCase {
   @Observed(name = "exam-round.link-switch")
   public RoundLinkView execute(final RequestContext ctx, final String id, final boolean enabled) {
     final ExamRound round = rounds.requireForUpdate(ctx, id);
+    if (!enabled && round.settings().linkOnly() && round.stateAt(clock.now()) != RoundState.DRAFT) {
+      throw AssessmentErrors.roundNoAudience();
+    }
     final Optional<ExamRoundLink> current = linkRepository.currentOf(round.id());
     final ExamRoundLink link =
         current.orElseGet(() -> codes.issue(round.id(), enabled, Caller.ownerId(ctx), clock.now()));

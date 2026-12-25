@@ -107,8 +107,10 @@ public class RoundParticipants {
                   statusOf(row, state, own, now),
                   row == null ? RoundSeatEntry.AUDIENCE : row.entry(),
                   classIds.getOrDefault(taker.studentId(), List.of()),
-                  // A link seat's way in is the link, not a class.
-                  linked(row) || reachable.contains(taker.studentId()),
+                  // The way into a link seat, and into a round for its link alone, is the link.
+                  linked(row)
+                      || round.settings().linkOnly()
+                      || reachable.contains(taker.studentId()),
                   row == null ? null : row.startedAt(),
                   paper.map(ExamAttempt::handedInAt).orElse(null),
                   paper.map(ExamAttempt::handInKind).orElse(null),
@@ -127,7 +129,7 @@ public class RoundParticipants {
 
   /**
    * The seats a command names, each with what the round keeps about them; one the round cannot
-   * reach is not found.
+   * reach is not found, unless it is restricted or voided.
    */
   public Map<Taker, RoundParticipant> requireReachable(
       final ExamRound round, final ChosenSeats seats) {
@@ -141,6 +143,7 @@ public class RoundParticipants {
             seats,
             taker ->
                 linked(rows.get(taker))
+                    || barred(rows.get(taker))
                     || !taker.isGuest() && reachable.contains(taker.studentId()))
         .forEach(taker -> chosen.put(taker, rows.getOrDefault(taker, RoundParticipant.of(taker))));
     return chosen;
@@ -174,6 +177,11 @@ public class RoundParticipants {
     return taker.isGuest()
         ? AssessmentErrors.roundGuestState(taker.guestIdText())
         : AssessmentErrors.roundParticipantState(taker.studentIdText());
+  }
+
+  /** A restriction or a voiding can be seen to whether or not the audience still holds the seat. */
+  private static boolean barred(final RoundParticipant row) {
+    return row != null && row.barred();
   }
 
   private static boolean linked(final RoundParticipant row) {

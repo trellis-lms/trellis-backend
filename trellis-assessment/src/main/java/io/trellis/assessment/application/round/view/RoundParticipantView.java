@@ -19,7 +19,8 @@ import java.util.List;
  * @param startedAt when the first attempt started, or null; tells apart seats with one name
  * @param entry which way the person came to the seat
  * @param classIds the round's classes the student is an active member of; empty for one who left
- * @param reachable still has access to the round; false after being removed from every class
+ * @param reachable still has access to the round; false after being removed from every class.
+ *     Always true in a round for its link alone
  * @param attemptId the latest handed-in paper, which a release names; null before one
  * @param openAttemptId the paper a row opens: the latest while it waits for marking, else the one
  *     that counts; null before a hand-in

@@ -83,12 +83,13 @@ public class RoundSettingsValidator implements CommandValidator<RoundCandidate> 
         settings.classIds(),
         classes ? 1 : 0,
         classes ? MAX_CLASSES : 0);
+    final boolean students = settings.audience() == RoundAudience.STUDENTS;
     checkCount(
         violations,
         AssessmentMessages.Fields.STUDENT_IDS,
         settings.studentIds(),
-        classes ? 0 : 1,
-        classes ? 0 : MAX_STUDENTS);
+        students ? 1 : 0,
+        students ? MAX_STUDENTS : 0);
   }
 
   private static void checkWindow(final RoundSettings settings, final Violations violations) {

@@ -3,6 +3,7 @@ package io.trellis.assessment.application.round.usecase.authoring;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.link.support.RoundLinks;
 import io.trellis.assessment.application.questionset.support.QuestionSetLoader;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundAudiences;
@@ -41,6 +42,7 @@ public class CreateRoundUseCase {
   private final RoundEvents events;
   private final RoundTransitions transitions;
   private final RoundClock clock;
+  private final RoundLinks links;
 
   @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = AssessmentPermissions.EXAM_ROUND_MANAGE)
@@ -73,6 +75,9 @@ public class CreateRoundUseCase {
         roundRepository.create(
             ExamRound.draft(exam.ownerId(), exam.id(), revision, settings, clock.now()));
     events.record(ctx, created.id(), RoundAction.CREATED, null, null);
+    if (settings.linkOnly()) {
+      links.switchOn(ctx, created.id());
+    }
     if (!draft) {
       transitions.assign(ctx, created);
     }

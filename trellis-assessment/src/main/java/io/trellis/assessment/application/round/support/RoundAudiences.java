@@ -2,6 +2,7 @@ package io.trellis.assessment.application.round.support;
 
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.error.AssessmentErrors;
+import io.trellis.assessment.application.link.port.LinkRepository;
 import io.trellis.assessment.domain.round.model.RoundSettings;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
@@ -15,18 +16,33 @@ import org.springframework.stereotype.Service;
 
 /**
  * Checks an audience the teacher chose: their own classes that are not archived and hold at least
- * one student, or students who are active members of one of those classes.
+ * one student, or students who are active members of one of those classes. A round for its link
+ * alone names nobody, and is scheduled or open only with the link on.
  */
 @Service
 @RequiredArgsConstructor
 public class RoundAudiences {
   private final ClassRoster classRoster;
+  private final LinkRepository linkRepository;
 
   public void requireAllowed(final Long ownerId, final RoundSettings settings) {
+    if (settings.linkOnly()) {
+      return;
+    }
     if (settings.audience() == RoundAudience.CLASSES) {
       requireClasses(ownerId, settings.classIds());
     } else {
       requireStudents(ownerId, settings.studentIds());
+    }
+  }
+
+  /**
+   * Refuses a round nobody could reach: for its link alone, and the link off. The caller holds the
+   * round's row lock, which every switch of the link takes too.
+   */
+  public void requireWayIn(final Long roundId, final RoundSettings settings) {
+    if (settings.linkOnly() && linkRepository.roundsWithLinkOn(Set.of(roundId)).isEmpty()) {
+      throw AssessmentErrors.roundNoAudience();
     }
   }
 

@@ -1,7 +1,8 @@
 package io.trellis.assessment.api.dto;
 
-/** Whole classes, or students chosen one by one. */
+/** Whole classes, students chosen one by one, or whoever has the round's link. */
 public enum RoundAudience {
   CLASSES,
-  STUDENTS
+  STUDENTS,
+  LINK
 }

@@ -684,7 +684,7 @@ Table exam_round {
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/004-exam-round.sql
-An exam given to classes or students; pins a saved exam revision. version is the ETag.
+An exam given to classes, to students, or to whoever has its link; pins a saved exam revision. version is the ETag.
 '''
 }
 

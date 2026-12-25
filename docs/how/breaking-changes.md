@@ -79,6 +79,15 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### An exam round can be for its link alone
+
+- **What changed:** a teacher can give a round to no class and no student, so that only its public
+  link leads to it. Such a round's audience reads `LINK`, beside `CLASSES` and `STUDENTS`, and its
+  lists of classes and students are empty. Its link is switched on with it and cannot be switched off
+  while the round is scheduled or open.
+- **Who is affected:** programs that read a round's audience and expect only `CLASSES` or `STUDENTS`.
+- **What to do:** handle `LINK`.
+
 ### A round's participants come a page at a time
 
 - **What changed:** the list of an exam round's participants is returned in pages of 20 (up to 100),

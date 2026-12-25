@@ -227,7 +227,7 @@ signed-in student today:
 | 4 | Teacher side: wire `guestId`, commands, grading, release, gradebook | M | a guest is marked and released; then the flag may go on |
 | 5 | Retention, sweep, early removal (done) | S | must ship before the flag is on in production |
 | 6 | Web: share dialog, link page, cookie, take, result, badges | L | runs on the real API signed in and as guest |
-| 7 | Round with a link and no class (only if the owner agrees) | S | such a round can be created and opened |
+| 7 | Round with a link and no class (backend done) | S | such a round can be created and opened |
 
 In that order. Slice 1 touches the gradebook query TL-190 is changing: start after TL-190 merges.
 
@@ -330,3 +330,15 @@ in class averages (G23 stays). Coding starts after the live challenge backend is
   is 404, a running attempt 409 `EXAM_GUEST_ATTEMPT_RUNNING`. No reason is asked. The round's history notes it once.
 - Participants and paper carry `detailsClearedAt`; the name is then empty. Setting or clearing the alias of such a
   guest is 409 `EXAM_GUEST_DETAILS_CLEARED`, under the guest's row taken before the round, as early removal does.
+
+**Settled by slice 7**
+- A third audience, `LINK`, with no classes and no students (a 422 violation per list sent). `CLASSES` and `STUDENTS`
+  still need at least one.
+- Its link is switched on when such a round is created, draft or not, and when an edit changes the audience to `LINK`,
+  so it can open or be scheduled at once. In a draft the link may go off; opening is then refused. While scheduled or
+  open it cannot go off. Both are 409 `EXAM_ROUND_NO_AUDIENCE`. Replacing the code is allowed.
+- An edit away from `LINK` leaves the link as it is.
+- Its seats are link seats and guests: no class, in no class figure or class filter. Reminders reach nobody and keep
+  their refusals. No video assignment can require it.
+- A restricted, voided or started seat stays on the people list whatever the audience becomes, and a restricted or
+  voided one still takes commands, so it can be restored.
