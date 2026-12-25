@@ -4899,12 +4899,6 @@
           "archived": {
             "type": "boolean"
           },
-          "classmates": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
           "description": {
             "type": "string"
           },
@@ -4918,16 +4912,39 @@
           "name": {
             "type": "string"
           },
+          "studentCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "teacherName": {
             "type": "string"
           }
         },
         "required": [
-          "classmates",
           "id",
           "joinedAt",
           "name",
           "teacherName"
+        ],
+        "type": "object"
+      },
+      "MyClassmatePage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -15373,6 +15390,72 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/MyClassView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-class"
+        ]
+      }
+    },
+    "/api/me/classes/{id}/classmates": {
+      "get": {
+        "operationId": "listMyClassmates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyClassmatePage"
                 }
               }
             },

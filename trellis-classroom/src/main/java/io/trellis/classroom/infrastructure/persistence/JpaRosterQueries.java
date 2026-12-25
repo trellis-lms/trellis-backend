@@ -1,6 +1,7 @@
 package io.trellis.classroom.infrastructure.persistence;
 
 import io.trellis.classroom.application.teachingclass.port.RosterQueries;
+import io.trellis.classroom.application.teachingclass.view.ClassSeatRecord;
 import io.trellis.classroom.application.teachingclass.view.MemberRecord;
 import io.trellis.classroom.application.teachingclass.view.MyClassRecord;
 import io.trellis.classroom.domain.teachingclass.model.ClassInvite;
@@ -90,8 +91,10 @@ class JpaRosterQueries implements RosterQueries {
   }
 
   @Override
-  public List<Long> activeStudentIdsOf(final Long classId) {
-    return members.activeStudentIdsOf(classId);
+  public List<ClassSeatRecord> activeSeatsOf(final Long classId) {
+    return members.activeSeatsOf(classId).stream()
+        .map(seat -> new ClassSeatRecord(seat.getMemberId(), seat.getStudentId()))
+        .toList();
   }
 
   private <T> List<T> fetch(final FilteredSelect select, final Class<T> entityType) {

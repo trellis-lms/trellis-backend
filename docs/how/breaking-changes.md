@@ -12,6 +12,15 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### A student's classmates come a page at a time, on their own address
+
+- **What changed:** a student's class no longer carries the list of classmates, only how many
+  students it has (`studentCount`). The names are read from `/api/me/classes/{id}/classmates` in
+  pages of 20 (up to 100), ordered by name without regard to case or Vietnamese marks, and can be
+  searched with `q`.
+- **Who is affected:** programs that read the classmates of a class.
+- **What to do:** read `items` page by page.
+
 ### A student's to-do list comes a page at a time
 
 - **What changed:** `/api/me/assignments` returns pages of 20 (up to 100) instead of the whole list,

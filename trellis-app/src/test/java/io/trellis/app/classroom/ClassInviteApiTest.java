@@ -310,8 +310,8 @@ class ClassInviteApiTest {
     val stranger = api.get(api.student(), MY_CLASSES + "/" + created.path("id").asString());
 
     // Then
-    assertEquals(3, detail.path("classmates").size());
-    assertTrue(detail.path("classmates").get(0).isString());
+    assertEquals(3, detail.path("studentCount").asInt());
+    assertTrue(detail.path("classmates").isMissingNode());
     assertEquals(2, firstPage.path("items").size());
     assertTrue(firstPage.path("hasNext").asBoolean());
     assertEquals(1, secondPage.path("items").size());

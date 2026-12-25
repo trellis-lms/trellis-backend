@@ -13,7 +13,7 @@ import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
-import io.trellis.assessment.domain.gradebook.policy.SearchFold;
+import io.trellis.common.text.SearchFold;
 import io.trellis.common.time.MutableClock;
 import jakarta.persistence.EntityManagerFactory;
 import java.net.http.HttpResponse;

@@ -244,6 +244,7 @@ class MyClassPaths:
 
     LIST_MY_CLASSES: Final = "/api/me/classes"
     GET_MY_CLASS: Final = "/api/me/classes/{id}"
+    LIST_MY_CLASSMATES: Final = "/api/me/classes/{id}/classmates"
 
 
 class MyClassPostPaths:

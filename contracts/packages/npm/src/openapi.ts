@@ -1345,6 +1345,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/classes/{id}/classmates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyClassmates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/classes/{id}/posts": {
         parameters: {
             query?: never;
@@ -4532,6 +4548,11 @@ export interface components {
             studentCount?: number;
             teacherName: string;
         };
+        MyClassmatePage: {
+            hasNext?: boolean;
+            items: string[];
+            nextCursor?: string;
+        };
         MyClassPostPage: {
             hasNext?: boolean;
             items: components["schemas"]["MyClassPostView"][];
@@ -4552,12 +4573,13 @@ export interface components {
         };
         MyClassView: {
             archived?: boolean;
-            classmates: string[];
             description?: string;
             id: string;
             /** Format: date-time */
             joinedAt: string;
             name: string;
+            /** Format: int64 */
+            studentCount?: number;
             teacherName: string;
         };
         MyLessonProgressView: {
@@ -9388,6 +9410,41 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyClassView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMyClassmates: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyClassmatePage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
