@@ -44,12 +44,17 @@ jobs:
       - name: Verify Docker for Testcontainers
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
         run: docker info
+      # The contract packages have their own job below, which installs their toolchains.
       - name: Build, test and check exported contracts
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
-        run: ./gradlew --no-daemon --stacktrace --continue build jacocoTestReport
+        run: >-
+          ./gradlew --no-daemon --stacktrace --continue build jacocoTestReport
+          -x checkContractPackages
       - name: Build without tests
         if: ${{ github.event_name == 'workflow_dispatch' && !inputs.run_tests }}
-        run: ./gradlew --no-daemon --stacktrace build -x test -x checkApiContracts
+        run: >-
+          ./gradlew --no-daemon --stacktrace build -x test -x checkApiContracts
+          -x checkContractPackages
       - name: Build container locally
         run: >-
           docker build --file build-logic/docker/backend.Dockerfile

@@ -5546,7 +5546,7 @@ export interface components {
         };
         RoundListItemView: {
             /** @enum {string} */
-            audience: "CLASSES" | "STUDENTS";
+            audience: "CLASSES" | "STUDENTS" | "LINK";
             classes: components["schemas"]["RoundClassView"][];
             /** Format: date-time */
             closedAt?: string;
@@ -5660,7 +5660,7 @@ export interface components {
         };
         RoundSettingsRequest: {
             /** @enum {string} */
-            audience: "CLASSES" | "STUDENTS";
+            audience: "CLASSES" | "STUDENTS" | "LINK";
             classIds?: string[];
             /** Format: date-time */
             closesAt?: string;
@@ -5692,7 +5692,7 @@ export interface components {
         };
         RoundSettingsView: {
             /** @enum {string} */
-            audience: "CLASSES" | "STUDENTS";
+            audience: "CLASSES" | "STUDENTS" | "LINK";
             classIds: string[];
             /** Format: date-time */
             closesAt?: string;

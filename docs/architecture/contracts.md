@@ -9,8 +9,9 @@ by hand.
 `./gradlew build` includes `:trellis-app:checkApiContracts`, which boots the application with
 Testcontainers and compares the exported API with `contracts/openapi/openapi.json`.
 
-`build-logic/scripts/contracts/generate.sh --check` verifies the generated package sources using
-pinned generators. GitHub CI then compiles `contracts/packages/npm`, builds
+`build-logic/scripts/contracts/generate.sh --check` verifies the generated package sources and the
+compiled npm `dist/` using pinned generators. `./gradlew build` runs it as `checkContractPackages`,
+so it needs uv, node and pnpm. GitHub CI runs it in a job of its own and then compiles `contracts/packages/npm`, builds
 `contracts/packages/python`, checks for changes to committed output, and uploads the resulting
 packages as workflow artifacts.
 
@@ -24,8 +25,7 @@ packages as workflow artifacts.
 1. Change the owning schema, controller.
 2. Run `./gradlew :trellis-app:exportApiContracts`.
 3. Run `build-logic/scripts/contracts/generate.sh` (models, API client, and the copy of
-   `events/`, `examples/`, `testdata/` into the Python package), then `pnpm build` in
-   `contracts/packages/npm`.
+   `events/`, `examples/`, `testdata/` into the Python package, and the compiled npm `dist/`).
 4. Commit the sources and generated output together; run the build and generation checks.
 5. Update the consumer snapshot/pin according to that repository's rules.
 

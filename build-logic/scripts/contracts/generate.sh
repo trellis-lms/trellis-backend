@@ -8,7 +8,7 @@
 #
 # Python half: contracts/packages/python/src/trellis_contracts/{events,api}/ and the packaged copy of
 #   contracts/{events,examples,testdata} in contracts/packages/python/src/trellis_contracts/contracts/
-# TypeScript half: contracts/packages/npm/src/
+# TypeScript half: contracts/packages/npm/src/ and the compiled, committed dist/
 #
 # Generator versions are pinned here (Python) and in contracts/codegen/typescript/package.json +
 # pnpm-lock.yaml (TypeScript), so the same input always produces the same output. The CI jobs in
@@ -57,4 +57,22 @@ if [ -n "$WANT_TYPESCRIPT" ]; then
   corepack enable >/dev/null 2>&1 || true
   pnpm install --frozen-lockfile --prefer-offline
   node generate.mjs $MODE
+
+  # The package exports dist/, so consumers read what was compiled, not src/.
+  cd "$ROOT/contracts/packages/npm"
+  pnpm install --frozen-lockfile --prefer-offline
+  if [ -z "$MODE" ]; then
+    pnpm build
+  else
+    # A sibling of dist/, so the relative paths inside the source maps come out the same.
+    SCRATCH=.dist-check
+    trap 'rm -rf "$ROOT/contracts/packages/npm/.dist-check"' EXIT
+    rm -rf "$SCRATCH"
+    pnpm exec tsc -p tsconfig.json --outDir "$SCRATCH"
+    diff -ru dist "$SCRATCH" || {
+      echo "compiled TypeScript contracts are stale: run build-logic/scripts/contracts/generate.sh" >&2
+      exit 1
+    }
+    echo "compiled TypeScript contracts are up to date"
+  fi
 fi
