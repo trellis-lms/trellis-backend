@@ -87,11 +87,11 @@ public class ReleaseResultsUseCase {
         standings.of(
             handedIn.values().stream().flatMap(List::stream).map(ExamAttempt::id).toList());
     final Map<Taker, RoundParticipant> rows =
-        roundRepository.participantsOf(round.id()).stream()
+        roundRepository.participantsOf(round.id(), choices.keySet()).stream()
             .collect(Collectors.toMap(RoundParticipant::taker, Function.identity()));
     releaseChoices.require(round, choices, handedIn, standing, rows);
     release(ctx, round, choices, handedIn, standing, rows);
-    return participants.viewOf(round);
+    return participants.changedOf(round, choices.keySet());
   }
 
   private void release(

@@ -31,6 +31,7 @@ import io.trellis.assessment.domain.question.model.QuestionBody;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.assessment.domain.round.model.Taker;
+import io.trellis.assessment.domain.round.policy.SeatOrder;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -271,10 +272,7 @@ public class PaperViews {
       }
     }
     ordered.sort(
-        Comparator.<Taker, String>comparing(
-                taker -> names.getOrDefault(taker, TakerNames.SeatName.UNKNOWN).name(),
-                String.CASE_INSENSITIVE_ORDER)
-            .thenComparing(taker -> Long.toString(taker.seatKey())));
+        SeatOrder.byName(taker -> names.getOrDefault(taker, TakerNames.SeatName.UNKNOWN).name()));
     final int at = ordered.indexOf(attempt.taker());
     return new Neighbours(
         at > 0 ? opens.get(ordered.get(at - 1)) : null,

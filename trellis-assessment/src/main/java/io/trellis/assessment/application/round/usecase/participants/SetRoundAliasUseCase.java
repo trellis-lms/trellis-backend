@@ -20,6 +20,7 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
+import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -64,7 +65,7 @@ public class SetRoundAliasUseCase {
     if (next.isEmpty()) {
       // A row keeps a student in the round, so clearing nothing must not create one.
       if (participant.alias() == null) {
-        return participants.viewOf(round);
+        return participants.changedOf(round, List.of(participant.taker()));
       }
     } else if (isTaken(round, participant.taker(), next)) {
       throw AssessmentErrors.roundAliasTaken();
@@ -72,16 +73,15 @@ public class SetRoundAliasUseCase {
     roundRepository.saveParticipant(
         round.id(), participant.withAlias(next.isEmpty() ? null : next), clock.now());
     events.record(ctx, round.id(), RoundAction.ALIAS_CHANGED, participant.taker(), why);
-    return participants.viewOf(round);
+    return participants.changedOf(round, List.of(participant.taker()));
   }
 
   private boolean isTaken(final ExamRound round, final Taker taker, final String alias) {
     final String wanted = alias.toLowerCase(Locale.ROOT);
-    return roundRepository.participantsOf(round.id()).stream()
+    return roundRepository.aliasedParticipantsOf(round.id()).stream()
         .anyMatch(
             other ->
                 !other.taker().equals(taker)
-                    && other.alias() != null
                     && other.alias().toLowerCase(Locale.ROOT).equals(wanted));
   }
 }

@@ -2,14 +2,17 @@
 # Change the backend, run ./gradlew :trellis-app:exportApiContracts, then: scripts/contracts/generate.sh
 """Typed operations tagged ``exam-round-participant``."""
 
+from typing import Literal
 from urllib.parse import quote
 
-from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod
+from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import ExamRoundParticipantPaths
 from trellis_contracts.api.models.exam_round_participant import (
     CreatedRoundReminderView,
     ReleaseRequest,
     RoundAliasRequest,
+    RoundParticipantCountsView,
+    RoundParticipantPage,
     RoundParticipantsView,
     RoundReminderRequest,
     RoundRestrictionRequest,
@@ -36,15 +39,53 @@ class ExamRoundParticipantResource:
         )
         return RoundParticipantsView.model_validate_json(response.content)
 
-    def list_exam_round_participants(self, id: str) -> RoundParticipantsView:
+    def list_exam_round_participants(
+        self,
+        id: str,
+        *,
+        q: str | None = None,
+        class_id: str | None = None,
+        entry: Literal["AUDIENCE", "LINK"] | None = None,
+        status: Literal["NOT_STARTED", "IN_PROGRESS", "HANDED_IN", "ABSENT", "RESTRICTED"]
+        | None = None,
+        paper_status: list[Literal["TO_MARK", "READY", "RELEASED", "CHANGED"]] | None = None,
+        first: int | None = None,
+        after: str | None = None,
+    ) -> RoundParticipantPage:
         """``GET /api/exam-rounds/{id}/participants``."""
+        params: dict[str, str] = {}
+        if q is not None:
+            params[QueryParam.Q] = q
+        if class_id is not None:
+            params[QueryParam.CLASS_ID] = class_id
+        if entry is not None:
+            params[QueryParam.ENTRY] = str(entry)
+        if status is not None:
+            params[QueryParam.STATUS] = str(status)
+        if paper_status is not None:
+            params[QueryParam.PAPER_STATUS] = str(paper_status)
+        if first is not None:
+            params[QueryParam.FIRST] = str(first)
+        if after is not None:
+            params[QueryParam.AFTER] = after
         response = self._http.request(
             HttpMethod.GET,
             ExamRoundParticipantPaths.LIST_EXAM_ROUND_PARTICIPANTS.format(
                 id=quote(str(id), safe="")
             ),
+            params=params,
         )
-        return RoundParticipantsView.model_validate_json(response.content)
+        return RoundParticipantPage.model_validate_json(response.content)
+
+    def count_exam_round_participants(self, id: str) -> RoundParticipantCountsView:
+        """``GET /api/exam-rounds/{id}/participants/counts``."""
+        response = self._http.request(
+            HttpMethod.GET,
+            ExamRoundParticipantPaths.COUNT_EXAM_ROUND_PARTICIPANTS.format(
+                id=quote(str(id), safe="")
+            ),
+        )
+        return RoundParticipantCountsView.model_validate_json(response.content)
 
     def invalidate_exam_round_participants(
         self, id: str, body: RoundRestrictionRequest

@@ -5,6 +5,7 @@ import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.round.port.RoundRepository;
+import io.trellis.assessment.application.round.support.ParticipantLists;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.RoundEvents;
 import io.trellis.assessment.application.round.support.RoundLoader;
@@ -17,7 +18,6 @@ import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.round.model.ChosenSeats;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
-import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.Idempotent;
@@ -27,16 +27,15 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Reminds students of an open round who have not handed in. Only the round's audience is told: a
- * student who reaches it only through its link is left out of the recipients, and naming a guest is
- * refused.
+ * Reminds students of an open round who have not handed in: the named ones, or with no list at all
+ * everyone who can still do it. Only the round's audience is told: a student who reaches it only
+ * through its link is left out of the recipients, and naming a guest is refused.
  */
 @Service
 @RequiredArgsConstructor
@@ -48,6 +47,7 @@ public class SendRoundReminderUseCase {
   private final RoundLoader loader;
   private final RoundTransitions transitions;
   private final RoundParticipants participants;
+  private final ParticipantLists lists;
   private final RoundRoster roster;
   private final RoundRepository roundRepository;
   private final RoundNotices notices;
@@ -63,7 +63,8 @@ public class SendRoundReminderUseCase {
   public CreatedRoundReminderView execute(
       final RequestContext ctx,
       final String id,
-      final ChosenSeats seats,
+      final List<String> studentIds,
+      final List<String> guestIds,
       final String text,
       final String idempotencyKey) {
     final ExamRound round = transitions.settle(ctx, loader.requireOwnedForUpdate(ctx, id));
@@ -74,26 +75,11 @@ public class SendRoundReminderUseCase {
     if (message.isEmpty() || message.length() > MAX_TEXT) {
       throw AssessmentErrors.roundReminderText(MAX_TEXT);
     }
-    if (!seats.guestIds().isEmpty()) {
+    if (guestIds != null && !guestIds.isEmpty()) {
       throw AssessmentErrors.roundReminderGuests();
     }
-    final Map<Taker, RoundParticipant> chosen = participants.requireReachable(round, seats);
-    final Set<Taker> handedIn = participants.handedInTakersOf(round);
-    chosen.values().stream()
-        .filter(
-            participant ->
-                participant.restrictedAt() != null || handedIn.contains(participant.taker()))
-        .findFirst()
-        .ifPresent(
-            participant -> {
-              throw RoundParticipants.stateRefusal(participant.taker());
-            });
-    final Set<Long> audience = roster.activeStudentsOf(round);
     final List<Long> recipients =
-        chosen.keySet().stream().map(Taker::studentId).filter(audience::contains).toList();
-    if (recipients.isEmpty()) {
-      throw AssessmentErrors.roundSeatsRequired();
-    }
+        studentIds == null ? everyoneStillToDo(round) : chosenAmong(round, studentIds);
 
     final Instant now = clock.now();
     final Long reminderId =
@@ -101,5 +87,34 @@ public class SendRoundReminderUseCase {
     notices.reminded(ctx, round, recipients, message, DEDUPE_PREFIX + reminderId);
     events.record(ctx, round.id(), RoundAction.REMINDED, null, null);
     return new CreatedRoundReminderView(reminderId.toString(), recipients.size(), now);
+  }
+
+  private List<Long> everyoneStillToDo(final ExamRound round) {
+    final List<Long> recipients = lists.remindable(round).stream().map(Taker::studentId).toList();
+    if (recipients.isEmpty()) {
+      throw AssessmentErrors.roundReminderNobody();
+    }
+    return recipients;
+  }
+
+  /** The named students of the audience; one who cannot be reminded refuses the whole list. */
+  private List<Long> chosenAmong(final ExamRound round, final List<String> studentIds) {
+    final Set<Taker> chosen =
+        participants.requireReachable(round, new ChosenSeats(studentIds, null)).keySet();
+    final Set<Taker> done = lists.done(round, chosen);
+    chosen.stream()
+        .filter(done::contains)
+        .findFirst()
+        .ifPresent(
+            taker -> {
+              throw RoundParticipants.stateRefusal(taker);
+            });
+    final Set<Long> audience = roster.activeStudentsOf(round);
+    final List<Long> recipients =
+        chosen.stream().map(Taker::studentId).filter(audience::contains).toList();
+    if (recipients.isEmpty()) {
+      throw AssessmentErrors.roundSeatsRequired();
+    }
+    return recipients;
   }
 }

@@ -8088,6 +8088,48 @@
         ],
         "type": "object"
       },
+      "RoundParticipantCountsView": {
+        "properties": {
+          "releasable": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "remindable": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "releasable",
+          "remindable",
+          "total"
+        ],
+        "type": "object"
+      },
+      "RoundParticipantPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoundParticipantView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "RoundParticipantView": {
         "properties": {
           "alias": {
@@ -13099,6 +13141,85 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entry",
+            "required": false,
+            "schema": {
+              "enum": [
+                "AUDIENCE",
+                "LINK"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "NOT_STARTED",
+                "IN_PROGRESS",
+                "HANDED_IN",
+                "ABSENT",
+                "RESTRICTED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paperStatus",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "TO_MARK",
+                  "READY",
+                  "RELEASED",
+                  "CHANGED"
+                ],
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13106,7 +13227,47 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/RoundParticipantsView"
+                  "$ref": "#/components/schemas/RoundParticipantPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-round-participant"
+        ]
+      }
+    },
+    "/api/exam-rounds/{id}/participants/counts": {
+      "get": {
+        "operationId": "countExamRoundParticipants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundParticipantCountsView"
                 }
               }
             },

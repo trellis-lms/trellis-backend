@@ -40,6 +40,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
@@ -808,6 +810,143 @@ class GuestExamLinkTest {
   }
 
   @Test
+  void everyFilterAndCountAgreesWithWhatTheListShows() throws Exception {
+    // Given: students and guests in every state a seat and its paper can be in.
+    val round = essayRound();
+    val code = linked(round);
+    val attempts = new AttemptApi(api);
+    val papers = new HashMap<String, String>();
+    val students = new ArrayList<Person>(List.of(student));
+    for (val name : List.of("Đào", "Ân", "an", "Mai", "Mai", "Bình", "Zed")) {
+      val person = api.student();
+      api.join(teacher, classId, person);
+      jdbc.sql("UPDATE users SET display_name = :name WHERE id = :id")
+          .param("name", name)
+          .param("id", person.id())
+          .update();
+      students.add(person);
+    }
+    // 0 to mark, 1 ready, 2 released, 3 changed, 4 voided, 5 restricted, 6 working, 7 not started
+    for (int i = 0; i < 6; i++) {
+      val own = attempts.started(students.get(i), round);
+      val answer = AttemptApi.to(own, "why", Map.of("text", "Because"));
+      api.json(attempts.handIn(students.get(i), own, List.of(answer)), 200);
+      papers.put("student" + i, own.path("id").asString());
+    }
+    attempts.started(students.get(6), round);
+    for (val name : List.of("Đặng Khách", "mai")) {
+      val key =
+          json(create(code, name, "guest" + papers.size() + "@example.test"), 201)
+              .path("key")
+              .asString();
+      val paper = json(start(code, key), 200);
+      val attempt = paper.path("id").asString();
+      val written = AttemptApi.answer(questionId(paper), Map.of("text", "Because"), 0);
+      json(save(code, key, attempt, written), 200);
+      json(handIn(code, key, attempt), 200);
+      papers.put("guest " + name, attempt);
+    }
+    for (val id : List.of("student1", "student2", "student3")) {
+      score(papers.get(id), 1, 2, null);
+    }
+    score(papers.get("guest mai"), 1, 2, null);
+    json(
+        release(
+            round,
+            List.of(
+                choice("studentId", id(students.get(2)), papers.get("student2"), 2),
+                choice("studentId", id(students.get(3)), papers.get("student3"), 2),
+                choice("guestId", guestOf(papers.get("guest mai")), papers.get("guest mai"), 2))),
+        200);
+    score(papers.get("student3"), 2, 1, "Again");
+    score(papers.get("guest mai"), 2, 1, "Again");
+    json(
+        command(
+            round,
+            "invalidate",
+            Map.of("studentIds", List.of(id(students.get(4))), "reason", "Why")),
+        200);
+    json(
+        command(
+            round, "restrict", Map.of("studentIds", List.of(id(students.get(5))), "reason", "Why")),
+        200);
+    json(alias(round, guestOf(papers.get("guest Đặng Khách")), "Bí Danh"), 200);
+
+    // When
+    val all = listed(round, "");
+
+    // Then: the list itself is what was set up.
+    assertEquals(10, all.size());
+    assertEquals(
+        Set.of("TO_MARK", "READY", "RELEASED", "CHANGED", ""),
+        all.stream()
+            .map(seat -> seat.path("paperStatus").asString(""))
+            .collect(Collectors.toSet()));
+
+    // And every filter picks, in order, the seats whose own fields say so.
+    for (val status : List.of("NOT_STARTED", "IN_PROGRESS", "HANDED_IN", "ABSENT", "RESTRICTED")) {
+      agrees(round, all, "status=" + status, seat -> text(seat, "status").equals(status));
+    }
+    for (val paper : List.of("TO_MARK", "READY", "RELEASED", "CHANGED")) {
+      agrees(round, all, "paperStatus=" + paper, seat -> text(seat, "paperStatus").equals(paper));
+    }
+    final Predicate<JsonNode> releasable =
+        seat -> List.of("READY", "CHANGED").contains(text(seat, "paperStatus"));
+    agrees(round, all, "paperStatus=READY&paperStatus=CHANGED", releasable);
+    agrees(round, all, "entry=LINK", seat -> text(seat, "entry").equals("LINK"));
+    agrees(round, all, "entry=AUDIENCE", seat -> text(seat, "entry").equals("AUDIENCE"));
+    agrees(round, all, "classId=" + classId, seat -> !seat.path("classIds").isEmpty());
+    agrees(round, all, "classId=999999999", seat -> false);
+    agrees(round, all, "q=dang", seat -> text(seat, "name").equals("Đặng Khách"));
+    agrees(round, all, "q=BI+DANH", seat -> text(seat, "alias").equals("Bí Danh"));
+    agrees(round, all, "q=guest7%40", seat -> text(seat, "email").startsWith("guest7@"));
+    agrees(
+        round,
+        all,
+        "q=mai&entry=LINK&status=HANDED_IN&paperStatus=CHANGED",
+        seat -> text(seat, "entry").equals("LINK") && text(seat, "name").equals("mai"));
+    agrees(round, all, "q=mai&classId=" + classId + "&entry=LINK", seat -> false);
+
+    // And the counts are those of the same rules.
+    val counts = api.json(api.get(teacher, path(round) + "/participants/counts"), 200);
+    assertEquals(all.size(), counts.path("total").asInt());
+    assertEquals(all.stream().filter(releasable).count(), counts.path("releasable").asLong());
+    assertEquals(2, counts.path("remindable").asInt());
+
+    // And a paper's neighbours follow the same order.
+    val opened =
+        all.stream()
+            .filter(seat -> !text(seat, "openAttemptId").isEmpty())
+            .filter(seat -> text(seat, "voidedAt").isEmpty())
+            .map(seat -> text(seat, "openAttemptId"))
+            .toList();
+    for (int i = 0; i < opened.size(); i++) {
+      val paper = api.json(api.get(teacher, "/api/exam-attempts/" + opened.get(i)), 200);
+      assertEquals(i == 0 ? "" : opened.get(i - 1), text(paper, "previousAttemptId"));
+      assertEquals(i == opened.size() - 1 ? "" : opened.get(i + 1), text(paper, "nextAttemptId"));
+    }
+
+    // And a paper past its time reads as handed in before anything has stored that.
+    clock.advance(Duration.ofMinutes(31));
+    val overdue = listed(round, "");
+    agrees(round, overdue, "status=HANDED_IN", seat -> text(seat, "status").equals("HANDED_IN"));
+    agrees(round, overdue, "status=IN_PROGRESS", seat -> false);
+
+    // And once the round is over, whoever never started is absent and nobody is reminded.
+    close(round);
+    agrees(
+        round,
+        listed(round, ""),
+        "status=ABSENT",
+        seat -> text(seat, "studentId").equals(id(students.get(7))));
+    assertEquals(
+        0,
+        api.json(api.get(teacher, path(round) + "/participants/counts"), 200)
+            .path("remindable")
+            .asInt());
+  }
+
+  @Test
   void restrictAliasVoidAndRemindTakeGuestsBesideStudents() throws Exception {
     // Given
     val round = assign("Open day", 2);
@@ -916,6 +1055,7 @@ class GuestExamLinkTest {
     val routes =
         List.of(
             new Route("GET", at + "/participants", null),
+            new Route("GET", at + "/participants/counts", null),
             new Route("POST", at + "/participants/restrict", command),
             new Route("POST", at + "/participants/restore", command),
             new Route("POST", at + "/participants/invalidate", command),
@@ -1205,6 +1345,58 @@ class GuestExamLinkTest {
         .param("id", Long.valueOf(attemptId))
         .query(String.class)
         .single();
+  }
+
+  private JsonNode essayRound() throws Exception {
+    val essays =
+        api.json(api.post(teacher, AssessmentApi.EXAMS, essayExam()), 201).path("id").asString();
+    return api.json(
+        api.post(
+            teacher,
+            ROUNDS,
+            Map.of(
+                "questionSetId",
+                essays,
+                "settings",
+                with(releasing(settings("Essay", classId)), "releaseAtHandIn", false))),
+        201);
+  }
+
+  private void score(
+      final String attempt, final int gradeNumber, final int points, final String reason)
+      throws Exception {
+    val paper = api.json(api.get(teacher, "/api/exam-attempts/" + attempt), 200);
+    val body = new HashMap<String, Object>();
+    body.put("gradeNumber", gradeNumber);
+    body.put("reason", reason);
+    body.put("items", List.of(Map.of("questionRevisionId", questionId(paper), "points", points)));
+    api.json(api.post(teacher, "/api/exam-attempts/" + attempt + "/grades", body), 200);
+  }
+
+  private List<JsonNode> listed(final JsonNode round, final String query) throws Exception {
+    val items = new ArrayList<JsonNode>();
+    api.json(api.get(teacher, path(round) + "/participants?first=100&" + query), 200)
+        .path("items")
+        .forEach(items::add);
+    return items;
+  }
+
+  private void agrees(
+      final JsonNode round,
+      final List<JsonNode> all,
+      final String query,
+      final Predicate<JsonNode> expected)
+      throws Exception {
+    assertEquals(all.stream().filter(expected).toList(), listed(round, query), query);
+  }
+
+  private static String text(final JsonNode node, final String field) {
+    val value = node.path(field);
+    return value.isNull() || value.isMissingNode() ? "" : value.asString();
+  }
+
+  private static String id(final Person person) {
+    return person.id().toString();
   }
 
   private static Map<String, Object> essayExam() {

@@ -130,6 +130,29 @@ public interface ExamRoundParticipantJpaRepository
       value =
           """
           SELECT p.* FROM exam_round_participant p
+           WHERE p.round_id = :roundId
+             AND (p.student_id = ANY(CAST(:studentIds AS bigint[]))
+                  OR p.guest_id = ANY(CAST(:guestIds AS bigint[])))
+          """,
+      nativeQuery = true)
+  List<ExamRoundParticipantEntity> ofSeats(
+      @Param("roundId") Long roundId,
+      @Param("studentIds") Long[] studentIds,
+      @Param("guestIds") Long[] guestIds);
+
+  @Query(
+      value =
+          """
+          SELECT p.* FROM exam_round_participant p
+           WHERE p.round_id = :roundId AND p.alias IS NOT NULL
+          """,
+      nativeQuery = true)
+  List<ExamRoundParticipantEntity> aliased(@Param("roundId") Long roundId);
+
+  @Query(
+      value =
+          """
+          SELECT p.* FROM exam_round_participant p
            WHERE p.round_id = ANY(CAST(:roundIds AS bigint[]))
              AND (p.student_id = CAST(:studentId AS bigint) OR p.guest_id = CAST(:guestId AS bigint))
           """,

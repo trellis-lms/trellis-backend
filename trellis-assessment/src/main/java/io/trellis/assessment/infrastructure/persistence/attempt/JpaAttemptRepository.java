@@ -147,6 +147,16 @@ class JpaAttemptRepository implements AttemptRepository {
   }
 
   @Override
+  public List<ExamAttempt> ofTakers(final Long roundId, final Collection<Taker> takers) {
+    if (takers.isEmpty()) {
+      return List.of();
+    }
+    return attempts.ofTakers(roundId, SeatIds.students(takers), SeatIds.guests(takers)).stream()
+        .map(mapper::toDomain)
+        .toList();
+  }
+
+  @Override
   public List<ExamAttempt> ofTaker(final Taker taker, final Collection<Long> roundIds) {
     if (roundIds.isEmpty()) {
       return List.of();

@@ -50,6 +50,16 @@ class RoundAliasRequest(BaseModel):
     reason: str | None = None
 
 
+class RoundParticipantCountsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    releasable: int
+    remindable: int
+    total: int
+
+
 class Status11(StrEnum):
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
@@ -120,3 +130,13 @@ class RoundRestrictionRequest(BaseModel):
     student_ids: Annotated[
         list[str] | None, Field(alias="studentIds", max_length=500, min_length=0)
     ] = None
+
+
+class RoundParticipantPage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool | None, Field(alias="hasNext")] = None
+    items: list[RoundParticipantView]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None

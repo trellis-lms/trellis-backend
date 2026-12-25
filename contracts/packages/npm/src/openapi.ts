@@ -769,6 +769,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exam-rounds/{id}/participants/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countExamRoundParticipants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exam-rounds/{id}/participants/invalidate": {
         parameters: {
             query?: never;
@@ -5394,6 +5410,19 @@ export interface components {
             items: components["schemas"]["RoundListItemView"][];
             nextCursor?: string;
         };
+        RoundParticipantCountsView: {
+            /** Format: int32 */
+            releasable: number;
+            /** Format: int32 */
+            remindable: number;
+            /** Format: int32 */
+            total: number;
+        };
+        RoundParticipantPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["RoundParticipantView"][];
+            nextCursor?: string;
+        };
         RoundParticipantsView: {
             items: components["schemas"]["RoundParticipantView"][];
         };
@@ -7959,7 +7988,15 @@ export interface operations {
     };
     listExamRoundParticipants: {
         parameters: {
-            query?: never;
+            query?: {
+                after?: string;
+                classId?: string;
+                entry?: "AUDIENCE" | "LINK";
+                first?: number;
+                paperStatus?: ("TO_MARK" | "READY" | "RELEASED" | "CHANGED")[];
+                q?: string;
+                status?: "NOT_STARTED" | "IN_PROGRESS" | "HANDED_IN" | "ABSENT" | "RESTRICTED";
+            };
             header?: never;
             path: {
                 id: string;
@@ -7974,7 +8011,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RoundParticipantsView"];
+                    "*/*": components["schemas"]["RoundParticipantPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -8011,6 +8048,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoundParticipantsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    countExamRoundParticipants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundParticipantCountsView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

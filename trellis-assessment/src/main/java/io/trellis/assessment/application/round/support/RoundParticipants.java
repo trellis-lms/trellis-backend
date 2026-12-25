@@ -16,13 +16,13 @@ import io.trellis.assessment.domain.round.model.ChosenSeats;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.assessment.domain.round.model.Taker;
+import io.trellis.assessment.domain.round.policy.SeatOrder;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
 import io.trellis.common.error.ConflictException;
 import java.time.Instant;
-import java.util.Comparator;
+import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/** The seats of one round as the teacher sees them. */
+/** Builds the seats of a round as the teacher sees them, and resolves the ones a command names. */
 @Service
 @RequiredArgsConstructor
 public class RoundParticipants {
@@ -47,8 +47,21 @@ public class RoundParticipants {
   private final AttemptRepository attemptRepository;
   private final PaperStandings standings;
 
-  public RoundParticipantsView viewOf(final ExamRound round) {
-    final Set<Taker> seats = roster.seatsOf(List.of(round)).get(round.id());
+  /** The seats a command changed, in the order of the round's list. */
+  public RoundParticipantsView changedOf(final ExamRound round, final Collection<Taker> seats) {
+    final Map<Taker, TakerNames.SeatName> names = takerNames.of(seats);
+    final List<Taker> ordered =
+        seats.stream()
+            .sorted(
+                SeatOrder.byName(
+                    taker -> names.getOrDefault(taker, TakerNames.SeatName.UNKNOWN).name()))
+            .toList();
+    return new RoundParticipantsView(viewsOf(round, ordered, names));
+  }
+
+  /** These seats of the round, in the order given; only what is theirs is loaded. */
+  public List<RoundParticipantView> viewsOf(
+      final ExamRound round, final List<Taker> seats, final Map<Taker, TakerNames.SeatName> names) {
     final Set<Long> reachable = roster.activeStudentsOf(round);
     final Map<Long, List<String>> classIds =
         classRoster.activeMembersOf(round.settings().classIds()).stream()
@@ -58,13 +71,12 @@ public class RoundParticipants {
                     Collectors.mapping(
                         member -> member.classId().toString(), Collectors.toList())));
     final Map<Taker, RoundParticipant> rows =
-        roundRepository.participantsOf(round.id()).stream()
+        roundRepository.participantsOf(round.id(), seats).stream()
             .collect(Collectors.toMap(RoundParticipant::taker, Function.identity()));
-    final Map<Taker, TakerNames.SeatName> names = takerNames.of(seats);
     final Instant now = clock.now();
     final RoundState state = round.stateAt(now);
     final Map<Taker, List<ExamAttempt>> attempts =
-        attemptRepository.ofRound(round.id()).stream()
+        attemptRepository.ofTakers(round.id(), seats).stream()
             .collect(Collectors.groupingBy(ExamAttempt::taker));
     final Map<Taker, List<ExamAttempt>> handedIn = new HashMap<>();
     attempts.forEach((taker, own) -> handedIn.put(taker, handedInOf(own, now)));
@@ -72,66 +84,44 @@ public class RoundParticipants {
         standings.of(
             handedIn.values().stream().flatMap(List::stream).map(ExamAttempt::id).toList());
 
-    return new RoundParticipantsView(
-        seats.stream()
-            // By name, then by id, so that two seats with one name keep their places.
-            .sorted(
-                Comparator.comparing(
-                        (Taker taker) ->
-                            names.getOrDefault(taker, TakerNames.SeatName.UNKNOWN).name(),
-                        String.CASE_INSENSITIVE_ORDER)
-                    .thenComparing(taker -> Long.toString(taker.seatKey())))
-            .map(
-                taker -> {
-                  final RoundParticipant row = rows.get(taker);
-                  final List<ExamAttempt> own = attempts.getOrDefault(taker, List.of());
-                  final List<ExamAttempt> papers = handedIn.getOrDefault(taker, List.of());
-                  final Optional<ExamAttempt> paper =
-                      papers.isEmpty() ? Optional.empty() : Optional.of(papers.getLast());
-                  final Instant voidedAt = row == null ? null : row.invalidatedAt();
-                  final Optional<PaperStandings.Standing> current =
-                      paper.filter(last -> voidedAt == null).map(last -> standing.get(last.id()));
-                  final TakerNames.SeatName name =
-                      names.getOrDefault(taker, TakerNames.SeatName.UNKNOWN);
-                  return new RoundParticipantView(
-                      taker.studentIdText(),
-                      taker.guestIdText(),
-                      name.name(),
-                      name.guestEmail(),
-                      row == null ? null : row.alias(),
-                      statusOf(row, state, own, now),
-                      row == null ? RoundSeatEntry.AUDIENCE : row.entry(),
-                      classIds.getOrDefault(taker.studentId(), List.of()),
-                      // A link seat's way in is the link, not a class.
-                      linked(row) || reachable.contains(taker.studentId()),
-                      row == null ? null : row.startedAt(),
-                      paper.map(ExamAttempt::handedInAt).orElse(null),
-                      paper.map(ExamAttempt::handInKind).orElse(null),
-                      paper.map(last -> round.settings().late(last.handedInAt())).orElse(false),
-                      current.map(PaperStandings.Standing::status).orElse(null),
-                      current.map(PaperStandings.Standing::score).orElse(null),
-                      current.map(PaperStandings.Standing::maxScore).orElse(null),
-                      paper.map(last -> last.id().toString()).orElse(null),
-                      openOf(papers, standing),
-                      current.map(PaperStandings.Standing::number).orElse(null),
-                      current.map(PaperStandings.Standing::releasedAt).orElse(null),
-                      voidedAt);
-                })
-            .toList());
-  }
-
-  /** The seats with a handed-in paper and none running. */
-  public Set<Taker> handedInTakersOf(final ExamRound round) {
-    final Instant now = clock.now();
-    final Map<Boolean, Set<Taker>> byRunning =
-        attemptRepository.ofRound(round.id()).stream()
-            .collect(
-                Collectors.partitioningBy(
-                    attempt -> attempt.active(now),
-                    Collectors.mapping(ExamAttempt::taker, Collectors.toSet())));
-    final Set<Taker> handedIn = new HashSet<>(byRunning.get(false));
-    handedIn.removeAll(byRunning.get(true));
-    return handedIn;
+    return seats.stream()
+        .map(
+            taker -> {
+              final RoundParticipant row = rows.get(taker);
+              final List<ExamAttempt> own = attempts.getOrDefault(taker, List.of());
+              final List<ExamAttempt> papers = handedIn.getOrDefault(taker, List.of());
+              final Optional<ExamAttempt> paper =
+                  papers.isEmpty() ? Optional.empty() : Optional.of(papers.getLast());
+              final Instant voidedAt = row == null ? null : row.invalidatedAt();
+              final Optional<PaperStandings.Standing> current =
+                  paper.filter(last -> voidedAt == null).map(last -> standing.get(last.id()));
+              final TakerNames.SeatName name =
+                  names.getOrDefault(taker, TakerNames.SeatName.UNKNOWN);
+              return new RoundParticipantView(
+                  taker.studentIdText(),
+                  taker.guestIdText(),
+                  name.name(),
+                  name.guestEmail(),
+                  row == null ? null : row.alias(),
+                  statusOf(row, state, own, now),
+                  row == null ? RoundSeatEntry.AUDIENCE : row.entry(),
+                  classIds.getOrDefault(taker.studentId(), List.of()),
+                  // A link seat's way in is the link, not a class.
+                  linked(row) || reachable.contains(taker.studentId()),
+                  row == null ? null : row.startedAt(),
+                  paper.map(ExamAttempt::handedInAt).orElse(null),
+                  paper.map(ExamAttempt::handInKind).orElse(null),
+                  paper.map(last -> round.settings().late(last.handedInAt())).orElse(false),
+                  current.map(PaperStandings.Standing::status).orElse(null),
+                  current.map(PaperStandings.Standing::score).orElse(null),
+                  current.map(PaperStandings.Standing::maxScore).orElse(null),
+                  paper.map(last -> last.id().toString()).orElse(null),
+                  openOf(papers, standing),
+                  current.map(PaperStandings.Standing::number).orElse(null),
+                  current.map(PaperStandings.Standing::releasedAt).orElse(null),
+                  voidedAt);
+            })
+        .toList();
   }
 
   /**
@@ -141,8 +131,9 @@ public class RoundParticipants {
   public Map<Taker, RoundParticipant> requireReachable(
       final ExamRound round, final ChosenSeats seats) {
     final Set<Long> reachable = roster.activeStudentsOf(round);
+    // Read first as ids alone, so that only the named seats' rows are loaded.
     final Map<Taker, RoundParticipant> rows =
-        roundRepository.participantsOf(round.id()).stream()
+        roundRepository.participantsOf(round.id(), takersOf(seats, taker -> true)).stream()
             .collect(Collectors.toMap(RoundParticipant::taker, Function.identity()));
     final Map<Taker, RoundParticipant> chosen = new LinkedHashMap<>();
     takersOf(
@@ -218,6 +209,11 @@ public class RoundParticipants {
     if (!attempts.isEmpty()) {
       return RoundParticipantStatus.HANDED_IN;
     }
+    return idleStatus(state);
+  }
+
+  /** What a seat that never started reads as. */
+  static RoundParticipantStatus idleStatus(final RoundState state) {
     return state == RoundState.CLOSED || state == RoundState.ARCHIVED
         ? RoundParticipantStatus.ABSENT
         : RoundParticipantStatus.NOT_STARTED;

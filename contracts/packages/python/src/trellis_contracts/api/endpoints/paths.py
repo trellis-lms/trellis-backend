@@ -140,6 +140,7 @@ class ExamRoundParticipantPaths:
 
     SET_EXAM_ROUND_GUEST_ALIAS: Final = "/api/exam-rounds/{id}/guests/{guestId}/alias"
     LIST_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants"
+    COUNT_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/counts"
     INVALIDATE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/invalidate"
     RESTORE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restore"
     RESTRICT_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restrict"

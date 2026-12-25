@@ -189,6 +189,14 @@ public final class AssessmentErrors {
         AssessmentMessages.REMINDER_GUESTS);
   }
 
+  public static ValidationException roundReminderNobody() {
+    return invalidRound(
+        AssessmentErrorCode.EXAM_ROUND_INVALID,
+        AssessmentMessages.Fields.STUDENT_IDS,
+        AssessmentViolationCodes.REQUIRED,
+        AssessmentMessages.REMINDER_NOBODY);
+  }
+
   /** A command that needs a seat and names none. */
   public static ValidationException roundSeatsRequired() {
     return invalidRound(

@@ -1,23 +1,33 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.dto.PaperStatus;
+import io.trellis.assessment.api.dto.RoundParticipantStatus;
+import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.grading.usecase.ReleaseResultsUseCase;
+import io.trellis.assessment.application.round.usecase.participants.CountRoundParticipantsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.InvalidateRoundParticipantsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.ListRoundParticipantsUseCase;
+import io.trellis.assessment.application.round.usecase.participants.ParticipantQuery;
 import io.trellis.assessment.application.round.usecase.participants.RestrictRoundParticipantsUseCase;
 import io.trellis.assessment.application.round.usecase.participants.SendRoundReminderUseCase;
 import io.trellis.assessment.application.round.usecase.participants.SetRoundAliasUseCase;
 import io.trellis.assessment.application.round.view.CreatedRoundReminderView;
+import io.trellis.assessment.application.round.view.RoundParticipantCountsView;
+import io.trellis.assessment.application.round.view.RoundParticipantView;
 import io.trellis.assessment.application.round.view.RoundParticipantsView;
 import io.trellis.assessment.domain.round.model.ChosenSeats;
 import io.trellis.assessment.web.rest.dto.grading.ReleaseRequest;
 import io.trellis.assessment.web.rest.dto.rounds.RoundAliasRequest;
+import io.trellis.assessment.web.rest.dto.rounds.RoundParticipantPage;
 import io.trellis.assessment.web.rest.dto.rounds.RoundReminderRequest;
 import io.trellis.assessment.web.rest.dto.rounds.RoundRestrictionRequest;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
+import io.trellis.common.page.CursorPage;
 import jakarta.validation.Valid;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +37,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -37,6 +48,7 @@ import org.springframework.web.bind.annotation.RestController;
 class ExamRoundParticipantController {
 
   private final ListRoundParticipantsUseCase listParticipants;
+  private final CountRoundParticipantsUseCase countParticipants;
   private final RestrictRoundParticipantsUseCase restrictParticipants;
   private final SetRoundAliasUseCase setAlias;
   private final SendRoundReminderUseCase sendReminder;
@@ -44,9 +56,26 @@ class ExamRoundParticipantController {
   private final ReleaseResultsUseCase releaseResults;
 
   @GetMapping("/participants")
-  public RoundParticipantsView listExamRoundParticipants(
+  public RoundParticipantPage listExamRoundParticipants(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestParam(required = false) final String q,
+      @RequestParam(required = false) final String classId,
+      @RequestParam(required = false) final RoundSeatEntry entry,
+      @RequestParam(required = false) final RoundParticipantStatus status,
+      @RequestParam(required = false) final Set<PaperStatus> paperStatus,
+      @RequestParam(defaultValue = "" + ListRoundParticipantsUseCase.DEFAULT_FIRST) final int first,
+      @RequestParam(required = false) final String after) {
+    final CursorPage<RoundParticipantView> page =
+        listParticipants.execute(
+            ctx, id, new ParticipantQuery(q, classId, entry, status, paperStatus), first, after);
+    return new RoundParticipantPage(page.items(), page.nextCursor(), page.hasNext());
+  }
+
+  @GetMapping("/participants/counts")
+  public RoundParticipantCountsView countExamRoundParticipants(
       final RequestContext ctx, @PathVariable final String id) {
-    return listParticipants.execute(ctx, id);
+    return countParticipants.execute(ctx, id);
   }
 
   @PostMapping("/participants/restrict")
@@ -115,6 +144,7 @@ class ExamRoundParticipantController {
       @RequestHeader(name = HttpHeaderNames.IDEMPOTENCY_KEY, required = false)
           final String idempotencyKey,
       @Valid @RequestBody final RoundReminderRequest request) {
-    return sendReminder.execute(ctx, id, request.seats(), request.text(), idempotencyKey);
+    return sendReminder.execute(
+        ctx, id, request.studentIds(), request.guestIds(), request.text(), idempotencyKey);
   }
 }

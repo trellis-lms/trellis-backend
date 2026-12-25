@@ -14,12 +14,14 @@ import io.trellis.assessment.domain.round.model.ChosenSeats;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import java.time.Instant;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,8 +61,9 @@ public class RestrictRoundParticipantsUseCase {
     }
     final Instant now = clock.now();
 
-    for (final RoundParticipant participant :
-        participants.requireReachable(round, seats).values()) {
+    final Map<Taker, RoundParticipant> chosen = participants.requireReachable(round, seats);
+
+    for (final RoundParticipant participant : chosen.values()) {
       if ((participant.restrictedAt() != null) == restrict) {
         throw RoundParticipants.stateRefusal(participant.taker());
       }
@@ -73,6 +76,6 @@ public class RestrictRoundParticipantsUseCase {
           participant.taker(),
           why);
     }
-    return participants.viewOf(round);
+    return participants.changedOf(round, chosen.keySet());
   }
 }

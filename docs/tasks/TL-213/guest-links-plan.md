@@ -308,6 +308,14 @@ in class averages (G23 stays). Coding starts after the live challenge backend is
 - Restoring a restricted guest takes their place again even when the round has filled meanwhile; the 500 limit is
   checked at a first start only (G26).
 
+**Participants are paged** (with slice 4's branch)
+- `GET .../participants` pages, searches and filters in SQL (`ParticipantStatement`), ordered by folded name then seat
+  key; previous/next on a paper follows the same order (`SeatOrder`). `.../participants/counts` gives total,
+  remindable and releasable. Commands answer with the seats they changed.
+- A reminder with no `studentIds` goes to the audience still able to do the round: not restricted, not voided, not
+  handed in without a running attempt.
+- The paper view still reads the whole roster and its papers to find the neighbours.
+
 **Left for later slices** (after slice 4)
 - Slice 5: nothing clears guest details or sweeps guests that never started; the flag stays off in production until then.
-- Slice 6: the reminder dialog counts the skipped guests itself.
+- Slice 6: the reminder dialog needs how many guests are skipped; `.../participants/counts` does not say.

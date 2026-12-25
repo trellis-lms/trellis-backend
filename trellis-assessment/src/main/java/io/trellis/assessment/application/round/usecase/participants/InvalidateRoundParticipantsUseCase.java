@@ -75,15 +75,15 @@ public class InvalidateRoundParticipantsUseCase {
         paper ->
             inboxItems.markRead(
                 round.ownerId(), InboxItemKind.HAND_IN, InboxTargetType.EXAM_ATTEMPT, paper.id()));
-    return participants.viewOf(round);
+    return participants.changedOf(round, chosen);
   }
 
   /** Seats of the round, students who left its classes included; none already voided. */
   private Set<Taker> chosen(final ExamRound round, final ChosenSeats seats) {
     final Set<Taker> held = roster.seatsOf(List.of(round)).get(round.id());
     final Set<Taker> chosen = RoundParticipants.takersOf(seats, held::contains);
-    roundRepository.participantsOf(round.id()).stream()
-        .filter(row -> row.invalidatedAt() != null && chosen.contains(row.taker()))
+    roundRepository.participantsOf(round.id(), chosen).stream()
+        .filter(row -> row.invalidatedAt() != null)
         .findFirst()
         .ifPresent(
             row -> {

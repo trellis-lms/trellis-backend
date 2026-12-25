@@ -42,6 +42,17 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### A round's participants come a page at a time
+
+- **What changed:** the list of an exam round's participants is returned in pages of 20 (up to 100),
+  ordered by name without regard to case or Vietnamese marks, and can be searched and filtered. The
+  totals the screen needs have their own address, `.../participants/counts`. Restricting, restoring,
+  renaming, voiding and releasing now answer with only the rows they changed, not the whole list.
+- **Who is affected:** programs that read the participants list and expect everyone in one answer,
+  or refresh their whole list from the answer to one of those commands.
+- **What to do:** follow `nextCursor` while `hasNext` is true, and replace only the returned rows.
+  To remind everyone who can still do a round, leave `studentIds` out of the reminder.
+
 ### A teacher's lists can hold people without an account
 
 - **What changed:** an exam round's participants, a handed-in paper and the gradebook can now show a

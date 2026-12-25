@@ -48,6 +48,12 @@ public interface RoundRepository {
 
   List<RoundParticipant> participantsOf(Long roundId);
 
+  /** What the round keeps about these seats. */
+  List<RoundParticipant> participantsOf(Long roundId, Collection<Taker> takers);
+
+  /** The seats the round names differently. */
+  List<RoundParticipant> aliasedParticipantsOf(Long roundId);
+
   /** Writes the alias and restriction of one seat, adding the row if there is none. */
   void saveParticipant(Long roundId, RoundParticipant participant, Instant now);
 

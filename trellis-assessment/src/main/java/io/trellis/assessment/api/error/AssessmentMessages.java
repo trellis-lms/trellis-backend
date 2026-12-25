@@ -61,6 +61,7 @@ public final class AssessmentMessages {
   public static final String ROUND_PARTICIPANT_STATE = "Not possible for student %s now";
   public static final String ROUND_GUEST_NOT_FOUND = "Guest %s is not in the round";
   public static final String ROUND_GUEST_STATE = "Not possible for guest %s now";
+  public static final String REMINDER_NOBODY = "Nobody is left to remind";
   public static final String REMINDER_GUESTS = "Reminders are never sent to guests";
   public static final String SEAT_ONE_ID = "%s takes a studentId or a guestId, not both";
   public static final String ALIAS_LENGTH = "alias must hold 1 to %s characters";

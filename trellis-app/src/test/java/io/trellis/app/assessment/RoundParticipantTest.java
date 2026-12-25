@@ -13,19 +13,25 @@ import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
+import io.trellis.assessment.domain.gradebook.policy.SearchFold;
 import io.trellis.common.time.MutableClock;
+import jakarta.persistence.EntityManagerFactory;
 import java.net.http.HttpResponse;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
@@ -44,6 +50,7 @@ class RoundParticipantTest {
   private final IdentityFixtures identities;
   private final MutableClock clock;
   private final JdbcClient jdbc;
+  private final EntityManagerFactory entityManagers;
   private RoundApi api;
   private Person teacher;
   private Person first;
@@ -103,7 +110,8 @@ class RoundParticipantTest {
 
     // Then
     assertEquals("RESTRICTED", studentOf(restricted, first).path("status").asString());
-    assertEquals("NOT_STARTED", studentOf(restricted, second).path("status").asString());
+    assertEquals(1, restricted.size());
+    assertEquals("NOT_STARTED", studentOf(participants(round), second).path("status").asString());
     api.json(restrict(round, "restrict", who, REASON), 409);
     api.json(restrict(round, "restrict", List.of(api.student().id().toString()), REASON), 404);
     val restored = api.json(restrict(round, "restore", who, REASON), 200).path("items");
@@ -181,6 +189,116 @@ class RoundParticipantTest {
   }
 
   @Test
+  void aReminderWithNoListGoesToEveryoneStillAbleAndAnEmptyListToNobody() throws Exception {
+    // Given: more students than one command may name, one handed in, one restricted, one voided.
+    val handedIn = api.student();
+    val voided = api.student();
+    for (val student : List.of(handedIn, voided)) {
+      api.join(teacher, classId, student);
+    }
+    val round = assign(settings("R", classId));
+    val attempts = new AttemptApi(api);
+    val paper = attempts.started(handedIn, round);
+    api.json(attempts.handIn(handedIn, paper, List.of()), 200);
+    attempts.started(second, round);
+    api.json(restrict(round, "restrict", List.of(first.id().toString()), REASON), 200);
+    api.json(restrict(round, "invalidate", List.of(voided.id().toString()), REASON), 200);
+    val reminders = path(round) + "/reminders";
+
+    // When & Then: an empty list names nobody.
+    api.json(api.post(teacher, reminders, Map.of("studentIds", List.of(), "text", "Hi")), 422);
+    assertEquals(0, reminderNotices(round));
+    assertEquals(1, counts(round).path("remindable").asInt());
+
+    // When & Then: no list reaches the one still working.
+    val sent = api.json(api.post(teacher, reminders, Map.of("text", "Hi")), 201);
+    assertEquals(1, sent.path("recipientCount").asInt());
+    assertEquals(1, reminderNotices(round));
+    api.json(
+        api.post(
+            teacher,
+            reminders,
+            Map.of("studentIds", List.of(handedIn.id().toString()), "text", "Hi")),
+        409);
+  }
+
+  @Test
+  void pagesWalkEverySeatOnceByFoldedNameThenSeat() throws Exception {
+    // Given: names that differ only by marks or case, and three that are the same.
+    val names = List.of("Đào", "dao", "Dung", "Ân", "an", "Mai", "Mai", "Mai", "Bình", "Zed");
+    named(first, "Ẩn Danh");
+    named(second, "Công");
+    val everyone = new ArrayList<Person>(List.of(first, second));
+    for (val name : names) {
+      val student = named(api.student(), name);
+      api.join(teacher, classId, student);
+      everyone.add(student);
+    }
+    val round = assign(settings("R", classId));
+
+    // When
+    val walked = new ArrayList<String>();
+    var after = "";
+    var pages = 0;
+    do {
+      val page = page(round, "first=5" + after);
+      page.path("items").forEach(item -> walked.add(item.path("studentId").asString()));
+      after =
+          page.path("hasNext").asBoolean() ? "&after=" + page.path("nextCursor").asString() : "";
+      pages++;
+    } while (!after.isEmpty());
+
+    // Then
+    assertEquals(3, pages);
+    assertEquals(everyone.size(), walked.size());
+    assertEquals(everyone.size(), Set.copyOf(walked).size());
+    assertEquals(
+        everyone.stream()
+            .sorted(
+                Comparator.comparing((Person person) -> SearchFold.fold(nameOf(person)))
+                    .thenComparing(Person::id))
+            .map(person -> person.id().toString())
+            .toList(),
+        walked);
+    assertEquals(1, page(round, "first=0").path("items").size());
+    assertEquals(everyone.size(), page(round, "first=1000").path("items").size());
+    assertEquals(everyone.size(), page(round, "").path("items").size());
+
+    // And a cursor is a place in the order, whatever the filter; a made-up one is refused.
+    val cursor = page(round, "first=5").path("nextCursor").asString();
+    val narrowed = page(round, "q=mai&after=" + cursor).path("items");
+    assertEquals(3, narrowed.size());
+    assertEquals(0, page(round, "q=an&after=" + cursor).path("items").size());
+    val refused = api.json(api.get(teacher, path(round) + "/participants?after=nonsense"), 400);
+    assertEquals("INVALID_CURSOR", refused.path("code").asString());
+    for (val bad : List.of("entry=GUEST", "status=GONE", "paperStatus=NONE")) {
+      api.json(api.get(teacher, path(round) + "/participants?" + bad), 400);
+    }
+  }
+
+  @Test
+  void aPageAndTheCountsTakeAsManyStatementsForAFewSeatsAsForMany() throws Exception {
+    // Given
+    val round = assign(settings("R", classId));
+    val attempts = new AttemptApi(api);
+    val paper = attempts.started(first, round);
+    api.json(attempts.handIn(first, paper, List.of()), 200);
+    val list = path(round) + "/participants?first=20";
+    val counts = path(round) + "/participants/counts";
+    val fewList = statementsFor(list);
+    val fewCounts = statementsFor(counts);
+
+    // When
+    for (int i = 0; i < 25; i++) {
+      api.join(teacher, classId, api.student());
+    }
+
+    // Then
+    assertEquals(fewList, statementsFor(list));
+    assertEquals(fewCounts, statementsFor(counts));
+  }
+
+  @Test
   void aClassWithAScheduledOrOpenRoundCannotBeArchived() throws Exception {
     // Given
     val opens = clock.instant().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
@@ -238,6 +356,46 @@ class RoundParticipantTest {
   private JsonNode assign(final Map<String, Object> settings) throws Exception {
     return api.json(
         api.post(teacher, ROUNDS, Map.of("questionSetId", examId, "settings", settings)), 201);
+  }
+
+  private JsonNode page(final JsonNode round, final String query) throws Exception {
+    return api.json(api.get(teacher, path(round) + "/participants?" + query), 200);
+  }
+
+  private JsonNode counts(final JsonNode round) throws Exception {
+    return api.json(api.get(teacher, path(round) + "/participants/counts"), 200);
+  }
+
+  private Person named(final Person person, final String name) {
+    jdbc.sql("UPDATE users SET display_name = :name WHERE id = :id")
+        .param("name", name)
+        .param("id", person.id())
+        .update();
+    return person;
+  }
+
+  private String nameOf(final Person person) {
+    return jdbc.sql("SELECT display_name FROM users WHERE id = :id")
+        .param("id", person.id())
+        .query(String.class)
+        .single();
+  }
+
+  private long statementsFor(final String path) throws Exception {
+    final Statistics statistics = entityManagers.unwrap(SessionFactory.class).getStatistics();
+    statistics.setStatisticsEnabled(true);
+    try {
+      // Background jobs share the factory, so the quietest of a few readings is the request's own.
+      long quietest = Long.MAX_VALUE;
+      for (int reading = 0; reading < 5; reading++) {
+        statistics.clear();
+        api.json(api.get(teacher, path), 200);
+        quietest = Math.min(quietest, statistics.getPrepareStatementCount());
+      }
+      return quietest;
+    } finally {
+      statistics.setStatisticsEnabled(false);
+    }
   }
 
   private HttpResponse<String> archiveClass() throws Exception {
