@@ -9,15 +9,19 @@ import io.trellis.learningcontent.application.videolesson.usecase.assigning.Assi
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetAssignmentStudentUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetClassCardFiguresUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetVideoAssignmentUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListAssignmentStudentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListClassVideoAssignmentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListLessonAssignmentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.RemindVideoAssignmentUseCase;
 import io.trellis.learningcontent.application.videolesson.view.AssignmentStudentView;
 import io.trellis.learningcontent.application.videolesson.view.ClassCardFiguresView;
 import io.trellis.learningcontent.application.videolesson.view.CreatedAssignmentReminderView;
+import io.trellis.learningcontent.application.videolesson.view.RosterStudentView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentDetailView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentView;
+import io.trellis.learningcontent.domain.videolesson.value.RosterStatus;
 import io.trellis.learningcontent.web.rest.dto.videolesson.AssignVideoLessonRequest;
+import io.trellis.learningcontent.web.rest.dto.videolesson.AssignmentStudentPage;
 import io.trellis.learningcontent.web.rest.dto.videolesson.RemindVideoAssignmentRequest;
 import io.trellis.learningcontent.web.rest.dto.videolesson.VideoAssignmentPage;
 import jakarta.validation.Valid;
@@ -49,6 +53,7 @@ class VideoAssignmentController {
   private final ListClassVideoAssignmentsUseCase listOfClass;
   private final GetVideoAssignmentUseCase getAssignment;
   private final GetAssignmentStudentUseCase getStudent;
+  private final ListAssignmentStudentsUseCase listStudents;
   private final RemindVideoAssignmentUseCase remind;
   private final GetClassCardFiguresUseCase getCardFigures;
 
@@ -94,6 +99,20 @@ class VideoAssignmentController {
   public VideoAssignmentDetailView getVideoAssignment(
       final RequestContext ctx, @PathVariable final String id) {
     return getAssignment.execute(ctx, id);
+  }
+
+  @GetMapping(BASE_PATH + "/{id}/students")
+  public AssignmentStudentPage listAssignmentStudents(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @RequestParam(required = false) final String q,
+      @RequestParam(required = false) final RosterStatus status,
+      @RequestParam(defaultValue = "" + ListAssignmentStudentsUseCase.DEFAULT_FIRST)
+          final int first,
+      @RequestParam(required = false) final String after) {
+    final CursorPage<RosterStudentView> page =
+        listStudents.execute(ctx, id, q, status, first, after);
+    return new AssignmentStudentPage(page.items(), page.nextCursor(), page.hasNext());
   }
 
   @GetMapping(BASE_PATH + "/{id}/students/{studentId}")

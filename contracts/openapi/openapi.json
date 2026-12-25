@@ -741,6 +741,26 @@
         ],
         "type": "object"
       },
+      "AssignmentStudentPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RosterStudentView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "AssignmentStudentView": {
         "properties": {
           "savedWordCount": {
@@ -6952,7 +6972,6 @@
           }
         },
         "required": [
-          "studentIds",
           "text"
         ],
         "type": "object"
@@ -7849,6 +7868,58 @@
           "scopeType",
           "subjectId",
           "subjectType"
+        ],
+        "type": "object"
+      },
+      "RosterCountsView": {
+        "properties": {
+          "completed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "completedLate": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "formerMembers": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "notStarted": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "overdue": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "quizMissed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "remindable": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "started": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "completed",
+          "completedLate",
+          "formerMembers",
+          "notStarted",
+          "overdue",
+          "quizMissed",
+          "remindable",
+          "started",
+          "total"
         ],
         "type": "object"
       },
@@ -9701,15 +9772,12 @@
             },
             "type": "array"
           },
+          "rosterCounts": {
+            "$ref": "#/components/schemas/RosterCountsView"
+          },
           "sentences": {
             "items": {
               "$ref": "#/components/schemas/SentenceFiguresView"
-            },
-            "type": "array"
-          },
-          "students": {
-            "items": {
-              "$ref": "#/components/schemas/RosterStudentView"
             },
             "type": "array"
           },
@@ -9727,8 +9795,8 @@
         "required": [
           "content",
           "reminders",
+          "rosterCounts",
           "sentences",
-          "students",
           "summary",
           "weakCueIndexes"
         ],
@@ -19411,6 +19479,88 @@
               }
             },
             "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
+        ]
+      }
+    },
+    "/api/video-assignments/{id}/students": {
+      "get": {
+        "operationId": "listAssignmentStudents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "OVERDUE",
+                "NOT_STARTED",
+                "STARTED",
+                "QUIZ_MISSED",
+                "COMPLETED_LATE",
+                "COMPLETED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentStudentPage"
+                }
+              }
+            },
+            "description": "OK"
           },
           "default": {
             "content": {

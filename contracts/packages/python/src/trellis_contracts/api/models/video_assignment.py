@@ -82,8 +82,24 @@ class RemindVideoAssignmentRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    student_ids: Annotated[list[str], Field(alias="studentIds")]
+    student_ids: Annotated[list[str] | None, Field(alias="studentIds")] = None
     text: str
+
+
+class RosterCountsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    completed: int
+    completed_late: Annotated[int, Field(alias="completedLate")]
+    former_members: Annotated[int, Field(alias="formerMembers")]
+    not_started: Annotated[int, Field(alias="notStarted")]
+    overdue: int
+    quiz_missed: Annotated[int, Field(alias="quizMissed")]
+    remindable: int
+    started: int
+    total: int
 
 
 class Quiz(StrEnum):
@@ -148,6 +164,16 @@ class VideoAssignmentView(BaseModel):
     title: str
 
 
+class AssignmentStudentPage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool | None, Field(alias="hasNext")] = None
+    items: list[RosterStudentView]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
+
+
 class AssignmentStudentView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -175,7 +201,7 @@ class VideoAssignmentDetailView(BaseModel):
     )
     content: LessonContentView
     reminders: list[AssignmentReminderView]
+    roster_counts: Annotated[RosterCountsView, Field(alias="rosterCounts")]
     sentences: list[SentenceFiguresView]
-    students: list[RosterStudentView]
     summary: VideoAssignmentView
     weak_cue_indexes: Annotated[list[int], Field(alias="weakCueIndexes")]

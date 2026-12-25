@@ -81,7 +81,7 @@ class VideoQuizTest {
     assertEquals(at(-5), first.path("finishedAt").asString());
     assertEquals(first.path("finishedAt").asString(), second.path("finishedAt").asString());
     assertTrue(second.path("late").asBoolean());
-    val row = detail(id).path("students").get(0);
+    val row = students(id).get(0);
     assertEquals("COMPLETED_LATE", row.path("status").asString());
     assertEquals("HANDED_IN", row.path("quiz").asString());
     assertEquals("Quiz round", detail(id).path("summary").path("quiz").path("name").asString());
@@ -99,7 +99,7 @@ class VideoQuizTest {
     api.json(api.command(teacher, path(round) + "/close", 2, Map.of("reason", "Bell")), 200);
 
     // Then
-    assertEquals("QUIZ_MISSED", detail(id).path("students").get(0).path("status").asString());
+    assertEquals("QUIZ_MISSED", students(id).get(0).path("status").asString());
     assertEquals(0, detail(id).path("summary").path("overdue").asInt());
     assertEquals("MISSED", mine(id).path("quiz").path("state").asString());
     assertEquals("MISSED", toDo().path("status").asString());
@@ -136,7 +136,7 @@ class VideoQuizTest {
     val progress = mine(id);
     assertEquals("MISSED", progress.path("quiz").path("state").asString());
     assertTrue(progress.path("finishedAt").isNull(), progress.toString());
-    assertEquals("QUIZ_MISSED", detail(id).path("students").get(0).path("status").asString());
+    assertEquals("QUIZ_MISSED", students(id).get(0).path("status").asString());
     assertEquals("MISSED", toDo().path("status").asString());
   }
 
@@ -153,7 +153,7 @@ class VideoQuizTest {
 
     // Then
     assertEquals("HANDED_IN", mine(id).path("quiz").path("state").asString());
-    assertEquals("COMPLETED", detail(id).path("students").get(0).path("status").asString());
+    assertEquals("COMPLETED", students(id).get(0).path("status").asString());
   }
 
   private void bar(final JsonNode round, final String how) throws Exception {
@@ -179,7 +179,7 @@ class VideoQuizTest {
     val progress = mine(id);
     assertEquals("NONE", progress.path("quiz").path("state").asString());
     assertEquals(progress.path("completedAt").asString(), progress.path("finishedAt").asString());
-    assertEquals("COMPLETED", detail(id).path("students").get(0).path("status").asString());
+    assertEquals("COMPLETED", students(id).get(0).path("status").asString());
   }
 
   @Test
@@ -281,6 +281,10 @@ class VideoQuizTest {
 
   private JsonNode detail(final String id) throws Exception {
     return api.json(api.get(teacher, ASSIGNMENTS + id), 200);
+  }
+
+  private JsonNode students(final String id) throws Exception {
+    return api.json(api.get(teacher, ASSIGNMENTS + id + "/students"), 200).path("items");
   }
 
   private JsonNode toDo() throws Exception {

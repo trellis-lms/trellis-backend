@@ -18,4 +18,9 @@ public record AssignedStudent(
     boolean formerMember,
     RosterStatus status,
     Instant finishedAt,
-    QuizState quiz) {}
+    QuizState quiz) {
+  /** A current student with something left to do. */
+  public boolean remindable() {
+    return !formerMember && !status.isFinished();
+  }
+}

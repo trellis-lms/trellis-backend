@@ -32,8 +32,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * One assignment as its teacher follows it: the pinned lesson, where each student stands and how
- * the class did on each key sentence.
+ * One assignment as its teacher follows it: the pinned lesson, where the students stand in total
+ * and how the class did on each key sentence.
  */
 @Service
 @RequiredArgsConstructor
@@ -65,7 +65,7 @@ public class GetVideoAssignmentUseCase {
     return new VideoAssignmentDetailView(
         views.of(List.of(assignment), students).getFirst(),
         VideoLessonMapper.toLessonContentView(content),
-        sheets.rows(assignment, content.keyCueIndexes(), roster),
+        VideoAssignmentMapper.toRosterCountsView(roster, !assignment.opensAt().isAfter(now)),
         figures.stream().map(VideoAssignmentMapper::toSentenceFiguresView).toList(),
         WeakSentences.of(figures),
         reminderRepository.of(assignment.id()).stream()

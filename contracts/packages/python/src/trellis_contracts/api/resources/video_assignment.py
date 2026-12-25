@@ -2,11 +2,13 @@
 # Change the backend, run ./gradlew :trellis-app:exportApiContracts, then: scripts/contracts/generate.sh
 """Typed operations tagged ``video-assignment``."""
 
+from typing import Literal
 from urllib.parse import quote
 
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import VideoAssignmentPaths
 from trellis_contracts.api.models.video_assignment import (
+    AssignmentStudentPage,
     AssignmentStudentView,
     AssignVideoLessonRequest,
     ClassCardFiguresView,
@@ -71,6 +73,35 @@ class VideoAssignmentResource:
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
         return CreatedAssignmentReminderView.model_validate_json(response.content)
+
+    def list_assignment_students(
+        self,
+        id: str,
+        *,
+        q: str | None = None,
+        status: Literal[
+            "OVERDUE", "NOT_STARTED", "STARTED", "QUIZ_MISSED", "COMPLETED_LATE", "COMPLETED"
+        ]
+        | None = None,
+        first: int | None = None,
+        after: str | None = None,
+    ) -> AssignmentStudentPage:
+        """``GET /api/video-assignments/{id}/students``."""
+        params: dict[str, str] = {}
+        if q is not None:
+            params[QueryParam.Q] = q
+        if status is not None:
+            params[QueryParam.STATUS] = str(status)
+        if first is not None:
+            params[QueryParam.FIRST] = str(first)
+        if after is not None:
+            params[QueryParam.AFTER] = after
+        response = self._http.request(
+            HttpMethod.GET,
+            VideoAssignmentPaths.LIST_ASSIGNMENT_STUDENTS.format(id=quote(str(id), safe="")),
+            params=params,
+        )
+        return AssignmentStudentPage.model_validate_json(response.content)
 
     def get_assignment_student(self, id: str, student_id: str) -> AssignmentStudentView:
         """``GET /api/video-assignments/{id}/students/{studentId}``."""

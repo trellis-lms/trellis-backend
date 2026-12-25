@@ -96,7 +96,7 @@ class VideoAssignmentWorkTest {
     assertEquals(2, first.path("shadowTries").asInt());
     assertEquals(80, first.path("dictationBest").asInt());
     assertEquals(2, first.path("dictationTries").asInt());
-    val row = detail(id).path("students").get(0);
+    val row = students(id).get(0);
     assertEquals("COMPLETED", row.path("status").asString());
     assertEquals(3, row.path("stepsDone").asInt());
   }
@@ -454,6 +454,11 @@ class VideoAssignmentWorkTest {
 
   private JsonNode detail(final String id) throws Exception {
     return api.json(api.get(teacher, "/api/video-assignments/" + id), 200);
+  }
+
+  private JsonNode students(final String id) throws Exception {
+    return api.json(api.get(teacher, "/api/video-assignments/" + id + "/students"), 200)
+        .path("items");
   }
 
   private static String studentPath(final String id, final LessonApi.Person student) {

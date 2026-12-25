@@ -2463,6 +2463,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-assignments/{id}/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAssignmentStudents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-assignments/{id}/students/{studentId}": {
         parameters: {
             query?: never;
@@ -3278,6 +3294,11 @@ export interface components {
             /** Format: date-time */
             sentAt: string;
             text: string;
+        };
+        AssignmentStudentPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["RosterStudentView"][];
+            nextCursor?: string;
         };
         AssignmentStudentView: {
             /** Format: int32 */
@@ -5103,7 +5124,7 @@ export interface components {
             papers: components["schemas"]["Paper"][];
         };
         RemindVideoAssignmentRequest: {
-            studentIds: string[];
+            studentIds?: string[];
             text: string;
         };
         ReplayResponse: {
@@ -5353,6 +5374,26 @@ export interface components {
             subjectId: string;
             /** @enum {string} */
             subjectType: "USER" | "SERVICE";
+        };
+        RosterCountsView: {
+            /** Format: int32 */
+            completed: number;
+            /** Format: int32 */
+            completedLate: number;
+            /** Format: int32 */
+            formerMembers: number;
+            /** Format: int32 */
+            notStarted: number;
+            /** Format: int32 */
+            overdue: number;
+            /** Format: int32 */
+            quizMissed: number;
+            /** Format: int32 */
+            remindable: number;
+            /** Format: int32 */
+            started: number;
+            /** Format: int32 */
+            total: number;
         };
         RosterStudentView: {
             className?: string;
@@ -5875,8 +5916,8 @@ export interface components {
         VideoAssignmentDetailView: {
             content: components["schemas"]["LessonContentView"];
             reminders: components["schemas"]["AssignmentReminderView"][];
+            rosterCounts: components["schemas"]["RosterCountsView"];
             sentences: components["schemas"]["SentenceFiguresView"][];
-            students: components["schemas"]["RosterStudentView"][];
             summary: components["schemas"]["VideoAssignmentView"];
             weakCueIndexes: number[];
         };
@@ -11997,6 +12038,42 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CreatedAssignmentReminderView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAssignmentStudents: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                q?: string;
+                status?: "OVERDUE" | "NOT_STARTED" | "STARTED" | "QUIZ_MISSED" | "COMPLETED_LATE" | "COMPLETED";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentStudentPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

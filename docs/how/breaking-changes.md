@@ -12,6 +12,16 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### A video assignment's students come a page at a time, on their own address
+
+- **What changed:** an assignment no longer carries its students. They are read from
+  `.../video-assignments/{id}/students` in pages of 20 (up to 100), ordered by name without regard to
+  case or Vietnamese marks, and can be searched by name and filtered by status. The assignment carries
+  their totals (`rosterCounts`). Students are no longer ordered "those to chase first". A reminder
+  sent without a list of students now goes to everyone who can still do the lesson.
+- **Who is affected:** programs that read the students of an assignment.
+- **What to do:** read the totals from the assignment and the students page by page.
+
 ### A lesson's and a class's video assignments come a page at a time
 
 - **What changed:** the video lessons given to a class, and the times one lesson was given, are

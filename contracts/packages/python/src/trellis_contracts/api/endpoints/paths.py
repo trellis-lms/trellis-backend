@@ -422,6 +422,7 @@ class VideoAssignmentPaths:
     GET_CLASS_CARD_FIGURES: Final = "/api/video-assignments/card-figures"
     GET_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}"
     REMIND_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}/reminders"
+    LIST_ASSIGNMENT_STUDENTS: Final = "/api/video-assignments/{id}/students"
     GET_ASSIGNMENT_STUDENT: Final = "/api/video-assignments/{id}/students/{studentId}"
     LIST_LESSON_ASSIGNMENTS: Final = "/api/video-lessons/{id}/assignments"
     ASSIGN_VIDEO_LESSON: Final = "/api/video-lessons/{id}/assignments"
