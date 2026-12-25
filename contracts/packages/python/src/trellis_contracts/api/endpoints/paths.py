@@ -311,6 +311,19 @@ class PermissionPaths:
     LIST_PERMISSIONS: Final = "/api/permissions"
 
 
+class PracticeSetPaths:
+    """Paths of the ``practice-set`` operations."""
+
+    LIST_PRACTICE_SETS: Final = "/api/me/practice-sets"
+    CREATE_PRACTICE_SET: Final = "/api/me/practice-sets"
+    GET_PRACTICE_SUMMARY: Final = "/api/me/practice-sets/summary"
+    GET_PRACTICE_SET: Final = "/api/me/practice-sets/{id}"
+    UPDATE_PRACTICE_SET: Final = "/api/me/practice-sets/{id}"
+    DELETE_PRACTICE_SET: Final = "/api/me/practice-sets/{id}"
+    GET_PRACTICE_PROGRESS: Final = "/api/me/practice-sets/{id}/progress"
+    RECORD_PRACTICE_RUN: Final = "/api/me/practice-sets/{id}/runs"
+
+
 class PreviewPaths:
     """Paths of the ``preview`` operations."""
 

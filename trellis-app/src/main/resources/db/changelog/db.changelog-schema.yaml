@@ -126,6 +126,8 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/024-review-card-topic-suggestions.sql
   - include:
       file: db/changelog/schema/learning-content/025-word-topic-worker-role.sql
+  - include:
+      file: db/changelog/schema/learning-content/026-practice-study-day.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql
@@ -159,6 +161,10 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/015-guest-seat-indexes.sql
   - include:
       file: db/changelog/schema/assessment/016-guest-retention-index.sql
+  - include:
+      file: db/changelog/schema/assessment/017-practice-set.sql
+  - include:
+      file: db/changelog/schema/assessment/018-practice-set-permissions.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

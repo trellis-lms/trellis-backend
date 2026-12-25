@@ -692,7 +692,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State6(StrEnum):
+class State7(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -1176,7 +1176,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State6
+    state: State7
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]

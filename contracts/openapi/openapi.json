@@ -4770,6 +4770,22 @@
         ],
         "type": "object"
       },
+      "MissedQuestionView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "misses": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "misses"
+        ],
+        "type": "object"
+      },
       "MyCapabilitiesView": {
         "properties": {
           "permissions": {
@@ -5976,6 +5992,158 @@
         ],
         "type": "object"
       },
+      "PracticeOutcomeRequest": {
+        "properties": {
+          "isKnown": {
+            "type": "boolean"
+          },
+          "questionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "isKnown",
+          "questionId"
+        ],
+        "type": "object"
+      },
+      "PracticeOutcomeView": {
+        "properties": {
+          "isKnown": {
+            "type": "boolean"
+          },
+          "questionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "isKnown",
+          "questionId"
+        ],
+        "type": "object"
+      },
+      "PracticeProgressView": {
+        "properties": {
+          "best": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lastChange": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mastered": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionProgressView"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weak": {
+            "items": {
+              "$ref": "#/components/schemas/MissedQuestionView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mastered",
+          "questions",
+          "total",
+          "weak"
+        ],
+        "type": "object"
+      },
+      "PracticeQuestionRequest": {
+        "properties": {
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      },
+      "PracticeQuestionView": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "id"
+        ],
+        "type": "object"
+      },
+      "PracticeRunRequest": {
+        "properties": {
+          "clientRunId": {
+            "type": "string"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeOutcomeRequest"
+            },
+            "type": "array"
+          },
+          "practisedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clientRunId",
+          "outcomes"
+        ],
+        "type": "object"
+      },
+      "PracticeRunView": {
+        "properties": {
+          "clientRunId": {
+            "type": "string"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeOutcomeView"
+            },
+            "type": "array"
+          },
+          "practiceSetId": {
+            "type": "string"
+          },
+          "practisedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clientRunId",
+          "outcomes",
+          "practiceSetId",
+          "practisedAt"
+        ],
+        "type": "object"
+      },
       "PracticeSentenceCardView": {
         "properties": {
           "cardId": {
@@ -5988,6 +6156,168 @@
         "required": [
           "cardId",
           "created"
+        ],
+        "type": "object"
+      },
+      "PracticeSetListItemView": {
+        "properties": {
+          "bestScore": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastPractisedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "mastered": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "mastered",
+          "questionCount",
+          "subject",
+          "title",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "PracticeSetPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeSetListItemView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PracticeSetRequest": {
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeQuestionRequest"
+            },
+            "type": "array"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questions",
+          "text",
+          "title"
+        ],
+        "type": "object"
+      },
+      "PracticeSetView": {
+        "properties": {
+          "bestScore": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastPractisedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeQuestionView"
+            },
+            "type": "array"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "questions",
+          "subject",
+          "text",
+          "title",
+          "updatedAt",
+          "version"
+        ],
+        "type": "object"
+      },
+      "PracticeSummaryView": {
+        "properties": {
+          "mastered": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mastered",
+          "sets",
+          "total"
         ],
         "type": "object"
       },
@@ -6212,6 +6542,26 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "QuestionProgressView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "KNOWN",
+              "MISSED",
+              "NEW"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state"
         ],
         "type": "object"
       },
@@ -15968,6 +16318,359 @@
         },
         "tags": [
           "my-live-challenge"
+        ]
+      }
+    },
+    "/api/me/practice-sets": {
+      "get": {
+        "operationId": "listPracticeSets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSetPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "practice-set"
+        ]
+      },
+      "post": {
+        "operationId": "createPracticeSet",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeSetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSetView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "practice-set"
+        ]
+      }
+    },
+    "/api/me/practice-sets/summary": {
+      "get": {
+        "operationId": "getPracticeSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSummaryView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "practice-set"
+        ]
+      }
+    },
+    "/api/me/practice-sets/{id}": {
+      "delete": {
+        "operationId": "deletePracticeSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "practice-set"
+        ]
+      },
+      "get": {
+        "operationId": "getPracticeSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSetView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "practice-set"
+        ]
+      },
+      "put": {
+        "operationId": "updatePracticeSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeSetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSetView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "practice-set"
+        ]
+      }
+    },
+    "/api/me/practice-sets/{id}/progress": {
+      "get": {
+        "operationId": "getPracticeProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeProgressView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "practice-set"
+        ]
+      }
+    },
+    "/api/me/practice-sets/{id}/runs": {
+      "post": {
+        "operationId": "recordPracticeRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeRunView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "practice-set"
         ]
       }
     },

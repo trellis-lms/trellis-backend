@@ -602,6 +602,62 @@ Head of an exam; latest_revision is its version and ETag, and a round pins a rev
 '''
 }
 
+Table self_study_set {
+  id bigint [pk, not null, default: `nextval('self_study_set_id_seq')`]
+  learner_id bigint [not null]
+  title varchar(120) [not null]
+  subject varchar(60) [not null]
+  exam_text text [not null]
+  questions jsonb [not null]
+  next_question_number integer [not null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  activity_at timestamptz [not null]
+  last_practised_at timestamptz [null]
+  best_score integer [null]
+  indexes {
+    (learner_id, activity_at, id) [name: 'ix_self_study_set_learner']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/017-practice-set.sql
+A student's own question set; learner_id is the user id. activity_at is the later of the last save and
+the last practice and orders the list.
+'''
+}
+
+Table self_study_run {
+  id bigint [pk, not null, default: `nextval('self_study_run_id_seq')`]
+  set_id bigint [not null]
+  learner_id bigint [not null]
+  client_run_id varchar(100) [not null]
+  score integer [null]
+  outcomes jsonb [not null]
+  practised_at timestamptz [not null]
+  recorded_at timestamptz [not null]
+  indexes {
+    (learner_id, client_run_id) [unique, name: 'ux_self_study_run_client']
+    (set_id, practised_at, id) [name: 'ix_self_study_run_set']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/017-practice-set.sql
+One practice of a set, stored once per client id; deleted with its set.
+'''
+}
+
+Table practice_study_day {
+  id bigint [pk, not null, default: `nextval('practice_study_day_id_seq')`]
+  learner_id bigint [not null]
+  study_date date [not null]
+  indexes {
+    (learner_id, study_date) [unique, name: 'ux_practice_study_day']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/026-practice-study-day.sql
+A day the learner practised an own set; counts towards the streak.
+'''
+}
+
 Table question_set_revision {
   id bigint [pk, not null, default: `nextval('question_set_revision_id_seq')`]
   question_set_id bigint [not null]
@@ -2047,3 +2103,7 @@ Ref logical_97: live_challenge_answer.challenge_id > live_challenge.id
 Ref logical_98: live_challenge_answer.student_id > users.id
 Ref logical_99: live_challenge_ticket.challenge_id > live_challenge.id
 Ref logical_100: live_challenge_ticket.person_id > users.id
+Ref logical_108: self_study_set.learner_id > users.id
+Ref logical_109: self_study_run.set_id > self_study_set.id
+Ref logical_110: self_study_run.learner_id > users.id
+Ref logical_111: practice_study_day.learner_id > video_learner.id
