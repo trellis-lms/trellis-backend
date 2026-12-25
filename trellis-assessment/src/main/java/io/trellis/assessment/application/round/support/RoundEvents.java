@@ -2,6 +2,7 @@ package io.trellis.assessment.application.round.support;
 
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.domain.round.model.RoundAction;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import lombok.RequiredArgsConstructor;
@@ -18,14 +19,9 @@ public class RoundEvents {
       final RequestContext ctx,
       final Long roundId,
       final RoundAction action,
-      final Long studentId,
+      final Taker taker,
       final String reason) {
     roundRepository.record(
-        roundId,
-        ActorIds.userIdOf(ctx.actor()).orElse(null),
-        action,
-        studentId,
-        reason,
-        clock.now());
+        roundId, ActorIds.userIdOf(ctx.actor()).orElse(null), action, taker, reason, clock.now());
   }
 }

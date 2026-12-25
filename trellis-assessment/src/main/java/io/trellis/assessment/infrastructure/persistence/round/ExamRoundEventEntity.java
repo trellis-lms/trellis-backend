@@ -41,6 +41,9 @@ public class ExamRoundEventEntity {
   @Column(name = "student_id", nullable = true)
   private Long studentId;
 
+  @Column(name = "guest_id", nullable = true)
+  private Long guestId;
+
   @Column(name = "reason", nullable = true)
   private String reason;
 

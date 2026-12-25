@@ -3,6 +3,7 @@ package io.trellis.assessment.application.attempt.support;
 import io.trellis.assessment.AssessmentModule;
 import io.trellis.assessment.application.attempt.port.AttemptRepository;
 import io.trellis.assessment.application.question.support.QuestionPictures;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.platform.media.api.MediaAccessPolicy;
@@ -38,7 +39,7 @@ public class AttemptPictureAccess implements MediaAccessPolicy {
             .toList();
     return !shown.isEmpty()
         && ActorIds.userIdOf(ctx.actor())
-            .filter(userId -> attemptRepository.hasPaperWith(userId, shown))
+            .filter(userId -> attemptRepository.hasPaperWith(Taker.student(userId), shown))
             .isPresent();
   }
 }

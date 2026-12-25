@@ -7,6 +7,8 @@ import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.assessment.domain.attempt.model.AttemptEvent;
 import io.trellis.assessment.domain.attempt.model.AttemptEventKind;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
+import io.trellis.assessment.domain.round.model.Taker;
+import io.trellis.assessment.infrastructure.persistence.round.SeatIds;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import java.time.Instant;
 import java.util.Collection;
@@ -34,8 +36,8 @@ class JpaAttemptRepository implements AttemptRepository {
   }
 
   @Override
-  public Optional<ExamAttempt> lockRunning(final Long roundId, final Long studentId) {
-    return attempts.lockRunning(roundId, studentId).map(mapper::toDomain);
+  public Optional<ExamAttempt> lockRunning(final Long roundId, final Taker taker) {
+    return attempts.lockRunning(roundId, taker.studentId(), taker.guestId()).map(mapper::toDomain);
   }
 
   @Override
@@ -60,8 +62,8 @@ class JpaAttemptRepository implements AttemptRepository {
   }
 
   @Override
-  public int countOf(final Long roundId, final Long studentId) {
-    return Math.toIntExact(attempts.countOf(roundId, studentId));
+  public int countOf(final Long roundId, final Taker taker) {
+    return Math.toIntExact(attempts.countOf(roundId, taker.studentId(), taker.guestId()));
   }
 
   @Override
@@ -125,11 +127,11 @@ class JpaAttemptRepository implements AttemptRepository {
   }
 
   @Override
-  public List<ExamAttempt> lockOfStudents(final Long roundId, final Collection<Long> studentIds) {
-    if (studentIds.isEmpty()) {
+  public List<ExamAttempt> lockOfTakers(final Long roundId, final Collection<Taker> takers) {
+    if (takers.isEmpty()) {
       return List.of();
     }
-    return attempts.lockOfStudents(roundId, studentIds.toArray(Long[]::new)).stream()
+    return attempts.lockOfTakers(roundId, SeatIds.students(takers), SeatIds.guests(takers)).stream()
         .map(mapper::toDomain)
         .toList();
   }
@@ -145,17 +147,20 @@ class JpaAttemptRepository implements AttemptRepository {
   }
 
   @Override
-  public List<ExamAttempt> ofStudent(final Long studentId, final Collection<Long> roundIds) {
+  public List<ExamAttempt> ofTaker(final Taker taker, final Collection<Long> roundIds) {
     if (roundIds.isEmpty()) {
       return List.of();
     }
-    return attempts.ofStudent(studentId, roundIds.toArray(Long[]::new)).stream()
+    return attempts
+        .ofTaker(taker.studentId(), taker.guestId(), roundIds.toArray(Long[]::new))
+        .stream()
         .map(mapper::toDomain)
         .toList();
   }
 
   @Override
-  public boolean hasPaperWith(final Long studentId, final List<Long> questionRevisionIds) {
-    return attempts.hasPaperWith(studentId, questionRevisionIds.toArray(Long[]::new));
+  public boolean hasPaperWith(final Taker taker, final List<Long> questionRevisionIds) {
+    return attempts.hasPaperWith(
+        taker.studentId(), taker.guestId(), questionRevisionIds.toArray(Long[]::new));
   }
 }

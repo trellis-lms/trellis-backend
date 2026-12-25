@@ -13,6 +13,7 @@ import io.trellis.assessment.application.round.view.RoundParticipantsView;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
@@ -65,21 +66,21 @@ public class SetRoundAliasUseCase {
       if (participant.alias() == null) {
         return participants.viewOf(round);
       }
-    } else if (isTaken(round, participant.studentId(), next)) {
+    } else if (isTaken(round, participant.taker(), next)) {
       throw AssessmentErrors.roundAliasTaken();
     }
     roundRepository.saveParticipant(
         round.id(), participant.withAlias(next.isEmpty() ? null : next), clock.now());
-    events.record(ctx, round.id(), RoundAction.ALIAS_CHANGED, participant.studentId(), why);
+    events.record(ctx, round.id(), RoundAction.ALIAS_CHANGED, participant.taker(), why);
     return participants.viewOf(round);
   }
 
-  private boolean isTaken(final ExamRound round, final Long studentId, final String alias) {
+  private boolean isTaken(final ExamRound round, final Taker taker, final String alias) {
     final String wanted = alias.toLowerCase(Locale.ROOT);
     return roundRepository.participantsOf(round.id()).stream()
         .anyMatch(
             other ->
-                !other.studentId().equals(studentId)
+                !other.taker().equals(taker)
                     && other.alias() != null
                     && other.alias().toLowerCase(Locale.ROOT).equals(wanted));
   }

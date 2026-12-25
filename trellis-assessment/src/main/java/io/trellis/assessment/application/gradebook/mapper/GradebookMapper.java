@@ -10,7 +10,7 @@ public final class GradebookMapper {
   public static GradebookRowView toRowView(
       final GradebookRow row, final UserContact contact, final String className) {
     return new GradebookRowView(
-        row.studentId().toString(),
+        row.taker().studentIdText(),
         contact.name(),
         contact.email(),
         row.classId() == null ? null : row.classId().toString(),

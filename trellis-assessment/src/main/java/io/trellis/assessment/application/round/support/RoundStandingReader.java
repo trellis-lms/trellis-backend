@@ -10,6 +10,7 @@ import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.port.RoundStandingQueries;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.assessment.domain.round.model.Taker;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -42,17 +43,18 @@ public class RoundStandingReader implements RoundStandings {
     }
     final Instant now = clock.now();
     final Map<Long, ExamRound> rounds = roundsOf(roundIds);
+    final List<Taker> takers = studentIds.stream().map(Taker::student).toList();
     final Map<String, Instant> handedIn =
-        queries.firstHandIns(roundIds, studentIds, now.minus(ExamAttempt.GRACE)).stream()
+        queries.firstHandIns(roundIds, takers, now.minus(ExamAttempt.GRACE)).stream()
             .collect(
                 Collectors.toMap(
-                    row -> key(row.roundId(), row.studentId()),
+                    row -> key(row.roundId(), row.taker().studentId()),
                     RoundStandingQueries.FirstHandIn::handedInAt));
     final Map<String, Boolean> barred =
-        queries.barred(roundIds, studentIds).stream()
+        queries.barred(roundIds, takers).stream()
             .collect(
                 Collectors.toMap(
-                    row -> key(row.roundId(), row.studentId()),
+                    row -> key(row.roundId(), row.taker().studentId()),
                     RoundStandingQueries.Barred::voided));
     return roundIds.stream()
         .distinct()

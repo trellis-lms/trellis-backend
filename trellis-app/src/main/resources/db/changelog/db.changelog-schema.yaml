@@ -143,6 +143,14 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/010-live-challenge.sql
   - include:
       file: db/changelog/schema/assessment/011-live-challenge-permissions.sql
+  - include:
+      file: db/changelog/schema/assessment/012-exam-round-link.sql
+  - include:
+      file: db/changelog/schema/assessment/013-guest-seat.sql
+  - include:
+      file: db/changelog/schema/assessment/014-guest-seat-validate.sql
+  - include:
+      file: db/changelog/schema/assessment/015-guest-seat-indexes.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

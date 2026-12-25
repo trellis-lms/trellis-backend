@@ -719,7 +719,9 @@ The chosen students of a round that is not for whole classes.
 Table exam_round_participant {
   id bigint [pk, not null, default: `nextval('exam_round_participant_id_seq')`]
   round_id bigint [not null]
-  student_id bigint [not null]
+  student_id bigint
+  guest_id bigint
+  entry varchar(16) [not null, default: 'AUDIENCE']
   alias varchar(40)
   restricted_at timestamptz
   invalidated_at timestamptz
@@ -727,12 +729,14 @@ Table exam_round_participant {
   created_at timestamptz [not null]
   indexes {
     (round_id, student_id) [unique, name: 'ux_exam_round_participant']
+    (round_id, guest_id) [unique, name: 'ux_exam_round_participant_guest', note: 'where guest_id is not null']
     (student_id, round_id) [name: 'ix_exam_round_participant_student']
     (round_id, `lower(alias)`) [unique, name: 'ux_exam_round_participant_alias', note: 'where alias is not null']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/004-exam-round.sql
 Created on first start, restriction or alias; it keeps the student listed after leaving the class.
+Exactly one of student_id and guest_id; a guest's entry is LINK (changesets 013 to 015).
 '''
 }
 
@@ -742,6 +746,7 @@ Table exam_round_event {
   actor_id bigint
   action varchar(32) [not null]
   student_id bigint
+  guest_id bigint
   reason varchar(500)
   created_at timestamptz [not null]
   indexes {
@@ -769,10 +774,49 @@ Reminders the teacher sent, with who received each.
 '''
 }
 
+Table exam_round_link {
+  id bigint [pk, not null, default: `nextval('exam_round_link_id_seq')`]
+  round_id bigint [not null]
+  code varchar(6) [not null]
+  enabled boolean [not null]
+  created_by bigint [not null]
+  created_at timestamptz [not null]
+  retired_at timestamptz
+  indexes {
+    code [unique, name: 'ux_exam_round_link_code']
+    round_id [unique, name: 'ux_exam_round_link_current', note: 'where retired_at is null']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/012-exam-round-link.sql
+One row per public code ever issued; a retired code is kept and never given to another round.
+'''
+}
+
+Table exam_round_guest {
+  id bigint [pk, not null, default: `nextval('exam_round_guest_id_seq')`]
+  round_id bigint [not null]
+  link_id bigint [not null]
+  created_at timestamptz [not null]
+  last_seen_at timestamptz [not null]
+  name varchar(80)
+  email varchar(254)
+  token_hash char(64)
+  cleared_at timestamptz
+  indexes {
+    token_hash [unique, name: 'ux_exam_round_guest_token']
+    (round_id, id) [name: 'ix_exam_round_guest_round']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/012-exam-round-link.sql
+A person who sits a round without an account. name and token_hash are set until cleared_at.
+'''
+}
+
 Table exam_attempt {
   id bigint [pk, not null, default: `nextval('exam_attempt_id_seq')`]
   round_id bigint [not null]
-  student_id bigint [not null]
+  student_id bigint
+  guest_id bigint
   number integer [not null]
   state varchar(16) [not null]
   question_set_revision integer [not null]
@@ -790,11 +834,14 @@ Table exam_attempt {
     (round_id, student_id, number) [unique, name: 'ux_exam_attempt_number']
     (round_id, student_id) [unique, name: 'ux_exam_attempt_running', note: 'where state = RUNNING']
     (student_id, round_id) [name: 'ix_exam_attempt_student']
+    (round_id, guest_id, number) [unique, name: 'ux_exam_attempt_guest_number', note: 'where guest_id is not null']
+    (round_id, guest_id) [unique, name: 'ux_exam_attempt_guest_running', note: 'where guest_id is not null and state = RUNNING']
+    (guest_id, round_id) [name: 'ix_exam_attempt_guest', note: 'where guest_id is not null']
     (deadline_at) [name: 'ix_exam_attempt_deadline', note: 'where state = RUNNING and deadline_at is not null']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/006-exam-attempt.sql
-One paper of one student in a round; it pins the exam revision and keeps the order chosen at start.
+One paper of one student or guest (exactly one, changesets 013 to 015) in a round; it pins the exam revision and keeps the order chosen at start.
 '''
 }
 
@@ -1944,6 +1991,13 @@ Ref logical_56: exam_round_class.class_id > teaching_class.id
 Ref logical_57: exam_round_student.round_id > exam_round.id
 Ref logical_58: exam_round_student.student_id > users.id
 Ref logical_59: exam_round_participant.round_id > exam_round.id
+Ref logical_101: exam_round_link.round_id > exam_round.id
+Ref logical_102: exam_round_link.created_by > users.id
+Ref logical_103: exam_round_guest.round_id > exam_round.id
+Ref logical_104: exam_round_guest.link_id > exam_round_link.id
+Ref logical_105: exam_round_participant.guest_id > exam_round_guest.id
+Ref logical_106: exam_attempt.guest_id > exam_round_guest.id
+Ref logical_107: exam_round_event.guest_id > exam_round_guest.id
 Ref logical_60: exam_round_participant.student_id > users.id
 Ref logical_61: exam_round_event.round_id > exam_round.id
 Ref logical_62: exam_round_event.actor_id > users.id

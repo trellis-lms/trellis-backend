@@ -7,8 +7,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * One student in one round. Its paper is the newest handed-in one while that waits for marking,
- * else the highest fully marked one, the earlier of equals.
+ * One student or guest in one round. Its paper is the newest handed-in one while that waits for
+ * marking, else the highest fully marked one, the earlier of equals.
  *
  * @param email null for an account without one
  * @param classId the filtered class, else the first by name; null for a student in none

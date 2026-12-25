@@ -8,6 +8,7 @@ import io.trellis.assessment.application.round.view.RoundExamView;
 import io.trellis.assessment.application.round.view.RoundListItemView;
 import io.trellis.assessment.application.round.view.RoundView;
 import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassRoster;
 import io.trellis.common.page.CursorPage;
@@ -34,7 +35,7 @@ public class RoundViews {
         round,
         roundQueries.examsOf(List.of(round.id())).get(round.id()),
         classesOf(round, classRoster.classes(round.settings().classIds())),
-        roster.studentsOf(List.of(round)).get(round.id()).size(),
+        roster.seatsOf(List.of(round)).get(round.id()).size(),
         roundRepository.participantCountsOf(round.id(), clock.now()),
         roundRepository.remindersOf(round.id()),
         clock.now());
@@ -51,14 +52,14 @@ public class RoundViews {
                 .flatMap(round -> round.settings().classIds().stream())
                 .distinct()
                 .toList());
-    final Map<Long, Set<Long>> students = roster.studentsOf(rounds);
+    final Map<Long, Set<Taker>> seats = roster.seatsOf(rounds);
     return page.map(
         round ->
             RoundMapper.toListItemView(
                 round,
                 exams.get(round.id()),
                 classesOf(round, heads),
-                students.get(round.id()).size(),
+                seats.get(round.id()).size(),
                 now));
   }
 

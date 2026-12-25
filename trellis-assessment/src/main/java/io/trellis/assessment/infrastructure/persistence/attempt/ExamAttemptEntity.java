@@ -38,8 +38,11 @@ public class ExamAttemptEntity {
   @Column(name = "round_id", nullable = false)
   private Long roundId;
 
-  @Column(name = "student_id", nullable = false)
+  @Column(name = "student_id", nullable = true)
   private Long studentId;
+
+  @Column(name = "guest_id", nullable = true)
+  private Long guestId;
 
   @Column(name = "number", nullable = false)
   private int number;

@@ -37,31 +37,32 @@ final class GradebookStatement {
                              CAST(:memberClassRanks AS bigint[]))
                    AS m(class_id, student_id, class_rank)),
       contact AS (
-        SELECT * FROM unnest(CAST(:studentIds AS bigint[]), CAST(:sortNames AS text[]))
-                   AS c(student_id, sort_name)),
+        SELECT * FROM unnest(CAST(:seatKeys AS bigint[]), CAST(:sortNames AS text[]))
+                   AS c(seat_key, sort_name)),
       seat AS (
-        SELECT m.id AS round_id, mb.student_id, mb.class_id, mb.class_rank
+        SELECT m.id AS round_id, mb.student_id, CAST(NULL AS bigint) AS guest_id,
+               mb.class_id, mb.class_rank
           FROM mine m
           JOIN exam_round_class c ON c.round_id = m.id
           JOIN member mb ON mb.class_id = c.class_id
          WHERE m.audience = 'CLASSES'
         UNION ALL
-        SELECT m.id, p.student_id, NULL, NULL
+        SELECT m.id, p.student_id, p.guest_id, NULL, NULL
           FROM mine m
           JOIN exam_round_participant p ON p.round_id = m.id
-         WHERE m.audience = 'CLASSES'
+         WHERE m.audience = 'CLASSES' OR p.entry = 'LINK'
         UNION ALL
-        SELECT m.id, s.student_id, mb.class_id, mb.class_rank
+        SELECT m.id, s.student_id, NULL, mb.class_id, mb.class_rank
           FROM mine m
           JOIN exam_round_student s ON s.round_id = m.id
           LEFT JOIN member mb ON mb.student_id = s.student_id
          WHERE m.audience = 'STUDENTS'),
       rostered AS (
-        SELECT round_id, student_id,
+        SELECT round_id, student_id, guest_id, COALESCE(student_id, -guest_id) AS seat_key,
                (array_agg(class_id ORDER BY class_rank)
                   FILTER (WHERE class_id IS NOT NULL %s))[1] AS class_id
           FROM seat
-         GROUP BY round_id, student_id
+         GROUP BY round_id, student_id, guest_id
          %s)
       """;
 
@@ -78,8 +79,8 @@ final class GradebookStatement {
   private static final String ROWS =
       """
       SELECT -CAST(EXTRACT(EPOCH FROM m.given_at) * 1000000 AS bigint) AS given_key,
-             x.round_id, COALESCE(ct.sort_name, '') COLLATE "C" AS sort_name, x.student_id,
-             x.class_id, m.name AS round_name, m.given_at, m.due_at,
+             x.round_id, COALESCE(ct.sort_name, '') COLLATE "C" AS sort_name, x.seat_key,
+             x.student_id, x.guest_id, x.class_id, m.name AS round_name, m.given_at, m.due_at,
              CASE WHEN paper.id IS NULL THEN 'NOT_HANDED_IN'
                   WHEN paper.handed_at > m.due_at THEN 'LATE'
                   ELSE 'HANDED_IN' END AS hand_in_status,
@@ -95,9 +96,10 @@ final class GradebookStatement {
              CASE WHEN paper.tier < 2 THEN paper.id END AS attempt_id
         FROM rostered x
         JOIN mine m ON m.id = x.round_id
-        LEFT JOIN contact ct ON ct.student_id = x.student_id
+        LEFT JOIN contact ct ON ct.seat_key = x.seat_key
         LEFT JOIN exam_round_participant p
-          ON p.round_id = x.round_id AND p.student_id = x.student_id
+          ON p.round_id = x.round_id
+         AND COALESCE(p.student_id, -p.guest_id) = x.seat_key
         LEFT JOIN LATERAL (
           SELECT t.*
             FROM (SELECT a.id, a.number, g.score, g.max_score,
@@ -114,7 +116,8 @@ final class GradebookStatement {
                        WHERE eg.attempt_id = a.id
                        ORDER BY eg.number DESC
                        LIMIT 1) g ON TRUE
-                   WHERE a.round_id = x.round_id AND a.student_id = x.student_id
+                   WHERE a.round_id = x.round_id
+                     AND (a.student_id = x.student_id OR a.guest_id = x.guest_id)
                      AND (a.state = 'HANDED_IN' OR a.deadline_at < :overdueBefore)) t
            ORDER BY t.tier,
                     CASE WHEN t.tier = 1 THEN t.score END DESC,
@@ -128,10 +131,12 @@ final class GradebookStatement {
            WHERE rl.attempt_id = paper.id
            ORDER BY rl.number DESC
            LIMIT 1) released ON paper.tier = 1
-       WHERE p.restricted_at IS NULL AND p.invalidated_at IS NULL %s
+       WHERE p.restricted_at IS NULL AND p.invalidated_at IS NULL
+         -- A guest was never asked to hand in, so one without a paper is nobody's missing work.
+         AND (x.guest_id IS NULL OR paper.id IS NOT NULL) %s
       """;
 
-  private static final String FOUND = "AND x.student_id = ANY(CAST(:matched AS bigint[]))";
+  private static final String FOUND = "AND x.seat_key = ANY(CAST(:matched AS bigint[]))";
 
   private GradebookStatement() {}
 

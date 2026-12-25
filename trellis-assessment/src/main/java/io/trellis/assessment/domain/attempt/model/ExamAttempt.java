@@ -2,19 +2,20 @@ package io.trellis.assessment.domain.attempt.model;
 
 import io.trellis.assessment.api.dto.AttemptState;
 import io.trellis.assessment.api.dto.HandInKind;
+import io.trellis.assessment.domain.round.model.Taker;
 import java.time.Duration;
 import java.time.Instant;
 
 /**
- * One paper of a student in a round. It pins the round's exam revision.
+ * One paper of a seat in a round. It pins the round's exam revision.
  *
- * @param number 1 for the first attempt of the student in the round
+ * @param number 1 for the first attempt of the seat in the round
  * @param deadlineAt when the clock hands it in, or null
  */
 public record ExamAttempt(
     Long id,
     Long roundId,
-    Long studentId,
+    Taker taker,
     int number,
     AttemptState state,
     int revision,
@@ -34,7 +35,7 @@ public record ExamAttempt(
 
   public static ExamAttempt started(
       final Long roundId,
-      final Long studentId,
+      final Taker taker,
       final int number,
       final int revision,
       final Instant deadlineAt,
@@ -42,7 +43,7 @@ public record ExamAttempt(
     return new ExamAttempt(
         null,
         roundId,
-        studentId,
+        taker,
         number,
         AttemptState.RUNNING,
         revision,
@@ -106,7 +107,7 @@ public record ExamAttempt(
     return new ExamAttempt(
         id,
         roundId,
-        studentId,
+        taker,
         number,
         nextState,
         revision,

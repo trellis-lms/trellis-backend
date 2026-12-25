@@ -18,6 +18,7 @@ import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.assessment.domain.round.model.RoundSettings;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.context.RequestContext;
 import io.trellis.identity.api.UserDisplayNames;
 import java.math.BigDecimal;
@@ -81,7 +82,7 @@ public class AttemptScoring {
             .stream()
             .collect(Collectors.groupingBy(MarkingAnswer::attemptId));
     final Map<PinnedExam, AttemptPapers.Paper> exams = new HashMap<>();
-    final Map<Long, Map<Long, RoundParticipant>> rows = new HashMap<>();
+    final Map<Long, Map<Taker, RoundParticipant>> rows = new HashMap<>();
     return sheets.stream()
         .map(
             sheet -> {
@@ -137,15 +138,15 @@ public class AttemptScoring {
   }
 
   /** A voided paper is still marked, but never opens and waits for nobody. */
-  private boolean voided(final Sheet sheet, final Map<Long, Map<Long, RoundParticipant>> rows) {
+  private boolean voided(final Sheet sheet, final Map<Long, Map<Taker, RoundParticipant>> rows) {
     final RoundParticipant row =
-        rows.computeIfAbsent(sheet.round().id(), this::rowsOf).get(sheet.attempt().studentId());
+        rows.computeIfAbsent(sheet.round().id(), this::rowsOf).get(sheet.attempt().taker());
     return row != null && row.invalidatedAt() != null;
   }
 
-  private Map<Long, RoundParticipant> rowsOf(final Long roundId) {
+  private Map<Taker, RoundParticipant> rowsOf(final Long roundId) {
     return roundRepository.participantsOf(roundId).stream()
-        .collect(Collectors.toMap(RoundParticipant::studentId, Function.identity()));
+        .collect(Collectors.toMap(RoundParticipant::taker, Function.identity()));
   }
 
   private static GradeItem mark(
@@ -175,22 +176,28 @@ public class AttemptScoring {
     if (waiting.isEmpty()) {
       return;
     }
+    // A guest's name stays out of the teacher's inbox, which outlives the guest's details.
     final Map<Long, String> names =
-        displayNames.namesOf(waiting.stream().map(sheet -> sheet.attempt().studentId()).toList());
+        displayNames.namesOf(
+            waiting.stream()
+                .map(sheet -> sheet.attempt().taker().studentId())
+                .filter(Objects::nonNull)
+                .toList());
     final Map<ExamRound, List<Sheet>> byRound =
         waiting.stream().collect(Collectors.groupingBy(Sheet::round));
     byRound.forEach(
         (round, ofRound) -> {
-          final Map<Long, RoundParticipant> rows = rowsOf(round.id());
+          final Map<Taker, RoundParticipant> rows = rowsOf(round.id());
           for (final Sheet sheet : ofRound) {
-            final Long studentId = sheet.attempt().studentId();
-            final RoundParticipant row = rows.get(studentId);
+            final Taker taker = sheet.attempt().taker();
+            final RoundParticipant row = rows.get(taker);
             if (row != null && row.invalidatedAt() != null) {
               continue;
             }
-            final String alias = row == null ? null : row.alias();
-            notices.handedIn(
-                ctx, round, sheet.attempt(), alias == null ? names.get(studentId) : alias);
+            final String alias = row == null || taker.isGuest() ? null : row.alias();
+            final String name =
+                alias != null || taker.isGuest() ? alias : names.get(taker.studentId());
+            notices.handedIn(ctx, round, sheet.attempt(), name);
           }
         });
   }

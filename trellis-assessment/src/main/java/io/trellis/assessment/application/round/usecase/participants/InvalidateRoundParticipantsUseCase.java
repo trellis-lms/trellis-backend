@@ -17,6 +17,7 @@ import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
@@ -64,14 +65,14 @@ public class InvalidateRoundParticipantsUseCase {
       final String reason) {
     final ExamRound round = rounds.requireChangeable(ctx, id);
     final String why = RoundReasons.require(reason);
-    final Set<Long> chosen = chosen(round, studentIds);
+    final Set<Taker> chosen = chosen(round, studentIds);
     // Held before the rows change, so a save that is under way finishes first.
-    final List<ExamAttempt> papers = attemptRepository.lockOfStudents(round.id(), chosen);
+    final List<ExamAttempt> papers = attemptRepository.lockOfTakers(round.id(), chosen);
     final Instant now = clock.now();
 
-    for (final Long studentId : chosen) {
-      roundRepository.invalidateParticipant(round.id(), studentId, now);
-      events.record(ctx, round.id(), RoundAction.INVALIDATED, studentId, why);
+    for (final Taker taker : chosen) {
+      roundRepository.invalidateParticipant(round.id(), taker, now);
+      events.record(ctx, round.id(), RoundAction.INVALIDATED, taker, why);
     }
     papers.forEach(
         paper ->
@@ -81,23 +82,24 @@ public class InvalidateRoundParticipantsUseCase {
   }
 
   /** Students of the round, those who left its classes included; none already voided. */
-  private Set<Long> chosen(final ExamRound round, final List<String> studentIds) {
-    final Set<Long> students = roster.studentsOf(List.of(round)).get(round.id());
-    final Set<Long> voided =
+  private Set<Taker> chosen(final ExamRound round, final List<String> studentIds) {
+    final Set<Taker> seats = roster.seatsOf(List.of(round)).get(round.id());
+    final Set<Taker> voided =
         roundRepository.participantsOf(round.id()).stream()
             .filter(row -> row.invalidatedAt() != null)
-            .map(RoundParticipant::studentId)
+            .map(RoundParticipant::taker)
             .collect(Collectors.toSet());
-    final Set<Long> chosen = new LinkedHashSet<>();
+    final Set<Taker> chosen = new LinkedHashSet<>();
     for (final String text : studentIds) {
-      final Long studentId =
+      final Taker taker =
           Caller.parseId(text)
-              .filter(students::contains)
+              .map(Taker::student)
+              .filter(seats::contains)
               .orElseThrow(() -> AssessmentErrors.roundParticipantNotFound(text));
-      if (voided.contains(studentId)) {
+      if (voided.contains(taker)) {
         throw AssessmentErrors.roundParticipantState(text);
       }
-      chosen.add(studentId);
+      chosen.add(taker);
     }
     return chosen;
   }

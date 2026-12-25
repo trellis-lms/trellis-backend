@@ -24,6 +24,7 @@ import io.trellis.assessment.domain.grading.model.ReleaseChoice;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
@@ -75,19 +76,19 @@ public class ReleaseResultsUseCase {
     if (state != RoundState.OPEN && state != RoundState.CLOSED && state != RoundState.ARCHIVED) {
       throw AssessmentErrors.roundState(id, state);
     }
-    final Map<Long, ReleaseChoice> choices =
-        releaseChoices.byStudent(papers, roster.studentsOf(List.of(round)).get(round.id()));
-    final Map<Long, List<ExamAttempt>> handedIn =
-        attemptRepository.lockOfStudents(round.id(), choices.keySet()).stream()
+    final Map<Taker, ReleaseChoice> choices =
+        releaseChoices.bySeat(papers, roster.seatsOf(List.of(round)).get(round.id()));
+    final Map<Taker, List<ExamAttempt>> handedIn =
+        attemptRepository.lockOfTakers(round.id(), choices.keySet()).stream()
             .map(attempt -> settling.settle(ctx, round, attempt))
             .filter(attempt -> !attempt.running())
-            .collect(Collectors.groupingBy(ExamAttempt::studentId));
+            .collect(Collectors.groupingBy(ExamAttempt::taker));
     final Map<Long, PaperStandings.Standing> standing =
         standings.of(
             handedIn.values().stream().flatMap(List::stream).map(ExamAttempt::id).toList());
-    final Map<Long, RoundParticipant> rows =
+    final Map<Taker, RoundParticipant> rows =
         roundRepository.participantsOf(round.id()).stream()
-            .collect(Collectors.toMap(RoundParticipant::studentId, Function.identity()));
+            .collect(Collectors.toMap(RoundParticipant::taker, Function.identity()));
     releaseChoices.require(round, choices, handedIn, standing, rows);
     release(ctx, round, choices, handedIn, standing, rows);
     return participants.viewOf(round);
@@ -96,15 +97,15 @@ public class ReleaseResultsUseCase {
   private void release(
       final RequestContext ctx,
       final ExamRound round,
-      final Map<Long, ReleaseChoice> choices,
-      final Map<Long, List<ExamAttempt>> handedIn,
+      final Map<Taker, ReleaseChoice> choices,
+      final Map<Taker, List<ExamAttempt>> handedIn,
       final Map<Long, PaperStandings.Standing> standing,
-      final Map<Long, RoundParticipant> rows) {
+      final Map<Taker, RoundParticipant> rows) {
     final Long teacherId = Caller.ownerId(ctx);
     final List<RoundNotices.ReleasedResult> told = new ArrayList<>();
-    for (final Long studentId : choices.keySet()) {
-      final List<ExamAttempt> papers = handedIn.get(studentId);
-      final RoundParticipant row = rows.get(studentId);
+    for (final Taker taker : choices.keySet()) {
+      final List<ExamAttempt> papers = handedIn.get(taker);
+      final RoundParticipant row = rows.get(taker);
       // A restricted student can open nothing, so there is nothing to tell them about yet.
       final boolean restricted = row != null && row.restrictedAt() != null;
       boolean written = false;
@@ -118,11 +119,11 @@ public class ReleaseResultsUseCase {
             releasing.release(round, current.grade(), current, teacherId);
         written |= outcome != PaperReleasing.Outcome.UNCHANGED;
         if (outcome == PaperReleasing.Outcome.NEW_SCORE && !restricted) {
-          told.add(new RoundNotices.ReleasedResult(studentId, paper.id(), current.number()));
+          told.add(new RoundNotices.ReleasedResult(taker, paper.id(), current.number()));
         }
       }
       if (written) {
-        events.record(ctx, round.id(), RoundAction.RELEASED, studentId, null);
+        events.record(ctx, round.id(), RoundAction.RELEASED, taker, null);
       }
     }
     notices.resultsReleased(ctx, round, told);

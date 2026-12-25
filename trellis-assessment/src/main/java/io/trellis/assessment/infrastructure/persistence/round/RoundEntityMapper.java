@@ -5,6 +5,7 @@ import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.assessment.domain.round.model.RoundReleaseRules;
 import io.trellis.assessment.domain.round.model.RoundSettings;
+import io.trellis.assessment.domain.round.model.Taker;
 import java.util.List;
 
 final class RoundEntityMapper {
@@ -52,7 +53,7 @@ final class RoundEntityMapper {
 
   static RoundParticipant toParticipant(final ExamRoundParticipantEntity row) {
     return new RoundParticipant(
-        row.getStudentId(),
+        new Taker(row.getStudentId(), row.getGuestId()),
         row.getAlias(),
         row.getRestrictedAt(),
         row.getInvalidatedAt(),

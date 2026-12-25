@@ -6,6 +6,7 @@ import io.trellis.assessment.application.round.view.RoundReminderView;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -28,11 +29,11 @@ public interface RoundRepository {
    */
   Optional<ExamRound> shareById(Long id);
 
-  /** The student's row, added if missing and held until the transaction ends. */
-  RoundParticipant lockParticipant(Long roundId, Long studentId, Instant now);
+  /** The seat's row, added if missing and held until the transaction ends. */
+  RoundParticipant lockParticipant(Long roundId, Taker taker, Instant now);
 
-  /** Notes the first start of the student; later ones change nothing. */
-  void markStarted(Long roundId, Long studentId, Instant at);
+  /** Notes the first start of the seat; later ones change nothing. */
+  void markStarted(Long roundId, Taker taker, Instant at);
 
   /** Writes only if the stored version is the one before {@code next}'s. */
   void update(ExamRound next);
@@ -47,11 +48,11 @@ public interface RoundRepository {
 
   List<RoundParticipant> participantsOf(Long roundId);
 
-  /** Writes the alias and restriction of one student, adding the row if there is none. */
+  /** Writes the alias and restriction of one seat, adding the row if there is none. */
   void saveParticipant(Long roundId, RoundParticipant participant, Instant now);
 
-  /** Voids the student's papers in the round, adding the row if there is none. */
-  void invalidateParticipant(Long roundId, Long studentId, Instant at);
+  /** Voids the seat's papers in the round, adding the row if there is none. */
+  void invalidateParticipant(Long roundId, Taker taker, Instant at);
 
   /** Stores a reminder and returns its id. */
   Long addReminder(Long roundId, Long sentBy, String text, List<Long> recipientIds, Instant now);
@@ -71,18 +72,21 @@ public interface RoundRepository {
    */
   List<ExamRound> givenTo(Long studentId, Collection<Long> classIds);
 
-  /** The student's participant rows, by round id. */
-  Map<Long, RoundParticipant> participationOf(Long studentId, Collection<Long> roundIds);
+  /** The seat's participant rows, by round id. */
+  Map<Long, RoundParticipant> participationOf(Taker taker, Collection<Long> roundIds);
 
   /**
    * @param actorId null when the schedule did it
-   * @param studentId the participant it is about, or null
+   * @param taker the participant it is about, or null
    */
   void record(
-      Long roundId, Long actorId, RoundAction action, Long studentId, String reason, Instant at);
+      Long roundId, Long actorId, RoundAction action, Taker taker, String reason, Instant at);
 
-  /** The students with a participant row, by round. */
-  Map<Long, Set<Long>> participantIdsOf(Collection<Long> roundIds);
+  /**
+   * The seats that participant rows add to each round's audience, by round id: every row of a class
+   * round, and of a round for chosen students those that came through its link.
+   */
+  Map<Long, Set<Taker>> keptSeatsOf(Collection<Long> roundIds);
 
   /** At {@code now}: a paper whose time has passed is not being taken. */
   ParticipantCounts participantCountsOf(Long roundId, Instant now);

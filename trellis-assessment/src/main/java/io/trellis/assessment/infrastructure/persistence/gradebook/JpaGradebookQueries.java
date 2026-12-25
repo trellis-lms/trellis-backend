@@ -9,8 +9,8 @@ import io.trellis.assessment.application.gradebook.port.GradebookQueries;
 import io.trellis.assessment.application.gradebook.port.GradebookRow;
 import io.trellis.assessment.application.gradebook.port.GradebookScope;
 import io.trellis.assessment.application.gradebook.view.GradebookFiguresView;
-import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.error.CommonMessages;
 import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.common.error.TrellisException;
@@ -29,16 +29,16 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 /**
  * One statement for a page and one for the figures, over {@link GradebookStatement}. The cursor
- * holds no name: it names the last row's round and student, and the name is looked up again.
+ * holds no name: it names the last row's round and seat, and the name is looked up again.
  */
 @Repository
 @RequiredArgsConstructor
@@ -49,7 +49,7 @@ class JpaGradebookQueries implements GradebookQueries {
           SortKey.of("given_key", KeyType.LONG),
           SortKey.of("round_id", KeyType.LONG),
           SortKey.of("sort_name", KeyType.STRING),
-          SortKey.of("student_id", KeyType.LONG));
+          SortKey.of("seat_key", KeyType.LONG));
   private static final String PAGE = "SELECT g.* FROM (%s) g WHERE TRUE";
   private static final String FIGURES =
       """
@@ -77,14 +77,16 @@ class JpaGradebookQueries implements GradebookQueries {
 
   @Override
   public GradebookCandidates candidatesOf(final Long ownerId) {
-    final Map<Boolean, Set<Long>> ids =
-        candidates.candidatesOf(ownerId).stream()
-            .collect(
-                Collectors.partitioningBy(
-                    row -> GradebookJpaRepository.CLASS_SOURCE.equals(row.getSource()),
-                    Collectors.mapping(
-                        GradebookJpaRepository.CandidateRow::getId, Collectors.toSet())));
-    return new GradebookCandidates(ids.get(true), ids.get(false));
+    final Set<Long> classIds = new HashSet<>();
+    final Set<Taker> seats = new HashSet<>();
+    for (final GradebookJpaRepository.CandidateRow row : candidates.candidatesOf(ownerId)) {
+      switch (row.getSource()) {
+        case GradebookJpaRepository.CLASS_SOURCE -> classIds.add(row.getId());
+        case GradebookJpaRepository.GUEST_SOURCE -> seats.add(Taker.guest(row.getId()));
+        default -> seats.add(Taker.student(row.getId()));
+      }
+    }
+    return new GradebookCandidates(classIds, seats);
   }
 
   @Override
@@ -107,7 +109,7 @@ class JpaGradebookQueries implements GradebookQueries {
                     List.of(
                         row.get("given_key").toString(),
                         row.get("round_id").toString(),
-                        row.get("student_id").toString())),
+                        row.get("seat_key").toString())),
             cursors);
     return page.map(JpaGradebookQueries::toRow);
   }
@@ -140,7 +142,7 @@ class JpaGradebookQueries implements GradebookQueries {
       final GradebookScope scope,
       final GradebookFilter filter,
       final Instant now) {
-    final List<Map.Entry<Long, String>> names = List.copyOf(scope.sortNames().entrySet());
+    final List<Map.Entry<Taker, String>> names = List.copyOf(scope.sortNames().entrySet());
     final List<GradebookScope.Membership> members = scope.memberships();
     final FilteredSelect select =
         FilteredSelect.from(
@@ -161,7 +163,9 @@ class JpaGradebookQueries implements GradebookQueries {
             .bind(
                 "memberClassRanks",
                 members.stream().map(GradebookScope.Membership::classRank).toArray(Long[]::new))
-            .bind("studentIds", names.stream().map(Map.Entry::getKey).toArray(Long[]::new))
+            .bind(
+                "seatKeys",
+                names.stream().map(entry -> entry.getKey().seatKey()).toArray(Long[]::new))
             .bind("sortNames", names.stream().map(Map.Entry::getValue).toArray(String[]::new));
     if (filter.roundId() != null) {
       select.bind("roundId", filter.roundId());
@@ -170,7 +174,7 @@ class JpaGradebookQueries implements GradebookQueries {
       select.bind("classId", filter.classId());
     }
     if (scope.matched() != null) {
-      select.bind("matched", scope.matched().toArray(Long[]::new));
+      select.bind("matched", scope.matched().stream().map(Taker::seatKey).toArray(Long[]::new));
     }
     applyStatus(select, filter.status());
     select
@@ -193,17 +197,25 @@ class JpaGradebookQueries implements GradebookQueries {
     }
   }
 
-  /** The stored cursor with the last student's name put back between the round and the student. */
+  /** The stored cursor with the last row's name put back between the round and the seat. */
   private static Cursor positionOf(final Cursor cursor, final GradebookScope scope) {
     if (cursor.keys().size() != CURSOR_KEYS) {
       throw invalidCursor();
     }
-    final String studentId = cursor.key(2);
-    final String sortName =
-        Caller.parseId(studentId)
-            .map(id -> scope.sortNames().get(id))
-            .orElseThrow(JpaGradebookQueries::invalidCursor);
-    return new Cursor(List.of(cursor.key(0), cursor.key(1), sortName, studentId));
+    final String seatKey = cursor.key(2);
+    final String sortName = scope.sortNames().get(takerOf(seatKey));
+    if (sortName == null) {
+      throw invalidCursor();
+    }
+    return new Cursor(List.of(cursor.key(0), cursor.key(1), sortName, seatKey));
+  }
+
+  private static Taker takerOf(final String seatKey) {
+    try {
+      return Taker.ofSeatKey(Long.parseLong(seatKey));
+    } catch (NumberFormatException notANumber) {
+      throw invalidCursor();
+    }
   }
 
   private static TrellisException invalidCursor() {
@@ -214,7 +226,7 @@ class JpaGradebookQueries implements GradebookQueries {
   private static GradebookRow toRow(final Tuple row) {
     final String marking = row.get("marking_status", String.class);
     return new GradebookRow(
-        idOf(row, "student_id"),
+        new Taker(idOf(row, "student_id"), idOf(row, "guest_id")),
         idOf(row, "class_id"),
         idOf(row, "round_id"),
         row.get("round_name", String.class),

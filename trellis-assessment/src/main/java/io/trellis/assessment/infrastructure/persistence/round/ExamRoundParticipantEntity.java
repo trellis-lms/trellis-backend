@@ -32,8 +32,15 @@ public class ExamRoundParticipantEntity {
   @Column(name = "round_id", nullable = false)
   private Long roundId;
 
-  @Column(name = "student_id", nullable = false)
+  @Column(name = "student_id", nullable = true)
   private Long studentId;
+
+  @Column(name = "guest_id", nullable = true)
+  private Long guestId;
+
+  /** AUDIENCE, or LINK for a seat that came through the round's link. */
+  @Column(name = "entry", nullable = false, insertable = false, updatable = false)
+  private String entry;
 
   @Column(name = "alias", nullable = true)
   private String alias;
