@@ -26,6 +26,12 @@ public final class AssessmentMessages {
   public static final String ANSWER_KEY_UNREADABLE = "A stored answer key cannot be decrypted";
   public static final String DEFAULT_BANK_MISSING = "The default question bank was not created";
 
+  public static final String PRACTICE_SET_NOT_FOUND = "Practice set %s not found";
+  public static final String PRACTICE_RUN_CONFLICT = "Run %s was already recorded differently";
+  public static final String FIELD_UNREADABLE = "%s holds a character that cannot be stored";
+  public static final String FIELD_OUT_OF_RANGE = "%s is out of range";
+  public static final String RUN_EMPTY = "%s must hold a question when the run has no score";
+  public static final String RUN_TOO_OLD = "%s is more than %s days ago";
   public static final String FIELD_REQUIRED = "%s is required";
   public static final String FIELD_TOO_LONG = "%s must be at most %s characters";
   public static final String FIELD_SINGLE_LINE = "%s must be a single line";
@@ -196,6 +202,10 @@ public final class AssessmentMessages {
     public static final String QUESTION_REVISION_IDS = "questionRevisionIds";
     public static final String QUESTIONS = "questions";
     public static final String OWNER_ID = "ownerId";
+    public static final String CLIENT_RUN_ID = "clientRunId";
+    public static final String SCORE = "score";
+    public static final String OUTCOMES = "outcomes";
+    public static final String PRACTISED_AT = "practisedAt";
 
     private Fields() {}
   }

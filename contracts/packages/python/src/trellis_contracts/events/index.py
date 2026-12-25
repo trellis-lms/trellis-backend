@@ -7,6 +7,7 @@ from typing import Final
 from pydantic import BaseModel
 
 from trellis_contracts.events import (
+    assessment_practice_run_recorded_v1,
     identity_session_replaced_v1,
     notification_inbox_delivery_requested_v1,
     notification_published_v1,
@@ -17,6 +18,10 @@ from trellis_contracts.events import (
 )
 
 PAYLOAD_MODELS: Final[dict[tuple[str, int], type[BaseModel]]] = {
+    (
+        assessment_practice_run_recorded_v1.EVENT_TYPE,
+        assessment_practice_run_recorded_v1.EVENT_VERSION,
+    ): assessment_practice_run_recorded_v1.PracticeRunRecordedV1,
     (
         identity_session_replaced_v1.EVENT_TYPE,
         identity_session_replaced_v1.EVENT_VERSION,

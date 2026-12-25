@@ -8,7 +8,8 @@ import io.trellis.common.security.PermissionCatalog;
  * schema/assessment/002-question-permissions.sql} and {@code 005-exam-round-permissions.sql};
  * {@link #ATTEMPT_TAKE} to {@code learner} by {@code 007-exam-attempt-permissions.sql}. Holding one
  * is not enough to reach a bank, question, exam or round: only its owner may, or for {@link
- * #ASSIGNMENT_READ} a student the work was given to.
+ * #ASSIGNMENT_READ} a student the work was given to. {@link #PRACTICE_SET_USE} is held by {@code
+ * learner} ({@code 018-practice-set-permissions.sql}) and reaches only the caller's own sets.
  */
 @PermissionCatalog(module = AssessmentModule.NAME)
 public final class AssessmentPermissions {
@@ -38,6 +39,9 @@ public final class AssessmentPermissions {
 
   /** Play the live challenges of the classes the caller is in. */
   public static final String LIVE_CHALLENGE_PLAY = "live-challenge:play";
+
+  /** Write and practise one's own private question sets; never anyone else's. */
+  public static final String PRACTICE_SET_USE = "practice-set:use";
 
   private AssessmentPermissions() {}
 }

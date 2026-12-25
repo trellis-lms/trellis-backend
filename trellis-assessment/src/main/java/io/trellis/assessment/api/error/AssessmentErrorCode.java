@@ -9,6 +9,10 @@ import lombok.RequiredArgsConstructor;
 public enum AssessmentErrorCode implements ErrorCode {
   /** Missing, another teacher's, or not one the student may join: all answer the same. */
   LIVE_CHALLENGE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Live challenge not found"),
+  /** Missing, or another person's: both answer the same. */
+  PRACTICE_SET_NOT_FOUND(ErrorCategory.NOT_FOUND, "Practice set not found"),
+  /** The client id of this run already names a different run. */
+  PRACTICE_RUN_CONFLICT(ErrorCategory.CONFLICT, "The run id was used for another run"),
   /** A setting is outside its limits; the violations name each one. */
   LIVE_CHALLENGE_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The challenge is not valid"),
   LIVE_CHALLENGE_NO_QUESTION(

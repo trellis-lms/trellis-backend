@@ -37,6 +37,7 @@ from trellis_contracts.api.resources.my_video_assignment import MyVideoAssignmen
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
 from trellis_contracts.api.resources.permission import PermissionResource
+from trellis_contracts.api.resources.practice_set import PracticeSetResource
 from trellis_contracts.api.resources.preview import PreviewResource
 from trellis_contracts.api.resources.question import QuestionResource
 from trellis_contracts.api.resources.question_bank import QuestionBankResource
@@ -195,6 +196,10 @@ class GeneratedResources:
     @cached_property
     def permission(self) -> PermissionResource:
         return PermissionResource(self.http)
+
+    @cached_property
+    def practice_set(self) -> PracticeSetResource:
+        return PracticeSetResource(self.http)
 
     @cached_property
     def preview(self) -> PreviewResource:

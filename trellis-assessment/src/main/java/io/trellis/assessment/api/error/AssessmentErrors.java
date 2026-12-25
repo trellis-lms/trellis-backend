@@ -32,6 +32,18 @@ public final class AssessmentErrors {
         AssessmentMessages.QUESTION_NOT_FOUND.formatted(id));
   }
 
+  public static NotFoundException practiceSetNotFound(final String id) {
+    return new NotFoundException(
+        AssessmentErrorCode.PRACTICE_SET_NOT_FOUND,
+        AssessmentMessages.PRACTICE_SET_NOT_FOUND.formatted(id));
+  }
+
+  public static TrellisException practiceRunConflict(final String clientRunId) {
+    return new TrellisException(
+        AssessmentErrorCode.PRACTICE_RUN_CONFLICT,
+        AssessmentMessages.PRACTICE_RUN_CONFLICT.formatted(clientRunId));
+  }
+
   public static NotFoundException questionSetNotFound(final String id) {
     return new NotFoundException(
         AssessmentErrorCode.QUESTION_SET_NOT_FOUND,

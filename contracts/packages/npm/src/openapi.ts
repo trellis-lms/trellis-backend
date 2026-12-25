@@ -1441,6 +1441,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/practice-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPracticeSets"];
+        put?: never;
+        post: operations["createPracticeSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/practice-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPracticeSet"];
+        put: operations["updatePracticeSet"];
+        post?: never;
+        delete: operations["deletePracticeSet"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/practice-sets/{id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPracticeProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/practice-sets/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordPracticeRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/practice-sets/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPracticeSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/results": {
         parameters: {
             query?: never;
@@ -4579,6 +4659,11 @@ export interface components {
             /** Format: int32 */
             width?: number;
         };
+        MissedQuestionView: {
+            id: string;
+            /** Format: int32 */
+            misses: number;
+        };
         MyCapabilitiesView: {
             permissions: string[];
             /** @enum {string} */
@@ -4935,9 +5020,104 @@ export interface components {
             items: components["schemas"]["PracticeHistoryEntryView"][];
             nextCursor?: string;
         };
+        PracticeOutcomeRequest: {
+            isKnown: boolean;
+            questionId: string;
+        };
+        PracticeOutcomeView: {
+            isKnown: boolean;
+            questionId: string;
+        };
+        PracticeProgressView: {
+            /** Format: int32 */
+            best?: number;
+            /** Format: int32 */
+            lastChange?: number;
+            /** Format: int32 */
+            mastered: number;
+            questions: components["schemas"]["QuestionProgressView"][];
+            /** Format: int32 */
+            total: number;
+            weak: components["schemas"]["MissedQuestionView"][];
+        };
+        PracticeQuestionRequest: {
+            content: string;
+        };
+        PracticeQuestionView: {
+            content: string;
+            id: string;
+        };
+        PracticeRunRequest: {
+            clientRunId: string;
+            outcomes: components["schemas"]["PracticeOutcomeRequest"][];
+            /** Format: date-time */
+            practisedAt?: string;
+            /** Format: int32 */
+            score?: number;
+        };
+        PracticeRunView: {
+            clientRunId: string;
+            outcomes: components["schemas"]["PracticeOutcomeView"][];
+            practiceSetId: string;
+            /** Format: date-time */
+            practisedAt: string;
+            /** Format: int32 */
+            score?: number;
+        };
         PracticeSentenceCardView: {
             cardId: string;
             created: boolean;
+        };
+        PracticeSetListItemView: {
+            /** Format: int32 */
+            bestScore?: number;
+            id: string;
+            /** Format: date-time */
+            lastPractisedAt?: string;
+            /** Format: int32 */
+            mastered: number;
+            /** Format: int32 */
+            questionCount: number;
+            subject: string;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PracticeSetPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["PracticeSetListItemView"][];
+            nextCursor?: string;
+        };
+        PracticeSetRequest: {
+            questions: components["schemas"]["PracticeQuestionRequest"][];
+            subject?: string;
+            text: string;
+            title: string;
+        };
+        PracticeSetView: {
+            /** Format: int32 */
+            bestScore?: number;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            /** Format: date-time */
+            lastPractisedAt?: string;
+            questions: components["schemas"]["PracticeQuestionView"][];
+            subject: string;
+            text: string;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PracticeSummaryView: {
+            /** Format: int32 */
+            mastered: number;
+            /** Format: int32 */
+            sets: number;
+            /** Format: int32 */
+            total: number;
         };
         PreviewResponse: {
             /** @enum {string} */
@@ -4999,6 +5179,11 @@ export interface components {
             hasNext?: boolean;
             items: components["schemas"]["QuestionListItemView"][];
             nextCursor?: string;
+        };
+        QuestionProgressView: {
+            id: string;
+            /** @enum {string} */
+            state: "KNOWN" | "MISSED" | "NEW";
         };
         QuestionRequest: {
             answerKey?: components["schemas"]["AnswerKey"];
@@ -9705,6 +9890,266 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyLiveChallengeView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPracticeSets: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeSetPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createPracticeSet: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPracticeSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updatePracticeSet: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeSetView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deletePracticeSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPracticeProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeProgressView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordPracticeRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeRunRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeRunView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPracticeSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeSummaryView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

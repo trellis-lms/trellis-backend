@@ -107,8 +107,9 @@ public interface ReviewLogJpaRepository extends JpaRepository<ReviewLogEntity, L
   List<ReviewLogEntity> ofCard(@Param("cardId") long cardId, @Param("learnerId") long learnerId);
 
   /**
-   * The study days with a review answer or a practice answer, at most one row each; served by
-   * {@code ix_review_log_learner_day} and {@code ix_video_practice_answer_learner_day}.
+   * The study days with a review answer, a practice answer or an own-set run, at most one row each;
+   * served by {@code ix_review_log_learner_day}, {@code ix_video_practice_answer_learner_day} and
+   * {@code ux_practice_study_day}.
    */
   @Query(
       value =
@@ -119,6 +120,9 @@ public interface ReviewLogJpaRepository extends JpaRepository<ReviewLogEntity, L
            UNION
           SELECT a.study_date FROM video_practice_answer a
            WHERE a.learner_id = :learnerId AND a.study_date BETWEEN :from AND :to
+           UNION
+          SELECT p.study_date FROM practice_study_day p
+           WHERE p.learner_id = :learnerId AND p.study_date BETWEEN :from AND :to
           """,
       nativeQuery = true)
   List<StudyDayRow> studyDays(
