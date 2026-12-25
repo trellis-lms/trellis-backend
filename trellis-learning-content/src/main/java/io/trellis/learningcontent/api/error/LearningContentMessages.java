@@ -53,8 +53,9 @@ public final class LearningContentMessages {
 
   public static final String LANGUAGE_CODE_UNSUPPORTED = "Unsupported language code";
 
-  public static final String READY_TRANSLATION_REQUESTED =
-      "A ready translation is never requested again";
+  public static final String READY_TRANSLATION_REQUESTED = "A ready translation is never retried";
+  public static final String TRANSLATION_REQUEST_NOT_READY =
+      "Only a ready translation request can be reopened";
 
   public static final String TRANSCRIPT_VANISHED_AFTER_CONFLICT =
       "Transcript vanished after its key conflicted";

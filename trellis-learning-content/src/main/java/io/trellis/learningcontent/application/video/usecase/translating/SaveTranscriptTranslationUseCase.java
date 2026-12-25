@@ -19,6 +19,7 @@ import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import java.time.Clock;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Stores a browser's translation of a ready transcript, so the next learner of the video (in any
  * browser) gets it without translating again. The first translation for a language is kept: a later
  * upload gets the stored one back, which also keeps a later caller from replacing a good
- * translation (plan-tab-listening-asr.md, step 1).
+ * translation (plan-tab-listening-asr.md, step 1). Only the server's own translation replaces a
+ * browser's.
  */
 @Service
 @RequiredArgsConstructor
@@ -76,6 +78,7 @@ public class SaveTranscriptTranslationUseCase {
             target,
             command.engine(),
             command.segments(),
+            List.of(),
             clock.instant(),
             learners.resolve(ctx).id());
     return TranscriptMapper.toTranslationView(

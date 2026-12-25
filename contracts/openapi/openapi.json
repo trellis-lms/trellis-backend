@@ -7001,6 +7001,12 @@
               "$ref": "#/components/schemas/SegmentRequest"
             },
             "type": "array"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationWordRequest"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -9750,6 +9756,12 @@
           },
           "transcriptId": {
             "type": "string"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationWordView"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -9757,7 +9769,48 @@
           "engine",
           "segments",
           "targetLanguage",
-          "transcriptId"
+          "transcriptId",
+          "words"
+        ],
+        "type": "object"
+      },
+      "TranslationWordRequest": {
+        "properties": {
+          "lineIndex": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "word": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineIndex",
+          "meaning",
+          "word"
+        ],
+        "type": "object"
+      },
+      "TranslationWordView": {
+        "properties": {
+          "lineIndex": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "word": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineIndex",
+          "meaning",
+          "word"
         ],
         "type": "object"
       },

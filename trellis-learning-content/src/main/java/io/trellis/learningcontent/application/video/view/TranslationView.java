@@ -11,4 +11,5 @@ public record TranslationView(
     @NotNull String targetLanguage,
     @NotNull TranslationEngine engine,
     @NotNull List<TranscriptView.Segment> segments,
+    @NotNull List<TranslationWordView> words,
     @NotNull Instant createdAt) {}

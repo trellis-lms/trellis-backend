@@ -11,9 +11,9 @@ import java.time.Instant;
 
 /**
  * A request for the server to translate one ready transcript into one language. The worker moves it
- * out of {@code PENDING} once; the translation itself is a {@link TranscriptTranslation}. Every
- * failure is transient (a provider outage, missing configuration, an unusable answer), so a failed
- * request may be asked again after the retry delay.
+ * out of {@code PENDING} once per attempt; the translation itself is a {@link
+ * TranscriptTranslation}. Every failure is transient (a provider outage, missing configuration, an
+ * unusable answer), so a failed request may be asked again after the retry delay.
  *
  * @param id null before it is saved
  * @param failureCode set exactly when the request failed
@@ -71,6 +71,21 @@ public record TranslationRequest(
     if (status == TranscriptStatus.READY) {
       throw new IllegalStateException(LearningContentMessages.READY_TRANSLATION_REQUESTED);
     }
+    return nextAttempt(now);
+  }
+
+  /**
+   * Asks a {@code READY} request again, for when what is stored under it is still a browser's
+   * translation and not the server's.
+   */
+  public TranslationRequest reopen(final Instant now) {
+    if (status != TranscriptStatus.READY) {
+      throw new IllegalStateException(LearningContentMessages.TRANSLATION_REQUEST_NOT_READY);
+    }
+    return nextAttempt(now);
+  }
+
+  private TranslationRequest nextAttempt(final Instant now) {
     return new TranslationRequest(
         id, transcriptId, targetLanguage, TranscriptStatus.PENDING, null, now, null, version + 1);
   }

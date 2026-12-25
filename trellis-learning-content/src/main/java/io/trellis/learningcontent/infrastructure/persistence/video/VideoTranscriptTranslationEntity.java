@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Row of {@code video_transcript_translation}, without its JSONB column, which the adapter reads
+ * Row of {@code video_transcript_translation}, without its JSONB columns, which the adapter reads
  * and writes with native statements (as for {@code video_transcript}). Rows are inserted by a
  * native {@code ON CONFLICT} statement, so the entity has no id generator.
  */

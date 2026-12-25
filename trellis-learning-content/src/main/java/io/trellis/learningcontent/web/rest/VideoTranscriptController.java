@@ -83,8 +83,8 @@ public class VideoTranscriptController {
   }
 
   /**
-   * Stores a browser's translation; the first one for a language is kept and returned to later
-   * uploads.
+   * Stores a browser's translation; an upload never overwrites, and later uploads get the stored
+   * one.
    */
   @PutMapping("/{id}/translations/{language}")
   @RateLimited(policy = VideoRateLimitPolicies.TRANSLATE)

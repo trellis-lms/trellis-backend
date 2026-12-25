@@ -5210,6 +5210,7 @@ export interface components {
             /** @enum {string} */
             outcome: "READY" | "FAILED";
             segments?: components["schemas"]["SegmentRequest"][];
+            words?: components["schemas"]["TranslationWordRequest"][];
         };
         RecordVideoPositionRequest: {
             /** Format: int64 */
@@ -5984,6 +5985,19 @@ export interface components {
             segments: components["schemas"]["Segment"][];
             targetLanguage: string;
             transcriptId: string;
+            words: components["schemas"]["TranslationWordView"][];
+        };
+        TranslationWordRequest: {
+            /** Format: int32 */
+            lineIndex: number;
+            meaning: string;
+            word: string;
+        };
+        TranslationWordView: {
+            /** Format: int32 */
+            lineIndex: number;
+            meaning: string;
+            word: string;
         };
         UnreadCountView: {
             /** Format: int32 */
