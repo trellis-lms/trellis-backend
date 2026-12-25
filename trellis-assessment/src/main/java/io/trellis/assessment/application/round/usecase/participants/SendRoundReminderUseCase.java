@@ -16,6 +16,7 @@ import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresPermission;
@@ -66,23 +67,23 @@ public class SendRoundReminderUseCase {
     if (message.isEmpty() || message.length() > MAX_TEXT) {
       throw AssessmentErrors.roundReminderText(MAX_TEXT);
     }
-    final Map<Long, RoundParticipant> chosen = participants.requireReachable(round, studentIds);
-    final Set<Long> handedIn = participants.handedInStudentsOf(round);
+    final Map<Taker, RoundParticipant> chosen = participants.requireReachable(round, studentIds);
+    final Set<Taker> handedIn = participants.handedInTakersOf(round);
     chosen.values().stream()
         .filter(
             participant ->
-                participant.restrictedAt() != null || handedIn.contains(participant.studentId()))
+                participant.restrictedAt() != null || handedIn.contains(participant.taker()))
         .findFirst()
         .ifPresent(
             participant -> {
-              throw AssessmentErrors.roundParticipantState(participant.studentId().toString());
+              throw AssessmentErrors.roundParticipantState(participant.taker().studentIdText());
             });
     if (chosen.isEmpty()) {
       throw AssessmentErrors.roundReminderRecipients();
     }
 
     final Instant now = clock.now();
-    final List<Long> recipients = List.copyOf(chosen.keySet());
+    final List<Long> recipients = chosen.keySet().stream().map(Taker::studentId).toList();
     final Long reminderId =
         roundRepository.addReminder(round.id(), Caller.ownerId(ctx), message, recipients, now);
     notices.reminded(ctx, round, recipients, message, DEDUPE_PREFIX + reminderId);

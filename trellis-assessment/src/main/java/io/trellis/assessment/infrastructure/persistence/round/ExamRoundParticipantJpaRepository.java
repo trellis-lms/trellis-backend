@@ -7,74 +7,87 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/** Native SQL over {@code exam_round_participant} (ADR 0004). */
+/**
+ * Native SQL over {@code exam_round_participant} (ADR 0004). A seat is passed as its two ids, one
+ * of them null. Writes add the row if it is missing and then change it, because a student's row and
+ * a guest's are unique by different indexes.
+ */
 public interface ExamRoundParticipantJpaRepository
     extends JpaRepository<ExamRoundParticipantEntity, Long> {
   @Query(
       value =
           """
           SELECT p.* FROM exam_round_participant p
+            JOIN exam_round r ON r.id = p.round_id
            WHERE p.round_id = ANY(CAST(:roundIds AS bigint[]))
+             AND (r.audience = 'CLASSES' OR p.entry = 'LINK')
            ORDER BY p.round_id, p.id
           """,
       nativeQuery = true)
-  List<ExamRoundParticipantEntity> ofRounds(@Param("roundIds") Long[] roundIds);
+  List<ExamRoundParticipantEntity> keptOfRounds(@Param("roundIds") Long[] roundIds);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
           """
-          INSERT INTO exam_round_participant
-                 (round_id, student_id, alias, restricted_at, created_at)
-          VALUES (:roundId, :studentId, :alias, :restrictedAt, :now)
-          ON CONFLICT (round_id, student_id)
-          DO UPDATE SET alias = EXCLUDED.alias, restricted_at = EXCLUDED.restricted_at
-          """,
-      nativeQuery = true)
-  void upsert(
-      @Param("roundId") Long roundId,
-      @Param("studentId") Long studentId,
-      @Param("alias") String alias,
-      @Param("restrictedAt") Instant restrictedAt,
-      @Param("now") Instant now);
-
-  @Modifying(flushAutomatically = true, clearAutomatically = true)
-  @Query(
-      value =
-          """
-          INSERT INTO exam_round_participant (round_id, student_id, invalidated_at, created_at)
-          VALUES (:roundId, :studentId, :at, :at)
-          ON CONFLICT (round_id, student_id)
-          DO UPDATE SET invalidated_at = EXCLUDED.invalidated_at
-          """,
-      nativeQuery = true)
-  void invalidate(
-      @Param("roundId") Long roundId, @Param("studentId") Long studentId, @Param("at") Instant at);
-
-  @Modifying(flushAutomatically = true, clearAutomatically = true)
-  @Query(
-      value =
-          """
-          INSERT INTO exam_round_participant (round_id, student_id, created_at)
-          VALUES (:roundId, :studentId, :now)
-          ON CONFLICT (round_id, student_id) DO NOTHING
+          INSERT INTO exam_round_participant (round_id, student_id, guest_id, entry, created_at)
+          VALUES (:roundId, CAST(:studentId AS bigint), CAST(:guestId AS bigint),
+                  CASE WHEN CAST(:guestId AS bigint) IS NULL THEN 'AUDIENCE' ELSE 'LINK' END, :now)
+          ON CONFLICT DO NOTHING
           """,
       nativeQuery = true)
   void insertIfAbsent(
       @Param("roundId") Long roundId,
       @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId,
       @Param("now") Instant now);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE exam_round_participant
+             SET alias = :alias, restricted_at = CAST(:restrictedAt AS timestamptz)
+           WHERE round_id = :roundId
+             AND (student_id = CAST(:studentId AS bigint) OR guest_id = CAST(:guestId AS bigint))
+          """,
+      nativeQuery = true)
+  void setAliasAndRestriction(
+      @Param("roundId") Long roundId,
+      @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId,
+      @Param("alias") String alias,
+      @Param("restrictedAt") Instant restrictedAt);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE exam_round_participant
+             SET invalidated_at = :at
+           WHERE round_id = :roundId
+             AND (student_id = CAST(:studentId AS bigint) OR guest_id = CAST(:guestId AS bigint))
+          """,
+      nativeQuery = true)
+  void invalidate(
+      @Param("roundId") Long roundId,
+      @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId,
+      @Param("at") Instant at);
 
   @Query(
       value =
           """
           SELECT p.* FROM exam_round_participant p
-           WHERE p.round_id = :roundId AND p.student_id = :studentId
+           WHERE p.round_id = :roundId
+             AND (p.student_id = CAST(:studentId AS bigint) OR p.guest_id = CAST(:guestId AS bigint))
              FOR UPDATE
           """,
       nativeQuery = true)
   ExamRoundParticipantEntity lock(
-      @Param("roundId") Long roundId, @Param("studentId") Long studentId);
+      @Param("roundId") Long roundId,
+      @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
@@ -82,12 +95,14 @@ public interface ExamRoundParticipantJpaRepository
           """
           UPDATE exam_round_participant
              SET started_at = :startedAt
-           WHERE round_id = :roundId AND student_id = :studentId AND started_at IS NULL
+           WHERE round_id = :roundId
+             AND (student_id = CAST(:studentId AS bigint) OR guest_id = CAST(:guestId AS bigint)) AND started_at IS NULL
           """,
       nativeQuery = true)
   void markStarted(
       @Param("roundId") Long roundId,
       @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId,
       @Param("startedAt") Instant startedAt);
 
   @Query(
@@ -99,11 +114,14 @@ public interface ExamRoundParticipantJpaRepository
       value =
           """
           SELECT p.* FROM exam_round_participant p
-           WHERE p.student_id = :studentId AND p.round_id = ANY(CAST(:roundIds AS bigint[]))
+           WHERE p.round_id = ANY(CAST(:roundIds AS bigint[]))
+             AND (p.student_id = CAST(:studentId AS bigint) OR p.guest_id = CAST(:guestId AS bigint))
           """,
       nativeQuery = true)
-  List<ExamRoundParticipantEntity> ofStudent(
-      @Param("studentId") Long studentId, @Param("roundIds") Long[] roundIds);
+  List<ExamRoundParticipantEntity> ofTaker(
+      @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId,
+      @Param("roundIds") Long[] roundIds);
 
   @Query(
       value =
@@ -112,7 +130,8 @@ public interface ExamRoundParticipantJpaRepository
                  count(*) FILTER (
                    WHERE p.restricted_at IS NULL AND p.invalidated_at IS NULL
                      AND EXISTS (SELECT 1 FROM exam_attempt a
-                                  WHERE a.round_id = p.round_id AND a.student_id = p.student_id
+                                  WHERE a.round_id = p.round_id
+                                    AND (a.student_id = p.student_id OR a.guest_id = p.guest_id)
                                     AND a.state = 'RUNNING'
                                     AND (a.deadline_at IS NULL OR a.deadline_at >= :cutoff))
                  ) AS "taking"

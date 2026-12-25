@@ -21,6 +21,7 @@ import io.trellis.assessment.domain.attempt.policy.AttemptDeadline;
 import io.trellis.assessment.domain.attempt.policy.AttemptOrderPolicy;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
@@ -33,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Starts an attempt on an open round, or gives back the running one. The round is held in share
  * mode, so a teacher cannot close it between the checks and the new paper, and the participant row
- * is locked, so parallel starts of one student wait for each other.
+ * is locked, so parallel starts of one seat wait for each other.
  */
 @Service
 @RequiredArgsConstructor
@@ -58,6 +59,7 @@ public class StartAttemptUseCase {
       final String idempotencyKey,
       final AttemptClient client) {
     final Long studentId = Caller.ownerId(ctx);
+    final Taker taker = Taker.student(studentId);
     final ExamRound round =
         Caller.parseId(roundId)
             .flatMap(roundRepository::shareById)
@@ -70,11 +72,10 @@ public class StartAttemptUseCase {
       throw AssessmentErrors.roundState(roundId, round.stateAt(now));
     }
 
-    final RoundParticipant participant =
-        roundRepository.lockParticipant(round.id(), studentId, now);
+    final RoundParticipant participant = roundRepository.lockParticipant(round.id(), taker, now);
     final Optional<ExamAttempt> running =
         attemptRepository
-            .lockRunning(round.id(), studentId)
+            .lockRunning(round.id(), taker)
             .map(attempt -> settling.settle(ctx, round, attempt));
     if (participant.restrictedAt() != null || participant.invalidatedAt() != null) {
       throw AssessmentErrors.attemptNotAllowed(roundId);
@@ -84,13 +85,13 @@ public class StartAttemptUseCase {
       attemptRepository.record(AttemptEvent.of(id, AttemptEventKind.RESUMED, client, now));
       return new CreatedAttemptView(id.toString());
     }
-    return new CreatedAttemptView(create(round, studentId, client, now).toString());
+    return new CreatedAttemptView(create(round, taker, client, now).toString());
   }
 
   private Long create(
-      final ExamRound round, final Long studentId, final AttemptClient client, final Instant now) {
+      final ExamRound round, final Taker taker, final AttemptClient client, final Instant now) {
     final String roundId = round.id().toString();
-    final int used = attemptRepository.countOf(round.id(), studentId);
+    final int used = attemptRepository.countOf(round.id(), taker);
     final Integer allowed = round.settings().maxAttempts();
     if (allowed != null && used >= allowed) {
       throw AssessmentErrors.attemptLimitReached(roundId);
@@ -102,7 +103,7 @@ public class StartAttemptUseCase {
 
     final ExamAttempt created =
         attemptRepository.create(
-            ExamAttempt.started(round.id(), studentId, used + 1, round.revision(), deadline, now));
+            ExamAttempt.started(round.id(), taker, used + 1, round.revision(), deadline, now));
     attemptRepository.update(
         created.ordered(
             AttemptOrderPolicy.choose(
@@ -117,7 +118,7 @@ public class StartAttemptUseCase {
                     .toList(),
                 round.settings().shuffleQuestions(),
                 round.settings().shuffleOptions())));
-    roundRepository.markStarted(round.id(), studentId, now);
+    roundRepository.markStarted(round.id(), taker, now);
     attemptRepository.record(AttemptEvent.of(created.id(), AttemptEventKind.STARTED, client, now));
     return created.id();
   }

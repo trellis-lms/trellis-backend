@@ -3,6 +3,7 @@ package io.trellis.assessment.application.round.support;
 import io.trellis.assessment.application.round.port.RoundQueries;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.round.model.ExamRound;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.context.RequestContext;
 import io.trellis.notification.api.dto.InboxItemKind;
 import io.trellis.notification.api.dto.InboxTargetType;
@@ -53,23 +54,25 @@ public class RoundNotices {
     send(ctx, round, InboxItemKind.REMINDER, studentIds, text, dedupeKey);
   }
 
-  /** A released paper whose student is to be told. */
-  public record ReleasedResult(Long studentId, Long attemptId, int gradeNumber) {}
+  /** A released paper; its student is told, a guest has no inbox. */
+  public record ReleasedResult(Taker taker, Long attemptId, int gradeNumber) {}
 
   /** The attempt and grade are the dedupe key: a student is told once of each released score. */
   public void resultsReleased(
       final RequestContext ctx, final ExamRound round, final List<ReleasedResult> results) {
-    if (results.isEmpty()) {
+    final List<ReleasedResult> told =
+        results.stream().filter(result -> !result.taker().isGuest()).toList();
+    if (told.isEmpty()) {
       return;
     }
     final String exam = roundQueries.examsOf(List.of(round.id())).get(round.id()).title();
     final Instant now = clock.now();
-    for (final ReleasedResult result : results) {
+    for (final ReleasedResult result : told) {
       final String id = result.attemptId().toString();
       final InboxDeliveryRequestedV1 notice =
           new InboxDeliveryRequestedV1(
               InboxItemKind.RESULT_RELEASED,
-              List.of(result.studentId().toString()),
+              List.of(result.taker().studentIdText()),
               round.settings().name(),
               exam,
               null,

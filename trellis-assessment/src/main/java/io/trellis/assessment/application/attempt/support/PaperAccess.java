@@ -5,6 +5,7 @@ import io.trellis.assessment.application.attempt.port.AttemptRepository;
 import io.trellis.assessment.application.round.support.StudentRounds;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.context.RequestContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,7 +27,7 @@ public class PaperAccess {
     final ExamAttempt attempt =
         Caller.parseId(id)
             .flatMap(attemptRepository::lockById)
-            .filter(found -> found.studentId().equals(studentId))
+            .filter(found -> found.taker().equals(Taker.student(studentId)))
             .orElseThrow(() -> AssessmentErrors.attemptNotFound(id));
     final StudentRounds.SeenRound seen =
         studentRounds

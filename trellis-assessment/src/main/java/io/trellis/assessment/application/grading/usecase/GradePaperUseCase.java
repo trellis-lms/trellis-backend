@@ -27,6 +27,7 @@ import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundSettings;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
@@ -95,8 +96,7 @@ public class GradePaperUseCase {
         gradeRepository.currentGradesOf(List.of(attempt.id())).stream()
             .filter(grade -> grade.number() == gradeNumber)
             .findFirst()
-            .orElseThrow(
-                () -> AssessmentErrors.gradeStale(List.of(attempt.studentId().toString())));
+            .orElseThrow(() -> AssessmentErrors.gradeStale(studentIdsOf(attempt)));
     final List<GradeItem> before = gradeRepository.itemsOf(current.id());
     final List<GradeItem> after =
         handGrading.apply(before, views.manualQuestions(round, attempt), changes);
@@ -123,16 +123,16 @@ public class GradePaperUseCase {
       return;
     }
     releasing.release(round, grade, standing, null);
-    final Long studentId = paper.attempt().studentId();
-    events.record(ctx, round.id(), RoundAction.RELEASED, studentId, null);
+    final Taker taker = paper.attempt().taker();
+    events.record(ctx, round.id(), RoundAction.RELEASED, taker, null);
     final boolean restricted =
         roundRepository.participantsOf(round.id()).stream()
-            .anyMatch(row -> row.studentId().equals(studentId) && row.restrictedAt() != null);
+            .anyMatch(row -> row.taker().equals(taker) && row.restrictedAt() != null);
     if (!restricted) {
       notices.resultsReleased(
           ctx,
           round,
-          List.of(new RoundNotices.ReleasedResult(studentId, grade.attemptId(), grade.number())));
+          List.of(new RoundNotices.ReleasedResult(taker, grade.attemptId(), grade.number())));
     }
   }
 
@@ -143,11 +143,15 @@ public class GradePaperUseCase {
     }
     final boolean voided =
         roundRepository.participantsOf(round.id()).stream()
-            .anyMatch(
-                row -> row.studentId().equals(attempt.studentId()) && row.invalidatedAt() != null);
+            .anyMatch(row -> row.taker().equals(attempt.taker()) && row.invalidatedAt() != null);
     if (voided) {
-      throw AssessmentErrors.roundParticipantState(attempt.studentId().toString());
+      throw AssessmentErrors.roundParticipantState(attempt.taker().idText());
     }
+  }
+
+  /** The refusal names students only; a guest has no student id. */
+  private static List<String> studentIdsOf(final ExamAttempt attempt) {
+    return attempt.taker().isGuest() ? List.of() : List.of(attempt.taker().studentIdText());
   }
 
   private static boolean unchanged(final List<GradeItem> before, final List<GradeItem> after) {
@@ -182,7 +186,7 @@ public class GradePaperUseCase {
                 why,
                 clock.now()),
             items);
-    events.record(ctx, paper.round().id(), RoundAction.GRADED, paper.attempt().studentId(), why);
+    events.record(ctx, paper.round().id(), RoundAction.GRADED, paper.attempt().taker(), why);
     if (next.pendingCount() == 0) {
       inboxItems.markRead(
           paper.round().ownerId(),

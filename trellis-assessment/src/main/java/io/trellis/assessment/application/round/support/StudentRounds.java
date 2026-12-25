@@ -22,6 +22,7 @@ import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
 import io.trellis.assessment.domain.round.model.RoundSettings;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
@@ -128,7 +129,7 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   private Map<Long, List<ExamAttempt>> attemptsOf(
       final Long studentId, final List<ExamRound> rounds) {
     return attemptRepository
-        .ofStudent(studentId, rounds.stream().map(ExamRound::id).toList())
+        .ofTaker(Taker.student(studentId), rounds.stream().map(ExamRound::id).toList())
         .stream()
         .collect(Collectors.groupingBy(ExamAttempt::roundId));
   }
@@ -160,7 +161,8 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
 
     final List<ExamRound> given = roundRepository.givenTo(studentId, joinedAt.keySet());
     final Map<Long, RoundParticipant> rows =
-        roundRepository.participationOf(studentId, given.stream().map(ExamRound::id).toList());
+        roundRepository.participationOf(
+            Taker.student(studentId), given.stream().map(ExamRound::id).toList());
     final Instant now = clock.now();
     final List<ExamRound> visible =
         given.stream()

@@ -1,11 +1,12 @@
 package io.trellis.assessment.application.gradebook.port;
 
+import io.trellis.assessment.domain.round.model.Taker;
 import java.util.Set;
 
 /**
- * Where the students of a teacher's rounds come from.
+ * Where the seats of a teacher's rounds come from.
  *
  * @param classIds the classes of the class rounds
- * @param studentIds the chosen students, and whoever a class round keeps a participant row for
+ * @param seats the chosen students, and whoever a participant row adds to a round
  */
-public record GradebookCandidates(Set<Long> classIds, Set<Long> studentIds) {}
+public record GradebookCandidates(Set<Long> classIds, Set<Taker> seats) {}

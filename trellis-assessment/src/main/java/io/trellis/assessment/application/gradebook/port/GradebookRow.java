@@ -2,12 +2,13 @@ package io.trellis.assessment.application.gradebook.port;
 
 import io.trellis.assessment.api.dto.HandInStatus;
 import io.trellis.assessment.api.dto.PaperStatus;
+import io.trellis.assessment.domain.round.model.Taker;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** One student in one round, as the statement reads it. */
+/** One seat in one round, as the statement reads it. */
 public record GradebookRow(
-    Long studentId,
+    Taker taker,
     Long classId,
     Long roundId,
     String roundName,

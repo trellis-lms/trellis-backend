@@ -109,6 +109,8 @@ public final class AssessmentMessages {
   public static final String LIVE_CHALLENGE_TAKEN_OVER = "Live challenge %s changed elsewhere";
   public static final String LIVE_TICKET_HASH_UNAVAILABLE = "Tickets cannot be hashed";
 
+  public static final String TAKER_ONE_ID = "A seat is a student's or a guest's, exactly one";
+
   public static final class Fields {
     public static final String SECONDS_PER_QUESTION = "settings.secondsPerQuestion";
     public static final String MIN_SCORE = "minScore";

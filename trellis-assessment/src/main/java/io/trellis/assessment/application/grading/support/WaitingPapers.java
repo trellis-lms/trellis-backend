@@ -9,6 +9,7 @@ import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.context.RequestContext;
 import java.util.List;
 import java.util.Set;
@@ -30,17 +31,17 @@ public class WaitingPapers {
    * Voided papers wait for nothing.
    */
   public void requireNone(final RequestContext ctx, final ExamRound round) {
-    final Set<Long> voided =
+    final Set<Taker> voided =
         roundRepository.participantsOf(round.id()).stream()
             .filter(row -> row.invalidatedAt() != null)
-            .map(RoundParticipant::studentId)
+            .map(RoundParticipant::taker)
             .collect(Collectors.toSet());
     // A paper past its time that nothing has handed in yet is handed in now, so it is counted.
     attemptRepository.lockRunningOfRound(round.id()).stream()
         .forEach(attempt -> settling.settle(ctx, round, attempt));
     final List<Long> papers =
         attemptRepository.ofRound(round.id()).stream()
-            .filter(attempt -> !voided.contains(attempt.studentId()))
+            .filter(attempt -> !voided.contains(attempt.taker()))
             .map(ExamAttempt::id)
             .toList();
     final List<PaperStandings.Standing> standing = List.copyOf(standings.of(papers).values());

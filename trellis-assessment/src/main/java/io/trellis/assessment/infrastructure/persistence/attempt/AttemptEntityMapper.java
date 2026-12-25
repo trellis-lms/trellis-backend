@@ -6,6 +6,7 @@ import io.trellis.assessment.domain.attempt.model.AnswerResponse;
 import io.trellis.assessment.domain.attempt.model.AttemptAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptOrder;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
+import io.trellis.assessment.domain.round.model.Taker;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +27,8 @@ class AttemptEntityMapper {
     final ExamAttemptEntity row = new ExamAttemptEntity();
     row.setId(attempt.id());
     row.setRoundId(attempt.roundId());
-    row.setStudentId(attempt.studentId());
+    row.setStudentId(attempt.taker().studentId());
+    row.setGuestId(attempt.taker().guestId());
     row.setNumber(attempt.number());
     row.setState(attempt.state());
     row.setQuestionSetRevision(attempt.revision());
@@ -47,7 +49,7 @@ class AttemptEntityMapper {
     return new ExamAttempt(
         row.getId(),
         row.getRoundId(),
-        row.getStudentId(),
+        new Taker(row.getStudentId(), row.getGuestId()),
         row.getNumber(),
         row.getState(),
         row.getQuestionSetRevision(),

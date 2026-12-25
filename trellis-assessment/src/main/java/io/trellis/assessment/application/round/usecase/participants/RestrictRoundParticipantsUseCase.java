@@ -57,7 +57,7 @@ public class RestrictRoundParticipantsUseCase {
     for (final RoundParticipant participant :
         participants.requireReachable(round, studentIds).values()) {
       if ((participant.restrictedAt() != null) == restrict) {
-        throw AssessmentErrors.roundParticipantState(participant.studentId().toString());
+        throw AssessmentErrors.roundParticipantState(participant.taker().studentIdText());
       }
       roundRepository.saveParticipant(
           round.id(), participant.withRestrictedAt(restrict ? now : null), now);
@@ -65,7 +65,7 @@ public class RestrictRoundParticipantsUseCase {
           ctx,
           round.id(),
           restrict ? RoundAction.RESTRICTED : RoundAction.RESTORED,
-          participant.studentId(),
+          participant.taker(),
           why);
     }
     return participants.viewOf(round);

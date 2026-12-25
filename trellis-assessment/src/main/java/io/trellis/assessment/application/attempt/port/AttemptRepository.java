@@ -4,6 +4,7 @@ import io.trellis.assessment.application.attempt.view.MarkingAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptAnswer;
 import io.trellis.assessment.domain.attempt.model.AttemptEvent;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
+import io.trellis.assessment.domain.round.model.Taker;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -16,7 +17,7 @@ public interface AttemptRepository {
   /** Holds the attempt against every other writer until the transaction ends. */
   Optional<ExamAttempt> lockById(Long id);
 
-  Optional<ExamAttempt> lockRunning(Long roundId, Long studentId);
+  Optional<ExamAttempt> lockRunning(Long roundId, Taker taker);
 
   /** The round of an attempt, read without loading or holding it. */
   Optional<Long> roundIdOf(Long attemptId);
@@ -24,8 +25,8 @@ public interface AttemptRepository {
   /** What happened to the attempt, oldest first. */
   List<AttemptEvent> eventsOf(Long attemptId);
 
-  /** How many attempts the student has made in the round, the running one included. */
-  int countOf(Long roundId, Long studentId);
+  /** How many attempts the seat has made in the round, the running one included. */
+  int countOf(Long roundId, Taker taker);
 
   /** Writes only if the stored version is the one before {@code next}'s. */
   void update(ExamAttempt next);
@@ -55,8 +56,8 @@ public interface AttemptRepository {
 
   List<ExamAttempt> lockRunningOfRound(Long roundId);
 
-  /** Every attempt of these students in the round, held in id order. */
-  List<ExamAttempt> lockOfStudents(Long roundId, Collection<Long> studentIds);
+  /** Every attempt of these seats in the round, held in id order. */
+  List<ExamAttempt> lockOfTakers(Long roundId, Collection<Taker> takers);
 
   /**
    * Locks up to {@code limit} handed-in attempts that have no grade, skipping those another
@@ -66,9 +67,9 @@ public interface AttemptRepository {
 
   List<ExamAttempt> ofRound(Long roundId);
 
-  /** The student's attempts in the rounds, oldest first. */
-  List<ExamAttempt> ofStudent(Long studentId, Collection<Long> roundIds);
+  /** The seat's attempts in the rounds, oldest first. */
+  List<ExamAttempt> ofTaker(Taker taker, Collection<Long> roundIds);
 
-  /** Whether any of the student's papers holds one of these question revisions. */
-  boolean hasPaperWith(Long studentId, List<Long> questionRevisionIds);
+  /** Whether any of the seat's papers holds one of these question revisions. */
+  boolean hasPaperWith(Taker taker, List<Long> questionRevisionIds);
 }

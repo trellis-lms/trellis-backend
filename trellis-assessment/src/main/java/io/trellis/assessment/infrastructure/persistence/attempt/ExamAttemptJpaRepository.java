@@ -8,7 +8,10 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/** Native SQL over {@code exam_attempt} (ADR 0004). */
+/**
+ * Native SQL over {@code exam_attempt} (ADR 0004). A seat is passed as its two ids, one of them
+ * null, and a null equals nothing, so each statement serves students and guests.
+ */
 public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntity, Long> {
   @Query(value = "SELECT a.* FROM exam_attempt a WHERE a.id = :id FOR UPDATE", nativeQuery = true)
   Optional<ExamAttemptEntity> lockById(@Param("id") Long id);
@@ -17,22 +20,31 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
       value =
           """
           SELECT a.* FROM exam_attempt a
-           WHERE a.round_id = :roundId AND a.student_id = :studentId AND a.state = 'RUNNING'
+           WHERE a.round_id = :roundId AND a.state = 'RUNNING'
+             AND (a.student_id = CAST(:studentId AS bigint) OR a.guest_id = CAST(:guestId AS bigint))
              FOR UPDATE
           """,
       nativeQuery = true)
   Optional<ExamAttemptEntity> lockRunning(
-      @Param("roundId") Long roundId, @Param("studentId") Long studentId);
+      @Param("roundId") Long roundId,
+      @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId);
 
   @Query(value = "SELECT a.round_id FROM exam_attempt a WHERE a.id = :id", nativeQuery = true)
   Optional<Long> roundIdOf(@Param("id") Long id);
 
   @Query(
       value =
-          "SELECT count(*) FROM exam_attempt a"
-              + " WHERE a.round_id = :roundId AND a.student_id = :studentId",
+          """
+          SELECT count(*) FROM exam_attempt a
+           WHERE a.round_id = :roundId
+             AND (a.student_id = CAST(:studentId AS bigint) OR a.guest_id = CAST(:guestId AS bigint))
+          """,
       nativeQuery = true)
-  long countOf(@Param("roundId") Long roundId, @Param("studentId") Long studentId);
+  long countOf(
+      @Param("roundId") Long roundId,
+      @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
@@ -80,13 +92,17 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
       value =
           """
           SELECT a.* FROM exam_attempt a
-           WHERE a.round_id = :roundId AND a.student_id = ANY(CAST(:studentIds AS bigint[]))
+           WHERE a.round_id = :roundId
+             AND (a.student_id = ANY(CAST(:studentIds AS bigint[]))
+                  OR a.guest_id = ANY(CAST(:guestIds AS bigint[])))
            ORDER BY a.id
              FOR UPDATE
           """,
       nativeQuery = true)
-  List<ExamAttemptEntity> lockOfStudents(
-      @Param("roundId") Long roundId, @Param("studentIds") Long[] studentIds);
+  List<ExamAttemptEntity> lockOfTakers(
+      @Param("roundId") Long roundId,
+      @Param("studentIds") Long[] studentIds,
+      @Param("guestIds") Long[] guestIds);
 
   @Query(
       value =
@@ -110,12 +126,15 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
       value =
           """
           SELECT a.* FROM exam_attempt a
-           WHERE a.student_id = :studentId AND a.round_id = ANY(CAST(:roundIds AS bigint[]))
+           WHERE a.round_id = ANY(CAST(:roundIds AS bigint[]))
+             AND (a.student_id = CAST(:studentId AS bigint) OR a.guest_id = CAST(:guestId AS bigint))
            ORDER BY a.id
           """,
       nativeQuery = true)
-  List<ExamAttemptEntity> ofStudent(
-      @Param("studentId") Long studentId, @Param("roundIds") Long[] roundIds);
+  List<ExamAttemptEntity> ofTaker(
+      @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId,
+      @Param("roundIds") Long[] roundIds);
 
   @Query(
       value =
@@ -126,10 +145,13 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
               JOIN question_set_revision v
                 ON v.question_set_id = r.question_set_id AND v.number = a.question_set_revision
               JOIN question_set_revision_item i ON i.revision_id = v.id
-             WHERE a.student_id = :studentId
+             WHERE (a.student_id = CAST(:studentId AS bigint)
+                    OR a.guest_id = CAST(:guestId AS bigint))
                AND i.question_revision_id = ANY(CAST(:questionRevisionIds AS bigint[])))
           """,
       nativeQuery = true)
   boolean hasPaperWith(
-      @Param("studentId") Long studentId, @Param("questionRevisionIds") Long[] questionRevisionIds);
+      @Param("studentId") Long studentId,
+      @Param("guestId") Long guestId,
+      @Param("questionRevisionIds") Long[] questionRevisionIds);
 }

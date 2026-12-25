@@ -9,6 +9,7 @@ import io.trellis.assessment.domain.grading.model.ReleaseChoice;
 import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.validation.Violation;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -30,11 +31,11 @@ public class ReleaseChoices {
   private static final String VOIDED = "voided";
   private static final String NOTHING_TO_OPEN = "nothingToOpen";
 
-  /** The choices by student id, in the order sent; each student once and in the round. */
-  public Map<Long, ReleaseChoice> byStudent(
-      final List<ReleaseChoice> choices, final Set<Long> students) {
+  /** The choices by seat, in the order sent; each student once and in the round. */
+  public Map<Taker, ReleaseChoice> bySeat(
+      final List<ReleaseChoice> choices, final Set<Taker> seats) {
     final List<Violation> violations = new ArrayList<>();
-    final Map<Long, ReleaseChoice> byStudent = new LinkedHashMap<>();
+    final Map<Taker, ReleaseChoice> bySeat = new LinkedHashMap<>();
     for (int i = 0; i < choices.size(); i++) {
       final ReleaseChoice choice = choices.get(i);
       final String at = AssessmentMessages.Fields.PAPERS + "[" + i + "]";
@@ -49,11 +50,12 @@ public class ReleaseChoices {
                 AssessmentMessages.FIELD_REQUIRED.formatted(at)));
         continue;
       }
-      final Long studentId =
+      final Taker taker =
           Caller.parseId(choice.studentId())
-              .filter(students::contains)
+              .map(Taker::student)
+              .filter(seats::contains)
               .orElseThrow(() -> AssessmentErrors.roundParticipantNotFound(choice.studentId()));
-      if (byStudent.put(studentId, choice) != null) {
+      if (bySeat.put(taker, choice) != null) {
         final String field = at + "." + AssessmentMessages.Fields.STUDENT_ID;
         violations.add(
             new Violation(
@@ -65,28 +67,28 @@ public class ReleaseChoices {
     if (!violations.isEmpty()) {
       throw AssessmentErrors.gradeInvalid(violations);
     }
-    return byStudent;
+    return bySeat;
   }
 
   /**
-   * @param handedIn each student's handed-in papers, oldest first
+   * @param handedIn each seat's handed-in papers, oldest first
    */
   public void require(
       final ExamRound round,
-      final Map<Long, ReleaseChoice> choices,
-      final Map<Long, List<ExamAttempt>> handedIn,
+      final Map<Taker, ReleaseChoice> choices,
+      final Map<Taker, List<ExamAttempt>> handedIn,
       final Map<Long, PaperStandings.Standing> standing,
-      final Map<Long, RoundParticipant> rows) {
+      final Map<Taker, RoundParticipant> rows) {
     final Map<String, List<String>> refused = new LinkedHashMap<>();
     Stream.of(NO_PAPER, WAITING, VOIDED, NOTHING_TO_OPEN)
         .forEach(why -> refused.put(why, new ArrayList<>()));
     final List<String> stale = new ArrayList<>();
     final boolean opens = ResultDisclosure.opensSomething(round.settings().release());
     choices.forEach(
-        (studentId, choice) -> {
-          final List<ExamAttempt> papers = handedIn.getOrDefault(studentId, List.of());
-          final RoundParticipant row = rows.get(studentId);
-          final String id = studentId.toString();
+        (taker, choice) -> {
+          final List<ExamAttempt> papers = handedIn.getOrDefault(taker, List.of());
+          final RoundParticipant row = rows.get(taker);
+          final String id = taker.studentIdText();
           if (row != null && row.invalidatedAt() != null) {
             refused.get(VOIDED).add(id);
           } else if (papers.isEmpty()) {

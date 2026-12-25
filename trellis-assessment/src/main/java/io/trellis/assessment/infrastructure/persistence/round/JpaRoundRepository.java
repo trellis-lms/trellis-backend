@@ -8,6 +8,7 @@ import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
+import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.platform.persistence.jdbc.JdbcSupport;
 import java.time.Instant;
 import java.util.Collection;
@@ -59,14 +60,15 @@ class JpaRoundRepository implements RoundRepository {
 
   @Override
   public RoundParticipant lockParticipant(
-      final Long roundId, final Long studentId, final Instant now) {
-    participants.insertIfAbsent(roundId, studentId, now);
-    return RoundEntityMapper.toParticipant(participants.lock(roundId, studentId));
+      final Long roundId, final Taker taker, final Instant now) {
+    participants.insertIfAbsent(roundId, taker.studentId(), taker.guestId(), now);
+    return RoundEntityMapper.toParticipant(
+        participants.lock(roundId, taker.studentId(), taker.guestId()));
   }
 
   @Override
-  public void markStarted(final Long roundId, final Long studentId, final Instant at) {
-    participants.markStarted(roundId, studentId, at);
+  public void markStarted(final Long roundId, final Taker taker, final Instant at) {
+    participants.markStarted(roundId, taker.studentId(), taker.guestId(), at);
   }
 
   @Override
@@ -100,13 +102,20 @@ class JpaRoundRepository implements RoundRepository {
   @Override
   public void saveParticipant(
       final Long roundId, final RoundParticipant participant, final Instant now) {
-    participants.upsert(
-        roundId, participant.studentId(), participant.alias(), participant.restrictedAt(), now);
+    final Taker taker = participant.taker();
+    participants.insertIfAbsent(roundId, taker.studentId(), taker.guestId(), now);
+    participants.setAliasAndRestriction(
+        roundId,
+        taker.studentId(),
+        taker.guestId(),
+        participant.alias(),
+        participant.restrictedAt());
   }
 
   @Override
-  public void invalidateParticipant(final Long roundId, final Long studentId, final Instant at) {
-    participants.invalidate(roundId, studentId, at);
+  public void invalidateParticipant(final Long roundId, final Taker taker, final Instant at) {
+    participants.insertIfAbsent(roundId, taker.studentId(), taker.guestId(), at);
+    participants.invalidate(roundId, taker.studentId(), taker.guestId(), at);
   }
 
   @Override
@@ -149,11 +158,13 @@ class JpaRoundRepository implements RoundRepository {
 
   @Override
   public Map<Long, RoundParticipant> participationOf(
-      final Long studentId, final Collection<Long> roundIds) {
+      final Taker taker, final Collection<Long> roundIds) {
     if (roundIds.isEmpty()) {
       return Map.of();
     }
-    return participants.ofStudent(studentId, roundIds.toArray(Long[]::new)).stream()
+    return participants
+        .ofTaker(taker.studentId(), taker.guestId(), roundIds.toArray(Long[]::new))
+        .stream()
         .collect(
             Collectors.toMap(
                 ExamRoundParticipantEntity::getRoundId, RoundEntityMapper::toParticipant));
@@ -164,14 +175,17 @@ class JpaRoundRepository implements RoundRepository {
       final Long roundId,
       final Long actorId,
       final RoundAction action,
-      final Long studentId,
+      final Taker taker,
       final String reason,
       final Instant at) {
     final ExamRoundEventEntity row = new ExamRoundEventEntity();
     row.setRoundId(roundId);
     row.setActorId(actorId);
     row.setAction(action.name());
-    row.setStudentId(studentId);
+    if (taker != null) {
+      row.setStudentId(taker.studentId());
+      row.setGuestId(taker.guestId());
+    }
     row.setReason(reason);
     row.setCreatedAt(at);
     events.save(row);
@@ -185,15 +199,16 @@ class JpaRoundRepository implements RoundRepository {
   }
 
   @Override
-  public Map<Long, Set<Long>> participantIdsOf(final Collection<Long> roundIds) {
+  public Map<Long, Set<Taker>> keptSeatsOf(final Collection<Long> roundIds) {
     if (roundIds.isEmpty()) {
       return Map.of();
     }
-    return participants.ofRounds(roundIds.toArray(Long[]::new)).stream()
+    return participants.keptOfRounds(roundIds.toArray(Long[]::new)).stream()
         .collect(
             Collectors.groupingBy(
                 ExamRoundParticipantEntity::getRoundId,
-                Collectors.mapping(ExamRoundParticipantEntity::getStudentId, Collectors.toSet())));
+                Collectors.mapping(
+                    row -> RoundEntityMapper.toParticipant(row).taker(), Collectors.toSet())));
   }
 
   @Override

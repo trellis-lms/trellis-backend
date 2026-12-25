@@ -17,6 +17,7 @@ import io.trellis.assessment.application.round.port.RoundQueries;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.RoundRoster;
+import io.trellis.assessment.application.round.support.TakerNames;
 import io.trellis.assessment.domain.attempt.model.AnswerResponse;
 import io.trellis.assessment.domain.attempt.model.AttemptEvent;
 import io.trellis.assessment.domain.attempt.model.AttemptEventKind;
@@ -28,7 +29,7 @@ import io.trellis.assessment.domain.grading.policy.PaperStanding;
 import io.trellis.assessment.domain.question.model.QuestionBody;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
-import io.trellis.identity.api.UserDisplayNames;
+import io.trellis.assessment.domain.round.model.Taker;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -59,28 +60,28 @@ public class PaperViews {
   private final RoundRepository roundRepository;
   private final RoundQueries roundQueries;
   private final RoundRoster roster;
-  private final UserDisplayNames displayNames;
+  private final TakerNames takerNames;
   private final RoundClock clock;
 
   public PaperView viewOf(final ExamRound round, final ExamAttempt attempt) {
     final Instant now = clock.now();
-    final Map<Long, RoundParticipant> rows =
+    final Map<Taker, RoundParticipant> rows =
         roundRepository.participantsOf(round.id()).stream()
-            .collect(Collectors.toMap(RoundParticipant::studentId, Function.identity()));
-    final Map<Long, List<ExamAttempt>> handedIn =
+            .collect(Collectors.toMap(RoundParticipant::taker, Function.identity()));
+    final Map<Taker, List<ExamAttempt>> handedIn =
         attemptRepository.ofRound(round.id()).stream()
             .map(other -> other.asOf(now))
             .filter(other -> !other.running())
-            .collect(Collectors.groupingBy(ExamAttempt::studentId));
+            .collect(Collectors.groupingBy(ExamAttempt::taker));
     final Map<Long, PaperStandings.Standing> standing =
         standings.of(
             handedIn.values().stream().flatMap(List::stream).map(ExamAttempt::id).toList());
-    final Set<Long> students = new HashSet<>(roster.studentsOf(List.of(round)).get(round.id()));
-    students.add(attempt.studentId());
-    final Map<Long, String> names = displayNames.namesOf(students);
-    final Neighbours neighbours = neighbours(attempt, students, names, rows, handedIn, standing);
+    final Set<Taker> seats = new HashSet<>(roster.seatsOf(List.of(round)).get(round.id()));
+    seats.add(attempt.taker());
+    final Map<Taker, String> names = takerNames.namesOf(seats);
+    final Neighbours neighbours = neighbours(attempt, seats, names, rows, handedIn, standing);
     final PaperStandings.Standing own = standing.get(attempt.id());
-    final RoundParticipant row = rows.get(attempt.studentId());
+    final RoundParticipant row = rows.get(attempt.taker());
     final boolean voided = row != null && row.invalidatedAt() != null;
     final List<AttemptEvent> events = attemptRepository.eventsOf(attempt.id());
     final AttemptEvent from =
@@ -93,8 +94,8 @@ public class PaperViews {
         round.id().toString(),
         round.settings().name(),
         roundQueries.examsOf(List.of(round.id())).get(round.id()).title(),
-        attempt.studentId().toString(),
-        names.getOrDefault(attempt.studentId(), UNKNOWN_NAME),
+        attempt.taker().studentIdText(),
+        names.getOrDefault(attempt.taker(), UNKNOWN_NAME),
         row == null ? null : row.alias(),
         attempt.number(),
         attempt.startedAt(),
@@ -115,7 +116,7 @@ public class PaperViews {
         row != null && row.restrictedAt() != null,
         row == null ? null : row.invalidatedAt(),
         sectionsOf(round, attempt, own.grade()),
-        papersOf(handedIn.getOrDefault(attempt.studentId(), List.of()), standing, voided),
+        papersOf(handedIn.getOrDefault(attempt.taker(), List.of()), standing, voided),
         neighbours.previous(),
         neighbours.next());
   }
@@ -246,29 +247,29 @@ public class PaperViews {
   /** The papers that open for the students before and after, in the order of the round's list. */
   private static Neighbours neighbours(
       final ExamAttempt attempt,
-      final Set<Long> students,
-      final Map<Long, String> names,
-      final Map<Long, RoundParticipant> rows,
-      final Map<Long, List<ExamAttempt>> handedIn,
+      final Set<Taker> seats,
+      final Map<Taker, String> names,
+      final Map<Taker, RoundParticipant> rows,
+      final Map<Taker, List<ExamAttempt>> handedIn,
       final Map<Long, PaperStandings.Standing> standing) {
-    final List<Long> ordered = new ArrayList<>();
-    final Map<Long, String> opens = new HashMap<>();
-    for (final Long student : students) {
-      final RoundParticipant row = rows.get(student);
+    final List<Taker> ordered = new ArrayList<>();
+    final Map<Taker, String> opens = new HashMap<>();
+    for (final Taker taker : seats) {
+      final RoundParticipant row = rows.get(taker);
       final boolean voided = row != null && row.invalidatedAt() != null;
       if (!voided) {
-        PaperStanding.opened(candidates(handedIn.getOrDefault(student, List.of()), standing))
-            .ifPresent(paper -> opens.put(student, paper.attemptId().toString()));
+        PaperStanding.opened(candidates(handedIn.getOrDefault(taker, List.of()), standing))
+            .ifPresent(paper -> opens.put(taker, paper.attemptId().toString()));
       }
-      if (opens.containsKey(student) || student.equals(attempt.studentId())) {
-        ordered.add(student);
+      if (opens.containsKey(taker) || taker.equals(attempt.taker())) {
+        ordered.add(taker);
       }
     }
     ordered.sort(
-        Comparator.<Long, String>comparing(
-                student -> names.getOrDefault(student, UNKNOWN_NAME), String.CASE_INSENSITIVE_ORDER)
-            .thenComparing(Object::toString));
-    final int at = ordered.indexOf(attempt.studentId());
+        Comparator.<Taker, String>comparing(
+                taker -> names.getOrDefault(taker, UNKNOWN_NAME), String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(taker -> Long.toString(taker.seatKey())));
+    final int at = ordered.indexOf(attempt.taker());
     return new Neighbours(
         at > 0 ? opens.get(ordered.get(at - 1)) : null,
         at < ordered.size() - 1 ? opens.get(ordered.get(at + 1)) : null);
