@@ -27,7 +27,7 @@ only after it is released again.
 | Other attempts | Releasing a student also releases their earlier marked papers that never were |
 | Voided paper | Row `exam_round_participant.invalidated_at` exists; the student is barred like a restricted one. Reason required, no undo |
 | Excel | The browser writes the file from the rows; the server only gives and audits them. No Excel library here |
-| Flashcard figures of a class | Last slice, after TL-197 gives learning-content its classroom dependency |
+| Flashcard figures of a class | Last slice (§8), in learning-content |
 
 ## 3. Schema (`assessment/009-grade-feedback.sql`)
 
@@ -90,3 +90,23 @@ statements for 1 and 100 rows; export count equals the figures' and is audited.
 3. Gradebook, figures, export.
 4. Web, in trellis-web on the TL-190 branch.
 5. Flashcard figures of a class, after TL-197.
+
+## 8. Flashcard figures of a class
+
+`GET /api/video-assignments/card-figures?classId=` (learning-content, `video-lesson:read`, class owner; anyone
+else as for the class's assignment list; archived classes stay readable):
+`{groupTooSmall, minimumStudents, students, cardsDue, activeStudents, retention}`.
+
+| Topic | Decision |
+| --- | --- |
+| Cards | Lesson-deck cards of video lessons given to the class (opened), held by current members. Personal cards never enter |
+| `students` | Members holding at least one such card |
+| `cardsDue` | Due now; new, suspended and buried cards are not due |
+| `activeStudents` | At least one answer, not undone, in the last 7 days |
+| `retention` | The learner statistic (`GOOD`/`EASY` share of answers on review cards, 30 study days) averaged over students: `LOW` under 70%, `FAIR` under 85%, else `GOOD` |
+| Minimum group | Under 3 students: no figure. `retention` also needs 3 students with such answers |
+| Store | Computed on read in one statement over the existing indexes; no table, no changeset. About 0.6 s warm for 50 students with 2,000 lesson cards each |
+
+Accepted limits: `activeStudents` of 0 or of all students says of each whether they reviewed this week (no
+rating or schedule; the ticket asks for the count). A teacher who changes the roster, or fills it with own
+accounts, can subtract two readings and learn one student's due count; no threshold prevents that.

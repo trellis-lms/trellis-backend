@@ -369,6 +369,7 @@ class VideoAssignmentPaths:
     """Paths of the ``video-assignment`` operations."""
 
     LIST_CLASS_VIDEO_ASSIGNMENTS: Final = "/api/video-assignments"
+    GET_CLASS_CARD_FIGURES: Final = "/api/video-assignments/card-figures"
     GET_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}"
     REMIND_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}/reminders"
     GET_ASSIGNMENT_STUDENT: Final = "/api/video-assignments/{id}/students/{studentId}"

@@ -6,11 +6,13 @@ import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
 import io.trellis.learningcontent.application.videolesson.usecase.assigning.AssignVideoLessonUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetAssignmentStudentUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetClassCardFiguresUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetVideoAssignmentUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListClassVideoAssignmentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.ListLessonAssignmentsUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.RemindVideoAssignmentUseCase;
 import io.trellis.learningcontent.application.videolesson.view.AssignmentStudentView;
+import io.trellis.learningcontent.application.videolesson.view.ClassCardFiguresView;
 import io.trellis.learningcontent.application.videolesson.view.CreatedAssignmentReminderView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentDetailView;
 import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentView;
@@ -47,6 +49,7 @@ class VideoAssignmentController {
   private final GetVideoAssignmentUseCase getAssignment;
   private final GetAssignmentStudentUseCase getStudent;
   private final RemindVideoAssignmentUseCase remind;
+  private final GetClassCardFiguresUseCase getCardFigures;
 
   @GetMapping(OF_LESSON)
   public List<VideoAssignmentView> listLessonAssignments(
@@ -71,6 +74,12 @@ class VideoAssignmentController {
   public List<VideoAssignmentView> listClassVideoAssignments(
       final RequestContext ctx, @RequestParam final String classId) {
     return listOfClass.execute(ctx, classId);
+  }
+
+  @GetMapping(BASE_PATH + "/card-figures")
+  public ClassCardFiguresView getClassCardFigures(
+      final RequestContext ctx, @RequestParam final String classId) {
+    return getCardFigures.execute(ctx, classId);
   }
 
   @GetMapping(BASE_PATH + "/{id}")

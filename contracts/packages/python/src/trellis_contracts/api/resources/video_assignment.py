@@ -12,6 +12,7 @@ from trellis_contracts.api.endpoints.paths import VideoAssignmentPaths
 from trellis_contracts.api.models.video_assignment import (
     AssignmentStudentView,
     AssignVideoLessonRequest,
+    ClassCardFiguresView,
     CreatedAssignmentReminderView,
     RemindVideoAssignmentRequest,
     VideoAssignmentDetailView,
@@ -38,6 +39,15 @@ class VideoAssignmentResource:
             HttpMethod.GET, VideoAssignmentPaths.LIST_CLASS_VIDEO_ASSIGNMENTS, params=params
         )
         return _LIST_CLASS_VIDEO_ASSIGNMENTS_RESPONSE.validate_json(response.content)
+
+    def get_class_card_figures(self, *, class_id: str) -> ClassCardFiguresView:
+        """``GET /api/video-assignments/card-figures``."""
+        params: dict[str, str] = {}
+        params[QueryParam.CLASS_ID] = class_id
+        response = self._http.request(
+            HttpMethod.GET, VideoAssignmentPaths.GET_CLASS_CARD_FIGURES, params=params
+        )
+        return ClassCardFiguresView.model_validate_json(response.content)
 
     def get_video_assignment(self, id: str) -> VideoAssignmentDetailView:
         """``GET /api/video-assignments/{id}``."""

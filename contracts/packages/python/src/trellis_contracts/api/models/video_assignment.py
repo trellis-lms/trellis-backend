@@ -39,6 +39,25 @@ class AssignmentReminderView(BaseModel):
     text: str
 
 
+class Retention(StrEnum):
+    LOW = "LOW"
+    FAIR = "FAIR"
+    GOOD = "GOOD"
+
+
+class ClassCardFiguresView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    active_students: Annotated[int | None, Field(alias="activeStudents")] = None
+    cards_due: Annotated[int | None, Field(alias="cardsDue")] = None
+    group_too_small: Annotated[bool, Field(alias="groupTooSmall")]
+    minimum_students: Annotated[int, Field(alias="minimumStudents")]
+    retention: Retention | None = None
+    students: int | None = None
+
+
 class CreatedAssignmentReminderView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.infrastructure.persistence.review;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -61,6 +62,64 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       @Param("lemma") String lemma);
 
   /** Served by {@code uq_review_card_sentence}: the md5 is what the index holds. */
+  /**
+   * One row of totals over a class. Cards come from {@code ix_review_card_learner_due}, answers
+   * from {@code ix_review_log_learner_day}; {@code oldestStudyDate} only narrows that scan, the
+   * window of each learner is its own {@code today}. Retention is the learner statistic of {@code
+   * ReviewLogJpaRepository.retention}.
+   */
+  @Query(
+      value =
+          """
+          WITH given AS (
+            SELECT DISTINCT a.lesson_id
+              FROM video_assignment_class ac
+              JOIN video_assignment a ON a.id = ac.assignment_id
+             WHERE ac.class_id = :classId AND a.opens_at <= :now
+          ), held AS (
+            SELECT c.id, c.learner_id,
+                   CAST((CAST(:now AS timestamptz) AT TIME ZONE v.time_zone) - INTERVAL '4 hours'
+                        AS date) AS today,
+                   (c.suspended_at IS NULL AND c.state <> 'NEW' AND c.due_at <= :now
+                    AND (c.buried_until IS NULL OR c.buried_until <= :now)) AS due
+              FROM video_learner v
+              JOIN review_card c ON c.learner_id = v.id
+             WHERE v.user_id = ANY(CAST(:studentIds AS bigint[]))
+               AND c.deck_kind = 'LESSON'
+               AND c.lesson_id IN (SELECT g.lesson_id FROM given g)
+          ), per_learner AS (
+            SELECT s.active, s.answers, s.known
+              FROM (SELECT DISTINCT h.learner_id, h.today FROM held h) o
+             CROSS JOIN LATERAL (
+               SELECT bool_or(l.reviewed_at >= :activeSince) AS active,
+                      count(*) FILTER (WHERE l.state_before = 'REVIEW'
+                          AND l.study_date BETWEEN o.today - (:retentionDays - 1) AND o.today)
+                          AS answers,
+                      count(*) FILTER (WHERE l.state_before = 'REVIEW'
+                          AND l.rating IN ('GOOD', 'EASY')
+                          AND l.study_date BETWEEN o.today - (:retentionDays - 1) AND o.today)
+                          AS known
+                 FROM review_log l
+                WHERE l.learner_id = o.learner_id AND l.study_date >= :oldestStudyDate
+                  AND l.undone_at IS NULL AND l.card_id IN (SELECT h.id FROM held h)
+             ) s
+          )
+          SELECT (SELECT count(DISTINCT h.learner_id) FROM held h) AS "students",
+                 (SELECT count(*) FROM held h WHERE h.due) AS "cardsDue",
+                 count(*) FILTER (WHERE p.active) AS "activeStudents",
+                 count(*) FILTER (WHERE p.answers > 0) AS "reviewers",
+                 round(avg(CAST(p.known AS numeric) / NULLIF(p.answers, 0)), 6) AS "retention"
+            FROM per_learner p
+          """,
+      nativeQuery = true)
+  ClassTotalsRow classTotals(
+      @Param("classId") long classId,
+      @Param("studentIds") Long[] studentIds,
+      @Param("now") Instant now,
+      @Param("activeSince") Instant activeSince,
+      @Param("retentionDays") int retentionDays,
+      @Param("oldestStudyDate") LocalDate oldestStudyDate);
+
   @Query(
       value =
           """
@@ -367,6 +426,18 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       nativeQuery = true)
   List<SavedWordRow> wordsOfVideo(
       @Param("learnerId") long learnerId, @Param("videoId") String videoId);
+
+  interface ClassTotalsRow {
+    Long getStudents();
+
+    Long getCardsDue();
+
+    Long getActiveStudents();
+
+    Long getReviewers();
+
+    BigDecimal getRetention();
+  }
 
   interface TotalsRow {
     Long getNewCards();
