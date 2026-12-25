@@ -34,6 +34,7 @@ public final class SensitiveProperties {
           "trellis.app.**",
           "trellis.assessment.answer-key.active-id",
           "trellis.assessment.attempts.**",
+          "trellis.assessment.guests.**",
           "trellis.assessment.live-challenge.**",
           "trellis.assessment.rounds.**",
           "trellis.audit.retention",

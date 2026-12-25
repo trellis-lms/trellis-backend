@@ -42,6 +42,8 @@ public enum AssessmentErrorCode implements ErrorCode {
   EXAM_GUEST_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The guest's details are not valid"),
   /** The round holds as many guests as one round may. */
   EXAM_GUEST_LIMIT_REACHED(ErrorCategory.CONFLICT, "The exam takes no more guests"),
+  EXAM_GUEST_DETAILS_CLEARED(ErrorCategory.CONFLICT, "The guest's details were cleared"),
+  EXAM_GUEST_ATTEMPT_RUNNING(ErrorCategory.CONFLICT, "The guest has an attempt running"),
   /** A setting is outside its limits; the violations name each one. */
   EXAM_ROUND_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The round's settings are not valid"),
   /** A student the round cannot reach: not in it, or removed from its classes. */

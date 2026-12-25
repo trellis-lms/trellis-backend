@@ -39,6 +39,16 @@ class ExamRoundParticipantResource:
         )
         return RoundParticipantsView.model_validate_json(response.content)
 
+    def remove_exam_round_guest_details(self, id: str, guest_id: str) -> RoundParticipantsView:
+        """``DELETE /api/exam-rounds/{id}/guests/{guestId}/details``."""
+        response = self._http.request(
+            HttpMethod.DELETE,
+            ExamRoundParticipantPaths.REMOVE_EXAM_ROUND_GUEST_DETAILS.format(
+                id=quote(str(id), safe=""), guestId=quote(str(guest_id), safe="")
+            ),
+        )
+        return RoundParticipantsView.model_validate_json(response.content)
+
     def list_exam_round_participants(
         self,
         id: str,

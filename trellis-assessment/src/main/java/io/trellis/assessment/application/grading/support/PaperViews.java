@@ -101,6 +101,7 @@ public class PaperViews {
         attempt.taker().guestIdText(),
         name.name(),
         name.guestEmail(),
+        name.detailsClearedAt(),
         row == null ? RoundSeatEntry.AUDIENCE : row.entry(),
         row == null ? null : row.alias(),
         attempt.number(),
