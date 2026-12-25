@@ -371,9 +371,8 @@ class GuestExamLinkTest {
     val second = json(start(code, voided), 200);
     val firstId = first.path("id").asString();
     val secondId = second.path("id").asString();
-    // The teacher's commands take guests only later; the columns are what they will set.
-    mark("restricted_at", firstId);
-    mark("invalidated_at", secondId);
+    json(command(round, "restrict", guests(guestOf(firstId))), 200);
+    json(command(round, "invalidate", guests(guestOf(secondId))), 200);
 
     for (val entry : Map.of(restricted, firstId, voided, secondId).entrySet()) {
       val key = entry.getKey();
@@ -638,6 +637,336 @@ class GuestExamLinkTest {
     return call("POST", GUEST_LINKS + code + "/guests", null, null, body, address);
   }
 
+  @Test
+  void theTeacherTellsGuestsApartOnEveryList() throws Exception {
+    // Given: a class student, and two guests of one name, one with an email.
+    val round = assign("Open day", 1);
+    val code = linked(round);
+    val attempts = new AttemptApi(api);
+    val own = attempts.started(student, round);
+    api.json(attempts.handIn(student, own, List.of(right(own))), 200);
+    val withMail = json(create(code, "Mai Tran", "mai@example.test"), 201).path("key").asString();
+    val bare = guest(code, "Mai Tran");
+    val first = json(start(code, withMail), 200);
+    json(handIn(code, withMail, first.path("id").asString()), 200);
+    clock.advance(Duration.ofSeconds(5));
+    val second = json(start(code, bare), 200);
+    val firstGuest = guestOf(first.path("id").asString());
+    val secondGuest = guestOf(second.path("id").asString());
+
+    // When
+    val response = api.get(teacher, path(round) + "/participants");
+    val items = api.json(response, 200).path("items");
+
+    // Then: one id each, and enough to tell the two apart.
+    assertEquals(3, items.size());
+    for (val item : items) {
+      assertTrue(item.path("studentId").isNull() != item.path("guestId").isNull(), item.toString());
+    }
+    val seated = seat(items, "studentId", student.id().toString());
+    assertEquals("AUDIENCE", seated.path("entry").asString());
+    assertTrue(seated.path("email").isNull());
+    val mailed = seat(items, "guestId", firstGuest);
+    assertEquals("Mai Tran", mailed.path("name").asString());
+    assertEquals("LINK", mailed.path("entry").asString());
+    assertEquals("mai@example.test", mailed.path("email").asString());
+    assertEquals("HANDED_IN", mailed.path("status").asString());
+    assertTrue(mailed.path("handedInAt").isString());
+    assertTrue(mailed.path("classIds").isEmpty());
+    val working = seat(items, "guestId", secondGuest);
+    assertEquals("Mai Tran", working.path("name").asString());
+    assertTrue(working.path("email").isNull());
+    assertEquals("IN_PROGRESS", working.path("status").asString());
+    assertNotEquals(mailed.path("startedAt").asString(), working.path("startedAt").asString());
+    assertNoCredentials(response.body(), withMail, bare);
+
+    // When & Then: the paper says whose it is.
+    val paperResponse = api.get(teacher, "/api/exam-attempts/" + first.path("id").asString());
+    val paper = api.json(paperResponse, 200);
+    assertEquals(firstGuest, paper.path("guestId").asString());
+    assertTrue(paper.path("studentId").isNull());
+    assertEquals("Mai Tran", paper.path("name").asString());
+    assertEquals("mai@example.test", paper.path("email").asString());
+    assertEquals("LINK", paper.path("entry").asString());
+    assertNoCredentials(paperResponse.body(), withMail, bare);
+
+    // When & Then: the gradebook holds the guest who handed in, in the round and in no class.
+    val ofRound = "?roundId=" + round.path("id").asString();
+    val rows = api.json(api.get(teacher, "/api/gradebook" + ofRound), 200).path("items");
+    assertEquals(2, rows.size());
+    val row = seat(rows, "guestId", firstGuest);
+    assertTrue(row.path("studentId").isNull());
+    assertTrue(row.path("classId").isNull());
+    assertEquals("mai@example.test", row.path("email").asString());
+    assertEquals("LINK", row.path("entry").asString());
+    assertTrue(row.path("handedInAt").isString());
+    assertEquals(
+        "AUDIENCE", seat(rows, "studentId", student.id().toString()).path("entry").asString());
+    val figures = figures(ofRound);
+    assertEquals(2, figures.path("rows").asInt());
+    assertEquals(0.5, figures.path("average").asDouble() / 10);
+    val inClass = figures(ofRound + "&classId=" + classId);
+    assertEquals(1, inClass.path("rows").asInt());
+    assertEquals(10, inClass.path("average").asInt());
+    val exported =
+        api.post(teacher, "/api/gradebook/exports", Map.of("roundId", round.path("id").asString()));
+    assertEquals(2, api.json(exported, 200).path("rows").size());
+    assertNoCredentials(exported.body(), withMail, bare);
+    assertEquals(
+        1,
+        api.json(api.get(teacher, "/api/gradebook" + ofRound + "&q=mai%40example"), 200)
+            .path("items")
+            .size());
+  }
+
+  @Test
+  void aGuestIsMarkedByHandAndReadsTheResultOnlyOnceReleased() throws Exception {
+    // Given: an essay round with a student and a guest who both handed in.
+    val essays =
+        api.json(api.post(teacher, AssessmentApi.EXAMS, essayExam()), 201).path("id").asString();
+    val round =
+        api.json(
+            api.post(
+                teacher,
+                ROUNDS,
+                Map.of(
+                    "questionSetId",
+                    essays,
+                    "settings",
+                    with(releasing(settings("Essay", classId)), "releaseAtHandIn", false))),
+            201);
+    val code = linked(round);
+    val key = json(create(code, "Mai Tran", null), 201).path("key").asString();
+    val paper = json(start(code, key), 200);
+    val attempt = paper.path("id").asString();
+    val written = AttemptApi.answer(questionId(paper), Map.of("text", "Because"), 0);
+    json(save(code, key, attempt, written), 200);
+    json(handIn(code, key, attempt), 200);
+    val attempts = new AttemptApi(api);
+    val own = attempts.started(student, round);
+    val answered = AttemptApi.to(own, "why", Map.of("text", "Mine"));
+    api.json(attempts.handIn(student, own, List.of(answered)), 200);
+    val guestId = guestOf(attempt);
+
+    // The notice names the round: it outlives what the guest typed.
+    assertEquals(
+        "Essay",
+        jdbc.sql(
+                "SELECT payload ->> 'subject' FROM outbox_event"
+                    + " WHERE aggregate_type = 'ExamAttempt' AND aggregate_id = :id")
+            .param("id", attempt)
+            .query(String.class)
+            .single());
+
+    // When & Then: a waiting paper is refused, named as a guest's.
+    val both =
+        List.of(
+            choice("studentId", student.id().toString(), own.path("id").asString(), 1),
+            choice("guestId", guestId, attempt, 1));
+    val refused = json(release(round, both), 422);
+    assertEquals("EXAM_RELEASE_REFUSED", refused.path("code").asString());
+    assertEquals(guestId, refused.path("guests").path("waiting").path(0).asString());
+    assertEquals(student.id().toString(), refused.path("waiting").path(0).asString());
+
+    // When both are scored, nothing is readable yet.
+    for (val id : List.of(attempt, own.path("id").asString())) {
+      val item = Map.of("questionRevisionId", questionId(paper), "points", 2);
+      api.json(
+          api.post(
+              teacher,
+              "/api/exam-attempts/" + id + "/grades",
+              Map.of("gradeNumber", 1, "items", List.of(item))),
+          200);
+    }
+    val stale =
+        json(
+            api.post(
+                teacher,
+                "/api/exam-attempts/" + attempt + "/grades",
+                Map.of("gradeNumber", 1, "items", List.of())),
+            409);
+    assertEquals(guestId, stale.path("guestIds").path(0).asString());
+    val waiting = json(result(code, key, attempt), 200);
+    assertEquals("WAITING", waiting.path("status").asString());
+    assertFalse(waiting.has("score"));
+    assertFalse(waiting.has("sections"));
+
+    // When student and guest are released together.
+    val released =
+        List.of(
+            choice("studentId", student.id().toString(), own.path("id").asString(), 2),
+            choice("guestId", guestId, attempt, 2));
+    val items = json(release(round, released), 200).path("items");
+
+    // Then
+    assertEquals("RELEASED", seat(items, "guestId", guestId).path("paperStatus").asString());
+    close(round);
+    val result = json(result(code, key, attempt), 200);
+    assertEquals("RELEASED", result.path("status").asString());
+    assertEquals(2, result.path("score").asInt());
+    api.json(api.get(student, AttemptApi.path(own) + "/result"), 200);
+  }
+
+  @Test
+  void restrictAliasVoidAndRemindTakeGuestsBesideStudents() throws Exception {
+    // Given
+    val round = assign("Open day", 2);
+    val code = linked(round);
+    val key = guest(code, "A");
+    val attempt = json(start(code, key), 200).path("id").asString();
+    val guestId = guestOf(attempt);
+    val elsewhere = linked(assign("Elsewhere", 1));
+    val foreign = guestOf(json(start(elsewhere, guest(elsewhere, "C")), 200).path("id").asString());
+    val who = student.id().toString();
+    val both = Map.of("studentIds", List.of(who), "guestIds", List.of(guestId), "reason", "Why");
+
+    // When & Then: restricted together, the guest's paper shuts; restored, it opens again.
+    var items = json(command(round, "restrict", both), 200).path("items");
+    assertEquals("RESTRICTED", seat(items, "guestId", guestId).path("status").asString());
+    assertEquals("RESTRICTED", seat(items, "studentId", who).path("status").asString());
+    assertCode(409, "ATTEMPT_BLOCKED", handIn(code, key, attempt));
+    val again = json(command(round, "restrict", guests(guestId)), 409);
+    assertEquals("EXAM_ROUND_PARTICIPANT_STATE", again.path("code").asString());
+    assertTrue(again.path("detail").asString().startsWith("Not possible for guest "));
+    items = json(command(round, "restore", both), 200).path("items");
+    assertEquals("IN_PROGRESS", seat(items, "guestId", guestId).path("status").asString());
+    json(leave(code, key, attempt), 200);
+
+    // When & Then: a guest of another round, or nobody, is as unknown as an unknown student.
+    for (val name : List.of("restrict", "restore", "invalidate")) {
+      for (val unknown : List.of(foreign, "999999999", "x")) {
+        assertCode(404, "EXAM_ROUND_PARTICIPANT_NOT_FOUND", command(round, name, guests(unknown)));
+      }
+      assertCode(422, "EXAM_ROUND_INVALID", command(round, name, Map.of("reason", "Why")));
+    }
+    assertCode(404, "EXAM_ROUND_PARTICIPANT_NOT_FOUND", alias(round, foreign, "Twin"));
+    assertCode(
+        404,
+        "EXAM_ROUND_PARTICIPANT_NOT_FOUND",
+        release(round, List.of(choice("guestId", foreign, attempt, 1))));
+    val twice =
+        release(
+            round,
+            List.of(
+                Map.of(
+                    "studentId", who, "guestId", guestId, "attemptId", attempt, "gradeNumber", 1)));
+    assertCode(422, "EXAM_GRADE_INVALID", twice);
+
+    // When & Then: an alias, which no other seat may take.
+    items = json(alias(round, guestId, "Twin"), 200).path("items");
+    assertEquals("Twin", seat(items, "guestId", guestId).path("alias").asString());
+    assertCode(
+        422,
+        "EXAM_ROUND_INVALID",
+        api.put(
+            teacher,
+            path(round) + "/participants/" + who + "/alias",
+            0,
+            Map.of("alias", "twin", "reason", "Why")));
+
+    // When & Then: reminders never reach a guest, and do not count one.
+    val named = remind(round, Map.of("guestIds", List.of(guestId), "text", "Hurry"));
+    assertCode(422, "EXAM_ROUND_INVALID", named);
+    assertEquals("guestIds", json(named, 422).path("errors").path(0).path("field").asString());
+    assertCode(
+        422,
+        "EXAM_ROUND_INVALID",
+        remind(
+            round,
+            Map.of("studentIds", List.of(who), "guestIds", List.of(guestId), "text", "Hurry")));
+    val reminded = json(remind(round, Map.of("studentIds", List.of(who), "text", "Hurry")), 201);
+    assertEquals(1, reminded.path("recipientCount").asInt());
+
+    // When & Then: voided for good.
+    items = json(command(round, "invalidate", guests(guestId)), 200).path("items");
+    assertTrue(seat(items, "guestId", guestId).path("voidedAt").isString());
+    assertCode(409, "EXAM_ROUND_PARTICIPANT_STATE", command(round, "invalidate", guests(guestId)));
+    assertCode(409, "ATTEMPT_BLOCKED", handIn(code, key, attempt));
+  }
+
+  @Test
+  void restrictingAGuestFreesAPlace() throws Exception {
+    val round = assign("Full", 1);
+    val code = linked(round);
+    fill(round, 500, null);
+    val key = guest(code, "Late");
+    assertCode(409, "EXAM_GUEST_LIMIT_REACHED", start(code, key));
+    val filler =
+        jdbc.sql("SELECT min(guest_id) FROM exam_round_participant WHERE round_id = :id")
+            .param("id", id(round))
+            .query(String.class)
+            .single();
+
+    json(command(round, "restrict", guests(filler)), 200);
+
+    json(start(code, key), 200);
+  }
+
+  @Test
+  void onlyTheRoundsTeacherActsOnItsGuests() throws Exception {
+    // Given
+    val round = assign("Open day", 1);
+    val code = linked(round);
+    val key = guest(code, "A");
+    val attempt = json(start(code, key), 200).path("id").asString();
+    json(handIn(code, key, attempt), 200);
+    val guestId = guestOf(attempt);
+    val at = path(round);
+    val command = Map.of("guestIds", List.of(guestId), "reason", "Why");
+    val routes =
+        List.of(
+            new Route("GET", at + "/participants", null),
+            new Route("POST", at + "/participants/restrict", command),
+            new Route("POST", at + "/participants/restore", command),
+            new Route("POST", at + "/participants/invalidate", command),
+            new Route(
+                "PUT",
+                at + "/guests/" + guestId + "/alias",
+                Map.of("alias", "Twin", "reason", "Why")),
+            new Route(
+                "POST",
+                at + "/releases",
+                Map.of("papers", List.of(choice("guestId", guestId, attempt, 1)))),
+            new Route(
+                "POST", at + "/reminders", Map.of("guestIds", List.of(guestId), "text", "Hi")),
+            new Route("GET", "/api/exam-attempts/" + attempt, null),
+            new Route(
+                "POST",
+                "/api/exam-attempts/" + attempt + "/grades",
+                Map.of("gradeNumber", 1, "items", List.of())));
+    val otherTeacher = api.teacher();
+    val stranger = api.student();
+
+    // When & Then
+    for (val route : routes) {
+      assertEquals(404, send(route, otherTeacher.token(), null).statusCode(), route.path());
+      assertEquals(403, send(route, student.token(), null).statusCode(), route.path());
+      assertEquals(403, send(route, stranger.token(), null).statusCode(), route.path());
+      assertEquals(401, send(route, null, key).statusCode(), route.path());
+    }
+    for (val path : List.of("/api/gradebook", "/api/gradebook/figures")) {
+      val route = new Route("GET", path + "?roundId=" + round.path("id").asString(), null);
+      assertEquals(403, send(route, student.token(), null).statusCode());
+      assertEquals(403, send(route, stranger.token(), null).statusCode());
+      assertEquals(401, send(route, null, key).statusCode());
+    }
+    assertTrue(
+        api.json(
+                api.get(otherTeacher, "/api/gradebook?roundId=" + round.path("id").asString()), 200)
+            .path("items")
+            .isEmpty());
+    val items = api.json(api.get(teacher, at + "/participants"), 200).path("items");
+    assertEquals("HANDED_IN", seat(items, "guestId", guestId).path("status").asString());
+    assertTrue(seat(items, "guestId", guestId).path("alias").isNull());
+  }
+
+  private record Route(String method, String path, Object body) {}
+
+  private HttpResponse<String> send(final Route route, final String token, final String key)
+      throws Exception {
+    return call(route.method(), route.path(), token, key, route.body(), address);
+  }
+
   private String guest(final String code, final String name) throws Exception {
     return json(create(code, name, null), 201).path("key").asString();
   }
@@ -826,14 +1155,72 @@ class GuestExamLinkTest {
         .single();
   }
 
-  private void mark(final String column, final String attemptId) {
-    jdbc.sql(
-            "UPDATE exam_round_participant SET "
-                + column
-                + " = now() WHERE (round_id, guest_id) ="
-                + " (SELECT round_id, guest_id FROM exam_attempt WHERE id = :id)")
+  private HttpResponse<String> command(final JsonNode round, final String name, final Object body)
+      throws Exception {
+    return api.post(teacher, path(round) + "/participants/" + name, body);
+  }
+
+  private static Map<String, Object> guests(final String guestId) {
+    return Map.of("guestIds", List.of(guestId), "reason", "Why");
+  }
+
+  private HttpResponse<String> alias(final JsonNode round, final String guestId, final String alias)
+      throws Exception {
+    return api.put(
+        teacher,
+        path(round) + "/guests/" + guestId + "/alias",
+        0,
+        Map.of("alias", alias, "reason", "Why"));
+  }
+
+  private HttpResponse<String> remind(final JsonNode round, final Object body) throws Exception {
+    return api.post(teacher, path(round) + "/reminders", body);
+  }
+
+  private HttpResponse<String> release(final JsonNode round, final List<?> papers)
+      throws Exception {
+    return api.post(teacher, path(round) + "/releases", Map.of("papers", papers));
+  }
+
+  private static Map<String, Object> choice(
+      final String seat, final String id, final String attempt, final int gradeNumber) {
+    return Map.of(seat, id, "attemptId", attempt, "gradeNumber", gradeNumber);
+  }
+
+  private JsonNode figures(final String query) throws Exception {
+    return api.json(api.get(teacher, "/api/gradebook/figures" + query), 200);
+  }
+
+  private static JsonNode seat(final JsonNode items, final String field, final String id) {
+    for (val item : items) {
+      if (item.path(field).asString("").equals(id)) {
+        return item;
+      }
+    }
+    throw new AssertionError("No seat " + field + " " + id);
+  }
+
+  private String guestOf(final String attemptId) {
+    return jdbc.sql("SELECT guest_id FROM exam_attempt WHERE id = :id")
         .param("id", Long.valueOf(attemptId))
-        .update();
+        .query(String.class)
+        .single();
+  }
+
+  private static Map<String, Object> essayExam() {
+    val wanted = new HashMap<>(exam("Essay", written(2, AssessmentApi.essay("why"))));
+    wanted.put("essayRubricLabel", "Rubric");
+    return wanted;
+  }
+
+  private void assertNoCredentials(final String body, final String... keys) {
+    for (val key : keys) {
+      assertFalse(body.contains(key), body);
+    }
+    for (val hash :
+        jdbc.sql("SELECT token_hash FROM exam_round_guest").query(String.class).list()) {
+      assertFalse(body.contains(hash), body);
+    }
   }
 
   /** Guests who have started the round, written straight to the tables. */

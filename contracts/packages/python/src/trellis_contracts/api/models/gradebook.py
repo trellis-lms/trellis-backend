@@ -9,6 +9,8 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from trellis_contracts.api.models.common import Entry
+
 
 class Status7(StrEnum):
     HANDED_IN = "HANDED_IN"
@@ -71,7 +73,9 @@ class GradebookRowView(BaseModel):
     class_name: Annotated[str | None, Field(alias="className")] = None
     due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None
     email: str | None = None
+    entry: Entry
     given_at: Annotated[AwareDatetime, Field(alias="givenAt")]
+    guest_id: Annotated[str | None, Field(alias="guestId")] = None
     hand_in_status: Annotated[HandInStatus, Field(alias="handInStatus")]
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
     marking_status: Annotated[MarkingStatus | None, Field(alias="markingStatus")] = None
@@ -81,7 +85,7 @@ class GradebookRowView(BaseModel):
     round_name: Annotated[str, Field(alias="roundName")]
     score: float | None = None
     score_out_of_ten: Annotated[float | None, Field(alias="scoreOutOfTen")] = None
-    student_id: Annotated[str, Field(alias="studentId")]
+    student_id: Annotated[str | None, Field(alias="studentId")] = None
 
 
 class GradebookExportView(BaseModel):

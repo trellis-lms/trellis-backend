@@ -23,6 +23,19 @@ class ExamRoundParticipantResource:
     def __init__(self, http: HttpTransport) -> None:
         self._http = http
 
+    def set_exam_round_guest_alias(
+        self, id: str, guest_id: str, body: RoundAliasRequest
+    ) -> RoundParticipantsView:
+        """``PUT /api/exam-rounds/{id}/guests/{guestId}/alias``."""
+        response = self._http.request(
+            HttpMethod.PUT,
+            ExamRoundParticipantPaths.SET_EXAM_ROUND_GUEST_ALIAS.format(
+                id=quote(str(id), safe=""), guestId=quote(str(guest_id), safe="")
+            ),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return RoundParticipantsView.model_validate_json(response.content)
+
     def list_exam_round_participants(self, id: str) -> RoundParticipantsView:
         """``GET /api/exam-rounds/{id}/participants``."""
         response = self._http.request(

@@ -138,6 +138,7 @@ class ExamRoundLinkPaths:
 class ExamRoundParticipantPaths:
     """Paths of the ``exam-round-participant`` operations."""
 
+    SET_EXAM_ROUND_GUEST_ALIAS: Final = "/api/exam-rounds/{id}/guests/{guestId}/alias"
     LIST_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants"
     INVALIDATE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/invalidate"
     RESTORE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restore"

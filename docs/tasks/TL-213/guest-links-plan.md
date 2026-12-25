@@ -296,7 +296,18 @@ in class averages (G23 stays). Coding starts after the live challenge backend is
 - Pictures are signed by `MediaLinks` after the use case found the ref on a prompt or choice of that paper.
 - The address limit on lookups covers the two `GET` summaries. `last_seen_at` is written at most once an hour.
 
-**Left for later slices** (after slice 3)
-- Slice 4: a teacher cannot yet release, restrict, void, alias or mark a guest by command; a guest reads a result only
-  where the round releases at hand-in. Response fields for guests (`guestId`, `entry`, `email`) are still to add.
+**Settled by slice 4**
+- Teacher responses (participants, paper, gradebook rows and export) carry `studentId` or `guestId`, `entry`
+  (`AUDIENCE` or `LINK`; a guest is `LINK` with a `guestId`) and, for a guest, `email`. Participants also carry
+  `startedAt`, to tell equal names apart.
+- Restrict, restore and void take `studentIds` and `guestIds`; a release paper takes one of the two ids. The alias of a
+  guest is `PUT /api/exam-rounds/{id}/guests/{guestId}/alias`.
+- A reminder that names a guest is refused; the recipient count never holds one.
+- Refusals name guests apart from students, whose numbers overlap: `guestIds` for a stale grade, `guests` (by reason)
+  for a refused release.
+- Restoring a restricted guest takes their place again even when the round has filled meanwhile; the 500 limit is
+  checked at a first start only (G26).
+
+**Left for later slices** (after slice 4)
 - Slice 5: nothing clears guest details or sweeps guests that never started; the flag stays off in production until then.
+- Slice 6: the reminder dialog counts the skipped guests itself.

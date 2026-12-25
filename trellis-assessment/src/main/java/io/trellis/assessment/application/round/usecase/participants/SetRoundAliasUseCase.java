@@ -10,6 +10,7 @@ import io.trellis.assessment.application.round.support.RoundParticipantRounds;
 import io.trellis.assessment.application.round.support.RoundParticipants;
 import io.trellis.assessment.application.round.support.RoundReasons;
 import io.trellis.assessment.application.round.view.RoundParticipantsView;
+import io.trellis.assessment.domain.round.model.ChosenSeats;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
@@ -19,15 +20,14 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
-import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Names a student differently inside one round, or with a blank alias takes that name away; two
- * students never share an alias.
+ * Names a student or a guest differently inside one round, or with a blank alias takes that name
+ * away; two seats never share an alias.
  */
 @Service
 @RequiredArgsConstructor
@@ -49,7 +49,7 @@ public class SetRoundAliasUseCase {
   public RoundParticipantsView execute(
       final RequestContext ctx,
       final String id,
-      final String studentId,
+      final ChosenSeats seat,
       final String alias,
       final String reason) {
     final ExamRound round = rounds.requireChangeable(ctx, id);
@@ -60,7 +60,7 @@ public class SetRoundAliasUseCase {
     }
 
     final RoundParticipant participant =
-        participants.requireReachable(round, List.of(studentId)).values().iterator().next();
+        participants.requireReachable(round, seat).values().iterator().next();
     if (next.isEmpty()) {
       // A row keeps a student in the round, so clearing nothing must not create one.
       if (participant.alias() == null) {

@@ -42,6 +42,15 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### A teacher's lists can hold people without an account
+
+- **What changed:** an exam round's participants, a handed-in paper and the gradebook can now show a
+  guest, someone who took the round through its link without an account. Such a row has a `guestId`
+  and no `studentId`; a student's row has a `studentId` and no `guestId`.
+- **Who is affected:** programs that read these lists and expect every row to have a `studentId`.
+- **What to do:** tell the two apart by which id is set. Commands that take `studentIds` take
+  guests in `guestIds`.
+
 ### The audit download no longer has an `eventId` column
 
 - **What changed:** the CSV file of audit events had two columns, `id` and `eventId`, that always

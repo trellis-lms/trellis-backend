@@ -59,6 +59,10 @@ public final class AssessmentMessages {
   public static final String ROUND_ATTEMPTS_RUNNING = "Exam round %s has %s students taking it";
   public static final String ROUND_PARTICIPANT_NOT_FOUND = "Student %s is not in the round";
   public static final String ROUND_PARTICIPANT_STATE = "Not possible for student %s now";
+  public static final String ROUND_GUEST_NOT_FOUND = "Guest %s is not in the round";
+  public static final String ROUND_GUEST_STATE = "Not possible for guest %s now";
+  public static final String REMINDER_GUESTS = "Reminders are never sent to guests";
+  public static final String SEAT_ONE_ID = "%s takes a studentId or a guestId, not both";
   public static final String ALIAS_LENGTH = "alias must hold 1 to %s characters";
   public static final String ALIAS_TAKEN = "Another student of the round has this alias";
   public static final String REMINDER_TEXT = "text must hold 1 to %s characters";
@@ -140,6 +144,8 @@ public final class AssessmentMessages {
     public static final String AUDIENCE = "audience";
     public static final String CLASS_IDS = "classIds";
     public static final String STUDENT_IDS = "studentIds";
+    public static final String GUEST_ID = "guestId";
+    public static final String GUEST_IDS = "guestIds";
     public static final String MODE = "mode";
     public static final String OPENS_AT = "opensAt";
     public static final String CLOSES_AT = "closesAt";

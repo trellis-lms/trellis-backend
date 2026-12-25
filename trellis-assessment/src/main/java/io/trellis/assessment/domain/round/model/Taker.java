@@ -39,13 +39,13 @@ public record Taker(Long studentId, Long guestId) {
     return guestId == null ? studentId : -guestId;
   }
 
-  /** The id of whichever it is, for a message to the round's teacher. */
-  public String idText() {
-    return Long.toString(guestId == null ? studentId : guestId);
-  }
-
   /** The student id as responses carry it; null for a guest. */
   public String studentIdText() {
     return studentId == null ? null : studentId.toString();
+  }
+
+  /** The guest id as responses carry it; null for a student. */
+  public String guestIdText() {
+    return guestId == null ? null : guestId.toString();
   }
 }

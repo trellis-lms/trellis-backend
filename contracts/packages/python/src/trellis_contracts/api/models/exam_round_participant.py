@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import HandInKind, PaperStatus
+from trellis_contracts.api.models.common import Entry, HandInKind, PaperStatus
 
 
 class CreatedRoundReminderView(BaseModel):
@@ -29,6 +29,7 @@ class Paper(BaseModel):
     )
     attempt_id: Annotated[str | None, Field(alias="attemptId")] = None
     grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None
+    guest_id: Annotated[str | None, Field(alias="guestId")] = None
     student_id: Annotated[str | None, Field(alias="studentId")] = None
 
 
@@ -49,11 +50,6 @@ class RoundAliasRequest(BaseModel):
     reason: str | None = None
 
 
-class Entry(StrEnum):
-    AUDIENCE = "AUDIENCE"
-    LINK = "LINK"
-
-
 class Status11(StrEnum):
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
@@ -70,8 +66,10 @@ class RoundParticipantView(BaseModel):
     alias: str | None = None
     attempt_id: Annotated[str | None, Field(alias="attemptId")] = None
     class_ids: Annotated[list[str], Field(alias="classIds")]
+    email: str | None = None
     entry: Entry
     grade_number: Annotated[int | None, Field(alias="gradeNumber")] = None
+    guest_id: Annotated[str | None, Field(alias="guestId")] = None
     hand_in_kind: Annotated[HandInKind | None, Field(alias="handInKind")] = None
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
     late: bool | None = None
@@ -82,8 +80,9 @@ class RoundParticipantView(BaseModel):
     reachable: bool | None = None
     released_at: Annotated[AwareDatetime | None, Field(alias="releasedAt")] = None
     score: float | None = None
+    started_at: Annotated[AwareDatetime | None, Field(alias="startedAt")] = None
     status: Status11
-    student_id: Annotated[str, Field(alias="studentId")]
+    student_id: Annotated[str | None, Field(alias="studentId")] = None
     voided_at: Annotated[AwareDatetime | None, Field(alias="voidedAt")] = None
 
 
@@ -100,7 +99,12 @@ class RoundReminderRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    student_ids: Annotated[list[str], Field(alias="studentIds", max_length=500, min_length=0)]
+    guest_ids: Annotated[
+        list[str] | None, Field(alias="guestIds", max_length=500, min_length=0)
+    ] = None
+    student_ids: Annotated[
+        list[str] | None, Field(alias="studentIds", max_length=500, min_length=0)
+    ] = None
     text: str | None = None
 
 
@@ -109,5 +113,10 @@ class RoundRestrictionRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    guest_ids: Annotated[
+        list[str] | None, Field(alias="guestIds", max_length=500, min_length=0)
+    ] = None
     reason: str | None = None
-    student_ids: Annotated[list[str], Field(alias="studentIds", max_length=500, min_length=0)]
+    student_ids: Annotated[
+        list[str] | None, Field(alias="studentIds", max_length=500, min_length=0)
+    ] = None

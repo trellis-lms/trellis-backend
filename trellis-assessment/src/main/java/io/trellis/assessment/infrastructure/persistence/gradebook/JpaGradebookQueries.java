@@ -3,6 +3,7 @@ package io.trellis.assessment.infrastructure.persistence.gradebook;
 import io.trellis.assessment.api.dto.GradebookStatus;
 import io.trellis.assessment.api.dto.HandInStatus;
 import io.trellis.assessment.api.dto.PaperStatus;
+import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.application.gradebook.port.GradebookCandidates;
 import io.trellis.assessment.application.gradebook.port.GradebookFilter;
 import io.trellis.assessment.application.gradebook.port.GradebookQueries;
@@ -227,6 +228,7 @@ class JpaGradebookQueries implements GradebookQueries {
     final String marking = row.get("marking_status", String.class);
     return new GradebookRow(
         new Taker(idOf(row, "student_id"), idOf(row, "guest_id")),
+        RoundSeatEntry.valueOf(row.get("entry", String.class)),
         idOf(row, "class_id"),
         idOf(row, "round_id"),
         row.get("round_name", String.class),

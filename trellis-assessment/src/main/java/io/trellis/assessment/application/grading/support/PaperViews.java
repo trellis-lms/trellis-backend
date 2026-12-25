@@ -2,6 +2,7 @@ package io.trellis.assessment.application.grading.support;
 
 import io.trellis.assessment.api.dto.LeaveKind;
 import io.trellis.assessment.api.dto.QuestionType;
+import io.trellis.assessment.api.dto.RoundSeatEntry;
 import io.trellis.assessment.application.attempt.port.AttemptRepository;
 import io.trellis.assessment.application.attempt.support.AttemptPapers;
 import io.trellis.assessment.application.attempt.support.AttemptViews;
@@ -48,7 +49,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PaperViews {
-  private static final String UNKNOWN_NAME = "";
   private static final AnswerResponse UNANSWERED =
       new AnswerResponse(null, null, null, null, null, null);
 
@@ -78,7 +78,7 @@ public class PaperViews {
             handedIn.values().stream().flatMap(List::stream).map(ExamAttempt::id).toList());
     final Set<Taker> seats = new HashSet<>(roster.seatsOf(List.of(round)).get(round.id()));
     seats.add(attempt.taker());
-    final Map<Taker, String> names = takerNames.namesOf(seats);
+    final Map<Taker, TakerNames.SeatName> names = takerNames.of(seats);
     final Neighbours neighbours = neighbours(attempt, seats, names, rows, handedIn, standing);
     final PaperStandings.Standing own = standing.get(attempt.id());
     final RoundParticipant row = rows.get(attempt.taker());
@@ -89,13 +89,18 @@ public class PaperViews {
             .filter(event -> event.client().address() != null)
             .reduce((earlier, later) -> later)
             .orElse(null);
+    final TakerNames.SeatName name =
+        names.getOrDefault(attempt.taker(), TakerNames.SeatName.UNKNOWN);
     return new PaperView(
         attempt.id().toString(),
         round.id().toString(),
         round.settings().name(),
         roundQueries.examsOf(List.of(round.id())).get(round.id()).title(),
         attempt.taker().studentIdText(),
-        names.getOrDefault(attempt.taker(), UNKNOWN_NAME),
+        attempt.taker().guestIdText(),
+        name.name(),
+        name.guestEmail(),
+        row == null ? RoundSeatEntry.AUDIENCE : row.entry(),
         row == null ? null : row.alias(),
         attempt.number(),
         attempt.startedAt(),
@@ -248,7 +253,7 @@ public class PaperViews {
   private static Neighbours neighbours(
       final ExamAttempt attempt,
       final Set<Taker> seats,
-      final Map<Taker, String> names,
+      final Map<Taker, TakerNames.SeatName> names,
       final Map<Taker, RoundParticipant> rows,
       final Map<Taker, List<ExamAttempt>> handedIn,
       final Map<Long, PaperStandings.Standing> standing) {
@@ -267,7 +272,8 @@ public class PaperViews {
     }
     ordered.sort(
         Comparator.<Taker, String>comparing(
-                taker -> names.getOrDefault(taker, UNKNOWN_NAME), String.CASE_INSENSITIVE_ORDER)
+                taker -> names.getOrDefault(taker, TakerNames.SeatName.UNKNOWN).name(),
+                String.CASE_INSENSITIVE_ORDER)
             .thenComparing(taker -> Long.toString(taker.seatKey())));
     final int at = ordered.indexOf(attempt.taker());
     return new Neighbours(

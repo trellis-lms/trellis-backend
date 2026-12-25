@@ -18,17 +18,34 @@ public class TakerNames {
   private final UserDisplayNames displayNames;
   private final GuestQueries guestQueries;
 
+  /**
+   * @param guestEmail what a guest typed, or null; an account's address is not shown with its seat
+   */
+  public record SeatName(String name, String guestEmail) {
+    public static final SeatName UNKNOWN = new SeatName("", null);
+
+    /** Without the name and the email, which never reach a log. */
+    @Override
+    public String toString() {
+      return "SeatName[redacted]";
+    }
+  }
+
   /** One query per source; a seat with no known name is left out. */
-  public Map<Taker, String> namesOf(final Collection<Taker> takers) {
+  public Map<Taker, SeatName> of(final Collection<Taker> takers) {
     final List<Long> students =
         takers.stream().map(Taker::studentId).filter(Objects::nonNull).toList();
     final List<Long> guests = takers.stream().map(Taker::guestId).filter(Objects::nonNull).toList();
 
-    final Map<Taker, String> names = new HashMap<>();
-    displayNames.namesOf(students).forEach((id, name) -> names.put(Taker.student(id), name));
+    final Map<Taker, SeatName> names = new HashMap<>();
+    displayNames
+        .namesOf(students)
+        .forEach((id, name) -> names.put(Taker.student(id), new SeatName(name, null)));
     guestQueries
         .contactsOf(guests)
-        .forEach((id, contact) -> names.put(Taker.guest(id), contact.name()));
+        .forEach(
+            (id, contact) ->
+                names.put(Taker.guest(id), new SeatName(contact.name(), contact.email())));
     return names;
   }
 }

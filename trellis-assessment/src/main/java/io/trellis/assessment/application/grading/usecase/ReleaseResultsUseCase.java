@@ -41,9 +41,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Releases the results of chosen students: each one's newest paper, and their earlier marked ones
- * that were never released or whose score has changed since. The round's lock, then the attempts in
- * id order, hold the papers still.
+ * Releases the results of chosen students and guests: each one's newest paper, and their earlier
+ * marked ones that were never released or whose score has changed since. The round's lock, then the
+ * attempts in id order, hold the papers still.
  */
 @Service
 @RequiredArgsConstructor

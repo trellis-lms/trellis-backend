@@ -673,6 +673,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exam-rounds/{id}/guests/{guestId}/alias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setExamRoundGuestAlias"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exam-rounds/{id}/link": {
         parameters: {
             query?: never;
@@ -3842,8 +3858,11 @@ export interface components {
             /** Format: date-time */
             dueAt?: string;
             email?: string;
+            /** @enum {string} */
+            entry: "AUDIENCE" | "LINK";
             /** Format: date-time */
             givenAt: string;
+            guestId?: string;
             /** Format: date-time */
             handedInAt?: string;
             /** @enum {string} */
@@ -3856,7 +3875,7 @@ export interface components {
             roundName: string;
             score?: number;
             scoreOutOfTen?: number;
-            studentId: string;
+            studentId?: string;
         };
         GradeEntryView: {
             automatic?: boolean;
@@ -4599,6 +4618,7 @@ export interface components {
             attemptId?: string;
             /** Format: int32 */
             gradeNumber?: number;
+            guestId?: string;
             studentId?: string;
         };
         PaperLeaveView: {
@@ -4645,8 +4665,12 @@ export interface components {
             alias?: string;
             attemptId: string;
             device?: string;
+            email?: string;
+            /** @enum {string} */
+            entry: "AUDIENCE" | "LINK";
             /** Format: int32 */
             gradeNumber?: number;
+            guestId?: string;
             /** Format: date-time */
             handedInAt: string;
             /** @enum {string} */
@@ -4677,7 +4701,7 @@ export interface components {
             sections: components["schemas"]["PaperSectionView"][];
             /** Format: date-time */
             startedAt: string;
-            studentId: string;
+            studentId?: string;
             title: string;
             /** Format: date-time */
             voidedAt?: string;
@@ -5377,10 +5401,12 @@ export interface components {
             alias?: string;
             attemptId?: string;
             classIds: string[];
+            email?: string;
             /** @enum {string} */
             entry: "AUDIENCE" | "LINK";
             /** Format: int32 */
             gradeNumber?: number;
+            guestId?: string;
             /** Format: date-time */
             handedInAt?: string;
             /** @enum {string} */
@@ -5395,9 +5421,11 @@ export interface components {
             /** Format: date-time */
             releasedAt?: string;
             score?: number;
+            /** Format: date-time */
+            startedAt?: string;
             /** @enum {string} */
             status: "NOT_STARTED" | "IN_PROGRESS" | "HANDED_IN" | "ABSENT" | "RESTRICTED";
-            studentId: string;
+            studentId?: string;
             /** Format: date-time */
             voidedAt?: string;
         };
@@ -5415,7 +5443,8 @@ export interface components {
             score?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
         };
         RoundReminderRequest: {
-            studentIds: string[];
+            guestIds?: string[];
+            studentIds?: string[];
             text?: string;
         };
         RoundReminderView: {
@@ -5427,8 +5456,9 @@ export interface components {
             text: string;
         };
         RoundRestrictionRequest: {
+            guestIds?: string[];
             reason?: string;
-            studentIds: string[];
+            studentIds?: string[];
         };
         RoundSettingsRequest: {
             /** @enum {string} */
@@ -7746,6 +7776,42 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoundView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setExamRoundGuestAlias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guestId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundAliasRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundParticipantsView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

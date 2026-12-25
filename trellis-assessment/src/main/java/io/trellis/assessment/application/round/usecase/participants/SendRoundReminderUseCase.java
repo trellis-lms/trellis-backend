@@ -14,6 +14,7 @@ import io.trellis.assessment.application.round.support.RoundRoster;
 import io.trellis.assessment.application.round.support.RoundTransitions;
 import io.trellis.assessment.application.round.view.CreatedRoundReminderView;
 import io.trellis.assessment.application.support.Caller;
+import io.trellis.assessment.domain.round.model.ChosenSeats;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
 import io.trellis.assessment.domain.round.model.RoundParticipant;
@@ -34,7 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Reminds students of an open round who have not handed in. Only the round's audience is told: a
- * student who reaches it only through its link is left out of the recipients.
+ * student who reaches it only through its link is left out of the recipients, and naming a guest is
+ * refused.
  */
 @Service
 @RequiredArgsConstructor
@@ -61,7 +63,7 @@ public class SendRoundReminderUseCase {
   public CreatedRoundReminderView execute(
       final RequestContext ctx,
       final String id,
-      final List<String> studentIds,
+      final ChosenSeats seats,
       final String text,
       final String idempotencyKey) {
     final ExamRound round = transitions.settle(ctx, loader.requireOwnedForUpdate(ctx, id));
@@ -72,7 +74,10 @@ public class SendRoundReminderUseCase {
     if (message.isEmpty() || message.length() > MAX_TEXT) {
       throw AssessmentErrors.roundReminderText(MAX_TEXT);
     }
-    final Map<Taker, RoundParticipant> chosen = participants.requireReachable(round, studentIds);
+    if (!seats.guestIds().isEmpty()) {
+      throw AssessmentErrors.roundReminderGuests();
+    }
+    final Map<Taker, RoundParticipant> chosen = participants.requireReachable(round, seats);
     final Set<Taker> handedIn = participants.handedInTakersOf(round);
     chosen.values().stream()
         .filter(
@@ -81,13 +86,13 @@ public class SendRoundReminderUseCase {
         .findFirst()
         .ifPresent(
             participant -> {
-              throw AssessmentErrors.roundParticipantState(participant.taker().studentIdText());
+              throw RoundParticipants.stateRefusal(participant.taker());
             });
     final Set<Long> audience = roster.activeStudentsOf(round);
     final List<Long> recipients =
         chosen.keySet().stream().map(Taker::studentId).filter(audience::contains).toList();
     if (recipients.isEmpty()) {
-      throw AssessmentErrors.roundReminderRecipients();
+      throw AssessmentErrors.roundSeatsRequired();
     }
 
     final Instant now = clock.now();
