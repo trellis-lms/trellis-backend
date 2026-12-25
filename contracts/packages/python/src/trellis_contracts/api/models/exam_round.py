@@ -46,6 +46,7 @@ class RoundExamView(BaseModel):
 class Audience4(StrEnum):
     CLASSES = "CLASSES"
     STUDENTS = "STUDENTS"
+    LINK = "LINK"
 
 
 class State7(StrEnum):

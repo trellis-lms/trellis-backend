@@ -275,9 +275,9 @@ list that needs a value per row gets it from one batched query. Before writing a
 [conventions for REST](docs/architecture/backend.md#conventions-for-rest).
 
 - **Contracts** are generated, committed and drift-checked: `./gradlew :trellis-app:exportApiContracts` writes
-  `contracts/openapi/openapi.json`; `checkApiContracts` runs in `check`.
-  After changing an endpoint: export, run `build-logic/scripts/contracts/generate.sh`, then
-  `pnpm build` in `contracts/packages/npm`, and commit sources and generated output together. web and AI
+  `contracts/openapi/openapi.json`; `checkApiContracts` and `checkContractPackages` run in `check`.
+  After changing an endpoint: export, run `build-logic/scripts/contracts/generate.sh` (needs uv, node
+  and pnpm), and commit sources and generated output together. web and AI
   then update their snapshot or pin ([updating contracts](docs/architecture/contracts.md#updating-contracts)).
 
 ## Code standards (Java)

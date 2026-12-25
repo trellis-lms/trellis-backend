@@ -72,4 +72,15 @@ val checkApiContracts =
     "Fails when contracts/openapi/openapi.json is stale.",
   )
 
-tasks.named("check") { dependsOn(checkApiContracts) }
+// The packages consumers install are generated from the committed file by scripts outside Gradle
+// (uv, node and pnpm, pinned in mise.toml). Without this a stale one passes the build.
+val checkContractPackages =
+  tasks.register<Exec>("checkContractPackages") {
+    group = "api contracts"
+    description = "Fails when the committed contract packages differ from what contracts/ generates."
+    workingDir = rootDir
+    commandLine("build-logic/scripts/contracts/generate.sh", "--check")
+    mustRunAfter(checkApiContracts)
+  }
+
+tasks.named("check") { dependsOn(checkApiContracts, checkContractPackages) }
