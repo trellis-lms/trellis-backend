@@ -11,4 +11,5 @@ public record ReviewSettingsView(
     @NotNull int sentenceCardsPerDay,
     @NotNull int newPerDay,
     @NotNull int reviewsPerDay,
+    @NotNull int dailyGoalMinutes,
     @NotNull long version) {}

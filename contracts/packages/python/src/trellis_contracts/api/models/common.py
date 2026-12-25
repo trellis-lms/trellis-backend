@@ -254,7 +254,7 @@ class LeaveRequest(BaseModel):
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 
 
-class State3(StrEnum):
+class State4(StrEnum):
     RUNNING = "RUNNING"
     HANDED_IN = "HANDED_IN"
 
@@ -268,7 +268,7 @@ class LeaveStateView(BaseModel):
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
     leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
     leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
-    state: State3
+    state: State4
 
 
 class ReadingStyle(StrEnum):
@@ -348,7 +348,7 @@ class Phase(StrEnum):
     CANCELLED = "CANCELLED"
 
 
-class State4(StrEnum):
+class State5(StrEnum):
     OPEN = "OPEN"
     FINISHED = "FINISHED"
     CANCELLED = "CANCELLED"
@@ -692,7 +692,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State7(StrEnum):
+class State8(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -863,7 +863,7 @@ class LiveChallengeHeadView(BaseModel):
     settings: LiveSettings
     skipped_count: Annotated[int, Field(alias="skippedCount")]
     started_at: Annotated[AwareDatetime | None, Field(alias="startedAt")] = None
-    state: State4
+    state: State5
     teacher_name: Annotated[str, Field(alias="teacherName")]
 
 
@@ -1176,7 +1176,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State7
+    state: State8
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]

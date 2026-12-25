@@ -15,5 +15,5 @@ public interface VideoLearnerRepository {
    * Writes the sentence card settings if the stored version is still {@code next.version() - 1}.
    * Returns false when another write came first.
    */
-  boolean updateSentenceCards(VideoLearner next);
+  boolean updateStudySettings(VideoLearner next);
 }

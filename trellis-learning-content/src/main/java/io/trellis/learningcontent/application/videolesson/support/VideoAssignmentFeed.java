@@ -10,6 +10,7 @@ import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
 import io.trellis.common.aop.RequiresFeature;
+import io.trellis.learningcontent.api.LearnerLessonCounts;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentHeading;
@@ -40,7 +41,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class VideoAssignmentFeed implements AssignmentFeed {
+public class VideoAssignmentFeed implements AssignmentFeed, LearnerLessonCounts {
   private final VideoAssignmentRepository assignmentRepository;
   private final ClassRoster classRoster;
   private final LessonQuizzes quizzes;
@@ -120,6 +121,12 @@ public class VideoAssignmentFeed implements AssignmentFeed {
             })
         .filter(Objects::nonNull)
         .toList();
+  }
+
+  @Override
+  @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
+  public long completedBy(final Long studentId) {
+    return toDoQueries.completedCount(scopeOf(studentId));
   }
 
   private VideoAssignmentToDoQueries.Scope scopeOf(final Long studentId) {

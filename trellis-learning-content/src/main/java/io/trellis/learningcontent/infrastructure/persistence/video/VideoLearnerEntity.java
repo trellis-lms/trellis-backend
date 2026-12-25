@@ -44,6 +44,9 @@ public class VideoLearnerEntity {
   @Column(name = "sentence_cards_per_day", nullable = false)
   private int sentenceCardsPerDay;
 
+  @Column(name = "daily_goal_minutes", nullable = false, insertable = false)
+  private int dailyGoalMinutes;
+
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
 

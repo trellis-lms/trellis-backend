@@ -14,6 +14,7 @@ public final class ReviewSettingsMapper {
         learner.sentenceCardsPerDay(),
         ReviewLimits.NEW_PER_DAY,
         ReviewLimits.REVIEWS_PER_DAY,
+        learner.dailyGoalMinutes(),
         learner.version());
   }
 }

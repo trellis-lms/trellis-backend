@@ -1,6 +1,8 @@
 package io.trellis.app.support;
 
 import io.trellis.app.config.FeatureFlags;
+import io.trellis.assessment.api.StudentResultHome;
+import io.trellis.assessment.api.TeacherExamHome;
 import io.trellis.identity.application.port.IdentityMailDelivery;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.platform.security.audit.SecurityEventRecorder;
@@ -42,7 +44,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
     listeners = MutableClockResetListener.class,
     mergeMode = TestExecutionListeners.MergeMode.MERGE_WITH_DEFAULTS)
 @MockitoBean(types = IdentityMailDelivery.class)
-@MockitoSpyBean(types = {PasswordHasher.class, SecurityEventRecorder.class, FeatureFlags.class})
+@MockitoSpyBean(
+    types = {
+      PasswordHasher.class,
+      SecurityEventRecorder.class,
+      FeatureFlags.class,
+      TeacherExamHome.class,
+      StudentResultHome.class
+    })
 public @interface SecurityTestContext {
   String INTERNAL_KEY = "shared-test-internal-key";
 }

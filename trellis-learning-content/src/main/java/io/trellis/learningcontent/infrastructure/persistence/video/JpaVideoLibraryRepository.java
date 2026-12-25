@@ -1,11 +1,13 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.application.video.port.SavedPosition;
 import io.trellis.learningcontent.application.video.port.VideoLibraryRepository;
 import io.trellis.learningcontent.domain.video.value.ImportedLibraryVideo;
 import io.trellis.learningcontent.domain.video.value.LibraryVideoDetails;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,12 +33,17 @@ class JpaVideoLibraryRepository implements VideoLibraryRepository {
   }
 
   @Override
-  public boolean recordPosition(
+  public Optional<SavedPosition> recordPosition(
       final Long learnerId,
       final YoutubeVideoId videoId,
       final long positionMs,
       final Instant now) {
-    return entries.recordPosition(learnerId, videoId.value(), positionMs, now) > 0;
+    return entries
+        .recordPosition(learnerId, videoId.value(), positionMs, now)
+        .map(
+            row ->
+                new SavedPosition(
+                    row.getPreviousPositionMs(), row.getPreviousSave(), row.getPositionMs()));
   }
 
   @Override

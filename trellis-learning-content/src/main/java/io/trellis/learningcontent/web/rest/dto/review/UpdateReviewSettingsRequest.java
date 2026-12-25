@@ -5,9 +5,12 @@ import jakarta.validation.constraints.NotNull;
 
 /** Body of {@code PUT /api/review/settings}; the daily limits are fixed and not part of it. */
 public record UpdateReviewSettingsRequest(
-    @NotNull Boolean sentenceCardsAutomatic, @NotNull Integer sentenceCardsPerDay) {
+    @NotNull Boolean sentenceCardsAutomatic,
+    @NotNull Integer sentenceCardsPerDay,
+    Integer dailyGoalMinutes) {
 
   public UpdateReviewSettingsCommand toCommand() {
-    return new UpdateReviewSettingsCommand(sentenceCardsAutomatic, sentenceCardsPerDay);
+    return new UpdateReviewSettingsCommand(
+        sentenceCardsAutomatic, sentenceCardsPerDay, dailyGoalMinutes);
   }
 }

@@ -20,6 +20,7 @@ from trellis_contracts.api.resources.exam_round_link import ExamRoundLinkResourc
 from trellis_contracts.api.resources.exam_round_participant import ExamRoundParticipantResource
 from trellis_contracts.api.resources.gradebook import GradebookResource
 from trellis_contracts.api.resources.guest_exam_link import GuestExamLinkResource
+from trellis_contracts.api.resources.home import HomeResource
 from trellis_contracts.api.resources.inbox import InboxResource
 from trellis_contracts.api.resources.learner_course import LearnerCourseResource
 from trellis_contracts.api.resources.live_challenge import LiveChallengeResource
@@ -128,6 +129,10 @@ class GeneratedResources:
     @cached_property
     def guest_exam_link(self) -> GuestExamLinkResource:
         return GuestExamLinkResource(self.http)
+
+    @cached_property
+    def home(self) -> HomeResource:
+        return HomeResource(self.http)
 
     @cached_property
     def inbox(self) -> InboxResource:

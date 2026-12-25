@@ -32,6 +32,9 @@ public interface VideoAssignmentToDoQueries {
 
   Map<AssignmentGroup, Long> counts(Scope scope);
 
+  /** Lessons the student finished, the exam included. */
+  long completedCount(Scope scope);
+
   /** The exams of the lessons whose steps the student has done. */
   List<Long> examsOfCompleted(long studentId);
 }

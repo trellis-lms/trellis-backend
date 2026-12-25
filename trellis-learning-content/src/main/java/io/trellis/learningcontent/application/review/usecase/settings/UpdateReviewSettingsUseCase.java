@@ -20,8 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Saves the sentence card settings against the version the screen read ({@code If-Match}); a change
- * made meanwhile on another device answers 412. The daily limits themselves are fixed.
+ * Saves the study settings against the version the screen read ({@code If-Match}); a change made
+ * meanwhile on another device answers 412. The daily limits themselves are fixed.
  */
 @Service
 @RequiredArgsConstructor
@@ -45,11 +45,14 @@ public class UpdateReviewSettingsUseCase {
       throw ReviewErrors.settingsVersionMismatch(learner.version(), expectedVersion);
     }
     final VideoLearner next =
-        learner.withSentenceCards(
+        learner.withStudySettings(
             command.sentenceCardsAutomatic(),
             command.sentenceCardsPerDay(),
+            command.dailyGoalMinutes() == null
+                ? learner.dailyGoalMinutes()
+                : command.dailyGoalMinutes(),
             DatabaseInstants.now(clock));
-    if (!learnerRepository.updateSentenceCards(next)) {
+    if (!learnerRepository.updateStudySettings(next)) {
       throw ReviewErrors.settingsVersionMismatch(learner.version() + 1, expectedVersion);
     }
     return ReviewSettingsMapper.toView(next);

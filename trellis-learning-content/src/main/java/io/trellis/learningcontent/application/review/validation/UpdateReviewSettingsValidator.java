@@ -30,5 +30,12 @@ public class UpdateReviewSettingsValidator
         "sentenceCardsPerDay",
         VideoValidationCodes.OUT_OF_RANGE,
         "sentenceCardsPerDay must be between 0 and 20");
+    violations.check(
+        command.dailyGoalMinutes() == null
+            || command.dailyGoalMinutes() >= VideoLearner.MIN_DAILY_GOAL_MINUTES
+                && command.dailyGoalMinutes() <= VideoLearner.MAX_DAILY_GOAL_MINUTES,
+        "dailyGoalMinutes",
+        VideoValidationCodes.OUT_OF_RANGE,
+        "dailyGoalMinutes must be between 5 and 240");
   }
 }

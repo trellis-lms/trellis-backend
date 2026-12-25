@@ -1,6 +1,7 @@
 package io.trellis.assessment.application.round.mapper;
 
 import io.trellis.assessment.api.AssignmentItem;
+import io.trellis.assessment.api.HomeResult;
 import io.trellis.assessment.api.dto.ResultStatus;
 import io.trellis.assessment.application.round.view.MyResultCountsView;
 import io.trellis.assessment.application.round.view.MyResultView;
@@ -24,6 +25,20 @@ public final class MyResultMapper {
         item.resultStatus(),
         item.score(),
         item.maxScore());
+  }
+
+  public static HomeResult toHomeResult(final AssignmentItem item) {
+    final MyResultView view = toMyResultView(item);
+    return new HomeResult(
+        view.attemptId(),
+        view.name(),
+        view.examTitle(),
+        view.className(),
+        view.submittedAt(),
+        view.late(),
+        view.resultStatus(),
+        view.score(),
+        view.maxScore());
   }
 
   public static MyResultCountsView toMyResultCountsView(final List<AssignmentItem> handedIn) {

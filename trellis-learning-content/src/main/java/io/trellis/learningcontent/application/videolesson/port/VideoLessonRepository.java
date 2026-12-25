@@ -3,6 +3,8 @@ package io.trellis.learningcontent.application.videolesson.port;
 import io.trellis.learningcontent.domain.videolesson.model.VideoLesson;
 import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -11,6 +13,9 @@ public interface VideoLessonRepository {
   VideoLesson create(VideoLesson lesson, LessonContent draft);
 
   Optional<VideoLesson> findById(long id);
+
+  /** The lessons that exist among the ids, in any order. */
+  List<VideoLesson> findByIds(Collection<Long> ids);
 
   /** The same, holding the row until the transaction ends. */
   Optional<VideoLesson> lockById(long id);

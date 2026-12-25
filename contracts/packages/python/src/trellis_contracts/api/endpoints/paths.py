@@ -174,6 +174,13 @@ class GuestExamLinkPaths:
     CREATE_GUEST: Final = "/api/guest/exam-links/{code}/guests"
 
 
+class HomePaths:
+    """Paths of the ``home`` operations."""
+
+    GET_LEARNER_HOME: Final = "/api/home/learner"
+    GET_TEACHER_HOME: Final = "/api/home/teacher"
+
+
 class InboxPaths:
     """Paths of the ``inbox`` operations."""
 

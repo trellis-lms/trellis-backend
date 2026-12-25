@@ -1073,6 +1073,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/home/learner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLearnerHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/home/teacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTeacherHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learn/courses/{code}": {
         parameters: {
             query?: never;
@@ -4132,6 +4164,139 @@ export interface components {
         GuestKeyView: {
             key: string;
         };
+        HomeBlockHomeReview: {
+            available: boolean;
+            data?: components["schemas"]["HomeReview"];
+        };
+        HomeBlockHomeStreak: {
+            available: boolean;
+            data?: components["schemas"]["HomeStreak"];
+        };
+        HomeBlockHomeStudyTime: {
+            available: boolean;
+            data?: components["schemas"]["HomeStudyTime"];
+        };
+        HomeBlockHomeVideos: {
+            available: boolean;
+            data?: components["schemas"]["HomeVideos"];
+        };
+        HomeBlockLearnerAssignmentsBlock: {
+            available: boolean;
+            data?: components["schemas"]["LearnerAssignmentsBlock"];
+        };
+        HomeBlockLearnerClassesBlock: {
+            available: boolean;
+            data?: components["schemas"]["LearnerClassesBlock"];
+        };
+        HomeBlockLearnerResultsBlock: {
+            available: boolean;
+            data?: components["schemas"]["LearnerResultsBlock"];
+        };
+        HomeBlockTeacherClassesBlock: {
+            available: boolean;
+            data?: components["schemas"]["TeacherClassesBlock"];
+        };
+        HomeBlockTeacherLessonsBlock: {
+            available: boolean;
+            data?: components["schemas"]["TeacherLessonsBlock"];
+        };
+        HomeBlockTeacherRoundsBlock: {
+            available: boolean;
+            data?: components["schemas"]["TeacherRoundsBlock"];
+        };
+        HomeDueCard: {
+            cardType: string;
+            id: string;
+            text: string;
+        };
+        HomeLesson: {
+            classNames: string[];
+            /** Format: int32 */
+            completed?: number;
+            /** Format: date-time */
+            dueAt: string;
+            lessonId: string;
+            /** Format: int32 */
+            overdue?: number;
+            /** Format: int32 */
+            students?: number;
+            title: string;
+        };
+        HomeResult: {
+            attemptId: string;
+            className?: string;
+            examTitle: string;
+            late: boolean;
+            maxScore?: number;
+            name: string;
+            /** @enum {string} */
+            resultStatus: "WAITING" | "RELEASED";
+            score?: number;
+            /** Format: date-time */
+            submittedAt: string;
+        };
+        HomeReview: {
+            /** Format: int64 */
+            due?: number;
+            /** Format: int64 */
+            learned?: number;
+            next: components["schemas"]["HomeDueCard"][];
+        };
+        HomeRound: {
+            /** Format: double */
+            averageShare?: number;
+            classNames: string[];
+            /** Format: date-time */
+            closesAt?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            examTitle: string;
+            id: string;
+            /** @enum {string} */
+            mode: "EXAM" | "PRACTICE" | "HOMEWORK";
+            name: string;
+            /** Format: date-time */
+            opensAt?: string;
+            /** Format: int32 */
+            participants?: number;
+            /** Format: int32 */
+            ready?: number;
+            /** @enum {string} */
+            state: "DRAFT" | "SCHEDULED" | "OPEN" | "CLOSED" | "CANCELLED" | "ARCHIVED";
+            /** Format: int32 */
+            submitted?: number;
+            /** Format: int32 */
+            toGrade?: number;
+            totalPoints: number;
+        };
+        HomeStreak: {
+            /** Format: int32 */
+            days?: number;
+            studiedToday?: boolean;
+        };
+        HomeStudyTime: {
+            /** Format: int32 */
+            goalMinutes?: number;
+            /** Format: int32 */
+            minutesToday?: number;
+        };
+        HomeVideo: {
+            channelName?: string;
+            /** Format: int32 */
+            durationSeconds?: number;
+            language?: string;
+            /** Format: date-time */
+            lastOpenedAt: string;
+            /** Format: int64 */
+            resumePositionMs?: number;
+            title: string;
+            transcriptId?: string;
+            videoId: string;
+        };
+        HomeVideos: {
+            continueWatching?: components["schemas"]["HomeVideo"];
+            recent: components["schemas"]["HomeVideo"][];
+        };
         ImportedNote: {
             /** Format: int64 */
             atMs: number;
@@ -4187,6 +4352,29 @@ export interface components {
         LatestPracticeView: {
             items: components["schemas"]["PracticeHistoryEntryView"][];
         };
+        LearnerAssignmentsBlock: {
+            /** Format: int64 */
+            toDo?: number;
+            toDoItems: components["schemas"]["AssignmentItem"][];
+            /** Format: int64 */
+            upcoming?: number;
+            upcomingItems: components["schemas"]["AssignmentItem"][];
+            /** Format: int64 */
+            videosDone?: number;
+        };
+        LearnerClass: {
+            archived?: boolean;
+            classId: string;
+            name: string;
+            teacherName: string;
+            /** Format: int64 */
+            toDo?: number;
+        };
+        LearnerClassesBlock: {
+            items: components["schemas"]["LearnerClass"][];
+            /** Format: int64 */
+            total?: number;
+        };
         LearnerCourseResponse: {
             /** Format: date-time */
             activatedAt?: string;
@@ -4194,6 +4382,24 @@ export interface components {
             description: string;
             id: string;
             name: string;
+        };
+        LearnerHomeView: {
+            assignments: components["schemas"]["HomeBlockLearnerAssignmentsBlock"];
+            classes: components["schemas"]["HomeBlockLearnerClassesBlock"];
+            results: components["schemas"]["HomeBlockLearnerResultsBlock"];
+            review: components["schemas"]["HomeBlockHomeReview"];
+            streak: components["schemas"]["HomeBlockHomeStreak"];
+            studyTime: components["schemas"]["HomeBlockHomeStudyTime"];
+            videos: components["schemas"]["HomeBlockHomeVideos"];
+        };
+        LearnerResultsBlock: {
+            /** Format: double */
+            averageShare?: number;
+            /** Format: int64 */
+            handedIn?: number;
+            items: components["schemas"]["HomeResult"][];
+            /** Format: int64 */
+            waiting?: number;
         };
         LeaveRequest: {
             clientEventId?: string;
@@ -5630,6 +5836,8 @@ export interface components {
         };
         ReviewSettingsView: {
             /** Format: int32 */
+            dailyGoalMinutes: number;
+            /** Format: int32 */
             newPerDay: number;
             /** Format: int32 */
             reviewsPerDay: number;
@@ -6118,6 +6326,42 @@ export interface components {
             statementId?: string;
             value?: boolean;
         };
+        TeacherClass: {
+            classId: string;
+            name: string;
+            /** Format: int32 */
+            students?: number;
+            /** Format: int64 */
+            toGrade?: number;
+        };
+        TeacherClassesBlock: {
+            items: components["schemas"]["TeacherClass"][];
+            /** Format: int64 */
+            students?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        TeacherHomeView: {
+            classes: components["schemas"]["HomeBlockTeacherClassesBlock"];
+            lessons: components["schemas"]["HomeBlockTeacherLessonsBlock"];
+            rounds: components["schemas"]["HomeBlockTeacherRoundsBlock"];
+        };
+        TeacherLessonsBlock: {
+            items: components["schemas"]["HomeLesson"][];
+            /** Format: int64 */
+            overdueStudents?: number;
+            /** Format: int64 */
+            running?: number;
+        };
+        TeacherRoundsBlock: {
+            items: components["schemas"]["HomeRound"][];
+            /** Format: int64 */
+            live?: number;
+            /** Format: int64 */
+            toGrade?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         TopicsView: {
             topics: components["schemas"]["TopicView"][];
             /** Format: int32 */
@@ -6230,6 +6474,8 @@ export interface components {
             note?: string;
         };
         UpdateReviewSettingsRequest: {
+            /** Format: int32 */
+            dailyGoalMinutes?: number;
             sentenceCardsAutomatic: boolean;
             /** Format: int32 */
             sentenceCardsPerDay: number;
@@ -9115,6 +9361,64 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GuestKeyView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getLearnerHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LearnerHomeView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getTeacherHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeacherHomeView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

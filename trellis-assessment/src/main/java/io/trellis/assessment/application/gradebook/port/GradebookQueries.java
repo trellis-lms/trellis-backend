@@ -15,4 +15,7 @@ public interface GradebookQueries {
       GradebookScope scope, GradebookFilter filter, String after, int limit, Instant now);
 
   GradebookFiguresView figures(GradebookScope scope, GradebookFilter filter, Instant now);
+
+  /** The rows of every round added up by round and by class, in one statement. */
+  GradebookHomeFigures homeFigures(GradebookScope scope, Instant now);
 }

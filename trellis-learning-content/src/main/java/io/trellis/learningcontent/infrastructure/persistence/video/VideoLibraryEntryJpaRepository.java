@@ -60,27 +60,43 @@ public interface VideoLibraryEntryJpaRepository
    * Last write wins on purpose: see the changeset comment. The version moves on every save so a
    * reader holding the entry can tell it changed, even though no write ever checks it. The position
    * is clamped to the video length once that is known, so a stale or hostile client cannot park the
-   * resume point past the end.
+   * resume point past the end. The row is locked first, so two saves at once each see the one
+   * before and no watching time is counted twice.
    */
-  @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
           """
-          UPDATE video_library_entry
+          WITH old AS (
+            SELECT id, resume_position_ms, updated_at FROM video_library_entry
+             WHERE learner_id = :learnerId AND youtube_video_id = :videoId
+               FOR UPDATE)
+          UPDATE video_library_entry e
              SET resume_position_ms =
-                 CASE WHEN duration_seconds IS NULL THEN :positionMs
-                      ELSE LEAST(:positionMs, duration_seconds * 1000)
+                 CASE WHEN e.duration_seconds IS NULL THEN :positionMs
+                      ELSE LEAST(:positionMs, e.duration_seconds * 1000)
                  END,
                  updated_at = :now,
-                 version = version + 1
-           WHERE learner_id = :learnerId AND youtube_video_id = :videoId
+                 version = e.version + 1
+            FROM old
+           WHERE e.id = old.id
+          RETURNING old.resume_position_ms AS "previousPositionMs",
+                    old.updated_at AS "previousSave",
+                    e.resume_position_ms AS "positionMs"
           """,
       nativeQuery = true)
-  int recordPosition(
+  Optional<PositionRow> recordPosition(
       @Param("learnerId") Long learnerId,
       @Param("videoId") String videoId,
       @Param("positionMs") long positionMs,
       @Param("now") Instant now);
+
+  interface PositionRow {
+    Long getPreviousPositionMs();
+
+    Instant getPreviousSave();
+
+    Long getPositionMs();
+  }
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(

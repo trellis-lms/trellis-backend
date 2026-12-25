@@ -8,10 +8,10 @@ import java.time.Instant;
 
 /**
  * The signed-in learner of the video study feature, mapped 1-1 to a user ({@code userId}: the id of
- * the {@code users} row, which is also the decimal {@code Actor.id()}). Owns study time zone and
- * the sentence card settings of review without coupling this module to {@code trellis-identity}.
- * The daily card limits of review are fixed ({@code ReviewLimits}) and the streak is read from the
- * answers, so neither is stored.
+ * the {@code users} row, which is also the decimal {@code Actor.id()}). Owns study time zone, the
+ * daily minutes goal and the sentence card settings of review without coupling this module to
+ * {@code trellis-identity}. The daily card limits of review are fixed ({@code ReviewLimits}) and
+ * the streak is read from the answers, so neither is stored.
  */
 public record VideoLearner(
     Long id,
@@ -19,6 +19,7 @@ public record VideoLearner(
     String timeZone,
     boolean sentenceCardsAutomatic,
     int sentenceCardsPerDay,
+    int dailyGoalMinutes,
     Instant createdAt,
     Instant updatedAt,
     long version) {
@@ -27,6 +28,9 @@ public record VideoLearner(
   public static final boolean DEFAULT_SENTENCE_CARDS_AUTOMATIC = true;
   public static final int DEFAULT_SENTENCE_CARDS_PER_DAY = 5;
   public static final int MAX_SENTENCE_CARDS_PER_DAY = 20;
+  public static final int DEFAULT_DAILY_GOAL_MINUTES = 15;
+  public static final int MIN_DAILY_GOAL_MINUTES = 5;
+  public static final int MAX_DAILY_GOAL_MINUTES = 240;
 
   public VideoLearner {
     Checks.notNull(userId, LearningContentMessages.Fields.USER_ID);
@@ -39,6 +43,9 @@ public record VideoLearner(
       throw new IllegalArgumentException(
           LearningContentMessages.SENTENCE_CARDS_PER_DAY_OUT_OF_RANGE);
     }
+    if (dailyGoalMinutes < MIN_DAILY_GOAL_MINUTES || dailyGoalMinutes > MAX_DAILY_GOAL_MINUTES) {
+      throw new IllegalArgumentException(LearningContentMessages.DAILY_GOAL_MINUTES_OUT_OF_RANGE);
+    }
     Checks.notNull(createdAt, LearningContentMessages.Fields.CREATED_AT);
     Checks.notNull(updatedAt, LearningContentMessages.Fields.UPDATED_AT);
   }
@@ -50,6 +57,7 @@ public record VideoLearner(
         DEFAULT_TIME_ZONE,
         DEFAULT_SENTENCE_CARDS_AUTOMATIC,
         DEFAULT_SENTENCE_CARDS_PER_DAY,
+        DEFAULT_DAILY_GOAL_MINUTES,
         now,
         now,
         1L);
@@ -70,6 +78,7 @@ public record VideoLearner(
         DEFAULT_TIME_ZONE,
         sentenceCardsAutomatic,
         sentenceCardsPerDay,
+        dailyGoalMinutes,
         createdAt,
         updatedAt,
         version);
@@ -82,13 +91,15 @@ public record VideoLearner(
         nextTimeZone,
         sentenceCardsAutomatic,
         sentenceCardsPerDay,
+        dailyGoalMinutes,
         createdAt,
         now,
         version + 1);
   }
 
-  public VideoLearner withSentenceCards(
-      final boolean automatic, final int perDay, final Instant now) {
-    return new VideoLearner(id, userId, timeZone, automatic, perDay, createdAt, now, version + 1);
+  public VideoLearner withStudySettings(
+      final boolean automatic, final int perDay, final int goalMinutes, final Instant now) {
+    return new VideoLearner(
+        id, userId, timeZone, automatic, perDay, goalMinutes, createdAt, now, version + 1);
   }
 }
