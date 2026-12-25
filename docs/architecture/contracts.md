@@ -10,7 +10,7 @@ by hand.
 Testcontainers and compares the exported API with `contracts/openapi/openapi.json`.
 
 `build-logic/scripts/contracts/generate.sh --check` verifies the generated package sources and the
-compiled npm `dist/` using pinned generators. `./gradlew build` runs it as `checkContractPackages`,
+compiled npm `dist/` using pinned generators, and type-checks the Python package with `mypy --strict`. `./gradlew build` runs it as `checkContractPackages`,
 so it needs uv, node and pnpm. GitHub CI runs it in a job of its own and then compiles `contracts/packages/npm`, builds
 `contracts/packages/python`, checks for changes to committed output, and uploads the resulting
 packages as workflow artifacts.

@@ -2,7 +2,10 @@
 # Change the backend, run ./gradlew :trellis-app:exportApiContracts, then: scripts/contracts/generate.sh
 """Typed operations tagged ``guest-exam-link``."""
 
+from typing import Final
 from urllib.parse import quote
+
+from pydantic import TypeAdapter
 
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod
 from trellis_contracts.api.endpoints.paths import GuestExamLinkPaths
@@ -22,6 +25,9 @@ from trellis_contracts.api.models.guest_exam_link import (
     PictureLinkView,
 )
 from trellis_contracts.transport import HttpTransport
+
+_RECORD_GUEST_LEAVES_BODY: Final[TypeAdapter[list[LeaveRequest]]] = TypeAdapter(list[LeaveRequest])
+_SAVE_GUEST_ANSWERS_BODY: Final[TypeAdapter[list[AnswerRequest]]] = TypeAdapter(list[AnswerRequest])
 
 
 class GuestExamLinkResource:
@@ -92,7 +98,9 @@ class GuestExamLinkResource:
                 code=quote(str(code), safe=""), attemptId=quote(str(attempt_id), safe="")
             ),
             headers=headers,
-            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+            json=_SAVE_GUEST_ANSWERS_BODY.dump_python(
+                body, mode="json", by_alias=True, exclude_none=True
+            ),
         )
         return AnswerResultsView.model_validate_json(response.content)
 
@@ -114,7 +122,9 @@ class GuestExamLinkResource:
                 code=quote(str(code), safe=""), attemptId=quote(str(attempt_id), safe="")
             ),
             headers=headers,
-            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+            json=_SAVE_GUEST_ANSWERS_BODY.dump_python(
+                body, mode="json", by_alias=True, exclude_none=True
+            ),
         )
         return AttemptReceiptView.model_validate_json(response.content)
 
@@ -136,7 +146,9 @@ class GuestExamLinkResource:
                 code=quote(str(code), safe=""), attemptId=quote(str(attempt_id), safe="")
             ),
             headers=headers,
-            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+            json=_RECORD_GUEST_LEAVES_BODY.dump_python(
+                body, mode="json", by_alias=True, exclude_none=True
+            ),
         )
         return LeaveStateView.model_validate_json(response.content)
 

@@ -213,6 +213,13 @@ def _model_names(type_name: str) -> set[str]:
     }
 
 
+def _is_model(type_name: str) -> bool:
+    """A single model class, which validates and dumps itself; anything else needs an adapter."""
+    return (
+        re.fullmatch(r"[A-Z][A-Za-z0-9]*", type_name) is not None and type_name not in NON_MODEL_NAMES
+    )
+
+
 def _constant(name: str) -> str:
     """``Idempotency-Key`` -> ``IDEMPOTENCY_KEY``: the member or constant name of a wire name."""
     return _snake(name).upper()
@@ -227,7 +234,12 @@ def _path_reference(resource: Resource, op: Operation) -> str:
     return f"{_paths_class(resource)}.{_constant(op.operation_id)}"
 
 
-def _method(resource: Resource, op: Operation, adapters: dict[str, str]) -> str:
+def _method(
+    resource: Resource,
+    op: Operation,
+    adapters: dict[str, str],
+    body_adapters: dict[str, str],
+) -> str:
     lines = [f"    def {_snake(op.operation_id)}({_signature(op)}) -> {op.response}:"]
     lines.append(f'        """``{op.method} {op.path}``{": " + op.summary if op.summary else ""}."""')
     path_args = [
@@ -251,13 +263,18 @@ def _method(resource: Resource, op: Operation, adapters: dict[str, str]) -> str:
                 lines.append(f"            {var}[{key}] = {value}")
         call.append(f"{var}={var}")
     if op.body_model:
-        call.append('json=body.model_dump(mode="json", by_alias=True, exclude_none=True)')
+        dump = (
+            "body.model_dump("
+            if _is_model(op.body_model)
+            else f"{body_adapters[op.body_model]}.dump_python(body, "
+        )
+        call.append(f'json={dump}mode="json", by_alias=True, exclude_none=True)')
     request = f"self._http.request({', '.join(call)})"
     if op.response == "None":
         lines.append(f"        {request}")
     elif op.text_response:
         lines.append(f"        response = {request}")
-        lines.append("        return response.text")
+        lines.append("        return response.content.decode()")
     elif op.response in adapters:
         lines.append(f"        response = {request}")
         lines.append(f"        return {adapters[op.response]}.validate_json(response.content)")
@@ -319,17 +336,20 @@ def _operation_models(op: Operation) -> set[str]:
 def _resource_module(resource: Resource, model_module: dict[str, str]) -> str:
     """One tag: its response adapters and its resource class, importing models from their modules."""
     adapters: dict[str, str] = {}
+    body_adapters: dict[str, str] = {}
     for op in resource.operations:
-        if (not op.text_response and op.response != "None"
-                and not re.fullmatch(r"[A-Z][A-Za-z0-9]*", op.response)):
+        if not op.text_response and op.response != "None" and not _is_model(op.response):
             adapters.setdefault(op.response, f"_{_snake(op.operation_id).upper()}_RESPONSE")
-    methods = [_method(resource, op, adapters) for op in resource.operations]
-    used = "\n".join(methods + list(adapters))
+        if op.body_model and not _is_model(op.body_model):
+            body_adapters.setdefault(op.body_model, f"_{_snake(op.operation_id).upper()}_BODY")
+    methods = [_method(resource, op, adapters, body_adapters) for op in resource.operations]
+    declared = [*adapters.items(), *body_adapters.items()]
+    used = "\n".join(methods + [type_name for type_name, _ in declared])
     imports: dict[str, set[str]] = {}
     for op in resource.operations:
         for name in _operation_models(op):
             imports.setdefault(model_module[name], set()).add(name)
-    typing_names = (["Final"] if adapters else []) + (["Literal"] if "Literal[" in used else [])
+    typing_names = (["Final"] if declared else []) + (["Literal"] if "Literal[" in used else [])
     out = [
         HEADER,
         f'"""Typed operations tagged ``{resource.tag}``."""',
@@ -337,7 +357,7 @@ def _resource_module(resource: Resource, model_module: dict[str, str]) -> str:
         *([f"from typing import {', '.join(typing_names)}"] if typing_names else []),
         *(["from urllib.parse import quote"] if "quote(" in used else []),
         "",
-        *(["from pydantic import TypeAdapter"] if adapters else []),
+        *(["from pydantic import TypeAdapter"] if declared else []),
         *(["from pydantic import JsonValue"] if "JsonValue" in used else []),
         *[
             f"from {PACKAGE}.models.{module} import {', '.join(sorted(names))}"
@@ -348,7 +368,7 @@ def _resource_module(resource: Resource, model_module: dict[str, str]) -> str:
         "from trellis_contracts.transport import HttpTransport",
         "",
     ]
-    for type_name, adapter in sorted(adapters.items(), key=lambda kv: kv[1]):
+    for type_name, adapter in sorted(declared, key=lambda kv: kv[1]):
         out.append(f"{adapter}: Final[TypeAdapter[{type_name}]] = TypeAdapter({type_name})")
     out += ["", "", f"class {resource.class_name}:"]
     out.append(f'    """Operations tagged ``{resource.tag}``."""')

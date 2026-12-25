@@ -1,8 +1,59 @@
 """Response selection must keep the declared return type and decoding strategy in agreement."""
 
 import unittest
+from typing import Literal
+from unittest.mock import Mock
 
-from generate_sdk import _response_type
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+
+from generate_sdk import Operation, Resource, _resource_module, _response_type
+
+
+class Answer(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    question_id: str = Field(alias="questionId")
+    note: str | None = None
+
+
+class RequestBodyTest(unittest.TestCase):
+    def test_a_model_and_every_other_body_shape_is_sent_as_json(self) -> None:
+        answer = Answer(question_id="7")
+        wire = {"questionId": "7"}
+        cases = [
+            ("Answer", answer, wire),
+            ("list[Answer]", [answer, answer], [wire, wire]),
+            ("dict[str, Answer]", {"a": answer}, {"a": wire}),
+            ("list[str]", ["x", "y"], ["x", "y"]),
+            ('list[Literal["ON"]]', ["ON"], ["ON"]),
+            ("str", "x", "x"),
+            ("int", 3, 3),
+        ]
+        for body_type, body, expected in cases:
+            with self.subTest(body_type):
+                http = Mock()
+
+                self._resource(body_type, http).send(body)
+
+                self.assertEqual(expected, http.request.call_args.kwargs["json"])
+
+    def _resource(self, body_type: str, http: Mock):
+        op = Operation("PUT", "/things", "send", None, [], body_type, "None")
+        source = _resource_module(Resource("thing", [op]), {"Answer": "thing"})
+        # The imports name the generated package, which the test stands in for.
+        code = "\n".join(line for line in source.splitlines() if not line.startswith("from "))
+        namespace = {
+            "Answer": Answer,
+            "Final": object,
+            "Literal": Literal,
+            "TypeAdapter": TypeAdapter,
+            "HttpTransport": object,
+            "HttpMethod": Mock(),
+            "ThingPaths": Mock(),
+        }
+        # "Final[...]" annotations are subscripted, so they are left unevaluated.
+        exec("from __future__ import annotations\n" + code, namespace)
+        return namespace["ThingResource"](http)
 
 
 class ResponseSelectionTest(unittest.TestCase):
