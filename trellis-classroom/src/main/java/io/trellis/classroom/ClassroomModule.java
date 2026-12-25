@@ -1,5 +1,7 @@
 package io.trellis.classroom;
 
+import io.trellis.classroom.application.classpost.validation.NewPosts;
+import io.trellis.classroom.application.classpost.validation.PostDetails;
 import io.trellis.classroom.application.teachingclass.validation.ClassDetails;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
@@ -25,6 +27,18 @@ public class ClassroomModule {
   @Bean
   ValidationPipeline<ClassDetails> classValidationPipeline(
       final List<CommandValidator<ClassDetails>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<NewPosts> newPostsValidationPipeline(
+      final List<CommandValidator<NewPosts>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<PostDetails> postValidationPipeline(
+      final List<CommandValidator<PostDetails>> validators) {
     return new ValidationPipeline<>(validators);
   }
 }

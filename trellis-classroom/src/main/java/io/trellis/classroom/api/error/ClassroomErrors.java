@@ -62,6 +62,36 @@ public final class ClassroomErrors {
         ClassroomMessages.VERSION_CONFLICT.formatted(id, currentVersion, expectedVersion));
   }
 
+  public static NotFoundException postNotFound(final String id) {
+    return new NotFoundException(
+        ClassroomErrorCode.CLASS_POST_NOT_FOUND, ClassroomMessages.POST_NOT_FOUND.formatted(id));
+  }
+
+  public static ConflictException postAlreadyPublished(final String id) {
+    return new ConflictException(
+        ClassroomErrorCode.CLASS_POST_ALREADY_PUBLISHED,
+        ClassroomMessages.POST_ALREADY_PUBLISHED.formatted(id));
+  }
+
+  public static ConflictException postNotPublished(final String id) {
+    return new ConflictException(
+        ClassroomErrorCode.CLASS_POST_NOT_PUBLISHED,
+        ClassroomMessages.POST_NOT_PUBLISHED.formatted(id));
+  }
+
+  public static ConflictException postPinLimit(final String classId, final int limit) {
+    return new ConflictException(
+        ClassroomErrorCode.CLASS_POST_PIN_LIMIT,
+        ClassroomMessages.POST_PIN_LIMIT.formatted(classId, limit));
+  }
+
+  public static TrellisException postVersionMismatch(
+      final String id, final long currentVersion, final long expectedVersion) {
+    return new TrellisException(
+        ClassroomErrorCode.CLASS_VERSION_MISMATCH,
+        ClassroomMessages.POST_VERSION_CONFLICT.formatted(id, currentVersion, expectedVersion));
+  }
+
   public static TrellisException accountRequired() {
     return new TrellisException(
         ClassroomErrorCode.CLASS_ACCOUNT_REQUIRED, ClassroomMessages.ACCOUNT_REQUIRED);

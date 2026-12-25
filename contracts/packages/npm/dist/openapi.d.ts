@@ -287,6 +287,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/class-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createClassPosts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/class-posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getClassPost"];
+        put: operations["editClassPost"];
+        post?: never;
+        delete: operations["deleteClassPost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/class-posts/{id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["pinClassPost"];
+        post?: never;
+        delete: operations["unpinClassPost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/class-posts/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publishClassPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/classes": {
         parameters: {
             query?: never;
@@ -394,6 +458,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["removeMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{id}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listClassPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -927,6 +1007,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/class-posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyClassPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/classes": {
         parameters: {
             query?: never;
@@ -951,6 +1047,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getMyClass"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/classes/{id}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyClassPosts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3138,6 +3250,40 @@ export interface components {
             nextCursor?: string;
             totals: components["schemas"]["ClassTotalsView"];
         };
+        ClassPostPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["ClassPostView"][];
+            nextCursor?: string;
+        };
+        ClassPostRequest: {
+            body: string;
+            title: string;
+        };
+        ClassPostsRequest: {
+            body: string;
+            classIds: string[];
+            publish: boolean;
+            title: string;
+        };
+        ClassPostView: {
+            body: string;
+            classId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            editedAt?: string;
+            id: string;
+            pinned?: boolean;
+            /** Format: date-time */
+            publishedAt?: string;
+            /** @enum {string} */
+            state: "DRAFT" | "PUBLISHED";
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version?: number;
+        };
         ClassRequest: {
             description?: string;
             name: string;
@@ -3404,7 +3550,7 @@ export interface components {
             context?: string;
             id: string;
             /** @enum {string} */
-            kind: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN";
+            kind: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST";
             note?: string;
             /** Format: date-time */
             occurredAt: string;
@@ -3413,7 +3559,7 @@ export interface components {
             subject: string;
             targetId: string;
             /** @enum {string} */
-            targetType: "CLASS" | "EXAM_ROUND" | "VIDEO_ASSIGNMENT" | "EXAM_ATTEMPT";
+            targetType: "CLASS" | "EXAM_ROUND" | "VIDEO_ASSIGNMENT" | "EXAM_ATTEMPT" | "CLASS_POST";
         };
         InboxPage: {
             hasNext: boolean;
@@ -3633,6 +3779,24 @@ export interface components {
             /** Format: int64 */
             studentCount?: number;
             teacherName: string;
+        };
+        MyClassPostPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["MyClassPostView"][];
+            nextCursor?: string;
+        };
+        MyClassPostView: {
+            authorName?: string;
+            body: string;
+            classId: string;
+            className: string;
+            /** Format: date-time */
+            editedAt?: string;
+            id: string;
+            pinned?: boolean;
+            /** Format: date-time */
+            publishedAt: string;
+            title: string;
         };
         MyClassView: {
             archived?: boolean;
@@ -5715,6 +5879,239 @@ export interface operations {
             };
         };
     };
+    createClassPosts: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassPostsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClassPostView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getClassPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClassPostView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    editClassPost: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassPostRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClassPostView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteClassPost: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pinClassPost: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClassPostView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unpinClassPost: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClassPostView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publishClassPost: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClassPostView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listClasses: {
         parameters: {
             query?: {
@@ -6037,6 +6434,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listClassPosts: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                state?: "DRAFT" | "PUBLISHED";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClassPostPage"];
+                };
             };
             /** @description Error (RFC 7807 problem details) */
             default: {
@@ -7336,6 +7768,37 @@ export interface operations {
             };
         };
     };
+    getMyClassPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyClassPostView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listMyClasses: {
         parameters: {
             query?: never;
@@ -7383,6 +7846,40 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyClassView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMyClassPosts: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyClassPostPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -7659,7 +8156,7 @@ export interface operations {
             query?: {
                 after?: string;
                 first?: number;
-                kind?: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN";
+                kind?: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST";
                 unread?: boolean;
             };
             header?: never;

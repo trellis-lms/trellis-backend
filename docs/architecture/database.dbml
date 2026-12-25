@@ -1633,6 +1633,32 @@ CHECK: accepted_by is set exactly when state = ACCEPTED.
 '''
 }
 
+Table class_post {
+  id bigint [pk, not null, default: `nextval('class_post_id_seq')`]
+  class_id bigint [not null]
+  author_id bigint [not null]
+  title varchar(160) [not null]
+  body text [not null]
+  state varchar(16) [not null, note: 'DRAFT | PUBLISHED']
+  pinned_at timestamptz [null]
+  published_at timestamptz [null]
+  edited_at timestamptz [null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  pin_order timestamptz [not null, note: 'generated: pinned_at, else the epoch']
+  listed_at timestamptz [not null, note: 'generated: published_at, else created_at']
+  indexes {
+    (class_id, pin_order, listed_at, id) [name: 'ix_class_post_list']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/classroom/004-class-post.sql
+A teacher's post on one class. Publishing is one way; a draft is the teacher's alone. At most 3 pinned posts a class, counted under a lock on the class row. Deleting removes the row.
+CHECK: published_at is set exactly when state = PUBLISHED; only a published post is pinned.
+INDEX ix_class_post_list: (class_id, pin_order DESC, listed_at DESC, id DESC)
+'''
+}
+
 Table media {
   id bigint [pk, not null, default: `nextval('media_id_seq')`]
   owner_id bigint [not null]
@@ -1743,6 +1769,7 @@ TableGroup classroom {
   teaching_class
   teaching_class_member
   teaching_class_invite
+  class_post
 }
 
 // LOGICAL ONLY: no FK enforcement (ADR 0004, 0013); the application validates every id. Accounts are disabled,
@@ -1842,3 +1869,5 @@ Ref logical_84: video_assignment_reminder.assignment_id > video_assignment.id
 Ref logical_85: video_assignment_reminder.sent_by > users.id
 Ref logical_86: review_card.lesson_id > video_lesson.id
 Ref logical_87: video_assignment.quiz_round_id > exam_round.id
+Ref logical_88: class_post.class_id > teaching_class.id
+Ref logical_89: class_post.author_id > users.id

@@ -82,6 +82,19 @@ class ClassInvitePaths:
     ACCEPT_INVITE: Final = "/api/class-invites/accept"
 
 
+class ClassPostPaths:
+    """Paths of the ``class-post`` operations."""
+
+    CREATE_CLASS_POSTS: Final = "/api/class-posts"
+    GET_CLASS_POST: Final = "/api/class-posts/{id}"
+    EDIT_CLASS_POST: Final = "/api/class-posts/{id}"
+    DELETE_CLASS_POST: Final = "/api/class-posts/{id}"
+    PIN_CLASS_POST: Final = "/api/class-posts/{id}/pin"
+    UNPIN_CLASS_POST: Final = "/api/class-posts/{id}/pin"
+    PUBLISH_CLASS_POST: Final = "/api/class-posts/{id}/publication"
+    LIST_CLASS_POSTS: Final = "/api/classes/{id}/posts"
+
+
 class CoursePaths:
     """Paths of the ``course`` operations."""
 
@@ -194,6 +207,13 @@ class MyClassPaths:
 
     LIST_MY_CLASSES: Final = "/api/me/classes"
     GET_MY_CLASS: Final = "/api/me/classes/{id}"
+
+
+class MyClassPostPaths:
+    """Paths of the ``my-class-post`` operations."""
+
+    GET_MY_CLASS_POST: Final = "/api/me/class-posts/{id}"
+    LIST_MY_CLASS_POSTS: Final = "/api/me/classes/{id}/posts"
 
 
 class MyVideoAssignmentPaths:

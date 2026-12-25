@@ -16,6 +16,7 @@ class Kind6(StrEnum):
     REMINDER = "REMINDER"
     RESULT_RELEASED = "RESULT_RELEASED"
     HAND_IN = "HAND_IN"
+    CLASS_POST = "CLASS_POST"
 
 
 class TargetType(StrEnum):
@@ -23,6 +24,7 @@ class TargetType(StrEnum):
     EXAM_ROUND = "EXAM_ROUND"
     VIDEO_ASSIGNMENT = "VIDEO_ASSIGNMENT"
     EXAM_ATTEMPT = "EXAM_ATTEMPT"
+    CLASS_POST = "CLASS_POST"
 
 
 class InboxItemResponse(BaseModel):

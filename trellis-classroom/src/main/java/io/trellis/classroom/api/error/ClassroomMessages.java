@@ -16,11 +16,22 @@ public final class ClassroomMessages {
   public static final String INVITE_CODE_EXHAUSTED = "No free invite code was found in %s tries";
   public static final String INVITE_CODE_INVALID = "An invite code is %s of %s";
 
+  public static final String POST_NOT_FOUND = "Post %s not found";
+  public static final String POST_ALREADY_PUBLISHED = "Post %s is already published";
+  public static final String POST_NOT_PUBLISHED = "Post %s is not published";
+  public static final String POST_PIN_LIMIT = "Class %s already has %s pinned posts";
+  public static final String POST_VERSION_CONFLICT = "Post %s is at version %s, not %s";
+
+  public static final String TOO_MANY_CLASSES = "At most %s classes at once";
+  public static final String FIELD_HAS_CONTROL_CHARACTER = "%s must not hold control characters";
   public static final String FIELD_REQUIRED = "%s is required";
   public static final String FIELD_TOO_LONG = "%s must be at most %s characters";
 
   public static final class Fields {
     public static final String NAME = "name";
+    public static final String CLASS_IDS = "classIds";
+    public static final String TITLE = "title";
+    public static final String BODY = "body";
     public static final String DESCRIPTION = "description";
 
     private Fields() {}

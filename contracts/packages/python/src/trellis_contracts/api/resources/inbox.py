@@ -23,7 +23,9 @@ class InboxResource:
         first: int | None = None,
         after: str | None = None,
         unread: bool | None = None,
-        kind: Literal["STUDENT_JOINED", "ROUND_OPENED", "REMINDER", "RESULT_RELEASED", "HAND_IN"]
+        kind: Literal[
+            "STUDENT_JOINED", "ROUND_OPENED", "REMINDER", "RESULT_RELEASED", "HAND_IN", "CLASS_POST"
+        ]
         | None = None,
     ) -> InboxPage:
         """``GET /api/notification-inbox/items``."""

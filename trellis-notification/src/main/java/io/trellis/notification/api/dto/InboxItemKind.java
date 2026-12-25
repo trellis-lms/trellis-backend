@@ -14,5 +14,7 @@ public enum InboxItemKind {
    * A hand-in with something the teacher must grade by hand. The item stays after grading; the
    * grading producer marks it read then, so the unread count still means "papers waiting".
    */
-  HAND_IN
+  HAND_IN,
+  /** The teacher published a post on a class; for its students. */
+  CLASS_POST
 }
