@@ -17,6 +17,7 @@ class Kind6(StrEnum):
     RESULT_RELEASED = "RESULT_RELEASED"
     HAND_IN = "HAND_IN"
     CLASS_POST = "CLASS_POST"
+    LIVE_CHALLENGE_OPEN = "LIVE_CHALLENGE_OPEN"
 
 
 class TargetType(StrEnum):
@@ -25,6 +26,7 @@ class TargetType(StrEnum):
     VIDEO_ASSIGNMENT = "VIDEO_ASSIGNMENT"
     EXAM_ATTEMPT = "EXAM_ATTEMPT"
     CLASS_POST = "CLASS_POST"
+    LIVE_CHALLENGE = "LIVE_CHALLENGE"
 
 
 class InboxItemResponse(BaseModel):

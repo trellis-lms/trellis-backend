@@ -1,4 +1,4 @@
-// Snapshot of included Liquibase schema, working tree 2026-12-24.
+// Snapshot of included Liquibase schema, working tree 2026-12-25.
 // Source: trellis-app/src/main/resources/db/changelog/db.changelog-schema.yaml
 // ALL Ref lines below are LOGICAL associations, NOT database-enforced foreign keys.
 // Do not use DBML SQL export as a migration: PostgreSQL-specific checks/index predicates
@@ -1700,6 +1700,109 @@ CONSTRAINT ck_media_ref_field CHECK (field IN ('PROMPT', 'CHOICE', 'EXPLANATION'
 '''
 }
 
+Table live_challenge {
+  id bigint [pk, not null, default: `nextval('live_challenge_id_seq')`]
+  class_id bigint [not null]
+  owner_id bigint [not null]
+  question_set_id bigint [not null]
+  question_set_revision integer [not null]
+  seconds_per_question integer [not null]
+  speed_points boolean [not null]
+  show_leaderboard boolean [not null]
+  phase varchar(16) [not null]
+  position integer [not null]
+  question_count integer [not null]
+  skipped_count integer [not null]
+  epoch bigint [not null]
+  paused boolean [not null]
+  teacher_seen_at timestamptz [not null]
+  created_at timestamptz [not null]
+  started_at timestamptz
+  finished_at timestamptz
+  indexes {
+    class_id [unique, name: 'ux_live_challenge_unfinished_class', note: 'where phase not in FINISHED, CANCELLED']
+    (owner_id, created_at, id) [name: 'ix_live_challenge_owner']
+    (class_id, created_at, id) [name: 'ix_live_challenge_class']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/010-live-challenge.sql
+One room. The epoch is raised by each process that takes it over, and every write names it.
+'''
+}
+
+Table live_challenge_question {
+  id bigint [pk, not null, default: `nextval('live_challenge_question_id_seq')`]
+  challenge_id bigint [not null]
+  position integer [not null]
+  question_revision_id bigint [not null]
+  opened_at timestamptz
+  closes_at timestamptz
+  closed_at timestamptz
+  voided boolean [not null]
+  indexes {
+    (challenge_id, position) [unique, name: 'ux_live_challenge_question']
+    question_revision_id [name: 'ix_live_challenge_question_revision']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/010-live-challenge.sql
+A question the room asks, in order, pinned to its revision.
+'''
+}
+
+Table live_challenge_player {
+  id bigint [pk, not null, default: `nextval('live_challenge_player_id_seq')`]
+  challenge_id bigint [not null]
+  student_id bigint [not null]
+  points integer [not null]
+  correct_count integer [not null]
+  joined_at timestamptz [not null]
+  removed_at timestamptz
+  indexes {
+    (challenge_id, student_id) [unique, name: 'ux_live_challenge_player']
+    student_id [name: 'ix_live_challenge_player_student']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/010-live-challenge.sql
+A seat. A removed player frees it and keeps the row.
+'''
+}
+
+Table live_challenge_answer {
+  id bigint [pk, not null, default: `nextval('live_challenge_answer_id_seq')`]
+  challenge_id bigint [not null]
+  position integer [not null]
+  student_id bigint [not null]
+  choices jsonb [not null]
+  time_ms integer [not null]
+  correct boolean [not null]
+  points integer [not null]
+  received_at timestamptz [not null]
+  indexes {
+    (challenge_id, position, student_id) [unique, name: 'ux_live_challenge_answer']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/010-live-challenge.sql
+The first answer of a player to a question; a resend changes nothing.
+'''
+}
+
+Table live_challenge_ticket {
+  id bigint [pk, not null, default: `nextval('live_challenge_ticket_id_seq')`]
+  token_hash varchar(64) [not null]
+  challenge_id bigint [not null]
+  person_id bigint [not null]
+  role varchar(8) [not null]
+  expires_at timestamptz [not null]
+  indexes {
+    token_hash [unique, name: 'ux_live_challenge_ticket_hash']
+    expires_at [name: 'ix_live_challenge_ticket_expiry']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/010-live-challenge.sql
+Single-use connection tickets, kept only as SHA-256 hashes.
+'''
+}
+
 TableGroup platform {
   audit_event
   idempotency_record
@@ -1871,3 +1974,14 @@ Ref logical_86: review_card.lesson_id > video_lesson.id
 Ref logical_87: video_assignment.quiz_round_id > exam_round.id
 Ref logical_88: class_post.class_id > teaching_class.id
 Ref logical_89: class_post.author_id > users.id
+Ref logical_90: live_challenge.class_id > teaching_class.id
+Ref logical_91: live_challenge.owner_id > users.id
+Ref logical_92: live_challenge.question_set_id > question_set.id
+Ref logical_93: live_challenge_question.challenge_id > live_challenge.id
+Ref logical_94: live_challenge_question.question_revision_id > question_revision.id
+Ref logical_95: live_challenge_player.challenge_id > live_challenge.id
+Ref logical_96: live_challenge_player.student_id > users.id
+Ref logical_97: live_challenge_answer.challenge_id > live_challenge.id
+Ref logical_98: live_challenge_answer.student_id > users.id
+Ref logical_99: live_challenge_ticket.challenge_id > live_challenge.id
+Ref logical_100: live_challenge_ticket.person_id > users.id

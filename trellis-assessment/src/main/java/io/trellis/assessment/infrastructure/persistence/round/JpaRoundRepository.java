@@ -138,6 +138,11 @@ class JpaRoundRepository implements RoundRepository {
   }
 
   @Override
+  public boolean usesExam(final Long questionSetId, final Instant now) {
+    return rounds.usesExam(questionSetId, now);
+  }
+
+  @Override
   public List<ExamRound> givenTo(final Long studentId, final Collection<Long> classIds) {
     return rows.toRounds(rounds.givenTo(studentId, classIds.toArray(Long[]::new)));
   }

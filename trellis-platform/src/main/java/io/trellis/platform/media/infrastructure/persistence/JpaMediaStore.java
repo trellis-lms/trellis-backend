@@ -41,6 +41,11 @@ class JpaMediaStore implements MediaStore {
   }
 
   @Override
+  public List<StoredMedia> findAllById(final Collection<Long> ids) {
+    return media.findAllById(ids).stream().map(MediaEntityMapper::toStoredMedia).toList();
+  }
+
+  @Override
   public boolean markReady(final Long id, final ImageInfo image, final long sizeBytes) {
     return media.markReady(id, image.contentType(), sizeBytes, image.width(), image.height()) == 1;
   }

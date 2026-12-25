@@ -7,6 +7,23 @@ import lombok.RequiredArgsConstructor;
 /** Error codes of the Assessment module; part of the API contract (clients branch on them). */
 @RequiredArgsConstructor
 public enum AssessmentErrorCode implements ErrorCode {
+  /** Missing, another teacher's, or not one the student may join: all answer the same. */
+  LIVE_CHALLENGE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Live challenge not found"),
+  /** A setting is outside its limits; the violations name each one. */
+  LIVE_CHALLENGE_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The challenge is not valid"),
+  LIVE_CHALLENGE_NO_QUESTION(
+      ErrorCategory.UNPROCESSABLE_ENTITY, "The exam has no question a challenge can ask"),
+  /** The class has a room that has not ended yet. */
+  LIVE_CHALLENGE_CLASS_BUSY(ErrorCategory.CONFLICT, "The class already has a challenge"),
+  /** Playing shows the answers; the request has to confirm it. */
+  LIVE_CHALLENGE_EXAM_IN_USE(ErrorCategory.CONFLICT, "The exam is in a scheduled or open round"),
+  /** A command of a live room could not be carried out; the snapshot after it says where it is. */
+  LIVE_CHALLENGE_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "Try again"),
+  /** Every seat is taken. */
+  LIVE_CHALLENGE_FULL(ErrorCategory.CONFLICT, "The room is full"),
+  LIVE_CHALLENGE_OVER(ErrorCategory.CONFLICT, "The challenge has ended"),
+  /** Another process has taken the room over, or it was ended from outside. */
+  LIVE_CHALLENGE_TAKEN_OVER(ErrorCategory.CONFLICT, "The challenge changed elsewhere"),
   /** Missing, or owned by someone else: both answer the same, so existence is never confirmed. */
   QUESTION_BANK_NOT_FOUND(ErrorCategory.NOT_FOUND, "Question bank not found"),
   QUESTION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Question not found"),

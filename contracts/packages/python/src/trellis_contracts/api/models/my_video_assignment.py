@@ -39,7 +39,7 @@ class AnswerLessonSentenceRequest(BaseModel):
     typed: str | None = None
 
 
-class State3(StrEnum):
+class State4(StrEnum):
     NONE = "NONE"
     HANDED_IN = "HANDED_IN"
     MISSED = "MISSED"
@@ -53,7 +53,7 @@ class MyQuizView(BaseModel):
     )
     name: str
     round_id: Annotated[str, Field(alias="roundId")]
-    state: State3
+    state: State4
 
 
 class MyLessonProgressView(BaseModel):

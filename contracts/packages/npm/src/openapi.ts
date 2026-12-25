@@ -865,6 +865,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/live-challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listLiveChallenges"];
+        put?: never;
+        post: operations["createLiveChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/live-challenges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLiveChallenge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/live-challenges/{id}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["issueLiveChallengeTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/assignments": {
         parameters: {
             query?: never;
@@ -1065,6 +1113,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listMyClassPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/live-challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyLiveChallenges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/live-challenges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyLiveChallenge"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3399,12 +3479,25 @@ export interface components {
             /** Format: date-time */
             sentAt: string;
         };
+        CreatedLiveChallengeView: {
+            id: string;
+            /** Format: int32 */
+            questionCount: number;
+            /** Format: int32 */
+            skippedCount: number;
+        };
         CreatedRoundReminderView: {
             id: string;
             /** Format: int32 */
             recipientCount?: number;
             /** Format: date-time */
             sentAt: string;
+        };
+        CreateLiveChallengeRequest: {
+            classId: string;
+            confirmExamInUse?: boolean;
+            examId: string;
+            settings?: components["schemas"]["LiveSettings"];
         };
         CreateRoundRequest: {
             draft?: boolean;
@@ -3581,7 +3674,7 @@ export interface components {
             context?: string;
             id: string;
             /** @enum {string} */
-            kind: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST";
+            kind: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST" | "LIVE_CHALLENGE_OPEN";
             note?: string;
             /** Format: date-time */
             occurredAt: string;
@@ -3590,7 +3683,7 @@ export interface components {
             subject: string;
             targetId: string;
             /** @enum {string} */
-            targetType: "CLASS" | "EXAM_ROUND" | "VIDEO_ASSIGNMENT" | "EXAM_ATTEMPT" | "CLASS_POST";
+            targetType: "CLASS" | "EXAM_ROUND" | "VIDEO_ASSIGNMENT" | "EXAM_ATTEMPT" | "CLASS_POST" | "LIVE_CHALLENGE";
         };
         InboxPage: {
             hasNext: boolean;
@@ -3744,6 +3837,294 @@ export interface components {
             version: number;
             videoId: string;
         };
+        LiveAnswerAcceptedMessage: {
+            choices: string[];
+            /** Format: int32 */
+            position: number;
+        };
+        LiveAnswerCommand: {
+            choices: string[];
+            /** Format: int32 */
+            position: number;
+        };
+        LiveAnswerRefusedMessage: {
+            /** Format: int32 */
+            position: number;
+            /** @enum {string} */
+            reason: "NOT_OPEN" | "TOO_LATE" | "INVALID" | "NOT_PLAYER" | "NOT_STORED";
+        };
+        LiveAnswerResultView: {
+            choices: string[];
+            correct: boolean;
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            position: number;
+        };
+        LiveChallengeHeadView: {
+            classId: string;
+            className?: string;
+            /** Format: date-time */
+            createdAt: string;
+            examId: string;
+            examTitle: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            id: string;
+            /** @enum {string} */
+            phase: "LOBBY" | "PREPARE" | "OPEN" | "CLOSING" | "REVEAL" | "FINISHED" | "CANCELLED";
+            /** Format: int32 */
+            playerCount: number;
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            questionCount: number;
+            settings: components["schemas"]["LiveSettings"];
+            /** Format: int32 */
+            skippedCount: number;
+            /** Format: date-time */
+            startedAt?: string;
+            /** @enum {string} */
+            state: "OPEN" | "FINISHED" | "CANCELLED";
+            teacherName: string;
+        };
+        LiveChallengePage: {
+            hasNext?: boolean;
+            items: components["schemas"]["LiveChallengeHeadView"][];
+            nextCursor?: string;
+        };
+        LiveChallengeView: {
+            challenge: components["schemas"]["LiveChallengeHeadView"];
+            results?: components["schemas"]["LiveResultsView"];
+        };
+        LiveErrorMessage: {
+            code: string;
+        };
+        LiveFinishedMessage: {
+            leaderboard: components["schemas"]["LiveStanding"][];
+            /** Format: int32 */
+            moreAtLastRank: number;
+            /** @enum {string} */
+            phase: "LOBBY" | "PREPARE" | "OPEN" | "CLOSING" | "REVEAL" | "FINISHED" | "CANCELLED";
+            /** Format: int32 */
+            playerCount: number;
+            you?: components["schemas"]["LiveOwnResult"];
+        };
+        LiveHostCommand: {
+            /** @enum {string} */
+            phase: "LOBBY" | "PREPARE" | "OPEN" | "CLOSING" | "REVEAL" | "FINISHED" | "CANCELLED";
+            /** Format: int32 */
+            position: number;
+        };
+        LiveLobbyMessage: {
+            /** Format: int32 */
+            connectedCount: number;
+            /** Format: int32 */
+            playerCount: number;
+            players: components["schemas"]["LivePlayer"][];
+        };
+        LiveOption: {
+            id: string;
+            text?: string;
+        };
+        LiveOptionCount: {
+            /** Format: int32 */
+            count: number;
+            id: string;
+        };
+        LiveOwnResult: {
+            choices: string[];
+            correct: boolean;
+            /** Format: int32 */
+            earned: number;
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            previousRank?: number;
+            /** Format: int32 */
+            rank?: number;
+        };
+        LivePicture: {
+            /** Format: date-time */
+            expiresAt: string;
+            ref: string;
+            url: string;
+        };
+        LivePingCommand: {
+            /** Format: int64 */
+            sentAt: number;
+        };
+        LivePlayer: {
+            connected: boolean;
+            name: string;
+            playerId: string;
+            /** Format: int32 */
+            points: number;
+        };
+        LivePlayerResultView: {
+            answers: components["schemas"]["LiveAnswerResultView"][];
+            /** Format: int32 */
+            correctCount: number;
+            name: string;
+            playerId: string;
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            rank: number;
+        };
+        LivePongMessage: {
+            /** Format: int64 */
+            sentAt: number;
+            /** Format: int64 */
+            serverTime: number;
+        };
+        LiveProgressMessage: {
+            /** Format: int32 */
+            answeredCount: number;
+            answeredPlayerIds: string[];
+            /** Format: int32 */
+            connectedCount: number;
+            /** Format: int32 */
+            position: number;
+        };
+        LiveQuestionClosedMessage: {
+            /** Format: int32 */
+            answeredCount: number;
+            correctChoices: string[];
+            explanation?: string;
+            last: boolean;
+            leaderboard: components["schemas"]["LiveStanding"][];
+            /** Format: int32 */
+            moreAtLastRank: number;
+            /** Format: date-time */
+            nextAt?: string;
+            nextPictures: components["schemas"]["LivePicture"][];
+            optionCounts: components["schemas"]["LiveOptionCount"][];
+            paused: boolean;
+            pictures: components["schemas"]["LivePicture"][];
+            /** Format: int32 */
+            playerCount: number;
+            /** Format: int32 */
+            position: number;
+            voided: boolean;
+            you?: components["schemas"]["LiveOwnResult"];
+        };
+        LiveQuestionClosingMessage: {
+            /** Format: int32 */
+            position: number;
+            saving: boolean;
+        };
+        LiveQuestionOpenMessage: {
+            /** Format: date-time */
+            closesAt: string;
+            /** Format: date-time */
+            opensAt: string;
+            options: components["schemas"]["LiveOption"][];
+            pictures: components["schemas"]["LivePicture"][];
+            /** Format: int32 */
+            position: number;
+            prompt: string;
+            /** Format: int32 */
+            questionCount: number;
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+        };
+        LiveQuestionPrepareMessage: {
+            /** Format: date-time */
+            opensAt: string;
+            pictures: components["schemas"]["LivePicture"][];
+            /** Format: int32 */
+            position: number;
+            prompt: string;
+            /** Format: int32 */
+            questionCount: number;
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+        };
+        LiveQuestionResultView: {
+            /** Format: int32 */
+            answeredCount: number;
+            correctChoices: string[];
+            explanation?: string;
+            optionCounts: components["schemas"]["LiveOptionCount"][];
+            options: components["schemas"]["LiveOption"][];
+            /** Format: int32 */
+            position: number;
+            prompt: string;
+            /** @enum {string} */
+            type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "TRUE_FALSE_GROUP" | "SHORT_ANSWER" | "PAIR" | "ORDERING" | "ESSAY";
+            voided: boolean;
+        };
+        LiveRemovedMessage: {
+            /** @enum {string} */
+            reason: "BY_TEACHER" | "LEFT_CLASS" | "ROOM_FULL";
+        };
+        LiveRemovePlayerCommand: {
+            /** @enum {string} */
+            phase: "LOBBY" | "PREPARE" | "OPEN" | "CLOSING" | "REVEAL" | "FINISHED" | "CANCELLED";
+            playerId: string;
+            /** Format: int32 */
+            position: number;
+        };
+        LiveResultsView: {
+            players: components["schemas"]["LivePlayerResultView"][];
+            questions: components["schemas"]["LiveQuestionResultView"][];
+        };
+        LiveRoomPausedMessage: {
+            /** Format: date-time */
+            nextAt?: string;
+            paused: boolean;
+        };
+        LiveSettings: {
+            /** Format: int32 */
+            secondsPerQuestion: number;
+            showLeaderboard: boolean;
+            speedPoints: boolean;
+        };
+        LiveSnapshotMessage: {
+            answered?: string[];
+            challengeId: string;
+            closed?: components["schemas"]["LiveQuestionClosedMessage"];
+            lobby: components["schemas"]["LiveLobbyMessage"];
+            /** Format: date-time */
+            nextAt?: string;
+            paused: boolean;
+            /** @enum {string} */
+            phase: "LOBBY" | "PREPARE" | "OPEN" | "CLOSING" | "REVEAL" | "FINISHED" | "CANCELLED";
+            /** Format: int32 */
+            position: number;
+            prepare?: components["schemas"]["LiveQuestionPrepareMessage"];
+            progress?: components["schemas"]["LiveProgressMessage"];
+            question?: components["schemas"]["LiveQuestionOpenMessage"];
+            /** Format: int32 */
+            questionCount: number;
+            /** Format: int32 */
+            rank?: number;
+            /** @enum {string} */
+            role: "HOST" | "PLAYER";
+            /** Format: date-time */
+            serverTime: string;
+            settings: components["schemas"]["LiveSettings"];
+            you?: components["schemas"]["LivePlayer"];
+        };
+        LiveStanding: {
+            /** Format: int32 */
+            earned: number;
+            name: string;
+            playerId: string;
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            previousRank?: number;
+            /** Format: int32 */
+            rank: number;
+        };
+        LiveTicketView: {
+            /** Format: date-time */
+            expiresAt: string;
+            ticket: string;
+            url: string;
+        };
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -3848,6 +4229,37 @@ export interface components {
             quiz?: components["schemas"]["MyQuizView"];
             savedWordIds: string[];
             sentences: components["schemas"]["SentenceProgressView"][];
+        };
+        MyLiveChallengeItemView: {
+            challenge: components["schemas"]["LiveChallengeHeadView"];
+            mine?: components["schemas"]["MyLiveStandingView"];
+        };
+        MyLiveChallengePage: {
+            hasNext?: boolean;
+            items: components["schemas"]["MyLiveChallengeItemView"][];
+            nextCursor?: string;
+        };
+        MyLiveChallengeView: {
+            challenge: components["schemas"]["LiveChallengeHeadView"];
+            result?: components["schemas"]["MyLiveResultView"];
+        };
+        MyLiveResultView: {
+            answers: components["schemas"]["LiveAnswerResultView"][];
+            /** Format: int32 */
+            correctCount: number;
+            /** Format: int32 */
+            playerCount: number;
+            /** Format: int32 */
+            points: number;
+            questions: components["schemas"]["LiveQuestionResultView"][];
+            /** Format: int32 */
+            rank?: number;
+        };
+        MyLiveStandingView: {
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            rank?: number;
         };
         MyQuizView: {
             name: string;
@@ -7508,6 +7920,137 @@ export interface operations {
             };
         };
     };
+    listLiveChallenges: {
+        parameters: {
+            query?: {
+                after?: string;
+                classId?: string;
+                first?: number;
+                state?: "OPEN" | "FINISHED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LiveChallengePage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createLiveChallenge: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLiveChallengeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatedLiveChallengeView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getLiveChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LiveChallengeView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    issueLiveChallengeTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LiveTicketView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listMyAssignments: {
         parameters: {
             query?: never;
@@ -7924,6 +8467,71 @@ export interface operations {
             };
         };
     };
+    listMyLiveChallenges: {
+        parameters: {
+            query?: {
+                after?: string;
+                classId?: string;
+                first?: number;
+                state?: "OPEN" | "FINISHED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyLiveChallengePage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyLiveChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyLiveChallengeView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getMyVideoAssignment: {
         parameters: {
             query?: never;
@@ -8187,7 +8795,7 @@ export interface operations {
             query?: {
                 after?: string;
                 first?: number;
-                kind?: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST";
+                kind?: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST" | "LIVE_CHALLENGE_OPEN";
                 unread?: boolean;
             };
             header?: never;

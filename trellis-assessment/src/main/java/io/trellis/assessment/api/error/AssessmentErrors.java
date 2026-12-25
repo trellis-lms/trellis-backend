@@ -315,4 +315,61 @@ public final class AssessmentErrors {
     return new TrellisException(
         AssessmentErrorCode.ASSESSMENT_OWNER_REQUIRED, AssessmentMessages.OWNER_REQUIRED);
   }
+
+  public static NotFoundException liveChallengeNotFound(final String id) {
+    return new NotFoundException(
+        AssessmentErrorCode.LIVE_CHALLENGE_NOT_FOUND,
+        AssessmentMessages.LIVE_CHALLENGE_NOT_FOUND.formatted(id));
+  }
+
+  public static ValidationException liveSecondsOutOfRange(final int min, final int max) {
+    return new ValidationException(
+        AssessmentErrorCode.LIVE_CHALLENGE_INVALID,
+        List.of(
+            new Violation(
+                AssessmentMessages.Fields.SECONDS_PER_QUESTION,
+                AssessmentViolationCodes.RANGE,
+                AssessmentMessages.NUMBER_OUT_OF_RANGE.formatted(
+                    AssessmentMessages.Fields.SECONDS_PER_QUESTION, min, max))));
+  }
+
+  public static ValidationException liveWithoutQuestion() {
+    return new ValidationException(
+        AssessmentErrorCode.LIVE_CHALLENGE_NO_QUESTION,
+        List.of(
+            new Violation(
+                AssessmentMessages.Fields.QUESTIONS,
+                AssessmentViolationCodes.COUNT,
+                AssessmentMessages.LIVE_CHALLENGE_NO_QUESTION)));
+  }
+
+  public static ConflictException liveClassBusy(final String classId) {
+    return new ConflictException(
+        AssessmentErrorCode.LIVE_CHALLENGE_CLASS_BUSY,
+        AssessmentMessages.LIVE_CHALLENGE_CLASS_BUSY.formatted(classId));
+  }
+
+  public static ConflictException liveExamInUse(final String questionSetId) {
+    return new ConflictException(
+        AssessmentErrorCode.LIVE_CHALLENGE_EXAM_IN_USE,
+        AssessmentMessages.LIVE_CHALLENGE_EXAM_IN_USE.formatted(questionSetId));
+  }
+
+  public static ConflictException liveFull(final String id, final int seats) {
+    return new ConflictException(
+        AssessmentErrorCode.LIVE_CHALLENGE_FULL,
+        AssessmentMessages.LIVE_CHALLENGE_FULL.formatted(id, seats));
+  }
+
+  public static ConflictException liveOver(final String id) {
+    return new ConflictException(
+        AssessmentErrorCode.LIVE_CHALLENGE_OVER,
+        AssessmentMessages.LIVE_CHALLENGE_OVER.formatted(id));
+  }
+
+  public static LiveRoomLostException liveRoomLost(final Long id) {
+    return new LiveRoomLostException(
+        AssessmentErrorCode.LIVE_CHALLENGE_TAKEN_OVER,
+        AssessmentMessages.LIVE_CHALLENGE_TAKEN_OVER.formatted(id));
+  }
 }

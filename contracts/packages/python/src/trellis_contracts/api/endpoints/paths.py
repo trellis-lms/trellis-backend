@@ -163,6 +163,15 @@ class LearnerCoursePaths:
     GET_COURSE_1: Final = "/api/learn/courses/{code}"
 
 
+class LiveChallengePaths:
+    """Paths of the ``live-challenge`` operations."""
+
+    LIST_LIVE_CHALLENGES: Final = "/api/live-challenges"
+    CREATE_LIVE_CHALLENGE: Final = "/api/live-challenges"
+    GET_LIVE_CHALLENGE: Final = "/api/live-challenges/{id}"
+    ISSUE_LIVE_CHALLENGE_TICKET: Final = "/api/live-challenges/{id}/tickets"
+
+
 class MaintenancePaths:
     """Paths of the ``maintenance`` operations."""
 
@@ -214,6 +223,13 @@ class MyClassPostPaths:
 
     GET_MY_CLASS_POST: Final = "/api/me/class-posts/{id}"
     LIST_MY_CLASS_POSTS: Final = "/api/me/classes/{id}/posts"
+
+
+class MyLiveChallengePaths:
+    """Paths of the ``my-live-challenge`` operations."""
+
+    LIST_MY_LIVE_CHALLENGES: Final = "/api/me/live-challenges"
+    GET_MY_LIVE_CHALLENGE: Final = "/api/me/live-challenges/{id}"
 
 
 class MyVideoAssignmentPaths:

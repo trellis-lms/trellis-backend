@@ -16,5 +16,7 @@ public enum InboxItemKind {
    */
   HAND_IN,
   /** The teacher published a post on a class; for its students. */
-  CLASS_POST
+  CLASS_POST,
+  /** The teacher opened a live challenge for a class; for its students. */
+  LIVE_CHALLENGE_OPEN
 }

@@ -20,6 +20,7 @@ from trellis_contracts.api.resources.exam_round_participant import ExamRoundPart
 from trellis_contracts.api.resources.gradebook import GradebookResource
 from trellis_contracts.api.resources.inbox import InboxResource
 from trellis_contracts.api.resources.learner_course import LearnerCourseResource
+from trellis_contracts.api.resources.live_challenge import LiveChallengeResource
 from trellis_contracts.api.resources.maintenance import MaintenanceResource
 from trellis_contracts.api.resources.media import MediaResource
 from trellis_contracts.api.resources.my_assignment import MyAssignmentResource
@@ -27,6 +28,7 @@ from trellis_contracts.api.resources.my_attempt import MyAttemptResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
 from trellis_contracts.api.resources.my_class import MyClassResource
 from trellis_contracts.api.resources.my_class_post import MyClassPostResource
+from trellis_contracts.api.resources.my_live_challenge import MyLiveChallengeResource
 from trellis_contracts.api.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
@@ -123,6 +125,10 @@ class GeneratedResources:
         return LearnerCourseResource(self.http)
 
     @cached_property
+    def live_challenge(self) -> LiveChallengeResource:
+        return LiveChallengeResource(self.http)
+
+    @cached_property
     def maintenance(self) -> MaintenanceResource:
         return MaintenanceResource(self.http)
 
@@ -149,6 +155,10 @@ class GeneratedResources:
     @cached_property
     def my_class_post(self) -> MyClassPostResource:
         return MyClassPostResource(self.http)
+
+    @cached_property
+    def my_live_challenge(self) -> MyLiveChallengeResource:
+        return MyLiveChallengeResource(self.http)
 
     @cached_property
     def my_video_assignment(self) -> MyVideoAssignmentResource:

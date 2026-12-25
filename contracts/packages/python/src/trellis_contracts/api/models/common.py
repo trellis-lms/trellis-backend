@@ -141,6 +141,279 @@ class LessonWordView(BaseModel):
     word: str
 
 
+class LiveAnswerAcceptedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choices: list[str]
+    position: int
+
+
+class LiveAnswerCommand(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choices: list[str]
+    position: int
+
+
+class Reason(StrEnum):
+    NOT_OPEN = "NOT_OPEN"
+    TOO_LATE = "TOO_LATE"
+    INVALID = "INVALID"
+    NOT_PLAYER = "NOT_PLAYER"
+    NOT_STORED = "NOT_STORED"
+
+
+class LiveAnswerRefusedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    position: int
+    reason: Reason
+
+
+class LiveAnswerResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choices: list[str]
+    correct: bool
+    points: int
+    position: int
+
+
+class Phase(StrEnum):
+    LOBBY = "LOBBY"
+    PREPARE = "PREPARE"
+    OPEN = "OPEN"
+    CLOSING = "CLOSING"
+    REVEAL = "REVEAL"
+    FINISHED = "FINISHED"
+    CANCELLED = "CANCELLED"
+
+
+class State3(StrEnum):
+    OPEN = "OPEN"
+    FINISHED = "FINISHED"
+    CANCELLED = "CANCELLED"
+
+
+class LiveErrorMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    code: str
+
+
+class LiveHostCommand(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    phase: Phase
+    position: int
+
+
+class LiveOption(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    id: str
+    text: str | None = None
+
+
+class LiveOptionCount(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    count: int
+    id: str
+
+
+class LiveOwnResult(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choices: list[str]
+    correct: bool
+    earned: int
+    points: int
+    previous_rank: Annotated[int | None, Field(alias="previousRank")] = None
+    rank: int | None = None
+
+
+class LivePicture(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    expires_at: Annotated[AwareDatetime, Field(alias="expiresAt")]
+    ref: str
+    url: str
+
+
+class LivePingCommand(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    sent_at: Annotated[int, Field(alias="sentAt")]
+
+
+class LivePlayer(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    connected: bool
+    name: str
+    player_id: Annotated[str, Field(alias="playerId")]
+    points: int
+
+
+class LivePongMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    sent_at: Annotated[int, Field(alias="sentAt")]
+    server_time: Annotated[int, Field(alias="serverTime")]
+
+
+class LiveProgressMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int, Field(alias="answeredCount")]
+    answered_player_ids: Annotated[list[str], Field(alias="answeredPlayerIds")]
+    connected_count: Annotated[int, Field(alias="connectedCount")]
+    position: int
+
+
+class LiveQuestionClosingMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    position: int
+    saving: bool
+
+
+class LiveQuestionOpenMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    closes_at: Annotated[AwareDatetime, Field(alias="closesAt")]
+    opens_at: Annotated[AwareDatetime, Field(alias="opensAt")]
+    options: list[LiveOption]
+    pictures: list[LivePicture]
+    position: int
+    prompt: str
+    question_count: Annotated[int, Field(alias="questionCount")]
+    type: Type2
+
+
+class LiveQuestionPrepareMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    opens_at: Annotated[AwareDatetime, Field(alias="opensAt")]
+    pictures: list[LivePicture]
+    position: int
+    prompt: str
+    question_count: Annotated[int, Field(alias="questionCount")]
+    type: Type2
+
+
+class LiveQuestionResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int, Field(alias="answeredCount")]
+    correct_choices: Annotated[list[str], Field(alias="correctChoices")]
+    explanation: str | None = None
+    option_counts: Annotated[list[LiveOptionCount], Field(alias="optionCounts")]
+    options: list[LiveOption]
+    position: int
+    prompt: str
+    type: Type2
+    voided: bool
+
+
+class LiveRemovePlayerCommand(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    phase: Phase
+    player_id: Annotated[str, Field(alias="playerId")]
+    position: int
+
+
+class Reason1(StrEnum):
+    BY_TEACHER = "BY_TEACHER"
+    LEFT_CLASS = "LEFT_CLASS"
+    ROOM_FULL = "ROOM_FULL"
+
+
+class LiveRemovedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    reason: Reason1
+
+
+class LiveRoomPausedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    next_at: Annotated[AwareDatetime | None, Field(alias="nextAt")] = None
+    paused: bool
+
+
+class LiveSettings(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    seconds_per_question: Annotated[int, Field(alias="secondsPerQuestion")]
+    show_leaderboard: Annotated[bool, Field(alias="showLeaderboard")]
+    speed_points: Annotated[bool, Field(alias="speedPoints")]
+
+
+class Role(StrEnum):
+    HOST = "HOST"
+    PLAYER = "PLAYER"
+
+
+class LiveStanding(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    earned: int
+    name: str
+    player_id: Annotated[str, Field(alias="playerId")]
+    points: int
+    previous_rank: Annotated[int | None, Field(alias="previousRank")] = None
+    rank: int
+
+
 class MyClassListItemView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -247,7 +520,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State4(StrEnum):
+class State5(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -354,6 +627,97 @@ class AnswerResponse(BaseModel):
     )
     text: str | None = None
     value: bool | None = None
+
+
+class LiveChallengeHeadView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    class_id: Annotated[str, Field(alias="classId")]
+    class_name: Annotated[str | None, Field(alias="className")] = None
+    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
+    exam_id: Annotated[str, Field(alias="examId")]
+    exam_title: Annotated[str, Field(alias="examTitle")]
+    finished_at: Annotated[AwareDatetime | None, Field(alias="finishedAt")] = None
+    id: str
+    phase: Phase
+    player_count: Annotated[int, Field(alias="playerCount")]
+    position: int
+    question_count: Annotated[int, Field(alias="questionCount")]
+    settings: LiveSettings
+    skipped_count: Annotated[int, Field(alias="skippedCount")]
+    started_at: Annotated[AwareDatetime | None, Field(alias="startedAt")] = None
+    state: State3
+    teacher_name: Annotated[str, Field(alias="teacherName")]
+
+
+class LiveFinishedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    leaderboard: list[LiveStanding]
+    more_at_last_rank: Annotated[int, Field(alias="moreAtLastRank")]
+    phase: Phase
+    player_count: Annotated[int, Field(alias="playerCount")]
+    you: LiveOwnResult | None = None
+
+
+class LiveLobbyMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    connected_count: Annotated[int, Field(alias="connectedCount")]
+    player_count: Annotated[int, Field(alias="playerCount")]
+    players: list[LivePlayer]
+
+
+class LiveQuestionClosedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int, Field(alias="answeredCount")]
+    correct_choices: Annotated[list[str], Field(alias="correctChoices")]
+    explanation: str | None = None
+    last: bool
+    leaderboard: list[LiveStanding]
+    more_at_last_rank: Annotated[int, Field(alias="moreAtLastRank")]
+    next_at: Annotated[AwareDatetime | None, Field(alias="nextAt")] = None
+    next_pictures: Annotated[list[LivePicture], Field(alias="nextPictures")]
+    option_counts: Annotated[list[LiveOptionCount], Field(alias="optionCounts")]
+    paused: bool
+    pictures: list[LivePicture]
+    player_count: Annotated[int, Field(alias="playerCount")]
+    position: int
+    voided: bool
+    you: LiveOwnResult | None = None
+
+
+class LiveSnapshotMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered: list[str] | None = None
+    challenge_id: Annotated[str, Field(alias="challengeId")]
+    closed: LiveQuestionClosedMessage | None = None
+    lobby: LiveLobbyMessage
+    next_at: Annotated[AwareDatetime | None, Field(alias="nextAt")] = None
+    paused: bool
+    phase: Phase
+    position: int
+    prepare: LiveQuestionPrepareMessage | None = None
+    progress: LiveProgressMessage | None = None
+    question: LiveQuestionOpenMessage | None = None
+    question_count: Annotated[int, Field(alias="questionCount")]
+    rank: int | None = None
+    role: Role
+    server_time: Annotated[AwareDatetime, Field(alias="serverTime")]
+    settings: LiveSettings
+    you: LivePlayer | None = None
 
 
 class Problem(BaseModel):
@@ -509,7 +873,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State4
+    state: State5
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]

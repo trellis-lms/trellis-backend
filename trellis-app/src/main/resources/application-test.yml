@@ -25,6 +25,10 @@ trellis:
     rounds:
       # Tests run the schedule by hand, at the time their clock says.
       worker-enabled: false
+    live-challenge:
+      allowed-origins: http://localhost:3000
+      # Tests end abandoned rooms by hand, at the time their clock says.
+      sweep-enabled: false
     answer-key:
       # Local only: a published key that protects nothing outside this profile.
       keys: ${TRELLIS_ASSESSMENT_ANSWER_KEYS:v1:ZGV2LW9ubHktYW5zd2VyLWtleS0wMTIzNDU2Nzg5YWI=}

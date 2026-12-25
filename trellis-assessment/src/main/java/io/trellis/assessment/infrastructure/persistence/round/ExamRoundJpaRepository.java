@@ -132,4 +132,15 @@ public interface ExamRoundJpaRepository extends JpaRepository<ExamRoundEntity, L
 
     java.math.BigDecimal getTotalPoints();
   }
+
+  @Query(
+      value =
+          """
+          SELECT EXISTS (SELECT 1 FROM exam_round r
+                          WHERE r.question_set_id = :questionSetId
+                            AND r.state IN ('SCHEDULED', 'OPEN')
+                            AND (r.closes_at IS NULL OR r.closes_at > :now))
+          """,
+      nativeQuery = true)
+  boolean usesExam(@Param("questionSetId") Long questionSetId, @Param("now") Instant now);
 }

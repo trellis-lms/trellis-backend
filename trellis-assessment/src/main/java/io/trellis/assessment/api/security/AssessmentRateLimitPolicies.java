@@ -17,5 +17,17 @@ public final class AssessmentRateLimitPolicies {
   /** Downloading the gradebook, per signed-in actor: each one reads every row. */
   public static final String GRADEBOOK_EXPORT = "assessment.gradebook-export";
 
+  /** Creating a live challenge, per signed-in actor. */
+  public static final String LIVE_WRITE = "assessment.live-write";
+
+  /** A connection ticket, per signed-in actor: every connection needs one. */
+  public static final String LIVE_TICKET = "assessment.live-ticket";
+
+  /** A student reading their live challenges, per signed-in actor. */
+  public static final String LIVE_READ = "assessment.live-read";
+
+  /** Connections opened, per address. */
+  public static final String LIVE_HANDSHAKE = "assessment.live-handshake";
+
   private AssessmentRateLimitPolicies() {}
 }

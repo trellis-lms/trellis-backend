@@ -20,6 +20,9 @@ public interface MediaStore {
 
   Optional<StoredMedia> findById(Long id);
 
+  /** Those that exist, in no particular order. */
+  List<StoredMedia> findAllById(Collection<Long> ids);
+
   /** Moves a PENDING row to READY; false when it was not PENDING any more. */
   boolean markReady(Long id, ImageInfo image, long sizeBytes);
 

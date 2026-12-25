@@ -12,6 +12,38 @@ trellis:
         cron: ${TRELLIS_ASSESSMENT_ATTEMPT_RETENTION_CRON:0 23 3 * * *}
         period: ${TRELLIS_ASSESSMENT_ATTEMPT_RETENTION_PERIOD:P12M}
         batch-size: ${TRELLIS_ASSESSMENT_ATTEMPT_RETENTION_BATCH_SIZE:500}
+    live-challenge:
+      # Comma-separated web origins that may open the live connection; none refuses all.
+      allowed-origins: ${TRELLIS_LIVE_CHALLENGE_ORIGINS:}
+      # Where browsers reach this backend for the live connection; the path is appended.
+      public-url: ${TRELLIS_LIVE_CHALLENGE_PUBLIC_URL:ws://localhost:8080}
+      # A connection ticket is used within this time or not at all.
+      ticket-ttl: ${TRELLIS_LIVE_CHALLENGE_TICKET_TTL:PT30S}
+      # Picture links are shared by a room and signed again when under two minutes are left.
+      picture-link-ttl: ${TRELLIS_LIVE_CHALLENGE_PICTURE_LINK_TTL:PT15M}
+      # Reading time between a question's prompt and its options.
+      prepare-time: ${TRELLIS_LIVE_CHALLENGE_PREPARE_TIME:PT3S}
+      # Answers already on their way are still taken this long after a question closes.
+      closing-grace: ${TRELLIS_LIVE_CHALLENGE_CLOSING_GRACE:PT0.5S}
+      # How long a reveal shows before the room moves on by itself.
+      reveal-time: ${TRELLIS_LIVE_CHALLENGE_REVEAL_TIME:PT10S}
+      # A player who dropped this recently is still waited for.
+      drop-grace: ${TRELLIS_LIVE_CHALLENGE_DROP_GRACE:PT5S}
+      # A room without its teacher this long is ended.
+      host-grace: ${TRELLIS_LIVE_CHALLENGE_HOST_GRACE:PT15M}
+      max-lifetime: ${TRELLIS_LIVE_CHALLENGE_MAX_LIFETIME:PT3H}
+      # How often abandoned rooms are ended from the database.
+      sweep-enabled: ${TRELLIS_LIVE_CHALLENGE_SWEEP_ENABLED:true}
+      sweep-interval: ${TRELLIS_LIVE_CHALLENGE_SWEEP_INTERVAL:PT1M}
+      # Protocol pings; a connection silent this long is closed.
+      ping-interval: ${TRELLIS_LIVE_CHALLENGE_PING_INTERVAL:PT10S}
+      pong-timeout: ${TRELLIS_LIVE_CHALLENGE_PONG_TIMEOUT:PT25S}
+      # A connection whose send takes longer, or whose queue passes the buffer, is closed.
+      send-timeout: ${TRELLIS_LIVE_CHALLENGE_SEND_TIMEOUT:PT5S}
+      send-buffer: ${TRELLIS_LIVE_CHALLENGE_SEND_BUFFER:64KB}
+      # Limits of what a client sends on one connection.
+      message-size: ${TRELLIS_LIVE_CHALLENGE_MESSAGE_SIZE:4KB}
+      messages-per-second: ${TRELLIS_LIVE_CHALLENGE_MESSAGES_PER_SECOND:10}
     answer-key:
       # Which key of the list encrypts new answer keys.
       active-id: ${TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID:v1}
