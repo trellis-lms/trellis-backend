@@ -28,6 +28,10 @@ class JpaAssignmentStudentQueries implements AssignmentStudentQueries {
   private static final KeysetQuery KEYSET =
       KeysetQuery.ascending(
           SortKey.of("sort_name", KeyType.STRING), SortKey.of("student_id", KeyType.LONG));
+  /*
+   * The statuses are not worked out here: they come in from AssignmentRosters and RosterStatus, the
+   * statement only filters, orders and cuts them. VideoListRulesTest holds the route to that.
+   */
   private static final String ROSTER =
       """
       SELECT g.student_id

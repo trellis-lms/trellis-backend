@@ -5,6 +5,10 @@ package io.trellis.assessment.infrastructure.persistence.round;
  * line falls in. The classes of the student come in as arrays, because classroom owns them.
  */
 final class StudentAssignmentStatement {
+  /*
+   * Java twin: StudentRounds.seenBy (and roundRepository.givenTo) decides who sees a round, and
+   * ExamRound.stateAt its phase. Change them together; ExamListRulesTest compares the two.
+   */
   private static final String VISIBLE =
       """
       WITH joined AS (
@@ -56,6 +60,10 @@ final class StudentAssignmentStatement {
                                    AND j.joined_at <= COALESCE(v.closed_at, v.closes_at)))))
       """;
 
+  /*
+   * Java twin: AssignmentLines.statusOf with NewAttemptPolicy and ExamAttempt.active; "open again"
+   * is a TO_DO line with a paper handed in. ExamListRulesTest compares the two.
+   */
   static final String LINES =
       VISIBLE
           + """
@@ -93,6 +101,9 @@ final class StudentAssignmentStatement {
 
   /**
    * Each visible round with its last handed-in paper: an overdue one was handed in by the clock.
+   *
+   * <p>Java twin: ExamAttempt.asOf and the last handed-in paper in AssignmentLines.lineOf.
+   * ExamListRulesTest compares the two.
    */
   static final String HAND_INS =
       VISIBLE

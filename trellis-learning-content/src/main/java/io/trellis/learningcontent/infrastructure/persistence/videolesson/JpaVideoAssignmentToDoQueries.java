@@ -29,6 +29,10 @@ class JpaVideoAssignmentToDoQueries implements VideoAssignmentToDoQueries {
           SortKey.of("planned_at", KeyType.TIMESTAMP),
           SortKey.of("kind", KeyType.STRING),
           SortKey.of("id", KeyType.LONG));
+  /*
+   * Java twin: AssignmentRosters (who has the lesson) and VideoAssignmentFeed.toItem (the status its
+   * group follows from). Change them together; VideoListRulesTest compares the two.
+   */
   private static final String LINES =
       """
       WITH lines AS (
