@@ -130,6 +130,13 @@ public class RecordTranscriptResultValidator
         FIELD_VIDEO,
         VideoValidationCodes.TOO_LONG,
         "video.channelName must be at most " + VideoLimits.MAX_CHANNEL + " characters");
+    violations.check(
+        video.durationSeconds() == null
+            || (video.durationSeconds() >= 0
+                && video.durationSeconds() <= VideoLimits.MAX_TIMELINE_MS / 1_000),
+        FIELD_VIDEO,
+        VideoValidationCodes.OUT_OF_RANGE,
+        "video.durationSeconds is out of range");
   }
 
   private static void validateTrack(final CaptionTrack track, final Violations violations) {

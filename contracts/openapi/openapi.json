@@ -1239,6 +1239,25 @@
         ],
         "type": "object"
       },
+      "AvailabilityRequest": {
+        "properties": {
+          "ageRestricted": {
+            "type": "boolean"
+          },
+          "embeddable": {
+            "type": "boolean"
+          },
+          "privacy": {
+            "enum": [
+              "PUBLIC",
+              "UNLISTED",
+              "PRIVATE"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CaptionChangePage": {
         "properties": {
           "hasNext": {
@@ -2605,6 +2624,22 @@
         ],
         "type": "object"
       },
+      "FacetCountView": {
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "value"
+        ],
+        "type": "object"
+      },
       "ForecastDayView": {
         "properties": {
           "count": {
@@ -2926,6 +2961,65 @@
         },
         "required": [
           "key"
+        ],
+        "type": "object"
+      },
+      "HiddenVideoPageView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HiddenVideoView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "type": "object"
+      },
+      "HiddenVideoView": {
+        "properties": {
+          "channelName": {
+            "type": "string"
+          },
+          "hiddenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "learners": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hiddenAt",
+          "learners",
+          "videoId"
         ],
         "type": "object"
       },
@@ -6974,6 +7068,188 @@
         ],
         "type": "object"
       },
+      "PublicVideoFacetsView": {
+        "properties": {
+          "captionKind": {
+            "items": {
+              "$ref": "#/components/schemas/FacetCountView"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "items": {
+              "$ref": "#/components/schemas/FacetCountView"
+            },
+            "type": "array"
+          },
+          "language": {
+            "items": {
+              "$ref": "#/components/schemas/FacetCountView"
+            },
+            "type": "array"
+          },
+          "length": {
+            "items": {
+              "$ref": "#/components/schemas/FacetCountView"
+            },
+            "type": "array"
+          },
+          "level": {
+            "items": {
+              "$ref": "#/components/schemas/FacetCountView"
+            },
+            "type": "array"
+          },
+          "topic": {
+            "items": {
+              "$ref": "#/components/schemas/FacetCountView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "captionKind",
+          "kind",
+          "language",
+          "length",
+          "level",
+          "topic"
+        ],
+        "type": "object"
+      },
+      "PublicVideoPageView": {
+        "properties": {
+          "facets": {
+            "$ref": "#/components/schemas/PublicVideoFacetsView"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicVideoView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "facets",
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "type": "object"
+      },
+      "PublicVideoView": {
+        "properties": {
+          "captionKind": {
+            "enum": [
+              "MANUAL",
+              "GENERATED"
+            ],
+            "type": "string"
+          },
+          "channelName": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "TALK",
+              "INTERVIEW",
+              "NEWS",
+              "VLOG",
+              "LESSON",
+              "STORY",
+              "SONG"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "learners": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lengthBand": {
+            "enum": [
+              "SHORT",
+              "MEDIUM",
+              "LONG"
+            ],
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topic": {
+            "enum": [
+              "FEELINGS",
+              "CHARACTER",
+              "PEOPLE",
+              "HOME",
+              "FOOD",
+              "CLOTHES",
+              "HEALTH",
+              "SCHOOL",
+              "WORK",
+              "MONEY",
+              "TRAVEL",
+              "NATURE",
+              "ANIMALS",
+              "ARTS",
+              "SPORTS",
+              "TECHNOLOGY",
+              "LAW",
+              "CULTURE"
+            ],
+            "type": "string"
+          },
+          "transcriptId": {
+            "type": "string"
+          },
+          "translateTo": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "captionKind",
+          "language",
+          "learners",
+          "title",
+          "transcriptId",
+          "videoId"
+        ],
+        "type": "object"
+      },
       "QuestionBankRequest": {
         "properties": {
           "name": {
@@ -7927,6 +8203,60 @@
         "required": [
           "outcome"
         ],
+        "type": "object"
+      },
+      "RecordVideoGroupsRequest": {
+        "properties": {
+          "availability": {
+            "$ref": "#/components/schemas/AvailabilityRequest"
+          },
+          "kind": {
+            "enum": [
+              "TALK",
+              "INTERVIEW",
+              "NEWS",
+              "VLOG",
+              "LESSON",
+              "STORY",
+              "SONG"
+            ],
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "type": "string"
+          },
+          "topic": {
+            "enum": [
+              "FEELINGS",
+              "CHARACTER",
+              "PEOPLE",
+              "HOME",
+              "FOOD",
+              "CLOTHES",
+              "HEALTH",
+              "SCHOOL",
+              "WORK",
+              "MONEY",
+              "TRAVEL",
+              "NATURE",
+              "ANIMALS",
+              "ARTS",
+              "SPORTS",
+              "TECHNOLOGY",
+              "LAW",
+              "CULTURE"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "RecordVideoPositionRequest": {
@@ -10350,6 +10680,20 @@
         ],
         "type": "object"
       },
+      "SetVideoVisibilityRequest": {
+        "properties": {
+          "hidden": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hidden"
+        ],
+        "type": "object"
+      },
       "SettleCaptionCallRequest": {
         "properties": {
           "costMicros": {
@@ -11204,6 +11548,63 @@
         ],
         "type": "object"
       },
+      "VideoGroupsView": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "TALK",
+              "INTERVIEW",
+              "NEWS",
+              "VLOG",
+              "LESSON",
+              "STORY",
+              "SONG"
+            ],
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "type": "string"
+          },
+          "topic": {
+            "enum": [
+              "FEELINGS",
+              "CHARACTER",
+              "PEOPLE",
+              "HOME",
+              "FOOD",
+              "CLOTHES",
+              "HEALTH",
+              "SCHOOL",
+              "WORK",
+              "MONEY",
+              "TRAVEL",
+              "NATURE",
+              "ANIMALS",
+              "ARTS",
+              "SPORTS",
+              "TECHNOLOGY",
+              "LAW",
+              "CULTURE"
+            ],
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "videoId"
+        ],
+        "type": "object"
+      },
       "VideoInfo": {
         "properties": {
           "channelName": {
@@ -11217,7 +11618,25 @@
       },
       "VideoInfoRequest": {
         "properties": {
+          "ageRestricted": {
+            "type": "boolean"
+          },
           "channelName": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "embeddable": {
+            "type": "boolean"
+          },
+          "privacy": {
+            "enum": [
+              "PUBLIC",
+              "UNLISTED",
+              "PRIVATE"
+            ],
             "type": "string"
           },
           "title": {
@@ -11560,6 +11979,29 @@
         "required": [
           "sentences",
           "words"
+        ],
+        "type": "object"
+      },
+      "VideoVisibilityView": {
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "changedAt",
+          "hidden",
+          "videoId"
         ],
         "type": "object"
       },
@@ -12171,6 +12613,108 @@
         },
         "tags": [
           "user-admin"
+        ]
+      }
+    },
+    "/api/admin/videos/hidden": {
+      "get": {
+        "operationId": "listHiddenVideos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HiddenVideoPageView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-moderation"
+        ]
+      }
+    },
+    "/api/admin/videos/{videoId}/visibility": {
+      "put": {
+        "operationId": "setVideoVisibility",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "videoId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetVideoVisibilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoVisibilityView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-moderation"
         ]
       }
     },
@@ -23813,6 +24357,210 @@
         },
         "tags": [
           "video-transcript"
+        ]
+      }
+    },
+    "/api/videos/public": {
+      "get": {
+        "operationId": "listPublicVideos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "TALK",
+                "INTERVIEW",
+                "NEWS",
+                "VLOG",
+                "LESSON",
+                "STORY",
+                "SONG"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "topic",
+            "required": false,
+            "schema": {
+              "enum": [
+                "FEELINGS",
+                "CHARACTER",
+                "PEOPLE",
+                "HOME",
+                "FOOD",
+                "CLOTHES",
+                "HEALTH",
+                "SCHOOL",
+                "WORK",
+                "MONEY",
+                "TRAVEL",
+                "NATURE",
+                "ANIMALS",
+                "ARTS",
+                "SPORTS",
+                "TECHNOLOGY",
+                "LAW",
+                "CULTURE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "length",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SHORT",
+                "MEDIUM",
+                "LONG"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "captionKind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "MANUAL",
+                "GENERATED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicVideoPageView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "public-video"
+        ]
+      }
+    },
+    "/api/videos/public/{videoId}/groups": {
+      "put": {
+        "operationId": "recordVideoGroups",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "videoId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordVideoGroupsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoGroupsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "public-video"
         ]
       }
     }

@@ -39,6 +39,8 @@ public enum VideoErrorCode implements ErrorCode {
   VIDEO_NOTE_VERSION_MISMATCH(
       ErrorCategory.PRECONDITION_FAILED, "Video note was changed by someone else"),
   /** If-Match is not a version ETag of this API. */
+  /** No video with a stored transcript has this id. */
+  VIDEO_PUBLIC_NOT_FOUND(ErrorCategory.NOT_FOUND, "Public video not found"),
   VIDEO_NOTE_INVALID_PRECONDITION(
       ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
   /** Another admin saved first; the problem carries what is stored now. */

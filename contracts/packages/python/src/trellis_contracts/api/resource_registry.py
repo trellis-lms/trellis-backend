@@ -40,6 +40,7 @@ from trellis_contracts.api.resources.ops import OpsResource
 from trellis_contracts.api.resources.permission import PermissionResource
 from trellis_contracts.api.resources.practice_set import PracticeSetResource
 from trellis_contracts.api.resources.preview import PreviewResource
+from trellis_contracts.api.resources.public_video import PublicVideoResource
 from trellis_contracts.api.resources.question import QuestionResource
 from trellis_contracts.api.resources.question_bank import QuestionBankResource
 from trellis_contracts.api.resources.question_set import QuestionSetResource
@@ -54,6 +55,7 @@ from trellis_contracts.api.resources.user_admin import UserAdminResource
 from trellis_contracts.api.resources.video_assignment import VideoAssignmentResource
 from trellis_contracts.api.resources.video_lesson import VideoLessonResource
 from trellis_contracts.api.resources.video_library import VideoLibraryResource
+from trellis_contracts.api.resources.video_moderation import VideoModerationResource
 from trellis_contracts.api.resources.video_practice import VideoPracticeResource
 from trellis_contracts.api.resources.video_practice_history import VideoPracticeHistoryResource
 from trellis_contracts.api.resources.video_study_me import VideoStudyMeResource
@@ -211,6 +213,10 @@ class GeneratedResources:
         return PreviewResource(self.http)
 
     @cached_property
+    def public_video(self) -> PublicVideoResource:
+        return PublicVideoResource(self.http)
+
+    @cached_property
     def question(self) -> QuestionResource:
         return QuestionResource(self.http)
 
@@ -265,6 +271,10 @@ class GeneratedResources:
     @cached_property
     def video_library(self) -> VideoLibraryResource:
         return VideoLibraryResource(self.http)
+
+    @cached_property
+    def video_moderation(self) -> VideoModerationResource:
+        return VideoModerationResource(self.http)
 
     @cached_property
     def video_practice(self) -> VideoPracticeResource:

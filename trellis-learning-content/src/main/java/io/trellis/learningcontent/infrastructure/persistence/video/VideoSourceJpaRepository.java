@@ -42,6 +42,11 @@ public interface VideoSourceJpaRepository extends JpaRepository<VideoSourceEntit
           UPDATE video_source
              SET title = COALESCE(:title, title),
                  channel_name = COALESCE(:channelName, channel_name),
+                 duration_seconds =
+                     COALESCE(CAST(:durationSeconds AS integer), duration_seconds),
+                 privacy = COALESCE(CAST(:privacy AS varchar), privacy),
+                 embeddable = COALESCE(CAST(:embeddable AS boolean), embeddable),
+                 age_restricted = COALESCE(CAST(:ageRestricted AS boolean), age_restricted),
                  updated_at = :now
            WHERE id = :id
           """,
@@ -50,5 +55,9 @@ public interface VideoSourceJpaRepository extends JpaRepository<VideoSourceEntit
       @Param("id") Long id,
       @Param("title") String title,
       @Param("channelName") String channelName,
+      @Param("durationSeconds") Integer durationSeconds,
+      @Param("privacy") String privacy,
+      @Param("embeddable") Boolean embeddable,
+      @Param("ageRestricted") Boolean ageRestricted,
       @Param("now") Instant now);
 }

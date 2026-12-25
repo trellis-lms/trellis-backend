@@ -4,9 +4,11 @@ import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.api.dto.CaptionTrackKind;
 import io.trellis.learningcontent.api.dto.TranscriptFailureCode;
 import io.trellis.learningcontent.api.dto.TranscriptOutcome;
+import io.trellis.learningcontent.api.dto.VideoPrivacy;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranscriptResultCommand;
 import io.trellis.learningcontent.domain.video.value.CaptionTrack;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
+import io.trellis.learningcontent.domain.video.value.VideoAvailability;
 import io.trellis.learningcontent.domain.video.value.VideoMetadata;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -38,7 +40,7 @@ public record RecordTranscriptResultRequest(
     return new RecordTranscriptResultCommand(
         outcome,
         failureCode,
-        video == null ? null : new VideoMetadata(video.title(), video.channelName()),
+        video == null ? null : video.toMetadata(),
         track == null ? null : new CaptionTrack(track.kind(), track.sourceLanguage()),
         segments(segments),
         segments(translation),
@@ -56,7 +58,25 @@ public record RecordTranscriptResultRequest(
             .toList();
   }
 
-  public record VideoInfoRequest(String title, String channelName) {}
+  /**
+   * @param durationSeconds optional, like the three after it; the video is publicly listed only
+   *     once it is reported public, embeddable and not age restricted
+   */
+  public record VideoInfoRequest(
+      String title,
+      String channelName,
+      Integer durationSeconds,
+      VideoPrivacy privacy,
+      Boolean embeddable,
+      Boolean ageRestricted) {
+    VideoMetadata toMetadata() {
+      return new VideoMetadata(
+          title,
+          channelName,
+          durationSeconds,
+          new VideoAvailability(privacy, embeddable, ageRestricted));
+    }
+  }
 
   public record TrackRequest(@NotNull CaptionTrackKind kind, @NotNull String sourceLanguage) {}
 

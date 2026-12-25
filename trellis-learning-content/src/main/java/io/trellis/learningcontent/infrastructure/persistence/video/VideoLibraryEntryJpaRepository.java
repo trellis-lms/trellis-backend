@@ -3,7 +3,6 @@ package io.trellis.learningcontent.infrastructure.persistence.video;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -24,12 +23,13 @@ public interface VideoLibraryEntryJpaRepository
   /**
    * Adds the entry or, when the video is already there, refreshes what the player knows and moves
    * it to the front. A detail the player did not send keeps its stored value; the resume position
-   * is never touched.
+   * is never touched. A first addition also counts the learner on the video, in the same statement;
+   * {@code xmax = 0} is how a fresh row is told from a refreshed one.
    */
-  @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
           """
+          WITH saved AS (
           INSERT INTO video_library_entry AS e
                  (learner_id, youtube_video_id, title, channel_name, duration_seconds, language,
                   transcript_id, resume_position_ms, last_opened_at, created_at, updated_at, version)
@@ -44,6 +44,13 @@ public interface VideoLibraryEntryJpaRepository
                  last_opened_at = EXCLUDED.last_opened_at,
                  updated_at = EXCLUDED.updated_at,
                  version = e.version + 1
+          RETURNING e.youtube_video_id, (e.xmax = 0) AS added)
+          , counted AS (
+          INSERT INTO video_source AS s (youtube_video_id, learner_count, created_at, updated_at)
+          SELECT youtube_video_id, 1, :now, :now FROM saved WHERE added
+          ON CONFLICT ON CONSTRAINT uq_video_source_youtube_video_id
+          DO UPDATE SET learner_count = s.learner_count + 1)
+          SELECT CAST(COUNT(*) AS integer) FROM saved
           """,
       nativeQuery = true)
   int open(
@@ -98,12 +105,17 @@ public interface VideoLibraryEntryJpaRepository
     Long getPositionMs();
   }
 
-  @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
           """
+          WITH gone AS (
           DELETE FROM video_library_entry
            WHERE learner_id = :learnerId AND youtube_video_id = :videoId
+          RETURNING youtube_video_id)
+          , counted AS (
+          UPDATE video_source s SET learner_count = GREATEST(s.learner_count - 1, 0)
+            FROM gone WHERE s.youtube_video_id = gone.youtube_video_id)
+          SELECT CAST(COUNT(*) AS integer) FROM gone
           """,
       nativeQuery = true)
   int deleteByLearnerAndVideo(@Param("learnerId") Long learnerId, @Param("videoId") String videoId);
@@ -112,10 +124,10 @@ public interface VideoLibraryEntryJpaRepository
    * One statement for the whole batch. A video listed twice keeps its latest time; an existing
    * entry changes only when the import is newer, which is also what makes a repeat touch nothing.
    */
-  @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
           """
+          WITH saved AS (
           INSERT INTO video_library_entry AS e
                  (learner_id, youtube_video_id, title, channel_name, duration_seconds, language,
                   transcript_id, resume_position_ms, last_opened_at, created_at, updated_at, version)
@@ -136,6 +148,14 @@ public interface VideoLibraryEntryJpaRepository
                  updated_at = EXCLUDED.updated_at,
                  version = e.version + 1
            WHERE EXCLUDED.last_opened_at > e.last_opened_at
+          RETURNING e.youtube_video_id, (e.xmax = 0) AS added)
+          , counted AS (
+          INSERT INTO video_source AS s (youtube_video_id, learner_count, created_at, updated_at)
+          SELECT youtube_video_id, 1, :now, :now FROM saved WHERE added
+           ORDER BY youtube_video_id
+          ON CONFLICT ON CONSTRAINT uq_video_source_youtube_video_id
+          DO UPDATE SET learner_count = s.learner_count + 1)
+          SELECT CAST(COUNT(*) AS integer) FROM saved
           """,
       nativeQuery = true)
   int importEntries(

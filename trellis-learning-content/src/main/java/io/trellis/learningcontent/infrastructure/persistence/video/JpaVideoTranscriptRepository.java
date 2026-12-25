@@ -5,6 +5,7 @@ import io.trellis.learningcontent.application.video.port.VideoTranscriptReposito
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
+import io.trellis.learningcontent.domain.video.value.VideoAvailability;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import io.trellis.learningcontent.infrastructure.persistence.video.VideoTranscriptJpaRepository.Documents;
 import java.time.Instant;
@@ -88,8 +89,16 @@ class JpaVideoTranscriptRepository implements VideoTranscriptRepository {
     }
     if (next.video() != null) {
       final Instant now = next.completedAt() == null ? next.requestedAt() : next.completedAt();
+      final VideoAvailability availability = next.video().availability();
       sources.updateMetadata(
-          next.videoSourceId(), next.video().title(), next.video().channelName(), now);
+          next.videoSourceId(),
+          next.video().title(),
+          next.video().channelName(),
+          next.video().durationSeconds(),
+          availability.privacy() == null ? null : availability.privacy().name(),
+          availability.embeddable(),
+          availability.ageRestricted(),
+          now);
     }
     return true;
   }

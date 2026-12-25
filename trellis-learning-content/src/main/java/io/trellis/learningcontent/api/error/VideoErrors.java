@@ -17,6 +17,11 @@ public final class VideoErrors {
         "A signed-in user account is required for video study");
   }
 
+  public static NotFoundException publicVideoNotFound(final String videoId) {
+    return new NotFoundException(
+        VideoErrorCode.VIDEO_PUBLIC_NOT_FOUND, "Public video " + videoId + " not found");
+  }
+
   public static NotFoundException transcriptNotFound(final String id) {
     return new NotFoundException(
         VideoErrorCode.VIDEO_TRANSCRIPT_NOT_FOUND, "Video transcript " + id + " not found");

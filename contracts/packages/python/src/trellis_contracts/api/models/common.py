@@ -141,6 +141,12 @@ class State(StrEnum):
     HANDED_IN = "HANDED_IN"
 
 
+class Privacy(StrEnum):
+    PUBLIC = "PUBLIC"
+    UNLISTED = "UNLISTED"
+    PRIVATE = "PRIVATE"
+
+
 class Source(StrEnum):
     YOUTUBE = "YOUTUBE"
     DAMI = "DAMI"
@@ -604,11 +610,25 @@ class PaperStatus(StrEnum):
     CHANGED = "CHANGED"
 
 
-class Kind9(StrEnum):
-    FILL_BLANK = "FILL_BLANK"
-    DICTATION = "DICTATION"
-    SHADOWING = "SHADOWING"
-    LISTEN_REPEAT = "LISTEN_REPEAT"
+class Topic(StrEnum):
+    FEELINGS = "FEELINGS"
+    CHARACTER = "CHARACTER"
+    PEOPLE = "PEOPLE"
+    HOME = "HOME"
+    FOOD = "FOOD"
+    CLOTHES = "CLOTHES"
+    HEALTH = "HEALTH"
+    SCHOOL = "SCHOOL"
+    WORK = "WORK"
+    MONEY = "MONEY"
+    TRAVEL = "TRAVEL"
+    NATURE = "NATURE"
+    ANIMALS = "ANIMALS"
+    ARTS = "ARTS"
+    SPORTS = "SPORTS"
+    TECHNOLOGY = "TECHNOLOGY"
+    LAW = "LAW"
+    CULTURE = "CULTURE"
 
 
 class QuestionContent(BaseModel):
@@ -657,27 +677,6 @@ class ReadingsView(BaseModel):
     kana: str | None = None
     pinyin: str | None = None
     zhuyin: str | None = None
-
-
-class Topic(StrEnum):
-    FEELINGS = "FEELINGS"
-    CHARACTER = "CHARACTER"
-    PEOPLE = "PEOPLE"
-    HOME = "HOME"
-    FOOD = "FOOD"
-    CLOTHES = "CLOTHES"
-    HEALTH = "HEALTH"
-    SCHOOL = "SCHOOL"
-    WORK = "WORK"
-    MONEY = "MONEY"
-    TRAVEL = "TRAVEL"
-    NATURE = "NATURE"
-    ANIMALS = "ANIMALS"
-    ARTS = "ARTS"
-    SPORTS = "SPORTS"
-    TECHNOLOGY = "TECHNOLOGY"
-    LAW = "LAW"
-    CULTURE = "CULTURE"
 
 
 class CardType(StrEnum):

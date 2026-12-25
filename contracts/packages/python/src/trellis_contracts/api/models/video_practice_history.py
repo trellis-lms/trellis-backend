@@ -4,11 +4,17 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import Kind9
+
+class Kind9(StrEnum):
+    FILL_BLANK = "FILL_BLANK"
+    DICTATION = "DICTATION"
+    SHADOWING = "SHADOWING"
+    LISTEN_REPEAT = "LISTEN_REPEAT"
 
 
 class PracticeHistoryEntryView(BaseModel):
