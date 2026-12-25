@@ -12,6 +12,7 @@ import io.trellis.learningcontent.application.video.port.TranscriptTranslationRe
 import io.trellis.learningcontent.application.video.support.TranslationRequestLoader;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
+import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import lombok.RequiredArgsConstructor;
@@ -19,8 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Where a server translation stands, polled by the client after asking. A stored translation is
- * {@code READY} whoever wrote it, so a browser upload also ends the wait.
+ * Where a server translation stands, polled by the client after asking. It follows the worker: a
+ * stored server translation is {@code READY}, while a browser's neither ends the wait nor counts as
+ * asked, so a client goes on to ask the server.
  */
 @Service
 @RequiredArgsConstructor
@@ -37,7 +39,10 @@ public class GetTranslationRequestUseCase {
       final RequestContext ctx, final String id, final String language) {
     final VideoTranscript transcript = transcriptLoader.load(id);
     if (LanguageCode.isSupported(language)
-        && translationRepository.find(transcript.id(), new LanguageCode(language)).isPresent()) {
+        && translationRepository
+            .find(transcript.id(), new LanguageCode(language))
+            .filter(TranscriptTranslation::isServerMade)
+            .isPresent()) {
       return TranslationRequestMapper.toTranslationRequestView(transcript.id(), language);
     }
     return TranscriptMapper.toTranslationRequestView(requestLoader.load(transcript, language));

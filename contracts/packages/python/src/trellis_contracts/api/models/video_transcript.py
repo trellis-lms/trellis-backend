@@ -151,16 +151,24 @@ class TranslationRequestView(BaseModel):
     transcript_id: Annotated[str, Field(alias="transcriptId")]
 
 
-class TranslationView(BaseModel):
+class TranslationWordRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
-    engine: Engine
-    segments: list[Segment]
-    target_language: Annotated[str, Field(alias="targetLanguage")]
-    transcript_id: Annotated[str, Field(alias="transcriptId")]
+    line_index: Annotated[int, Field(alias="lineIndex")]
+    meaning: str
+    word: str
+
+
+class TranslationWordView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    line_index: Annotated[int, Field(alias="lineIndex")]
+    meaning: str
+    word: str
 
 
 class VideoInfo(BaseModel):
@@ -206,6 +214,7 @@ class RecordTranslationResultRequest(BaseModel):
     failure_code: Annotated[FailureCode2 | None, Field(alias="failureCode")] = None
     outcome: Outcome1
     segments: list[SegmentRequest] | None = None
+    words: list[TranslationWordRequest] | None = None
 
 
 class SaveTranslationRequest(BaseModel):
@@ -236,6 +245,19 @@ class TranscriptView(BaseModel):
     translation: list[Segment]
     video: VideoInfo | None = None
     video_id: Annotated[str, Field(alias="videoId")]
+
+
+class TranslationView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
+    engine: Engine
+    segments: list[Segment]
+    target_language: Annotated[str, Field(alias="targetLanguage")]
+    transcript_id: Annotated[str, Field(alias="transcriptId")]
+    words: list[TranslationWordView]
 
 
 class ReadingLineRequest(BaseModel):

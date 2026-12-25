@@ -3,6 +3,7 @@ package io.trellis.learningcontent.application.video.mapper;
 import io.trellis.learningcontent.application.video.view.TranscriptView;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
 import io.trellis.learningcontent.application.video.view.TranslationView;
+import io.trellis.learningcontent.application.video.view.TranslationWordView;
 import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
 import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
@@ -48,6 +49,9 @@ public final class TranscriptMapper {
         translation.targetLanguage().value(),
         translation.engine(),
         segments(translation.segments()),
+        translation.words().stream()
+            .map(w -> new TranslationWordView(w.word(), w.meaning(), w.lineIndex()))
+            .toList(),
         translation.createdAt());
   }
 

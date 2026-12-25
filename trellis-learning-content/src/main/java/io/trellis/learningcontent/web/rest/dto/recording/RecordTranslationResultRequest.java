@@ -4,6 +4,7 @@ import io.trellis.learningcontent.api.dto.TranscriptOutcome;
 import io.trellis.learningcontent.api.dto.TranslationFailureCode;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranslationResultCommand;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
+import io.trellis.learningcontent.domain.video.value.TranscriptWord;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -15,7 +16,8 @@ import java.util.List;
 public record RecordTranslationResultRequest(
     @NotNull TranscriptOutcome outcome,
     TranslationFailureCode failureCode,
-    List<@Valid @NotNull SegmentRequest> segments) {
+    List<@Valid @NotNull SegmentRequest> segments,
+    List<@Valid @NotNull TranslationWordRequest> words) {
 
   public RecordTranslationResultCommand toCommand() {
     return new RecordTranslationResultCommand(
@@ -25,8 +27,16 @@ public record RecordTranslationResultRequest(
             ? List.of()
             : segments.stream()
                 .map(s -> new TranscriptSegment(s.startMs(), s.endMs(), s.text()))
+                .toList(),
+        words == null
+            ? List.of()
+            : words.stream()
+                .map(w -> new TranscriptWord(w.word(), w.meaning(), w.lineIndex()))
                 .toList());
   }
 
   public record SegmentRequest(@NotNull Long startMs, @NotNull Long endMs, @NotNull String text) {}
+
+  public record TranslationWordRequest(
+      @NotNull String word, @NotNull String meaning, @NotNull Integer lineIndex) {}
 }

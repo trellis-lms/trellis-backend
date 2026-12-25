@@ -6,6 +6,7 @@ import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.common.validation.Violations;
+import io.trellis.learningcontent.api.dto.TranscriptStatus;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.event.VideoTranscriptTranslationRequestedV1;
@@ -18,6 +19,7 @@ import io.trellis.learningcontent.application.video.port.TranslationRequestRepos
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
 import io.trellis.learningcontent.application.video.support.WorkerRequestRetryPolicy;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
+import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
 import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
@@ -31,11 +33,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Asks the server to translate a ready transcript, for browsers without an on-device translator. A
- * stored translation (from a browser or an earlier job) answers at once; otherwise one request per
- * transcript and language is shared by every caller, and a new one, or a failed or stale one old
- * enough to retry, asks the worker through {@code video.transcript.translation.requested} in the
- * same transaction.
+ * Asks the server to translate a ready transcript, for browsers without an on-device translator and
+ * for words worth learning. A stored server translation answers at once; a browser's does not, and
+ * the server's later replaces it. One request per transcript and language is shared by every
+ * caller. A new one, a ready one that left only a browser's translation, or a failed or stale one
+ * old enough to retry, asks the worker through {@code video.transcript.translation.requested} in
+ * the same transaction.
  *
  * <p>Requires a signed-in caller with {@code video-study:use} and the {@code videoTranscripts}
  * release flag; each job translates a transcript once for everyone.
@@ -75,7 +78,9 @@ public class RequestServerTranslationUseCase {
         "targetLanguage must differ from the transcript's language");
     violations.throwIfAny();
 
-    if (translationRepository.find(transcript.id(), target).isPresent()) {
+    final Optional<TranscriptTranslation> stored =
+        translationRepository.find(transcript.id(), target);
+    if (stored.filter(TranscriptTranslation::isServerMade).isPresent()) {
       return TranslationRequestMapper.toTranslationRequestView(transcript.id(), target.value());
     }
 
@@ -88,10 +93,11 @@ public class RequestServerTranslationUseCase {
     }
 
     final TranslationRequest existing = findExisting(transcript, target);
-    if (!retryPolicy.isDue(existing, now)) {
+    final boolean leftBrowsers = existing.status() == TranscriptStatus.READY && stored.isPresent();
+    if (!leftBrowsers && !retryPolicy.isDue(existing, now)) {
       return TranscriptMapper.toTranslationRequestView(existing);
     }
-    final TranslationRequest retried = existing.retry(now);
+    final TranslationRequest retried = leftBrowsers ? existing.reopen(now) : existing.retry(now);
     if (requestRepository.updateIfVersionMatches(retried)) {
       requestWork(ctx, transcript, retried);
       return TranscriptMapper.toTranslationRequestView(retried);
