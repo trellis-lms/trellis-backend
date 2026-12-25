@@ -158,6 +158,16 @@ class AssignmentStudentView(BaseModel):
     student: RosterStudentView
 
 
+class VideoAssignmentPage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool | None, Field(alias="hasNext")] = None
+    items: list[VideoAssignmentView]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
+
+
 class VideoAssignmentDetailView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

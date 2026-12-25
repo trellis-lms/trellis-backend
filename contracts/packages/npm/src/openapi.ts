@@ -5882,6 +5882,11 @@ export interface components {
             summary: components["schemas"]["VideoAssignmentView"];
             weakCueIndexes: number[];
         };
+        VideoAssignmentPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["VideoAssignmentView"][];
+            nextCursor?: string;
+        };
         VideoAssignmentView: {
             classes: components["schemas"]["AssignmentClassView"][];
             /** Format: int32 */
@@ -11909,7 +11914,9 @@ export interface operations {
     listClassVideoAssignments: {
         parameters: {
             query: {
+                after?: string;
                 classId: string;
+                first?: number;
             };
             header?: never;
             path?: never;
@@ -11923,7 +11930,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["VideoAssignmentView"][];
+                    "*/*": components["schemas"]["VideoAssignmentPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -12522,7 +12529,10 @@ export interface operations {
     };
     listLessonAssignments: {
         parameters: {
-            query?: never;
+            query?: {
+                after?: string;
+                first?: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -12537,7 +12547,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["VideoAssignmentView"][];
+                    "*/*": components["schemas"]["VideoAssignmentPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

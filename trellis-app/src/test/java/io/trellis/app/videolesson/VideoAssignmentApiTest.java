@@ -101,9 +101,15 @@ class VideoAssignmentApiTest {
     assertEquals(2, detail.path("students").size());
     assertEquals("NOT_STARTED", detail.path("students").get(0).path("status").asString());
     assertEquals("External user", detail.path("students").get(0).path("name").asString());
-    assertEquals(id, read(teacher, assignmentsOf(lesson)).get(0).path("id").asString());
     assertEquals(
-        id, read(teacher, ASSIGNMENTS + "?classId=" + evening).get(0).path("id").asString());
+        id, read(teacher, assignmentsOf(lesson)).path("items").get(0).path("id").asString());
+    assertEquals(
+        id,
+        read(teacher, ASSIGNMENTS + "?classId=" + evening)
+            .path("items")
+            .get(0)
+            .path("id")
+            .asString());
     val card = read(teacher, LESSONS).path("items").get(0);
     assertEquals("ACTIVE", card.path("status").asString());
     assertEquals("New title", card.path("title").asString());
@@ -242,7 +248,7 @@ class VideoAssignmentApiTest {
     assertCode(archivedClass, 409, "VIDEO_ASSIGNMENT_CLASS_ARCHIVED");
     assertCode(foreignLesson, 404, "VIDEO_LESSON_NOT_FOUND");
     assertEquals(403, asStudent.statusCode(), asStudent.body());
-    assertEquals(0, read(teacher, assignmentsOf(lesson)).size());
+    assertEquals(0, read(teacher, assignmentsOf(lesson)).path("items").size());
     api.embedding(teacher, refused, false);
     api.json(api.assign(teacher, refused, window), 201);
   }
@@ -262,7 +268,7 @@ class VideoAssignmentApiTest {
     assertEquals(400, passed.statusCode(), passed.body());
     assertEquals(400, thisInstant.statusCode(), thisInstant.body());
     assertTrue(passed.body().contains("WINDOW"), passed.body());
-    assertEquals(0, read(teacher, assignmentsOf(lesson)).size());
+    assertEquals(0, read(teacher, assignmentsOf(lesson)).path("items").size());
   }
 
   @Test
@@ -339,7 +345,7 @@ class VideoAssignmentApiTest {
 
     // Then
     assertEquals(List.of(201, 409, 409, 409), statuses.stream().sorted().toList());
-    val assignments = read(teacher, assignmentsOf(lesson));
+    val assignments = read(teacher, assignmentsOf(lesson)).path("items");
     assertEquals(1, assignments.size());
     assertEquals(1, noticesOf(assignments.get(0).path("id").asString()).size());
   }
@@ -361,7 +367,7 @@ class VideoAssignmentApiTest {
     assertEquals(201, second.statusCode(), second.body());
     assertEquals(
         api.json(first, 201).path("id").asString(), api.json(second, 201).path("id").asString());
-    assertEquals(1, read(teacher, assignmentsOf(lesson)).size());
+    assertEquals(1, read(teacher, assignmentsOf(lesson)).path("items").size());
   }
 
   @Test

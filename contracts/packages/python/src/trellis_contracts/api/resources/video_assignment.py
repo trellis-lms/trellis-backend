@@ -2,10 +2,7 @@
 # Change the backend, run ./gradlew :trellis-app:exportApiContracts, then: scripts/contracts/generate.sh
 """Typed operations tagged ``video-assignment``."""
 
-from typing import Final
 from urllib.parse import quote
-
-from pydantic import TypeAdapter
 
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import VideoAssignmentPaths
@@ -16,13 +13,10 @@ from trellis_contracts.api.models.video_assignment import (
     CreatedAssignmentReminderView,
     RemindVideoAssignmentRequest,
     VideoAssignmentDetailView,
+    VideoAssignmentPage,
     VideoAssignmentView,
 )
 from trellis_contracts.transport import HttpTransport
-
-_LIST_CLASS_VIDEO_ASSIGNMENTS_RESPONSE: Final[TypeAdapter[list[VideoAssignmentView]]] = TypeAdapter(
-    list[VideoAssignmentView]
-)
 
 
 class VideoAssignmentResource:
@@ -31,14 +25,20 @@ class VideoAssignmentResource:
     def __init__(self, http: HttpTransport) -> None:
         self._http = http
 
-    def list_class_video_assignments(self, *, class_id: str) -> list[VideoAssignmentView]:
+    def list_class_video_assignments(
+        self, *, class_id: str, first: int | None = None, after: str | None = None
+    ) -> VideoAssignmentPage:
         """``GET /api/video-assignments``."""
         params: dict[str, str] = {}
         params[QueryParam.CLASS_ID] = class_id
+        if first is not None:
+            params[QueryParam.FIRST] = str(first)
+        if after is not None:
+            params[QueryParam.AFTER] = after
         response = self._http.request(
             HttpMethod.GET, VideoAssignmentPaths.LIST_CLASS_VIDEO_ASSIGNMENTS, params=params
         )
-        return _LIST_CLASS_VIDEO_ASSIGNMENTS_RESPONSE.validate_json(response.content)
+        return VideoAssignmentPage.model_validate_json(response.content)
 
     def get_class_card_figures(self, *, class_id: str) -> ClassCardFiguresView:
         """``GET /api/video-assignments/card-figures``."""
@@ -82,13 +82,21 @@ class VideoAssignmentResource:
         )
         return AssignmentStudentView.model_validate_json(response.content)
 
-    def list_lesson_assignments(self, id: str) -> list[VideoAssignmentView]:
+    def list_lesson_assignments(
+        self, id: str, *, first: int | None = None, after: str | None = None
+    ) -> VideoAssignmentPage:
         """``GET /api/video-lessons/{id}/assignments``."""
+        params: dict[str, str] = {}
+        if first is not None:
+            params[QueryParam.FIRST] = str(first)
+        if after is not None:
+            params[QueryParam.AFTER] = after
         response = self._http.request(
             HttpMethod.GET,
             VideoAssignmentPaths.LIST_LESSON_ASSIGNMENTS.format(id=quote(str(id), safe="")),
+            params=params,
         )
-        return _LIST_CLASS_VIDEO_ASSIGNMENTS_RESPONSE.validate_json(response.content)
+        return VideoAssignmentPage.model_validate_json(response.content)
 
     def assign_video_lesson(
         self, id: str, body: AssignVideoLessonRequest, *, idempotency_key: str | None = None

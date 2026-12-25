@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.application.videolesson.port;
 
+import io.trellis.common.page.CursorPage;
 import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import java.time.Instant;
@@ -19,6 +20,9 @@ public interface VideoAssignmentRepository {
 
   List<VideoAssignment> ofLesson(long lessonId);
 
+  /** The lesson's assignments, newest first, a page at a time. */
+  CursorPage<VideoAssignment> pageOfLesson(long lessonId, String after, int limit);
+
   List<VideoAssignment> ofLessons(Collection<Long> lessonIds);
 
   /** The teacher's assignments whose due date has passed. */
@@ -28,6 +32,9 @@ public interface VideoAssignmentRepository {
   List<Long> classIdsGivenBy(long ownerId);
 
   List<VideoAssignment> ofClass(long classId);
+
+  /** The class's assignments, newest first, a page at a time. */
+  CursorPage<VideoAssignment> pageOfClass(long classId, String after, int limit);
 
   /** Every assignment of any of these classes, each once. */
   List<VideoAssignment> ofClasses(Collection<Long> classIds);

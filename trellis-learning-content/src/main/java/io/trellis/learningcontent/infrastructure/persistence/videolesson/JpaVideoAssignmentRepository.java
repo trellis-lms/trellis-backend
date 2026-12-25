@@ -1,9 +1,19 @@
 package io.trellis.learningcontent.infrastructure.persistence.videolesson;
 
+import io.trellis.common.page.Cursor;
+import io.trellis.common.page.CursorCodec;
+import io.trellis.common.page.CursorPage;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentHeading;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentRepository;
 import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
+import io.trellis.platform.persistence.keyset.FilteredSelect;
+import io.trellis.platform.persistence.keyset.KeyType;
+import io.trellis.platform.persistence.keyset.KeysetQuery;
+import io.trellis.platform.persistence.keyset.KeysetQuery.SortKey;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -16,9 +26,23 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 class JpaVideoAssignmentRepository implements VideoAssignmentRepository {
+  private static final KeysetQuery NEWEST_FIRST =
+      KeysetQuery.descending(SortKey.of("id", KeyType.LONG));
+  private static final String OF_LESSON =
+      "SELECT a.* FROM video_assignment a WHERE a.lesson_id = :id";
+  private static final String OF_CLASS =
+      """
+      SELECT a.* FROM video_assignment a
+       WHERE EXISTS (SELECT 1 FROM video_assignment_class c
+                      WHERE c.assignment_id = a.id AND c.class_id = :id)
+      """;
+
+  @PersistenceContext private EntityManager entityManager;
+
   private final VideoAssignmentJpaRepository assignments;
   private final VideoAssignmentClassJpaRepository classes;
   private final VideoAssignmentProgressJpaRepository progress;
+  private final CursorCodec cursors;
 
   @Override
   public VideoAssignment create(final VideoAssignment assignment) {
@@ -47,6 +71,12 @@ class JpaVideoAssignmentRepository implements VideoAssignmentRepository {
   }
 
   @Override
+  public CursorPage<VideoAssignment> pageOfLesson(
+      final long lessonId, final String after, final int limit) {
+    return page(OF_LESSON, lessonId, after, limit);
+  }
+
+  @Override
   public List<VideoAssignment> ofLessons(final Collection<Long> lessonIds) {
     if (lessonIds.isEmpty()) {
       return List.of();
@@ -67,6 +97,12 @@ class JpaVideoAssignmentRepository implements VideoAssignmentRepository {
   @Override
   public List<VideoAssignment> ofClass(final long classId) {
     return withClasses(assignments.findOfClass(classId));
+  }
+
+  @Override
+  public CursorPage<VideoAssignment> pageOfClass(
+      final long classId, final String after, final int limit) {
+    return page(OF_CLASS, classId, after, limit);
   }
 
   @Override
@@ -118,6 +154,21 @@ class JpaVideoAssignmentRepository implements VideoAssignmentRepository {
             Collectors.toMap(
                 VideoAssignmentJpaRepository.Heading::getAssignmentId,
                 row -> new VideoAssignmentHeading(row.getTitle(), row.getChannelName())));
+  }
+
+  private CursorPage<VideoAssignment> page(
+      final String statement, final long id, final String after, final int limit) {
+    final Cursor cursor = after == null ? null : cursors.decode(after);
+    final FilteredSelect select =
+        FilteredSelect.from(statement).bind("id", id).seek(NEWEST_FIRST, cursor, limit);
+    final Query query = entityManager.createNativeQuery(select.sql(), VideoAssignmentEntity.class);
+    select.parameters().forEach(query::setParameter);
+
+    @SuppressWarnings("unchecked")
+    final List<VideoAssignmentEntity> rows = query.getResultList();
+    final CursorPage<VideoAssignmentEntity> page =
+        NEWEST_FIRST.page(rows, limit, row -> List.of(row.getId()), cursors);
+    return new CursorPage<>(withClasses(page.items()), page.nextCursor(), page.hasNext());
   }
 
   private List<VideoAssignment> withClasses(final List<VideoAssignmentEntity> rows) {

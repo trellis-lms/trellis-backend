@@ -12,6 +12,14 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### A lesson's and a class's video assignments come a page at a time
+
+- **What changed:** the video lessons given to a class, and the times one lesson was given, are
+  returned newest first in pages of 20 (up to 100) instead of as one plain list.
+- **Who is affected:** programs that read either list and expect everything in one answer.
+- **What to do:** read `items`, and ask for the next page with `after=<nextCursor>` while `hasNext`
+  is true.
+
 ### A round with unfinished papers can no longer be archived
 
 - **What changed:** archiving a closed exam round is now refused while a paper still waits to be
