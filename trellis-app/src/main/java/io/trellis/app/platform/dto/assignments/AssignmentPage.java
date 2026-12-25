@@ -4,5 +4,5 @@ import io.trellis.assessment.api.AssignmentItem;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
-/** A student's to-do list, soonest due first. */
-public record AssignmentList(@NotNull List<AssignmentItem> items) {}
+public record AssignmentPage(
+    @NotNull List<AssignmentItem> items, String nextCursor, boolean hasNext) {}

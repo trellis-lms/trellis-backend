@@ -16,6 +16,9 @@ public interface VideoAssignmentRepository {
 
   Optional<VideoAssignment> findById(long id);
 
+  /** Those of the ids that exist, newest first. */
+  List<VideoAssignment> ofIds(Collection<Long> ids);
+
   List<VideoAssignment> ofOwner(long ownerId);
 
   List<VideoAssignment> ofLesson(long lessonId);

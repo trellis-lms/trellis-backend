@@ -12,6 +12,16 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### A student's to-do list comes a page at a time
+
+- **What changed:** `/api/me/assignments` returns pages of 20 (up to 100) instead of the whole list,
+  and can be narrowed to one group with `group=TO_DO`, `AGAIN`, `UPCOMING` or `DONE`. The numbers per
+  group are read from `/api/me/assignments/counts`. Lines with the same date are ordered by kind,
+  then by number.
+- **Who is affected:** programs that read the list and expect everything in one answer.
+- **What to do:** read `items`, and ask for the next page with `after=<nextCursor>` while `hasNext`
+  is true.
+
 ### A video assignment's students come a page at a time, on their own address
 
 - **What changed:** an assignment no longer carries its students. They are read from

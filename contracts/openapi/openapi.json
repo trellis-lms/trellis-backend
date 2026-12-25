@@ -594,6 +594,33 @@
         ],
         "type": "object"
       },
+      "AssignmentCounts": {
+        "properties": {
+          "again": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "toDo": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "upcoming": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "again",
+          "done",
+          "toDo",
+          "upcoming"
+        ],
+        "type": "object"
+      },
       "AssignmentItem": {
         "properties": {
           "attemptsUsed": {
@@ -706,13 +733,19 @@
         ],
         "type": "object"
       },
-      "AssignmentList": {
+      "AssignmentPage": {
         "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/AssignmentItem"
             },
             "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
           }
         },
         "required": [
@@ -14791,12 +14824,76 @@
     "/api/me/assignments": {
       "get": {
         "operationId": "listMyAssignments",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "enum": [
+                "TO_DO",
+                "AGAIN",
+                "UPCOMING",
+                "DONE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssignmentList"
+                  "$ref": "#/components/schemas/AssignmentPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-assignment"
+        ]
+      }
+    },
+    "/api/me/assignments/counts": {
+      "get": {
+        "operationId": "countMyAssignments",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentCounts"
                 }
               }
             },

@@ -1185,6 +1185,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/assignments/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countMyAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/attempts/{attemptId}": {
         parameters: {
             query?: never;
@@ -3250,6 +3266,16 @@ export interface components {
             id: string;
             name: string;
         };
+        AssignmentCounts: {
+            /** Format: int64 */
+            again: number;
+            /** Format: int64 */
+            done: number;
+            /** Format: int64 */
+            toDo: number;
+            /** Format: int64 */
+            upcoming: number;
+        };
         AssignmentItem: {
             /** Format: int32 */
             attemptsUsed?: number;
@@ -3287,8 +3313,10 @@ export interface components {
             status: "UPCOMING" | "TO_DO" | "IN_PROGRESS" | "HANDED_IN" | "MISSED";
             title: string;
         };
-        AssignmentList: {
+        AssignmentPage: {
+            hasNext?: boolean;
             items: components["schemas"]["AssignmentItem"][];
+            nextCursor?: string;
         };
         AssignmentReminderView: {
             /** Format: int32 */
@@ -8960,7 +8988,11 @@ export interface operations {
     };
     listMyAssignments: {
         parameters: {
-            query?: never;
+            query?: {
+                after?: string;
+                first?: number;
+                group?: "TO_DO" | "AGAIN" | "UPCOMING" | "DONE";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8973,7 +9005,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AssignmentList"];
+                    "*/*": components["schemas"]["AssignmentPage"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -9038,6 +9070,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    countMyAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentCounts"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

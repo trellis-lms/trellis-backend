@@ -61,6 +61,14 @@ class JpaVideoAssignmentRepository implements VideoAssignmentRepository {
   }
 
   @Override
+  public List<VideoAssignment> ofIds(final Collection<Long> ids) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return withClasses(assignments.findOfIds(ids.toArray(Long[]::new)));
+  }
+
+  @Override
   public List<VideoAssignment> ofOwner(final long ownerId) {
     return withClasses(assignments.findOfOwner(ownerId));
   }

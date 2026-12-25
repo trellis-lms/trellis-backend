@@ -218,6 +218,7 @@ class MyAssignmentPaths:
     """Paths of the ``my-assignment`` operations."""
 
     LIST_MY_ASSIGNMENTS: Final = "/api/me/assignments"
+    COUNT_MY_ASSIGNMENTS: Final = "/api/me/assignments/counts"
     GET_MY_EXAM_ASSIGNMENT: Final = "/api/me/assignments/{roundId}"
 
 

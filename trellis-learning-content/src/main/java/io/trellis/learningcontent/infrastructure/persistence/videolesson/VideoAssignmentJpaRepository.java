@@ -11,6 +11,11 @@ import org.springframework.data.repository.query.Param;
 public interface VideoAssignmentJpaRepository extends JpaRepository<VideoAssignmentEntity, Long> {
 
   @Query(
+      value = "SELECT a.* FROM video_assignment a WHERE a.id = ANY(:ids) ORDER BY a.id DESC",
+      nativeQuery = true)
+  List<VideoAssignmentEntity> findOfIds(@Param("ids") Long[] ids);
+
+  @Query(
       value = "SELECT a.* FROM video_assignment a WHERE a.owner_id = :ownerId ORDER BY a.id DESC",
       nativeQuery = true)
   List<VideoAssignmentEntity> findOfOwner(@Param("ownerId") long ownerId);
