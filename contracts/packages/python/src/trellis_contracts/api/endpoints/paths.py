@@ -275,6 +275,16 @@ class MyLiveChallengePaths:
     GET_MY_LIVE_CHALLENGE: Final = "/api/me/live-challenges/{id}"
 
 
+class MyMistakePaths:
+    """Paths of the ``my-mistake`` operations."""
+
+    LIST_MISTAKES: Final = "/api/me/mistakes"
+    LIST_MISTAKE_ORIGINS: Final = "/api/me/mistakes/origins"
+    GET_MISTAKE_PRACTICE: Final = "/api/me/mistakes/practice"
+    GET_MISTAKE_SUMMARY: Final = "/api/me/mistakes/summary"
+    RETRY_MISTAKE: Final = "/api/me/mistakes/{id}/retries"
+
+
 class MyQuestionSetPaths:
     """Paths of the ``my-question-set`` operations."""
 

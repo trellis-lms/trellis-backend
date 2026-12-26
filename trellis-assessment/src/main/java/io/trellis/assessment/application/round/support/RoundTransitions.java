@@ -1,6 +1,7 @@
 package io.trellis.assessment.application.round.support;
 
 import io.trellis.assessment.api.dto.RoundState;
+import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
@@ -20,6 +21,7 @@ public class RoundTransitions {
   private final RoundEvents events;
   private final RoundNotices notices;
   private final RoundClock clock;
+  private final MistakeRecorder mistakes;
 
   /** Gives the round to its students: opens it now or schedules it. */
   public ExamRound assign(final RequestContext ctx, final ExamRound round) {
@@ -75,6 +77,7 @@ public class RoundTransitions {
       final RoundAction action,
       final String reason) {
     roundRepository.update(next);
+    mistakes.refresh(next);
     events.record(ctx, next.id(), action, null, reason);
     return next;
   }

@@ -48,7 +48,8 @@ public class UpdatePracticeSetUseCase {
             content.title(),
             content.subject(),
             content.text(),
-            QuestionIdentity.identify(content.questionContents(), set.questions()),
+            content.described(
+                QuestionIdentity.identify(content.questionContents(), set.questions())),
             set.version() + 1,
             set.createdAt(),
             clock.instant().truncatedTo(ChronoUnit.MICROS),

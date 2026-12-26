@@ -37,12 +37,29 @@ class PracticeOutcomeView(BaseModel):
     question_id: Annotated[str, Field(alias="questionId")]
 
 
+class Kind12(StrEnum):
+    SINGLE = "SINGLE"
+    MULTIPLE = "MULTIPLE"
+    TRUE_FALSE = "TRUE_FALSE"
+    STATEMENTS = "STATEMENTS"
+    FILL_BLANK = "FILL_BLANK"
+    ESSAY = "ESSAY"
+    MATCHING = "MATCHING"
+    ORDERING = "ORDERING"
+    VIDEO_FILL_BLANK = "VIDEO_FILL_BLANK"
+    DICTATION = "DICTATION"
+    SHADOWING = "SHADOWING"
+    LISTEN_REPEAT = "LISTEN_REPEAT"
+
+
 class PracticeQuestionRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
     content: str
+    explanation: str | None = None
+    kind: Kind12 | None = None
 
 
 class PracticeQuestionView(BaseModel):
@@ -140,7 +157,7 @@ class PracticeSummaryView(BaseModel):
     total: int
 
 
-class State7(StrEnum):
+class State8(StrEnum):
     KNOWN = "KNOWN"
     MISSED = "MISSED"
     NEW = "NEW"
@@ -152,7 +169,7 @@ class QuestionProgressView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    state: State7
+    state: State8
 
 
 class PracticeProgressView(BaseModel):

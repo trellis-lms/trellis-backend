@@ -2,6 +2,7 @@ package io.trellis.assessment.infrastructure.messaging;
 
 import io.trellis.assessment.application.attempt.usecase.SettleDueAttemptsUseCase;
 import io.trellis.assessment.application.grading.usecase.ScoreOlderAttemptsUseCase;
+import io.trellis.assessment.application.mistake.usecase.recording.RecordReleasedPapersUseCase;
 import io.trellis.assessment.application.round.usecase.scheduling.SettleDueRoundsUseCase;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.PlatformErrorCode;
@@ -32,6 +33,7 @@ public class RoundScheduleWorker {
   private final SettleDueRoundsUseCase settleDueRounds;
   private final SettleDueAttemptsUseCase settleDueAttempts;
   private final ScoreOlderAttemptsUseCase scoreOlderAttempts;
+  private final RecordReleasedPapersUseCase recordReleasedPapers;
   private final Clock clock;
 
   @Scheduled(fixedDelayString = "${trellis.assessment.rounds.interval:PT30S}")
@@ -39,6 +41,7 @@ public class RoundScheduleWorker {
     drain(settleDueRounds::execute);
     drain(settleDueAttempts::execute);
     drain(scoreOlderAttempts::execute);
+    drain(recordReleasedPapers::execute);
   }
 
   private void drain(final Predicate<RequestContext> batch) {

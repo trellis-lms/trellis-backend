@@ -6,10 +6,15 @@ import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.domain.grading.model.ExamRelease;
 import io.trellis.assessment.domain.grading.model.GradeItem;
 import io.trellis.assessment.domain.grading.model.ResultChannel;
+import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundReleaseRules;
 import io.trellis.assessment.domain.round.model.RoundSettings;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -32,40 +37,72 @@ public final class ResultDisclosure {
   }
 
   /**
-   * The parts open at this moment. In an exam, answers and explanations stay shut while anyone may
-   * still be writing, whatever the rules say.
+   * From when each part of a released paper is open, as the round stands now; a part that is absent
+   * never opens unless the round or the seat changes. A time in the past, {@link Instant#EPOCH}
+   * among them, means it is open. In an exam, answers and explanations stay shut while anyone may
+   * still be writing, whatever the rules say. This is the only place the rule lives.
    *
    * @param score the score of the released grade
    * @param barred the student is restricted or invalidated in the round
    */
+  public static Map<ResultChannel, Instant> openingTimes(
+      final ExamRelease release,
+      final BigDecimal score,
+      final ExamRound round,
+      final boolean barred) {
+    final Map<ResultChannel, Instant> opening = new EnumMap<>(ResultChannel.class);
+    if (barred || round.state() == RoundState.CANCELLED) {
+      return opening;
+    }
+    final Optional<Instant> closing = closingTimeOf(round);
+    for (final ResultChannel channel : ResultChannel.values()) {
+      final Optional<Instant> ruled =
+          switch (ruleOf(release.rules(), channel)) {
+            case NEVER -> Optional.empty();
+            case FINAL -> Optional.of(Instant.EPOCH);
+            case CLOSED -> closing;
+            case THRESHOLD ->
+                Optional.of(Instant.EPOCH)
+                    .filter(always -> score.compareTo(release.threshold()) >= 0);
+          };
+      final boolean heldWhileWriting =
+          round.settings().mode() == RoundMode.EXAM
+              && (channel == ResultChannel.ANSWERS || channel == ResultChannel.EXPLANATIONS);
+      final Optional<Instant> from =
+          heldWhileWriting
+              ? ruled.flatMap(at -> closing.map(end -> at.isAfter(end) ? at : end))
+              : ruled;
+      from.ifPresent(at -> opening.put(channel, at));
+    }
+    return opening;
+  }
+
+  /** The parts open at this moment. */
   public static Set<ResultChannel> openParts(
       final ExamRelease release,
       final BigDecimal score,
-      final RoundMode mode,
-      final RoundState state,
-      final boolean barred) {
+      final ExamRound round,
+      final boolean barred,
+      final Instant now) {
     final Set<ResultChannel> open = EnumSet.noneOf(ResultChannel.class);
-    if (barred || state == RoundState.CANCELLED) {
-      return open;
-    }
-    final boolean closed = state == RoundState.CLOSED || state == RoundState.ARCHIVED;
-    for (final ResultChannel channel : ResultChannel.values()) {
-      final boolean keyShut =
-          mode == RoundMode.EXAM
-              && !closed
-              && (channel == ResultChannel.ANSWERS || channel == ResultChannel.EXPLANATIONS);
-      final boolean met =
-          switch (ruleOf(release.rules(), channel)) {
-            case NEVER -> false;
-            case FINAL -> true;
-            case CLOSED -> closed;
-            case THRESHOLD -> score.compareTo(release.threshold()) >= 0;
-          };
-      if (met && !keyShut) {
-        open.add(channel);
-      }
-    }
+    openingTimes(release, score, round, barred)
+        .forEach(
+            (channel, from) -> {
+              if (!from.isAfter(now)) {
+                open.add(channel);
+              }
+            });
     return open;
+  }
+
+  /** When the round stops or stopped taking work; empty while nothing says it will. */
+  private static Optional<Instant> closingTimeOf(final ExamRound round) {
+    return switch (round.state()) {
+      case CLOSED, ARCHIVED ->
+          Optional.of(round.closedAt() == null ? Instant.EPOCH : round.closedAt());
+      case SCHEDULED, OPEN -> Optional.ofNullable(round.settings().closesAt());
+      case DRAFT, CANCELLED -> Optional.empty();
+    };
   }
 
   /**

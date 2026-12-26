@@ -1,6 +1,7 @@
 package io.trellis.assessment.application.grading.support;
 
 import io.trellis.assessment.application.grading.port.GradeRepository;
+import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.domain.grading.model.ExamGrade;
 import io.trellis.assessment.domain.grading.model.ExamRelease;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 public class PaperReleasing {
   private final GradeRepository gradeRepository;
   private final RoundClock clock;
+  private final MistakeRecorder mistakes;
 
   /** What a release changed for the student. */
   public enum Outcome {
@@ -42,7 +44,7 @@ public class PaperReleasing {
     if (last != null && last.gradeId().equals(grade.id()) && shows(last, settings)) {
       return Outcome.UNCHANGED;
     }
-    gradeRepository.release(
+    final ExamRelease release =
         new ExamRelease(
             null,
             grade.attemptId(),
@@ -52,7 +54,9 @@ public class PaperReleasing {
             settings.threshold(),
             settings.hideIncorrectAnswers(),
             releasedBy,
-            clock.now()));
+            clock.now());
+    gradeRepository.release(release);
+    mistakes.released(round, grade, release);
     return PaperStanding.tellsStudent(
             last == null ? null : current.released().score(), grade.score())
         ? Outcome.NEW_SCORE

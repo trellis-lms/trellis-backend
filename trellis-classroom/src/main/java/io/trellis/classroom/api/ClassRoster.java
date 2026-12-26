@@ -23,6 +23,9 @@ public interface ClassRoster {
   /** Active memberships of the given students. */
   List<ClassMembership> activeClassesOf(Collection<Long> studentIds);
 
+  /** Every class the student is or has been in. */
+  List<ClassPlace> placesOf(Long studentId);
+
   /**
    * The same as {@link #classes}, holding those classes against archive and restore until the
    * caller's transaction ends. A module that gives work to a class asks this way, so the class it

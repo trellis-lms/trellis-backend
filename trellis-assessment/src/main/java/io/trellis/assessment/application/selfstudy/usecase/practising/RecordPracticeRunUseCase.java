@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.event.PracticeRunRecordedV1;
 import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.selfstudy.mapper.PracticeSetMapper;
 import io.trellis.assessment.application.selfstudy.port.PracticeRunRepository;
 import io.trellis.assessment.application.selfstudy.port.PracticeSetRepository;
@@ -28,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class RecordPracticeRunUseCase {
+  private final MistakeRecorder mistakes;
   private final PracticeSetRepository sets;
   private final PracticeRunRepository runs;
   private final PracticeSets practiceSets;
@@ -60,6 +62,7 @@ public class RecordPracticeRunUseCase {
     }
 
     sets.notePractice(set.id(), run.practisedAt(), run.score());
+    mistakes.practised(set, saved.get());
     announce(ctx, saved.get());
     return PracticeSetMapper.toRunView(saved.get());
   }

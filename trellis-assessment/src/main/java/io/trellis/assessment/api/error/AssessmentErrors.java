@@ -38,6 +38,17 @@ public final class AssessmentErrors {
         AssessmentMessages.PRACTICE_SET_NOT_FOUND.formatted(id));
   }
 
+  public static NotFoundException mistakeNotFound(final String id) {
+    return new NotFoundException(
+        AssessmentErrorCode.MISTAKE_NOT_FOUND, AssessmentMessages.MISTAKE_NOT_FOUND.formatted(id));
+  }
+
+  public static TrellisException mistakeRetryConflict(final String clientRetryId) {
+    return new TrellisException(
+        AssessmentErrorCode.MISTAKE_RETRY_CONFLICT,
+        AssessmentMessages.MISTAKE_RETRY_CONFLICT.formatted(clientRetryId));
+  }
+
   public static TrellisException practiceRunConflict(final String clientRunId) {
     return new TrellisException(
         AssessmentErrorCode.PRACTICE_RUN_CONFLICT,

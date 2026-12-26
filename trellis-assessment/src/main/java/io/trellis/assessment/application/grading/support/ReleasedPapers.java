@@ -67,11 +67,7 @@ public class ReleasedPapers {
               return new Released(
                   grade,
                   ResultDisclosure.openParts(
-                      release,
-                      grade.score(),
-                      paper.round().settings().mode(),
-                      paper.round().stateAt(now),
-                      paper.barred()),
+                      release, grade.score(), paper.round(), paper.barred(), now),
                   release.hideIncorrectAnswers());
             })
         .filter(released -> !released.open().isEmpty())

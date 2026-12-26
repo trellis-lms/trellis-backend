@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.attempt.port.AttemptRepository;
+import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.RoundEvents;
@@ -41,6 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class InvalidateRoundParticipantsUseCase {
   static final String AUDIT_ACTION = "exam-round.participants-invalidated";
 
+  private final MistakeRecorder mistakes;
   private final RoundParticipantRounds rounds;
   private final RoundParticipants participants;
   private final RoundRepository roundRepository;
@@ -75,6 +77,7 @@ public class InvalidateRoundParticipantsUseCase {
         paper ->
             inboxItems.markRead(
                 round.ownerId(), InboxItemKind.HAND_IN, InboxTargetType.EXAM_ATTEMPT, paper.id()));
+    mistakes.refresh(round);
     return participants.changedOf(round, chosen);
   }
 

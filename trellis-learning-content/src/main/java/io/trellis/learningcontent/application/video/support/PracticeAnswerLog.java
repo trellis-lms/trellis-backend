@@ -1,5 +1,9 @@
 package io.trellis.learningcontent.application.video.support;
 
+import io.trellis.assessment.api.MistakeLog;
+import io.trellis.assessment.api.dto.MistakeKind;
+import io.trellis.assessment.api.dto.VideoAnswer;
+import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
 import io.trellis.learningcontent.application.review.support.SentenceCards;
 import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
@@ -32,6 +36,7 @@ import org.springframework.stereotype.Component;
 public class PracticeAnswerLog {
   private final PracticeAnswerRepository answerRepository;
   private final SentenceCards sentenceCards;
+  private final MistakeLog mistakes;
 
   /**
    * @param card null when no card was called for
@@ -78,7 +83,49 @@ public class PracticeAnswerLog {
                 clientAnswerId));
 
     return saved.map(
-        answer -> new Logged(answer, sentenceCardIfDue(learner, command, transcriptId, now)));
+        answer -> {
+          noteMistake(learner, answer, command);
+          return new Logged(answer, sentenceCardIfDue(learner, command, transcriptId, now));
+        });
+  }
+
+  /** A shaky answer neither counts against the sentence nor clears it. */
+  private void noteMistake(
+      final VideoLearner learner,
+      final PracticeAnswer answer,
+      final RecordPracticeAnswerCommand command) {
+    if (answer.outcome() == PracticeOutcome.SHAKY) {
+      return;
+    }
+    final boolean typed =
+        answer.kind() == PracticeExerciseKind.DICTATION
+            || answer.kind() == PracticeExerciseKind.FILL_BLANK;
+    mistakes.record(
+        new VideoAnswer(
+            learner.userId(),
+            answer.id(),
+            command.videoId(),
+            command.videoTitle(),
+            command.language(),
+            answer.transcriptId(),
+            command.segmentStartMs(),
+            command.segmentEndMs(),
+            command.sentence(),
+            SentenceKeys.of(command.sentence()),
+            command.translation(),
+            mistakeKindOf(answer.kind()),
+            answer.outcome() == PracticeOutcome.FINE,
+            typed ? String.join(" ", answer.answers()) : null,
+            answer.answeredAt()));
+  }
+
+  private static MistakeKind mistakeKindOf(final PracticeExerciseKind kind) {
+    return switch (kind) {
+      case FILL_BLANK -> MistakeKind.VIDEO_FILL_BLANK;
+      case DICTATION -> MistakeKind.DICTATION;
+      case SHADOWING -> MistakeKind.SHADOWING;
+      case LISTEN_REPEAT -> MistakeKind.LISTEN_REPEAT;
+    };
   }
 
   /** Read after the append, so the answer just stored is the newest. */

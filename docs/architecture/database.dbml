@@ -660,6 +660,72 @@ One practice of a set, stored once per client id; deleted with its set.
 '''
 }
 
+Table mistake_item {
+  id bigint [pk, not null, default: `nextval('mistake_item_id_seq')`]
+  learner_id bigint [not null]
+  source varchar(10) [not null]
+  item_key varchar(100) [not null]
+  kind varchar(20) [not null]
+  question_revision_id bigint [null]
+  set_id bigint [null]
+  question_id varchar(20) [null]
+  snapshot jsonb [null]
+  search_text text [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (learner_id, source, item_key) [unique, name: 'ux_mistake_item_key']
+    set_id [name: 'ix_mistake_item_set']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/021-mistake-notebook.sql
+One thing a student once got wrong: an exam question revision, a video sentence or an own-set question.
+'''
+}
+
+Table mistake_event {
+  id bigint [pk, not null, default: `nextval('mistake_event_id_seq')`]
+  item_id bigint [not null]
+  learner_id bigint [not null]
+  event_key varchar(120) [not null]
+  correct boolean [not null]
+  answer jsonb [null]
+  occurred_at timestamptz [not null]
+  context_type varchar(10) [null]
+  context_id varchar(32) [null]
+  context_title varchar(500) [null]
+  attempt_id bigint [null]
+  key_may_show boolean [not null]
+  indexes {
+    (item_id, event_key) [unique, name: 'ux_mistake_event_key']
+    (learner_id, item_id) [name: 'ix_mistake_event_learner']
+    attempt_id [name: 'ix_mistake_event_attempt']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/021-mistake-notebook.sql
+One answer to an item. ux_mistake_event_retry is unique on (learner_id, event_key) where event_key
+starts with 'retry:'.
+'''
+}
+
+Table mistake_paper {
+  id bigint [pk, not null, default: `nextval('mistake_paper_id_seq')`]
+  attempt_id bigint [not null]
+  round_id bigint [not null]
+  learner_id bigint [not null]
+  partial boolean [not null]
+  key_from timestamptz [null]
+  responses_from timestamptz [null]
+  explanations_from timestamptz [null]
+  indexes {
+    attempt_id [unique, name: 'ux_mistake_paper_attempt']
+    round_id [name: 'ix_mistake_paper_round']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/021-mistake-notebook.sql
+From when a released paper may be shown; null is never. Written by ResultDisclosure's rule only.
+'''
+}
+
 Table practice_study_day {
   id bigint [pk, not null, default: `nextval('practice_study_day_id_seq')`]
   learner_id bigint [not null]
@@ -2087,6 +2153,13 @@ Ref logical_112: question_set_share.user_id > users.id
 Ref logical_32: question_set_revision_item.revision_id > question_set_revision.id
 Ref logical_33: question_set_revision_item.question_id > question.id
 Ref logical_34: question_set_revision_item.question_revision_id > question_revision.id
+
+Ref logical_113: mistake_event.item_id > mistake_item.id
+Ref logical_114: mistake_paper.attempt_id - exam_attempt.id
+Ref logical_115: mistake_paper.round_id > exam_round.id
+Ref logical_116: mistake_item.question_revision_id > question_revision.id
+Ref logical_117: mistake_item.set_id > self_study_set.id
+Ref logical_118: mistake_item.learner_id > users.id
 
 // Columns that are NOT an id of one table, so no Ref:
 // audit_event, security_event, outbox_event, processed_event, idempotency_record: records that outlive or precede the row.
