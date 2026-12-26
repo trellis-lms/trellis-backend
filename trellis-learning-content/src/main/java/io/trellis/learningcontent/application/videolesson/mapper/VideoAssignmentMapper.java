@@ -45,9 +45,11 @@ public final class VideoAssignmentMapper {
         assignment.steps(),
         exam == null ? null : new QuizView(String.valueOf(exam.roundId()), exam.name()),
         figures.students(),
+        figures.started(),
         figures.completed(),
         figures.overdue(),
-        figures.completionRate());
+        figures.completionRate(),
+        assignment.cancelledAt());
   }
 
   public static List<AssignmentClassView> toAssignmentClassViews(

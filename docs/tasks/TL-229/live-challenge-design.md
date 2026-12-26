@@ -322,3 +322,22 @@ Feature `livechallenge` in `trellis-assessment`; a teacher's class and exam rule
 The web follows on the merged contract: teacher's room and projector view, student's play screen, results. It also needs
 the backend's `wss:` address in the production content policy, a screen wake lock on phones, and an immediate
 reconnect when a hidden page becomes visible.
+
+## 8. Load test, 26 December
+
+`build-logic/scripts/load/live_challenge.py` on `659c2313`: 5 rooms of 50, 10 questions, the backend restarted during
+question 6. One laptop (10 cores; Docker 10 CPUs, 7.7 GiB) runs client and stack. Other local stacks were up but idle
+(backends below 2% CPU before each run). Events in memory, tracing off. Run 1 started on a freshly created backend.
+
+| Run | 1-minute load before / average / peak | Opening p50 / p95 / p99 | Confirmation p50 / p95 / p99 | Return after restart p95 |
+| --- | --- | --- | --- | --- |
+| 1 | 3.6 / 6.5 / 9.4 | 21 / 46 / 53 ms | 3 / 7 / 12 ms | 3.5 s |
+| 2 | 8.3 / 5.9 / 7.6 | 19 / 30 / 33 ms | 3 / 5 / 9 ms | 3.5 s |
+| 3 | 3.7 / 3.7 / 4.3 | 15 / 29 / 31 ms | 3 / 5 / 8 ms | 3.7 s |
+
+Opening meets its target (p95 ≤ 300 ms) in all three, as do confirmation (≤ 200 ms) and return (255 of 255 within
+10 s). Each run: 2,375 answers confirmed and stored, none lost or doubled, no wrong total, no refusal, 5 rooms
+finished. The backend answered again 14–15 s after the restart was asked for; its memory peaked at 884 MiB.
+
+An earlier run on a busy machine gave 358 ms (another gave 69 ms). It did not come back here, so its cause was not
+traced.

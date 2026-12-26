@@ -2673,6 +2673,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-assignments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelVideoAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-assignments/{id}/due-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeVideoAssignmentDueDate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-assignments/{id}/reminders": {
         parameters: {
             query?: never;
@@ -3842,6 +3874,10 @@ export interface components {
             transcriptId?: string;
             videoId: string;
         };
+        ChangeVideoAssignmentDueRequest: {
+            /** Format: date-time */
+            dueAt: string;
+        };
         ClassCardFiguresView: {
             /** Format: int32 */
             activeStudents?: number;
@@ -4417,7 +4453,7 @@ export interface components {
             context?: string;
             id: string;
             /** @enum {string} */
-            kind: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST" | "LIVE_CHALLENGE_OPEN";
+            kind: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST" | "LIVE_CHALLENGE_OPEN" | "DUE_DATE_CHANGED" | "ASSIGNMENT_CANCELLED";
             note?: string;
             /** Format: date-time */
             occurredAt: string;
@@ -6653,6 +6689,8 @@ export interface components {
             nextCursor?: string;
         };
         VideoAssignmentView: {
+            /** Format: date-time */
+            cancelledAt?: string;
             classes: components["schemas"]["AssignmentClassView"][];
             /** Format: int32 */
             completed: number;
@@ -6667,6 +6705,8 @@ export interface components {
             /** Format: int32 */
             overdue: number;
             quiz?: components["schemas"]["QuizView"];
+            /** Format: int32 */
+            started: number;
             steps: ("WATCH" | "SHADOW" | "DICTATION")[];
             /** Format: int32 */
             students: number;
@@ -11029,7 +11069,7 @@ export interface operations {
             query?: {
                 after?: string;
                 first?: number;
-                kind?: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST" | "LIVE_CHALLENGE_OPEN";
+                kind?: "STUDENT_JOINED" | "ROUND_OPENED" | "REMINDER" | "RESULT_RELEASED" | "HAND_IN" | "CLASS_POST" | "LIVE_CHALLENGE_OPEN" | "DUE_DATE_CHANGED" | "ASSIGNMENT_CANCELLED";
                 unread?: boolean;
             };
             header?: never;
@@ -13301,6 +13341,72 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VideoAssignmentDetailView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelVideoAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoAssignmentView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeVideoAssignmentDueDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeVideoAssignmentDueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoAssignmentView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

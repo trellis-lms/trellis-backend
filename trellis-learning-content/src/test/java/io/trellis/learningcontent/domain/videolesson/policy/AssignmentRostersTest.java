@@ -48,7 +48,7 @@ class AssignmentRostersTest {
             .collect(Collectors.toMap(AssignedStudent::studentId, AssignedStudent::formerMember)));
     assertEquals(1L, byStudent.get(10L).classId());
     assertNull(byStudent.get(15L).classId());
-    assertEquals(new AssignmentFigures(3, 0, 0), AssignmentFigures.of(roster));
+    assertEquals(new AssignmentFigures(3, 1, 0, 0), AssignmentFigures.of(roster));
   }
 
   @Test
@@ -88,11 +88,23 @@ class AssignmentRostersTest {
   void theCompletionRateIsAWholePercentOfTheAssigned() {
     // When & Then
     assertNull(AssignmentFigures.NONE.completionRate());
-    assertEquals(67, new AssignmentFigures(3, 2, 0).completionRate());
+    assertEquals(67, new AssignmentFigures(3, 0, 2, 0).completionRate());
   }
 
   private static VideoAssignment assignment() {
     return new VideoAssignment(
-        5L, 1L, 2L, 1, List.of(1L, 2L), BEFORE, DUE, List.of(LessonStep.WATCH), null, null, BEFORE);
+        5L,
+        1L,
+        2L,
+        1,
+        List.of(1L, 2L),
+        BEFORE,
+        DUE,
+        List.of(LessonStep.WATCH),
+        null,
+        null,
+        BEFORE,
+        null,
+        0);
   }
 }

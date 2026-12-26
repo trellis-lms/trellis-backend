@@ -46,11 +46,13 @@ class JpaVideoLessonQueries implements VideoLessonQueries {
         SELECT l.*,
                COALESCE(
                    (SELECT min(a.due_at) FROM video_assignment a
-                     WHERE a.lesson_id = l.id AND a.due_at > :now),
+                     WHERE a.lesson_id = l.id AND a.due_at > :now
+                       AND a.cancelled_at IS NULL),
                    TIMESTAMPTZ '9999-12-31 00:00:00+00') AS next_due,
                -(EXTRACT(EPOCH FROM l.updated_at) * 1000000)::bigint AS newest_key,
                -l.id AS id_key,
-               EXISTS (SELECT 1 FROM video_assignment a WHERE a.lesson_id = l.id) AS given
+               EXISTS (SELECT 1 FROM video_assignment a
+                        WHERE a.lesson_id = l.id AND a.cancelled_at IS NULL) AS given
           FROM video_lesson l
          WHERE l.owner_id = :ownerId
       ) k
@@ -62,7 +64,8 @@ class JpaVideoLessonQueries implements VideoLessonQueries {
       (k.search_text LIKE :pattern ESCAPE '\\'
        OR EXISTS (SELECT 1 FROM video_assignment a
                     JOIN video_assignment_class c ON c.assignment_id = a.id
-                   WHERE a.lesson_id = k.id AND c.class_id = ANY(:classIds)))\
+                   WHERE a.lesson_id = k.id AND a.cancelled_at IS NULL
+                     AND c.class_id = ANY(:classIds)))\
       """;
   private static final String DRAFT = "k.latest_revision = 0";
   private static final String UNASSIGNED = "k.latest_revision > 0 AND NOT k.given";

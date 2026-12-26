@@ -1721,6 +1721,18 @@
         ],
         "type": "object"
       },
+      "ChangeVideoAssignmentDueRequest": {
+        "properties": {
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dueAt"
+        ],
+        "type": "object"
+      },
       "ClassCardFiguresView": {
         "properties": {
           "activeStudents": {
@@ -3541,7 +3553,9 @@
               "RESULT_RELEASED",
               "HAND_IN",
               "CLASS_POST",
-              "LIVE_CHALLENGE_OPEN"
+              "LIVE_CHALLENGE_OPEN",
+              "DUE_DATE_CHANGED",
+              "ASSIGNMENT_CANCELLED"
             ],
             "type": "string"
           },
@@ -11489,6 +11503,10 @@
       },
       "VideoAssignmentView": {
         "properties": {
+          "cancelledAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "classes": {
             "items": {
               "$ref": "#/components/schemas/AssignmentClassView"
@@ -11524,6 +11542,10 @@
           "quiz": {
             "$ref": "#/components/schemas/QuizView"
           },
+          "started": {
+            "format": "int32",
+            "type": "integer"
+          },
           "steps": {
             "items": {
               "enum": [
@@ -11551,6 +11573,7 @@
           "lessonId",
           "opensAt",
           "overdue",
+          "started",
           "steps",
           "students",
           "title"
@@ -18457,7 +18480,9 @@
                 "RESULT_RELEASED",
                 "HAND_IN",
                 "CLASS_POST",
-                "LIVE_CHALLENGE_OPEN"
+                "LIVE_CHALLENGE_OPEN",
+                "DUE_DATE_CHANGED",
+                "ASSIGNMENT_CANCELLED"
               ],
               "type": "string"
             }
@@ -21966,6 +21991,96 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/VideoAssignmentDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
+        ]
+      }
+    },
+    "/api/video-assignments/{id}/cancel": {
+      "post": {
+        "operationId": "cancelVideoAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoAssignmentView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-assignment"
+        ]
+      }
+    },
+    "/api/video-assignments/{id}/due-date": {
+      "put": {
+        "operationId": "changeVideoAssignmentDueDate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeVideoAssignmentDueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoAssignmentView"
                 }
               }
             },

@@ -1634,6 +1634,8 @@ Table video_assignment {
   quiz_round_id bigint [null, note: 'the exam round that ends the lesson']
   opened_at timestamptz [null]
   created_at timestamptz [not null]
+  cancelled_at timestamptz [null, note: 'set once; the row and its progress stay']
+  version bigint [not null, default: 0]
   indexes {
     (owner_id, id) [name: 'ix_video_assignment_owner']
     (lesson_id, id) [name: 'ix_video_assignment_lesson']
@@ -1641,13 +1643,14 @@ Table video_assignment {
   }
   Note: '''
 Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/022-video-assignment-quiz.sql (quiz_round_id).
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/033-video-assignment-cancel.sql (cancelled_at, version).
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/019-video-assignment.sql
 A saved lesson given to classes, pinning one revision. opened_at is null until the opening notice is queued.
 CONSTRAINT ck_video_assignment_window CHECK (due_at > opens_at)
 CONSTRAINT ck_video_assignment_steps CHECK (step_watch OR step_shadow OR step_dictation)
 INDEX ix_video_assignment_owner: (owner_id, id DESC)
 INDEX ix_video_assignment_lesson: (lesson_id, id DESC)
-PARTIAL INDEX ix_video_assignment_unopened: (opens_at) WHERE opened_at IS NULL
+PARTIAL INDEX ix_video_assignment_unopened: (opens_at) WHERE opened_at IS NULL AND cancelled_at IS NULL
 '''
 }
 

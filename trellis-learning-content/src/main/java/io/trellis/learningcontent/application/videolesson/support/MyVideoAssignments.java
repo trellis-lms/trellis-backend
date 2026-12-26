@@ -13,6 +13,7 @@ import io.trellis.learningcontent.application.videolesson.port.VideoLessonReposi
 import io.trellis.learningcontent.domain.videolesson.model.VideoAssignment;
 import io.trellis.learningcontent.domain.videolesson.model.VideoLesson;
 import io.trellis.learningcontent.domain.videolesson.value.LessonContent;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -21,7 +22,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Finds an assignment of the signed-in student. Whoever is not assigned, a removed student
- * included, gets the same 404 as for an unknown id.
+ * included, gets the same 404 as for an unknown id. An assigned student is told when it was
+ * cancelled.
  */
 @Service
 @RequiredArgsConstructor
@@ -56,13 +58,21 @@ public class MyVideoAssignments {
         classRoster.activeClassesOf(List.of(studentId)).stream()
             .filter(membership -> assignment.classIds().contains(membership.classId()))
             .toList();
+    // Nobody who joined after a cancellation was ever given the assignment.
+    final Instant joinedBy =
+        assignment.isCancelled() && assignment.cancelledAt().isBefore(assignment.dueAt())
+            ? assignment.cancelledAt()
+            : assignment.dueAt();
     final boolean assigned =
         !memberships.isEmpty()
             && (memberships.stream()
-                    .anyMatch(membership -> !membership.joinedAt().isAfter(assignment.dueAt()))
+                    .anyMatch(membership -> !membership.joinedAt().isAfter(joinedBy))
                 || workRepository.find(assignment.id(), studentId).isPresent());
     if (!assigned) {
       throw VideoLessonErrors.assignmentNotFound(id);
+    }
+    if (assignment.isCancelled()) {
+      throw VideoLessonErrors.assignmentCancelled(id);
     }
 
     final Map<Long, ClassHead> heads =

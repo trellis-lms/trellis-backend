@@ -105,7 +105,9 @@ public class AssignVideoLessonUseCase {
                 terms.steps(),
                 quizRoundId,
                 null,
-                now));
+                now,
+                null,
+                0));
     if (created.isDueToOpen(now)) {
       notices.open(ctx, created, now);
     }

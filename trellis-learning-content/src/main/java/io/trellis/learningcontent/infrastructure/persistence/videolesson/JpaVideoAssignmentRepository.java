@@ -132,6 +132,21 @@ class JpaVideoAssignmentRepository implements VideoAssignmentRepository {
   }
 
   @Override
+  public boolean holdUncancelled(final long id) {
+    return assignments.holdUncancelled(id).isPresent();
+  }
+
+  @Override
+  public boolean changeDue(final long id, final long version, final Instant dueAt) {
+    return assignments.changeDue(id, version, dueAt) == 1;
+  }
+
+  @Override
+  public boolean cancel(final long id, final long version, final Instant now) {
+    return assignments.cancel(id, version, now) == 1;
+  }
+
+  @Override
   public List<AssignmentProgress> progressOf(final Collection<Long> assignmentIds) {
     if (assignmentIds.isEmpty()) {
       return List.of();

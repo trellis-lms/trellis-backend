@@ -3,6 +3,7 @@ package io.trellis.learningcontent.application.videolesson.support;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.error.VideoLessonErrors;
 import io.trellis.learningcontent.application.videolesson.mapper.VideoAssignmentMapper;
+import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentRepository;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentWorkRepository;
 import io.trellis.learningcontent.application.videolesson.view.MyLessonProgressView;
 import io.trellis.learningcontent.domain.videolesson.model.AssignmentProgress;
@@ -29,6 +30,7 @@ public class LessonWork {
   private final MyVideoAssignments assignments;
   private final VideoAssignmentWorkRepository workRepository;
   private final LessonQuizzes quizzes;
+  private final VideoAssignmentRepository assignmentRepository;
 
   /**
    * @param progress held until the transaction ends
@@ -39,7 +41,10 @@ public class LessonWork {
       LessonContent content,
       int cueIndex) {}
 
-  /** The caller's lesson, refused when nothing can be written to it now. */
+  /**
+   * The caller's lesson, refused when nothing can be written to it now. The assignment is held, so
+   * a write and a cancellation happen one after the other.
+   */
   public MyVideoAssignments.Mine writable(
       final RequestContext ctx, final String id, final Instant now) {
     final MyVideoAssignments.Mine mine = assignments.require(ctx, id);
@@ -48,6 +53,9 @@ public class LessonWork {
     }
     if (!mine.writable()) {
       throw VideoLessonErrors.classesArchived(id);
+    }
+    if (!assignmentRepository.holdUncancelled(mine.assignment().id())) {
+      throw VideoLessonErrors.assignmentCancelled(id);
     }
     return mine;
   }

@@ -18,5 +18,9 @@ public enum InboxItemKind {
   /** The teacher published a post on a class; for its students. */
   CLASS_POST,
   /** The teacher opened a live challenge for a class; for its students. */
-  LIVE_CHALLENGE_OPEN
+  LIVE_CHALLENGE_OPEN,
+  /** The teacher moved the due date of a video assignment; for its students. */
+  DUE_DATE_CHANGED,
+  /** The teacher cancelled a video assignment; for the students who had it. */
+  ASSIGNMENT_CANCELLED
 }

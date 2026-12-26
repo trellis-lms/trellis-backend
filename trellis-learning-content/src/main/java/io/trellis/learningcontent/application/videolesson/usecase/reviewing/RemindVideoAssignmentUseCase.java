@@ -1,6 +1,8 @@
 package io.trellis.learningcontent.application.videolesson.usecase.reviewing;
 
 import io.micrometer.observation.annotation.Observed;
+import io.trellis.classroom.api.ClassHead;
+import io.trellis.classroom.api.ClassRoster;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresFeature;
@@ -13,6 +15,7 @@ import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoLessonPermissions;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentReminderRepository;
+import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentRepository;
 import io.trellis.learningcontent.application.videolesson.support.AssignmentRoster;
 import io.trellis.learningcontent.application.videolesson.support.VideoAssignmentLoader;
 import io.trellis.learningcontent.application.videolesson.support.VideoAssignmentNotices;
@@ -43,9 +46,11 @@ public class RemindVideoAssignmentUseCase {
   static final String AUDIT_ACTION = "video-assignment.reminded";
 
   private final VideoAssignmentLoader assignments;
+  private final ClassRoster classRoster;
   private final AssignmentRoster roster;
   private final VideoAssignmentReminderRepository reminderRepository;
   private final VideoAssignmentNotices notices;
+  private final VideoAssignmentRepository assignmentRepository;
   private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
@@ -69,6 +74,14 @@ public class RemindVideoAssignmentUseCase {
     ReminderRules.check(studentIds, message, violations);
     violations.throwIfAny();
 
+    // Held as for the other writes, so no class is archived before the reminder is committed.
+    if (classRoster.lockClasses(assignment.classIds()).values().stream()
+        .allMatch(ClassHead::archived)) {
+      throw VideoLessonErrors.classesArchived(id);
+    }
+    if (!assignmentRepository.holdUncancelled(assignment.id())) {
+      throw VideoLessonErrors.assignmentCancelled(id);
+    }
     final Instant now = DatabaseInstants.now(clock);
     if (assignment.opensAt().isAfter(now)) {
       throw VideoLessonErrors.notOpen(id, assignment.opensAt());
