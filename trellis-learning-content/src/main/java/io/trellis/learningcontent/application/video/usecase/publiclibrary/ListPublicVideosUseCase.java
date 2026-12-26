@@ -5,6 +5,7 @@ import io.trellis.common.aop.RequiresFeature;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.OffsetPage;
+import io.trellis.learningcontent.api.security.PublicVideoPermissions;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.port.PublicVideoQueries;
@@ -17,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The public list: videos with a stored transcript that YouTube lets anyone watch here and that no
- * admin hid, the ones most learners keep first.
+ * admin hid, the ones most learners keep first. Moderators read it too: it is what they moderate.
  */
 @Service
 @RequiredArgsConstructor
@@ -25,7 +26,7 @@ public class ListPublicVideosUseCase {
   private final PublicVideoQueries queries;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
-  @RequiresPermission(anyOf = VideoPermissions.STUDY)
+  @RequiresPermission(anyOf = {VideoPermissions.STUDY, PublicVideoPermissions.MODERATE})
   @Transactional(readOnly = true)
   @Observed(name = "video.public.list")
   public PublicVideoPageView execute(

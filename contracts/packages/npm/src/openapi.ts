@@ -5478,6 +5478,7 @@ export interface components {
             lengthBand?: "SHORT" | "MEDIUM" | "LONG";
             /** @enum {string} */
             level?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+            spokenLanguage?: string;
             title: string;
             /** @enum {string} */
             topic?: "FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE";
@@ -5759,6 +5760,7 @@ export interface components {
             kind?: "TALK" | "INTERVIEW" | "NEWS" | "VLOG" | "LESSON" | "STORY" | "SONG";
             /** @enum {string} */
             level?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+            spokenLanguage?: string;
             /** @enum {string} */
             topic?: "FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE";
         };

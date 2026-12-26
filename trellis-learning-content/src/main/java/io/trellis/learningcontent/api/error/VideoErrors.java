@@ -3,11 +3,16 @@ package io.trellis.learningcontent.api.error;
 import io.trellis.common.error.ConflictException;
 import io.trellis.common.error.NotFoundException;
 import io.trellis.common.error.TrellisException;
+import io.trellis.common.error.ValidationException;
+import io.trellis.common.validation.Violation;
+import java.util.List;
 import java.util.Map;
 
 /** Exceptions of the video feature, so every entry point reports the same code and wording. */
 public final class VideoErrors {
   private static final String CURRENT_PROPERTY = "current";
+  private static final String LANGUAGE_FIELD = "language";
+  private static final String INVALID = "INVALID";
 
   private VideoErrors() {}
 
@@ -15,6 +20,13 @@ public final class VideoErrors {
     return new TrellisException(
         VideoErrorCode.VIDEO_LEARNER_REQUIRED,
         "A signed-in user account is required for video study");
+  }
+
+  public static ValidationException languageFilterUnsupported() {
+    return new ValidationException(
+        List.of(
+            new Violation(
+                LANGUAGE_FIELD, INVALID, LearningContentMessages.LANGUAGE_CODE_UNSUPPORTED)));
   }
 
   public static NotFoundException publicVideoNotFound(final String videoId) {

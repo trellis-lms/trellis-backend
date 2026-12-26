@@ -11,6 +11,8 @@ import jakarta.validation.constraints.NotNull;
  * One video of the public list. Nothing in it says who pasted it.
  *
  * @param language the language to open the transcript in
+ * @param spokenLanguage the base language subtag heard in the video, which the list is filtered and
+ *     counted by; null while unknown, and then the video is in no language group
  * @param translateTo the translation the stored transcript was asked with; usually null
  * @param kind null until sorted, or when the worker could not tell
  * @param durationSeconds null when unknown, and then {@code lengthBand} is too
@@ -23,6 +25,7 @@ public record PublicVideoView(
     String channelName,
     Integer durationSeconds,
     @NotNull String language,
+    String spokenLanguage,
     String translateTo,
     @NotNull CaptionTrackKind captionKind,
     VideoKind kind,

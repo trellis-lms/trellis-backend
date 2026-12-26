@@ -2,6 +2,7 @@ package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.application.video.port.PublicVideoRepository;
 import io.trellis.learningcontent.application.video.port.SortCandidateRecord;
+import io.trellis.learningcontent.domain.video.value.SpokenLanguage;
 import io.trellis.learningcontent.domain.video.value.VideoAvailability;
 import io.trellis.learningcontent.domain.video.value.VideoGroups;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
@@ -27,9 +28,16 @@ class JpaPublicVideoRepository implements PublicVideoRepository {
       final boolean translated,
       final Integer reportedDuration,
       final int captionedDuration,
+      final SpokenLanguage automaticLanguage,
       final Instant now) {
     videos.offerTranscript(
-        videoSourceId, transcriptId, translated, reportedDuration, captionedDuration, now);
+        videoSourceId,
+        transcriptId,
+        translated,
+        reportedDuration,
+        captionedDuration,
+        value(automaticLanguage),
+        now);
   }
 
   @Override
@@ -57,7 +65,8 @@ class JpaPublicVideoRepository implements PublicVideoRepository {
   public boolean recordGroups(
       final YoutubeVideoId videoId,
       final VideoGroups groups,
-      final VideoAvailability availability) {
+      final VideoAvailability availability,
+      final SpokenLanguage spokenLanguage) {
     return videos.recordGroups(
             videoId.value(),
             name(groups.kind()),
@@ -65,8 +74,13 @@ class JpaPublicVideoRepository implements PublicVideoRepository {
             name(groups.level()),
             name(availability.privacy()),
             availability.embeddable(),
-            availability.ageRestricted())
+            availability.ageRestricted(),
+            value(spokenLanguage))
         > 0;
+  }
+
+  private static String value(final SpokenLanguage language) {
+    return language == null ? null : language.value();
   }
 
   private static String name(final Enum<?> value) {

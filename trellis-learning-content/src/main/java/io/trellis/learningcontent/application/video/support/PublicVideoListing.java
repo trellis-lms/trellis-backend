@@ -1,12 +1,14 @@
 package io.trellis.learningcontent.application.video.support;
 
 import io.trellis.common.context.RequestContext;
+import io.trellis.learningcontent.api.dto.CaptionTrackKind;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.api.event.VideoPublicSortRequestedV1;
 import io.trellis.learningcontent.application.video.port.PublicVideoRepository;
 import io.trellis.learningcontent.application.video.port.SortCandidateRecord;
 import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
+import io.trellis.learningcontent.domain.video.value.SpokenLanguage;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
 import io.trellis.platform.events.outbox.OutboxMessage;
 import io.trellis.platform.events.outbox.OutboxWriter;
@@ -39,10 +41,18 @@ public class PublicVideoListing {
         transcript.translateTo() != null,
         transcript.video() == null ? null : transcript.video().durationSeconds(),
         Math.toIntExact(captionedMs / MILLIS_PER_SECOND),
+        automaticLanguage(transcript),
         now);
     publicVideos
         .claimSortRequest(transcript.videoSourceId(), now)
         .ifPresent(candidate -> requestSorting(ctx, candidate, now));
+  }
+
+  // A manual track can be a translation, so only automatic captions tell what is spoken.
+  private static SpokenLanguage automaticLanguage(final VideoTranscript transcript) {
+    return transcript.track().kind() == CaptionTrackKind.GENERATED
+        ? SpokenLanguage.of(transcript.track().sourceLanguage()).orElse(null)
+        : null;
   }
 
   public void requestSorting(

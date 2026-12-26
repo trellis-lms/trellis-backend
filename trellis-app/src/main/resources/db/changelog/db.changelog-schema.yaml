@@ -136,6 +136,10 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/029-public-video-backfill.sql
   - include:
       file: db/changelog/schema/learning-content/030-public-video-permissions.sql
+  - include:
+      file: db/changelog/schema/learning-content/031-public-video-spoken-language.sql
+  - include:
+      file: db/changelog/schema/learning-content/032-public-video-search-unaccent.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

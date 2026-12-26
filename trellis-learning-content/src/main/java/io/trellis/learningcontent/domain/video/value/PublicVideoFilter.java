@@ -9,7 +9,7 @@ import io.trellis.learningcontent.domain.review.model.WordTopic;
 /** What narrows the public list; a null value narrows nothing. */
 public record PublicVideoFilter(
     String search,
-    LanguageCode language,
+    SpokenLanguage language,
     VideoKind kind,
     WordTopic topic,
     CefrLevel level,

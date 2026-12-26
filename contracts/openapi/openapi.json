@@ -7204,6 +7204,9 @@
             ],
             "type": "string"
           },
+          "spokenLanguage": {
+            "type": "string"
+          },
           "title": {
             "type": "string"
           },
@@ -8231,6 +8234,12 @@
               "C1",
               "C2"
             ],
+            "type": "string"
+          },
+          "spokenLanguage": {
+            "maxLength": 35,
+            "minLength": 0,
+            "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
             "type": "string"
           },
           "topic": {

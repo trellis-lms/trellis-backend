@@ -27,6 +27,7 @@ final class PublicVideoRows {
         (String) row[2],
         duration,
         (String) row[4],
+        (String) row[12],
         (String) row[5],
         CaptionTrackKind.valueOf((String) row[6]),
         row[7] == null ? null : VideoKind.valueOf((String) row[7]),

@@ -55,7 +55,9 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
                  END,
                  listed_at = COALESCE(s.listed_at, :now),
                  duration_seconds = COALESCE(CAST(:reportedDuration AS integer),
-                                             s.duration_seconds, :captionedDuration)
+                                             s.duration_seconds, :captionedDuration),
+                 spoken_language = COALESCE(s.spoken_language,
+                                            CAST(:automaticLanguage AS varchar))
            WHERE s.id = :videoSourceId
           """,
       nativeQuery = true)
@@ -65,6 +67,7 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
       @Param("translated") boolean translated,
       @Param("reportedDuration") Integer reportedDuration,
       @Param("captionedDuration") int captionedDuration,
+      @Param("automaticLanguage") String automaticLanguage,
       @Param("now") Instant now);
 
   @Query(
@@ -112,7 +115,8 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
                  level = CAST(:level AS varchar),
                  privacy = COALESCE(CAST(:privacy AS varchar), privacy),
                  embeddable = COALESCE(CAST(:embeddable AS boolean), embeddable),
-                 age_restricted = COALESCE(CAST(:ageRestricted AS boolean), age_restricted)
+                 age_restricted = COALESCE(CAST(:ageRestricted AS boolean), age_restricted),
+                 spoken_language = COALESCE(CAST(:spokenLanguage AS varchar), spoken_language)
            WHERE youtube_video_id = :videoId AND public_transcript_id IS NOT NULL
           """,
       nativeQuery = true)
@@ -123,5 +127,6 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
       @Param("level") String level,
       @Param("privacy") String privacy,
       @Param("embeddable") Boolean embeddable,
-      @Param("ageRestricted") Boolean ageRestricted);
+      @Param("ageRestricted") Boolean ageRestricted,
+      @Param("spokenLanguage") String spokenLanguage);
 }

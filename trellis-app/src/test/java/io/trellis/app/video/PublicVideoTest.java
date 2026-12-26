@@ -12,11 +12,15 @@ import io.trellis.app.support.TestApiClient;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.time.MutableClock;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RequestPendingSortsUseCase;
+import java.net.URLEncoder;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
@@ -102,10 +106,92 @@ class PublicVideoTest {
         List.of(first), ids(list("?q=" + tag + "&kind=NEWS&topic=WORK&level=B1&length=SHORT")));
     assertEquals(List.of(), ids(list("?q=" + tag + "%25")));
     val facets = list("?q=" + tag + "&language=ja").path("facets");
-    assertEquals("en", facets.path("language").get(0).path("value").asString());
-    assertEquals(2, facets.path("language").get(0).path("count").asInt());
+    assertEquals("ja", facets.path("language").get(0).path("value").asString());
+    assertEquals(1, facets.path("language").size());
     assertEquals("NEWS", facets.path("kind").get(0).path("value").asString());
     assertEquals(3, facets.path("length").size());
+  }
+
+  @Test
+  void videosAreGroupedByWhatIsSpokenWithRegionsAndScriptsFolded() throws Exception {
+    // Given: automatic captions in several variants, and a manual English track of an unknown
+    // video.
+    val tag = tag();
+    val british = ready(video(tag, Map.of()), "en", "GENERATED", "en-GB");
+    val american = ready(video(tag, Map.of()), "en", "GENERATED", "en-US");
+    val simplified = ready(video(tag, Map.of()), "zh", "GENERATED", "zh-Hans");
+    val traditional = ready(video(tag, Map.of()), "zh", "GENERATED", "zh-Hant");
+    val unknown = ready(video(tag, Map.of()), "en", "MANUAL", "en");
+
+    // When
+    val all = list("?q=" + tag);
+
+    // Then
+    assertEquals(5, all.path("total").asInt());
+    assertEquals(Map.of("en", 2, "zh", 2), languages(all));
+    assertEquals(Set.of(british, american), Set.copyOf(ids(list("?q=" + tag + "&language=en"))));
+    assertEquals(Set.of(british, american), Set.copyOf(ids(list("?q=" + tag + "&language=en-AU"))));
+    assertEquals(
+        Set.of(simplified, traditional), Set.copyOf(ids(list("?q=" + tag + "&language=zh-Hant"))));
+    assertTrue(ids(all).contains(unknown));
+    body(send("GET", PUBLIC + "?language=e1", learner(), null), HttpStatus.BAD_REQUEST);
+  }
+
+  @Test
+  void theWorkersSpokenLanguageWinsAndATranslatedTrackNeverSetsIt() throws Exception {
+    // Given: an Italian video whose only track is a manual English one.
+    val tag = tag();
+    val video = ready(video(tag, Map.of()), "en", "MANUAL", "en");
+    val before = languages(list("?q=" + tag));
+
+    // When: the worker reports, then answers again without being sure.
+    sort(video, Map.of("spokenLanguage", "it-IT"));
+    sort(video, Map.of("kind", "TALK"));
+    complete(requested(video, "fr"), video(tag, Map.of()), "fr", "GENERATED");
+
+    // Then
+    val page = list("?q=" + tag);
+    assertEquals(Map.of(), before);
+    assertEquals(Map.of("it", 1), languages(page));
+    assertEquals("it", page.path("items").get(0).path("spokenLanguage").asString());
+    assertEquals(List.of(), ids(list("?q=" + tag + "&language=en")));
+    val refused =
+        send(
+            "PUT", PUBLIC + "/" + video + "/groups", sorter(), Map.of("spokenLanguage", "Italian"));
+    assertEquals(HttpStatus.BAD_REQUEST.value(), refused.statusCode(), refused.body());
+  }
+
+  @Test
+  void aVideoWithSeveralTranscriptsIsOneRowAndCountedOnce() throws Exception {
+    // Given
+    val tag = tag();
+    val video = ready(video(tag, Map.of()), "en", "GENERATED", "en");
+
+    // When
+    complete(requested(video, "ja"), video(tag, Map.of()), "ja", "MANUAL");
+
+    // Then
+    val page = list("?q=" + tag);
+    assertEquals(List.of(video), ids(page));
+    assertEquals(1, page.path("total").asInt());
+    assertEquals(Map.of("en", 1), languages(page));
+  }
+
+  @Test
+  void searchIgnoresAccentsAndCase() throws Exception {
+    // Given
+    val tag = tag();
+    val video =
+        ready(
+            video(
+                tag,
+                Map.of("title", tag + " Đường phố Hà Nội", "channelName", tag + " Perché così")));
+
+    // When & Then
+    for (final String typed : List.of(" duong pho ha noi", " ĐƯỜNG PHỐ", " perche cosi")) {
+      val query = URLEncoder.encode(tag + typed, StandardCharsets.UTF_8);
+      assertEquals(List.of(video), ids(list("?q=" + query)), typed);
+    }
   }
 
   @Test
@@ -238,6 +324,31 @@ class PublicVideoTest {
   }
 
   @Test
+  void aModeratorWhoDoesNotStudyStillReadsTheList() throws Exception {
+    // Given: a role that only moderates.
+    val tag = tag();
+    val video = ready(video(tag, Map.of()));
+    val role = "moderator-" + tag;
+    jdbc.sql("INSERT INTO role (name, created_at) VALUES (:name, CURRENT_TIMESTAMP)")
+        .param("name", role)
+        .update();
+    jdbc.sql(
+            "INSERT INTO role_permission (role_id, permission)"
+                + " SELECT id, 'public-video:moderate' FROM role WHERE name = :name")
+        .param("name", role)
+        .update();
+
+    // When
+    val page =
+        body(
+            send("GET", PUBLIC + "?q=" + tag, jwt(UUID.randomUUID().toString(), role), null),
+            HttpStatus.OK);
+
+    // Then
+    assertEquals(List.of(video), ids(page));
+  }
+
+  @Test
   void theWorkerWritesGroupsRepeatablyAndNobodyElseDoes() throws Exception {
     // Given
     val tag = tag();
@@ -285,8 +396,17 @@ class PublicVideoTest {
 
   private String ready(final Map<String, Object> video, final String language, final String kind)
       throws Exception {
+    return ready(video, language, kind, language);
+  }
+
+  private String ready(
+      final Map<String, Object> video,
+      final String language,
+      final String kind,
+      final String sourceLanguage)
+      throws Exception {
     val videoId = randomVideoId();
-    complete(requested(videoId, language), video, language, kind);
+    complete(requested(videoId, language), video, sourceLanguage, kind);
     return videoId;
   }
 
@@ -351,6 +471,15 @@ class PublicVideoTest {
 
   private static List<String> ids(final JsonNode page) {
     return page.path("items").valueStream().map(item -> item.path("videoId").asString()).toList();
+  }
+
+  private static Map<String, Integer> languages(final JsonNode page) {
+    return page.path("facets")
+        .path("language")
+        .valueStream()
+        .collect(
+            Collectors.toMap(
+                facet -> facet.path("value").asString(), facet -> facet.path("count").asInt()));
   }
 
   private List<String> events(final String type, final String field, final String value) {

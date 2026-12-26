@@ -34,7 +34,8 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
           + LISTED;
 
   private static final String SEARCH =
-      " AND (s.title ILIKE :search OR s.channel_name ILIKE :search)";
+      " AND (unaccent(s.title) ILIKE unaccent(:search)"
+          + " OR unaccent(s.channel_name) ILIKE unaccent(:search))";
 
   private static final String LENGTH_BAND =
       "CASE WHEN s.duration_seconds < "
@@ -46,7 +47,7 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
   private static final String SELECT_ITEMS =
       "SELECT s.youtube_video_id, s.title, s.channel_name, s.duration_seconds,"
           + " t.requested_language, t.translate_to, t.track_kind, s.kind, s.topic, s.level,"
-          + " s.learner_count, t.id";
+          + " s.learner_count, t.id, s.spoken_language";
 
   private static final String MOST_KEPT_FIRST =
       " ORDER BY s.learner_count DESC, s.listed_at DESC, s.id DESC";
@@ -57,7 +58,7 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
           + " WHEN GROUPING(level) = 0 THEN 'level' WHEN GROUPING(length) = 0 THEN 'length'"
           + " ELSE 'captionKind' END,"
           + " COALESCE(language, kind, topic, level, length, caption_kind), COUNT(*)"
-          + " FROM (SELECT t.requested_language AS language, s.kind, s.topic, s.level, "
+          + " FROM (SELECT s.spoken_language AS language, s.kind, s.topic, s.level, "
           + LENGTH_BAND
           + " AS length, t.track_kind AS caption_kind%s) listed"
           + " GROUP BY GROUPING SETS ((language), (kind), (topic), (level), (length),"
@@ -72,10 +73,8 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
     final StringBuilder where = new StringBuilder(FROM_LISTED);
     search(where, parameters, filter.search());
     if (filter.language() != null) {
-      where.append(
-          " AND (t.requested_language = :language OR t.requested_language LIKE :languageRegions)");
+      where.append(" AND s.spoken_language = :language");
       parameters.put("language", filter.language().value());
-      parameters.put("languageRegions", filter.language().value() + "-%");
     }
     equal(where, parameters, "s.kind", "kind", filter.kind());
     equal(where, parameters, "s.topic", "topic", filter.topic());
