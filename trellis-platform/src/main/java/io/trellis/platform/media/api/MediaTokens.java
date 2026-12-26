@@ -3,6 +3,7 @@ package io.trellis.platform.media.api;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -31,6 +32,25 @@ public final class MediaTokens {
       }
     }
     return refs;
+  }
+
+  /** {@code text} with each picture ref that {@code refs} maps written as its new ref. */
+  public static String withRefs(final String text, final Map<String, String> refs) {
+    if (text == null) {
+      return null;
+    }
+    return TOKEN
+        .matcher(text)
+        .replaceAll(
+            found -> {
+              final String token = found.group();
+              final String ref = found.group(1);
+              final String next = refs.get(ref);
+              return Matcher.quoteReplacement(
+                  next == null
+                      ? token
+                      : token.substring(0, token.length() - ref.length() - 1) + next + ")");
+            });
   }
 
   public static Set<String> refsIn(final String... texts) {

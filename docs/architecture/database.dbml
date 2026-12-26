@@ -602,6 +602,21 @@ Head of an exam; latest_revision is its version and ETag, and a round pins a rev
 '''
 }
 
+Table question_set_share {
+  id bigint [pk, not null, default: `nextval('question_set_share_id_seq')`]
+  question_set_id bigint [not null]
+  user_id bigint [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (question_set_id, user_id) [unique, name: 'ux_question_set_share_user']
+    (user_id, id) [name: 'ix_question_set_share_shared_with']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/019-question-set-share.sql
+An exam shared read-only with one person; revoking deletes the row.
+'''
+}
+
 Table self_study_set {
   id bigint [pk, not null, default: `nextval('self_study_set_id_seq')`]
   learner_id bigint [not null]
@@ -2067,6 +2082,8 @@ Ref logical_28: question_revision.question_id > question.id
 Ref logical_29: question_set.owner_id > users.id
 Ref logical_30: question_set.bank_id > question_bank.id
 Ref logical_31: question_set_revision.question_set_id > question_set.id
+Ref logical_111: question_set_share.question_set_id > question_set.id
+Ref logical_112: question_set_share.user_id > users.id
 Ref logical_32: question_set_revision_item.revision_id > question_set_revision.id
 Ref logical_33: question_set_revision_item.question_id > question.id
 Ref logical_34: question_set_revision_item.question_revision_id > question_revision.id

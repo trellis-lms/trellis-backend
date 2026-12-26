@@ -8,6 +8,11 @@ public final class AssessmentMessages {
   public static final String QUESTION_NOT_FOUND = "Question %s not found";
   public static final String QUESTION_SET_NOT_FOUND = "Exam %s not found";
   public static final String QUESTION_SET_REVISION_NOT_FOUND = "Revision %s of exam %s not found";
+  public static final String QUESTION_SET_SHARE_REFUSED =
+      "The exam cannot be shared with this address";
+  public static final String QUESTION_SET_SHARE_LIMIT =
+      "An exam can be shared with at most %s people";
+  public static final String QUESTION_SET_SHARE_NOT_FOUND = "Share not found";
   public static final String POINTS_INVALID =
       "%s must be between 0.01 and 100 with at most two decimal places";
   public static final String ITEM_NEEDS_QUESTION = "%s needs a question revision or a question";

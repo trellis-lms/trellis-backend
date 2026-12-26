@@ -19,6 +19,12 @@ public final class AssessmentPermissions {
   /** Create and change the banks, questions and exams the caller owns. */
   public static final String QUESTION_SET_MANAGE = "question-set:manage";
 
+  /**
+   * Read an exam someone shared with the caller or assigned to their class, never its answer key.
+   * Held by {@code instructor} and {@code learner} ({@code 020-question-set-view-permissions.sql}).
+   */
+  public static final String QUESTION_SET_VIEW = "question-set:view";
+
   /** Read the exam rounds the caller gave. */
   public static final String EXAM_ROUND_READ = "exam-round:read";
 

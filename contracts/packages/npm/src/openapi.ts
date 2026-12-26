@@ -1585,6 +1585,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/question-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readQuestionSet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/results": {
         parameters: {
             query?: never;
@@ -1609,6 +1625,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["countMyResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/shared-question-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSharedQuestionSets"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2236,6 +2268,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-sets/{id}/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listQuestionSetShares"];
+        put?: never;
+        post: operations["shareQuestionSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/question-sets/{id}/shares/{shareId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revokeQuestionSetShare"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5610,6 +5674,20 @@ export interface components {
             items: components["schemas"]["QuestionSetListItemView"][];
             nextCursor?: string;
         };
+        QuestionSetReadView: {
+            accessPaths: ("OWNER" | "SHARED" | "ENROLLMENT")[];
+            description?: string;
+            id: string;
+            ownerName?: string;
+            /** Format: int32 */
+            questionCount?: number;
+            /** Format: date-time */
+            savedAt: string;
+            sections: components["schemas"]["AttemptSectionView"][];
+            subject?: string;
+            title: string;
+            totalPoints: number;
+        };
         QuestionSetRequest: {
             bankId?: string;
             description?: string;
@@ -5631,6 +5709,17 @@ export interface components {
         QuestionSetSectionView: {
             items: components["schemas"]["QuestionSetItemView"][];
             title: string;
+        };
+        QuestionSetShareRequest: {
+            /** Format: email */
+            email: string;
+        };
+        QuestionSetShareView: {
+            email?: string;
+            id: string;
+            name: string;
+            /** Format: date-time */
+            sharedAt: string;
         };
         QuestionSetView: {
             bankId: string;
@@ -6485,6 +6574,30 @@ export interface components {
         SetVideoVisibilityRequest: {
             hidden: boolean;
             reason?: string;
+        };
+        SharedQuestionSetPageView: {
+            items: components["schemas"]["SharedQuestionSetView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            subjects: string[];
+            /** Format: int64 */
+            total?: number;
+        };
+        SharedQuestionSetView: {
+            accessPaths: ("OWNER" | "SHARED" | "ENROLLMENT")[];
+            id: string;
+            ownerName?: string;
+            /** Format: int32 */
+            questionCount?: number;
+            /** Format: date-time */
+            sharedAt: string;
+            subject?: string;
+            title: string;
+            totalPoints: number;
+            /** Format: date-time */
+            updatedAt: string;
         };
         Source: {
             /** Format: int64 */
@@ -10745,6 +10858,37 @@ export interface operations {
             };
         };
     };
+    readQuestionSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetReadView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listMyResults: {
         parameters: {
             query?: {
@@ -10793,6 +10937,40 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyResultCountsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSharedQuestionSets: {
+        parameters: {
+            query?: {
+                page?: number;
+                q?: string;
+                size?: number;
+                subject?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SharedQuestionSetPageView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -12331,6 +12509,102 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["QuestionSetView"];
                 };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listQuestionSetShares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetShareView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shareQuestionSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionSetShareRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionSetShareView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokeQuestionSetShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error (RFC 7807 problem details) */
             default: {

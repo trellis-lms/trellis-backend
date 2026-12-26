@@ -19,6 +19,7 @@ trellis:
       # Every write of a question bank, question or exam, per signed-in actor.
       assessment-write: ${TRELLIS_RATE_LIMIT_ASSESSMENT_WRITE:60/PT1M}
       # Every teacher write of an exam round, per signed-in actor.
+      assessment-share: ${TRELLIS_RATE_LIMIT_ASSESSMENT_SHARE:20/PT1M,100/PT1H}
       assessment-round-write: ${TRELLIS_RATE_LIMIT_ASSESSMENT_ROUND_WRITE:60/PT1M}
       # Reminders of an exam round, per signed-in actor.
       assessment-round-reminder: ${TRELLIS_RATE_LIMIT_ASSESSMENT_ROUND_REMINDER:10/PT1M}

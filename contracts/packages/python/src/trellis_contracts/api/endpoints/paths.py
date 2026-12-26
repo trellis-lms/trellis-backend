@@ -275,6 +275,13 @@ class MyLiveChallengePaths:
     GET_MY_LIVE_CHALLENGE: Final = "/api/me/live-challenges/{id}"
 
 
+class MyQuestionSetPaths:
+    """Paths of the ``my-question-set`` operations."""
+
+    READ_QUESTION_SET: Final = "/api/me/question-sets/{id}"
+    LIST_SHARED_QUESTION_SETS: Final = "/api/me/shared-question-sets"
+
+
 class MyResultPaths:
     """Paths of the ``my-result`` operations."""
 
@@ -375,6 +382,14 @@ class QuestionSetPaths:
     COPY_QUESTIONS: Final = "/api/question-sets/{id}/question-copies"
     LIST_QUESTION_SET_REVISIONS: Final = "/api/question-sets/{id}/revisions"
     GET_QUESTION_SET_REVISION: Final = "/api/question-sets/{id}/revisions/{number}"
+
+
+class QuestionSetSharePaths:
+    """Paths of the ``question-set-share`` operations."""
+
+    LIST_QUESTION_SET_SHARES: Final = "/api/question-sets/{id}/shares"
+    SHARE_QUESTION_SET: Final = "/api/question-sets/{id}/shares"
+    REVOKE_QUESTION_SET_SHARE: Final = "/api/question-sets/{id}/shares/{shareId}"
 
 
 class ReviewCardPaths:

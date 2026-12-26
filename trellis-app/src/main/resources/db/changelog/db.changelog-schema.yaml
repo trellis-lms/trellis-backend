@@ -179,6 +179,10 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/017-practice-set.sql
   - include:
       file: db/changelog/schema/assessment/018-practice-set-permissions.sql
+  - include:
+      file: db/changelog/schema/assessment/019-question-set-share.sql
+  - include:
+      file: db/changelog/schema/assessment/020-question-set-view-permissions.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

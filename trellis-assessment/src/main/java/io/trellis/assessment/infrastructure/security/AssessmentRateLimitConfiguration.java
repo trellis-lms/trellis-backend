@@ -13,6 +13,9 @@ public class AssessmentRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.assessment-write:60/PT1M}")
   private String write;
 
+  @Value("${trellis.rate-limit.policies.assessment-share:20/PT1M,100/PT1H}")
+  private String share;
+
   @Value("${trellis.rate-limit.policies.assessment-round-write:60/PT1M}")
   private String roundWrite;
 
@@ -101,6 +104,12 @@ public class AssessmentRateLimitConfiguration {
   RateLimitPolicy assessmentRoundWritePolicy() {
     return RateLimitPolicies.parse(
         AssessmentRateLimitPolicies.ROUND_WRITE, "actor", value -> value, roundWrite);
+  }
+
+  @Bean
+  RateLimitPolicy assessmentSharePolicy() {
+    return RateLimitPolicies.parse(
+        AssessmentRateLimitPolicies.SHARE, "actor", value -> value, share);
   }
 
   @Bean

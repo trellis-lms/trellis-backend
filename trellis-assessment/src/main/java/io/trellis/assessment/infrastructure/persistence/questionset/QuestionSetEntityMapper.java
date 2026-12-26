@@ -1,6 +1,7 @@
 package io.trellis.assessment.infrastructure.persistence.questionset;
 
 import io.trellis.assessment.api.error.AssessmentMessages;
+import io.trellis.assessment.application.questionset.port.QuestionSetShares;
 import io.trellis.assessment.application.questionset.view.QuestionSetListItemView;
 import io.trellis.assessment.domain.questionset.model.QuestionSet;
 import io.trellis.assessment.domain.questionset.model.QuestionSetRevision;
@@ -95,5 +96,23 @@ class QuestionSetEntityMapper {
     entity.setTotalPoints(revision.totalPoints());
     entity.setCreatedAt(revision.createdAt());
     return entity;
+  }
+
+  static QuestionSetShares.Share toShare(final QuestionSetShareEntity entity) {
+    return new QuestionSetShares.Share(
+        entity.getId(), entity.getQuestionSetId(), entity.getUserId(), entity.getCreatedAt());
+  }
+
+  static QuestionSetShares.SharedExam toSharedExam(
+      final QuestionSetShareJpaRepository.SharedRow row) {
+    return new QuestionSetShares.SharedExam(
+        row.getQuestionSetId(),
+        row.getOwnerId(),
+        row.getTitle(),
+        row.getSubject(),
+        row.getQuestionCount(),
+        row.getTotalPoints(),
+        row.getSharedAt(),
+        row.getUpdatedAt());
   }
 }

@@ -34,6 +34,15 @@ public enum AssessmentErrorCode implements ErrorCode {
   QUESTION_SET_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam not found"),
   QUESTION_SET_NOTHING_TO_COPY(
       ErrorCategory.UNPROCESSABLE_ENTITY, "The exam already has these questions"),
+  /**
+   * The exam cannot be shared with that address. No account, an inactive one and the owner's own
+   * all answer the same, so an address is never confirmed to exist.
+   */
+  QUESTION_SET_SHARE_REFUSED(
+      ErrorCategory.UNPROCESSABLE_ENTITY, "The exam cannot be shared with this address"),
+  QUESTION_SET_SHARE_LIMIT(
+      ErrorCategory.UNPROCESSABLE_ENTITY, "The exam is shared with too many people"),
+  QUESTION_SET_SHARE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Share not found"),
   QUESTION_SET_REVISION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam revision not found"),
   /** Missing, or another teacher's: both answer the same. */
   EXAM_ROUND_NOT_FOUND(ErrorCategory.NOT_FOUND, "Exam round not found"),

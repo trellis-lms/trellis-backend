@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.questionset.port.QuestionSetRepository;
+import io.trellis.assessment.application.questionset.support.QuestionSetAccess;
 import io.trellis.assessment.application.questionset.support.QuestionSetCopier;
 import io.trellis.assessment.application.questionset.support.QuestionSetLoader;
 import io.trellis.assessment.application.questionset.support.QuestionSetReader;
@@ -21,7 +22,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Copies questions from one of the caller's exams into another. The source is only read. */
+/**
+ * Copies questions from an exam the caller may read, their own or one shared with them, into one of
+ * their own. The source is only read.
+ */
 @Service
 @RequiredArgsConstructor
 public class CopyQuestionsUseCase {
@@ -29,6 +33,7 @@ public class CopyQuestionsUseCase {
 
   private final QuestionSetLoader loader;
   private final QuestionSetRepository questionSetRepository;
+  private final QuestionSetAccess access;
   private final QuestionSetCopier copier;
   private final QuestionSetReader reader;
   private final Clock clock;
@@ -48,7 +53,7 @@ public class CopyQuestionsUseCase {
     if (current.latestRevision() != expectedRevision) {
       throw AssessmentErrors.versionMismatch(id, current.latestRevision(), expectedRevision);
     }
-    final QuestionSet source = loader.requireOwned(ctx, sourceQuestionSetId);
+    final QuestionSet source = access.requireReadable(ctx, sourceQuestionSetId).questionSet();
     final List<RevisionItem> chosen = copier.itemsToCopy(source, questionRevisionIds);
 
     final QuestionSet next = current.nextRevision(current.bankId(), clock.instant());
