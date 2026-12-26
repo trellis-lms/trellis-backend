@@ -7,7 +7,7 @@ the web screens come in a later round.
 
 | Document | Purpose / status | Affected modules and contracts |
 | --- | --- | --- |
-| This README | Backend design and what the later rounds need | `trellis-learning-content` feature `video`; changesets `learning-content/028`–`030`, dev `011`; `database.dbml`; event `video.public.sort-requested` v1; `/api/videos/public`, `/api/admin/videos`; OpenAPI and client packages |
+| This README | Backend design and what the later rounds need | `trellis-learning-content` feature `video`; changesets `learning-content/028`–`032`, dev `011`; `database.dbml`; event `video.public.sort-requested` v1; `/api/videos/public`, `/api/admin/videos`; OpenAPI and client packages |
 
 ## Design
 
@@ -22,7 +22,16 @@ the web screens come in a later round.
 - Default order is by `learner_count`, a counter the library's add, import and remove statements
   keep, so a page does not aggregate every library row. Pages are numbered, because the order
   follows a count that moves.
+- The list is read with `video-study:use` or `public-video:moderate`, so a moderator sees what
+  they moderate.
 - Facet counts cover everything the search matches, whatever filters are chosen.
+- The `language` filter and facet mean the language **spoken** in the video
+  (`video_source.spoken_language`), not the one a transcript was asked in. It is a base subtag:
+  regions and scripts are folded (`en-GB` is `en`; `zh-Hans` and `zh-Hant` are one `zh`). The
+  worker reports it; until then it is taken from automatic captions only, since a manual track can
+  be a translation. Unknown stays null: the video is listed, but in no language group.
+- Search on title and channel ignores accents and case (`unaccent`). No index serves the
+  contains-match; `pg_trgm` is the step if the list grows large.
 - One sort request per video. Videos stored before this are counted and given their transcript by
   changeset `029`; `PublicVideoSortBackfillWorker` then sends their requests in batches.
 
@@ -38,8 +47,10 @@ the web screens come in a later round.
    (first 6,000 characters), `sampleEndMs`, `requestedAt`.
 3. It answers `PUT /api/videos/public/{videoId}/groups` as a service account with the
    `video-sort-worker` role (dev user `video-sort-worker@example.test`):
-   `{kind, topic, level, availability: {privacy, embeddable, ageRestricted}}`. A group that is not
-   clear is `null`. When `availabilityKnown` is false it must report `availability`; that is the only
+   `{kind, topic, level, spokenLanguage, availability: {privacy, embeddable, ageRestricted}}`. A group
+   that is not clear is `null`. `spokenLanguage` is a BCP 47 tag, left out when unsure (that keeps
+   what is stored). The sample of a `MANUAL` track can be a translation, so its text alone does not
+   show what is spoken. When `availabilityKnown` is false it must report `availability`; that is the only
    way videos stored earlier become listed.
    - `kind`: `TALK`, `INTERVIEW`, `NEWS`, `VLOG`, `LESSON`, `STORY` (animation too), `SONG`.
    - `topic`: the review word topics (`WordTopic`).

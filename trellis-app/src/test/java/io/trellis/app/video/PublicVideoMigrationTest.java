@@ -28,6 +28,9 @@ class PublicVideoMigrationTest {
   private static final String CHANGELOG = "db/changelog/db.changelog-test.yaml";
   private static final String CHANGESET = "learning-content-029-public-video-backfill";
 
+  private static final String SPOKEN_LANGUAGE_CHANGESET =
+      "learning-content-031-public-video-spoken-language";
+
   @Container
   private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
@@ -50,6 +53,7 @@ class PublicVideoMigrationTest {
               + " VALUES (900, 'withcaption', now(), now())");
       transcript(connection, 901, "en", "'vi'", "MANUAL");
       transcript(connection, 902, "en-GB", "NULL", "GENERATED");
+      manualOnlyVideo(connection);
       transcript(connection, 903, "en-US", "NULL", "MANUAL");
       entry(connection, 1, "withcaption");
       entry(connection, 2, "withcaption");
@@ -59,6 +63,10 @@ class PublicVideoMigrationTest {
 
       // When
       liquibase.update(1, "");
+      liquibase.update(
+          pending.stream().map(ChangeSet::getId).toList().indexOf(SPOKEN_LANGUAGE_CHANGESET)
+              - pending.stream().map(ChangeSet::getId).toList().indexOf(CHANGESET),
+          "");
 
       // Then
       assertEquals(
@@ -69,7 +77,25 @@ class PublicVideoMigrationTest {
                   + " COALESCE(public_transcript_id::text, 'null'),"
                   + " COALESCE(duration_seconds::text, 'null')) FROM video_source"
                   + " WHERE youtube_video_id IN ('withcaption', 'libraryonly') ORDER BY 1"));
+      assertEquals(
+          List.of("libraryonly null", "manualonly1 null", "withcaption en"),
+          rows(
+              connection,
+              "SELECT concat_ws(' ', youtube_video_id, COALESCE(spoken_language, 'null'))"
+                  + " FROM video_source ORDER BY 1"));
     }
+  }
+
+  private static void manualOnlyVideo(final Connection connection) throws Exception {
+    execute(
+        connection,
+        "INSERT INTO video_source (id, youtube_video_id, created_at, updated_at)"
+            + " VALUES (910, 'manualonly1', now(), now())");
+    execute(
+        connection,
+        "INSERT INTO video_transcript (id, video_source_id, requested_language, status,"
+            + " track_kind, source_language, requested_at, completed_at, version)"
+            + " VALUES (911, 910, 'en', 'READY', 'MANUAL', 'en', now(), now(), 2)");
   }
 
   private static void transcript(

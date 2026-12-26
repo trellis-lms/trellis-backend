@@ -87,6 +87,7 @@ class PublicVideoView(BaseModel):
     learners: int
     length_band: Annotated[LengthBand | None, Field(alias="lengthBand")] = None
     level: Level | None = None
+    spoken_language: Annotated[str | None, Field(alias="spokenLanguage")] = None
     title: str
     topic: Topic | None = None
     transcript_id: Annotated[str, Field(alias="transcriptId")]
@@ -112,6 +113,15 @@ class RecordVideoGroupsRequest(BaseModel):
     availability: AvailabilityRequest | None = None
     kind: Kind12 | None = None
     level: Level | None = None
+    spoken_language: Annotated[
+        str | None,
+        Field(
+            alias="spokenLanguage",
+            max_length=35,
+            min_length=0,
+            pattern="^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
+        ),
+    ] = None
     topic: Topic | None = None
 
 

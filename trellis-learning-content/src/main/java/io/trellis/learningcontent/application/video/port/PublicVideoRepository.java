@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.application.video.port;
 
+import io.trellis.learningcontent.domain.video.value.SpokenLanguage;
 import io.trellis.learningcontent.domain.video.value.VideoAvailability;
 import io.trellis.learningcontent.domain.video.value.VideoGroups;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
@@ -20,6 +21,8 @@ public interface PublicVideoRepository {
    *
    * @param reportedDuration what the worker read about the video, or null
    * @param captionedDuration where the last caption ends, used while nothing was reported
+   * @param automaticLanguage the language of automatic captions, which are in the spoken one, or
+   *     null; kept only while the video has no spoken language
    */
   void offerTranscript(
       long videoSourceId,
@@ -27,6 +30,7 @@ public interface PublicVideoRepository {
       boolean translated,
       Integer reportedDuration,
       int captionedDuration,
+      SpokenLanguage automaticLanguage,
       Instant now);
 
   /** Empty when already claimed, or when the video is known not to be listable. */
@@ -38,9 +42,14 @@ public interface PublicVideoRepository {
   boolean setVisibility(YoutubeVideoId videoId, boolean hidden, String reason, Instant now);
 
   /**
-   * Replaces the groups; an availability value that is null keeps the stored one.
+   * Replaces the groups; an availability value or spoken language that is null keeps the stored
+   * one.
    *
    * @return false when no video with a stored transcript has this id
    */
-  boolean recordGroups(YoutubeVideoId videoId, VideoGroups groups, VideoAvailability availability);
+  boolean recordGroups(
+      YoutubeVideoId videoId,
+      VideoGroups groups,
+      VideoAvailability availability,
+      SpokenLanguage spokenLanguage);
 }

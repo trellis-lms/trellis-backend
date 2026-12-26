@@ -8,6 +8,7 @@ import io.trellis.learningcontent.api.security.PublicVideoPermissions;
 import io.trellis.learningcontent.application.video.port.PublicVideoRepository;
 import io.trellis.learningcontent.application.video.support.LibraryVideoIds;
 import io.trellis.learningcontent.application.video.view.VideoGroupsView;
+import io.trellis.learningcontent.domain.video.value.SpokenLanguage;
 import io.trellis.learningcontent.domain.video.value.VideoAvailability;
 import io.trellis.learningcontent.domain.video.value.VideoGroups;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
@@ -31,9 +32,10 @@ public class RecordVideoGroupsUseCase {
       final RequestContext ctx,
       final String videoIdText,
       final VideoGroups groups,
-      final VideoAvailability availability) {
+      final VideoAvailability availability,
+      final SpokenLanguage spokenLanguage) {
     final YoutubeVideoId videoId = LibraryVideoIds.require(videoIdText);
-    if (!publicVideos.recordGroups(videoId, groups, availability)) {
+    if (!publicVideos.recordGroups(videoId, groups, availability, spokenLanguage)) {
       throw VideoErrors.publicVideoNotFound(videoIdText);
     }
     return new VideoGroupsView(videoId.value(), groups.kind(), groups.topic(), groups.level());
