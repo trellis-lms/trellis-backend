@@ -26,6 +26,9 @@ public interface ObjectStorage {
   /** Up to {@code maxBytes} bytes from the start of the object. */
   byte[] readStart(String key, int maxBytes);
 
+  /** Stores a second object under {@code toKey} with the bytes and type of {@code fromKey}. */
+  void copy(String fromKey, String toKey);
+
   /** Removes the object; removing a missing one is not an error. */
   void delete(String key);
 

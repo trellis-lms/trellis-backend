@@ -27,6 +27,7 @@ public final class S3ObjectStorage implements ObjectStorage {
   private static final String CONTENT_TYPE = "Content-Type";
   private static final String CONTENT_LENGTH = "Content-Length";
   private static final String RANGE = "Range";
+  private static final String COPY_SOURCE = "x-amz-copy-source";
   private static final int HTTP_NOT_FOUND = 404;
   private static final int HTTP_OK_CLASS = 2;
 
@@ -87,6 +88,18 @@ public final class S3ObjectStorage implements ObjectStorage {
             HttpResponse.BodyHandlers.ofByteArray());
     requireSuccess(response);
     return response.body();
+  }
+
+  @Override
+  public void copy(final String fromKey, final String toKey) {
+    requireConfigured();
+    final String source = S3Locations.object(s3.endpoint(), s3.bucket(), fromKey).getRawPath();
+    requireSuccess(
+        send(PUT, toKey, Map.of(COPY_SOURCE, source), HttpResponse.BodyHandlers.discarding()));
+    // A copy can fail after the 200 was sent, so the new object is looked for.
+    if (sizeOf(toKey).isEmpty()) {
+      throw MediaErrors.storageUnavailable(new IOException(COPY_SOURCE));
+    }
   }
 
   @Override

@@ -33,6 +33,7 @@ from trellis_contracts.api.resources.my_class import MyClassResource
 from trellis_contracts.api.resources.my_class_post import MyClassPostResource
 from trellis_contracts.api.resources.my_exam_link import MyExamLinkResource
 from trellis_contracts.api.resources.my_live_challenge import MyLiveChallengeResource
+from trellis_contracts.api.resources.my_question_set import MyQuestionSetResource
 from trellis_contracts.api.resources.my_result import MyResultResource
 from trellis_contracts.api.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_contracts.api.resources.notification import NotificationResource
@@ -44,6 +45,7 @@ from trellis_contracts.api.resources.public_video import PublicVideoResource
 from trellis_contracts.api.resources.question import QuestionResource
 from trellis_contracts.api.resources.question_bank import QuestionBankResource
 from trellis_contracts.api.resources.question_set import QuestionSetResource
+from trellis_contracts.api.resources.question_set_share import QuestionSetShareResource
 from trellis_contracts.api.resources.review_card import ReviewCardResource
 from trellis_contracts.api.resources.review_overview import ReviewOverviewResource
 from trellis_contracts.api.resources.review_saving import ReviewSavingResource
@@ -185,6 +187,10 @@ class GeneratedResources:
         return MyLiveChallengeResource(self.http)
 
     @cached_property
+    def my_question_set(self) -> MyQuestionSetResource:
+        return MyQuestionSetResource(self.http)
+
+    @cached_property
     def my_result(self) -> MyResultResource:
         return MyResultResource(self.http)
 
@@ -227,6 +233,10 @@ class GeneratedResources:
     @cached_property
     def question_set(self) -> QuestionSetResource:
         return QuestionSetResource(self.http)
+
+    @cached_property
+    def question_set_share(self) -> QuestionSetShareResource:
+        return QuestionSetShareResource(self.http)
 
     @cached_property
     def review_card(self) -> ReviewCardResource:

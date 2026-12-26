@@ -8,10 +8,7 @@ import io.trellis.common.context.RequestContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/**
- * Loads an exam the caller owns, or reports it missing. When sharing arrives (grants on the {@code
- * question-set} scope) this is the one place that changes.
- */
+/** Loads an exam the caller owns, or reports it missing: the decision behind every write. */
 @Service
 @RequiredArgsConstructor
 public class QuestionSetLoader {

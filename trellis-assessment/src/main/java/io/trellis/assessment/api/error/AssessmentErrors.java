@@ -56,6 +56,24 @@ public final class AssessmentErrors {
         AssessmentMessages.QUESTION_SET_REVISION_NOT_FOUND.formatted(number, id));
   }
 
+  public static TrellisException questionSetShareRefused() {
+    return new TrellisException(
+        AssessmentErrorCode.QUESTION_SET_SHARE_REFUSED,
+        AssessmentMessages.QUESTION_SET_SHARE_REFUSED);
+  }
+
+  public static TrellisException questionSetShareLimit(final int limit) {
+    return new TrellisException(
+        AssessmentErrorCode.QUESTION_SET_SHARE_LIMIT,
+        AssessmentMessages.QUESTION_SET_SHARE_LIMIT.formatted(limit));
+  }
+
+  public static NotFoundException questionSetShareNotFound() {
+    return new NotFoundException(
+        AssessmentErrorCode.QUESTION_SET_SHARE_NOT_FOUND,
+        AssessmentMessages.QUESTION_SET_SHARE_NOT_FOUND);
+  }
+
   public static NotFoundException roundNotFound(final String id) {
     return new NotFoundException(
         AssessmentErrorCode.EXAM_ROUND_NOT_FOUND,
