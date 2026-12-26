@@ -49,5 +49,8 @@ public final class AssessmentPermissions {
   /** Write and practise one's own private question sets; never anyone else's. */
   public static final String PRACTICE_SET_USE = "practice-set:use";
 
+  /** A student's own mistakes notebook. */
+  public static final String MISTAKE_USE = "mistake:use";
+
   private AssessmentPermissions() {}
 }

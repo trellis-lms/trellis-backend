@@ -2,6 +2,7 @@ package io.trellis.assessment.application.selfstudy.usecase.authoring;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.selfstudy.port.PracticeRunRepository;
 import io.trellis.assessment.application.selfstudy.port.PracticeSetRepository;
 import io.trellis.assessment.application.selfstudy.support.PracticeSets;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DeletePracticeSetUseCase {
   static final String AUDIT_ACTION = "practice-set.deleted";
 
+  private final MistakeRecorder mistakes;
   private final PracticeSetRepository sets;
   private final PracticeRunRepository runs;
   private final PracticeSets practiceSets;
@@ -29,6 +31,7 @@ public class DeletePracticeSetUseCase {
   public void execute(final RequestContext ctx, final String id) {
     // The lock keeps a run being recorded right now from outliving its set.
     final PracticeSet set = practiceSets.lockOwned(ctx, id);
+    mistakes.forgetSet(set.id());
     runs.deleteOfSet(set.id());
     sets.delete(set.id());
   }

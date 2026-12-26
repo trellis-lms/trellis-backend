@@ -1505,6 +1505,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/mistakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMistakes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/mistakes/{id}/retries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retryMistake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/mistakes/origins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMistakeOrigins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/mistakes/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMistakePractice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/mistakes/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMistakeSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/practice-sets": {
         parameters: {
             query?: never;
@@ -4543,6 +4623,12 @@ export interface components {
             question?: components["schemas"]["QuestionRequest"];
             questionRevisionId?: string;
         };
+        KindCountView: {
+            /** @enum {string} */
+            kind: "SINGLE" | "MULTIPLE" | "TRUE_FALSE" | "STATEMENTS" | "FILL_BLANK" | "ESSAY" | "MATCHING" | "ORDERING" | "VIDEO_FILL_BLANK" | "DICTATION" | "SHADOWING" | "LISTEN_REPEAT";
+            /** Format: int64 */
+            misses: number;
+        };
         LatestPracticeView: {
             items: components["schemas"]["PracticeHistoryEntryView"][];
         };
@@ -5064,6 +5150,101 @@ export interface components {
             /** Format: int32 */
             misses: number;
         };
+        MistakeAnswerView: {
+            optionIds?: string[];
+            text?: string;
+        };
+        MistakeOptionView: {
+            correct: boolean;
+            id: string;
+            text: string;
+        };
+        MistakeOriginPageView: {
+            items: components["schemas"]["MistakeOriginView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MistakeOriginView: {
+            /** Format: date-time */
+            at: string;
+            attemptId?: string;
+            formerClass: boolean;
+            key: string;
+            note: string;
+            setId?: string;
+            /** @enum {string} */
+            source: "EXAM" | "VIDEO" | "OWN_SET";
+            title: string;
+        };
+        MistakePageView: {
+            /** Format: int64 */
+            fixed: number;
+            items: components["schemas"]["MistakeView"][];
+            /** Format: int64 */
+            open: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MistakeQuestionView: {
+            accepted: string[];
+            explanation?: string;
+            options: components["schemas"]["MistakeOptionView"][];
+            prompt: string;
+        };
+        MistakeRetryView: {
+            correct: boolean;
+            entry: components["schemas"]["MistakeView"];
+        };
+        MistakeSentenceView: {
+            /** Format: int64 */
+            endMs: number;
+            language: string;
+            /** Format: int64 */
+            startMs: number;
+            text: string;
+            transcriptId?: string;
+            translation?: string;
+            videoId: string;
+            videoTitle: string;
+        };
+        MistakeSummaryView: {
+            /** Format: int64 */
+            hiddenExams: number;
+            kinds: components["schemas"]["KindCountView"][];
+            recentlyFixed: components["schemas"]["MistakeView"][];
+            /** Format: int64 */
+            resultOnly: number;
+            sources: components["schemas"]["SourceCountView"][];
+        };
+        MistakeView: {
+            answer?: components["schemas"]["MistakeAnswerView"];
+            /** Format: date-time */
+            fixedAt?: string;
+            id: string;
+            /** @enum {string} */
+            kind: "SINGLE" | "MULTIPLE" | "TRUE_FALSE" | "STATEMENTS" | "FILL_BLANK" | "ESSAY" | "MATCHING" | "ORDERING" | "VIDEO_FILL_BLANK" | "DICTATION" | "SHADOWING" | "LISTEN_REPEAT";
+            /** Format: date-time */
+            lastMissedAt: string;
+            /** Format: int32 */
+            misses: number;
+            origins: components["schemas"]["MistakeOriginView"][];
+            question?: components["schemas"]["MistakeQuestionView"];
+            questionId?: string;
+            sentence?: components["schemas"]["MistakeSentenceView"];
+            setId?: string;
+            /** @enum {string} */
+            source: "EXAM" | "VIDEO" | "OWN_SET";
+            /** @enum {string} */
+            state: "OPEN" | "FIXED";
+        };
         MyCapabilitiesView: {
             permissions: string[];
             /** @enum {string} */
@@ -5442,6 +5623,9 @@ export interface components {
         };
         PracticeQuestionRequest: {
             content: string;
+            explanation?: string;
+            /** @enum {string} */
+            kind?: "SINGLE" | "MULTIPLE" | "TRUE_FALSE" | "STATEMENTS" | "FILL_BLANK" | "ESSAY" | "MATCHING" | "ORDERING" | "VIDEO_FILL_BLANK" | "DICTATION" | "SHADOWING" | "LISTEN_REPEAT";
         };
         PracticeQuestionView: {
             content: string;
@@ -5965,6 +6149,11 @@ export interface components {
         ResultSectionView: {
             questions: components["schemas"]["ResultQuestionView"][];
             title: string;
+        };
+        RetryMistakeRequest: {
+            clientRetryId: string;
+            optionIds?: string[];
+            text?: string;
         };
         ReviewAnswerView: {
             answer: components["schemas"]["AnswerView"];
@@ -6607,6 +6796,14 @@ export interface components {
             startMs: number;
             transcriptId?: string;
             videoId: string;
+        };
+        SourceCountView: {
+            /** Format: int64 */
+            fixed: number;
+            /** Format: int64 */
+            open: number;
+            /** @enum {string} */
+            source: "EXAM" | "VIDEO" | "OWN_SET";
         };
         StartPreviewRequest: {
             /** @enum {string} */
@@ -10585,6 +10782,173 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyLiveChallengeView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMistakes: {
+        parameters: {
+            query?: {
+                origin?: string;
+                page?: number;
+                q?: string;
+                size?: number;
+                sort?: "RECENT" | "MOST_MISSED";
+                source?: "EXAM" | "VIDEO" | "OWN_SET";
+                state?: "OPEN" | "FIXED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MistakePageView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    retryMistake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryMistakeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MistakeRetryView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMistakeOrigins: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                source?: "EXAM" | "VIDEO" | "OWN_SET";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MistakeOriginPageView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMistakePractice: {
+        parameters: {
+            query?: {
+                entry?: string;
+                origin?: string;
+                source?: "EXAM" | "VIDEO" | "OWN_SET";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MistakeView"][];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMistakeSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MistakeSummaryView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

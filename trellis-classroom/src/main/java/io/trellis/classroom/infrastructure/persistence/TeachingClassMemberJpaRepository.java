@@ -120,4 +120,21 @@ public interface TeachingClassMemberJpaRepository
 
     Long getStudentCount();
   }
+
+  @Query(
+      value =
+          """
+          SELECT m.class_id AS "classId", bool_or(m.removed_at IS NULL) AS "active"
+            FROM teaching_class_member m
+           WHERE m.student_id = :studentId
+           GROUP BY m.class_id
+          """,
+      nativeQuery = true)
+  List<PlaceRow> placesOf(@Param("studentId") Long studentId);
+
+  interface PlaceRow {
+    Long getClassId();
+
+    boolean getActive();
+  }
 }

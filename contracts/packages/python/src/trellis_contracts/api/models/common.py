@@ -147,14 +147,6 @@ class Privacy(StrEnum):
     PRIVATE = "PRIVATE"
 
 
-class Source(StrEnum):
-    YOUTUBE = "YOUTUBE"
-    DAMI = "DAMI"
-    SUPADATA = "SUPADATA"
-    STREAMERS = "STREAMERS"
-    DEAPI = "DEAPI"
-
-
 class CardSourceView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -244,7 +236,7 @@ class Entry(StrEnum):
     LINK = "LINK"
 
 
-class Kind7(StrEnum):
+class Kind8(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
 
@@ -255,7 +247,7 @@ class LeaveRequest(BaseModel):
         populate_by_name=True,
     )
     client_event_id: Annotated[str | None, Field(alias="clientEventId")] = None
-    kind: Kind7 | None = None
+    kind: Kind8 | None = None
     left_at: Annotated[AwareDatetime | None, Field(alias="leftAt")] = None
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 
@@ -691,7 +683,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State8(StrEnum):
+class State9(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -1175,7 +1167,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State8
+    state: State9
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]

@@ -9,12 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import (
-    Privacy,
-    ReadingPieceRequest,
-    ReadingPieceView,
-    Source,
-)
+from trellis_contracts.api.models.common import Privacy, ReadingPieceRequest, ReadingPieceView
 
 
 class FailureCode(StrEnum):
@@ -39,6 +34,14 @@ class FailureCode1(StrEnum):
     TIMEOUT = "TIMEOUT"
     INCOMPLETE = "INCOMPLETE"
     EMBED_DISABLED = "EMBED_DISABLED"
+
+
+class Source7(StrEnum):
+    YOUTUBE = "YOUTUBE"
+    DAMI = "DAMI"
+    SUPADATA = "SUPADATA"
+    STREAMERS = "STREAMERS"
+    DEAPI = "DEAPI"
 
 
 class FailureCode2(StrEnum):
@@ -91,7 +94,7 @@ class SegmentRequest(BaseModel):
     text: str
 
 
-class Kind13(StrEnum):
+class Kind16(StrEnum):
     MANUAL = "MANUAL"
     GENERATED = "GENERATED"
 
@@ -101,7 +104,7 @@ class Track(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind13
+    kind: Kind16
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -110,7 +113,7 @@ class TrackRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind13
+    kind: Kind16
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -208,7 +211,7 @@ class RecordTranscriptResultRequest(BaseModel):
     failure_code: Annotated[FailureCode1 | None, Field(alias="failureCode")] = None
     outcome: Outcome1
     segments: list[SegmentRequest] | None = None
-    source: Source | None = None
+    source: Source7 | None = None
     sources_changed_at: Annotated[AwareDatetime | None, Field(alias="sourcesChangedAt")] = None
     track: TrackRequest | None = None
     translation: list[SegmentRequest] | None = None

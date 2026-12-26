@@ -2,6 +2,7 @@ package io.trellis.classroom.infrastructure.persistence;
 
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
+import io.trellis.classroom.api.ClassPlace;
 import io.trellis.classroom.api.ClassRoster;
 import java.util.Collection;
 import java.util.List;
@@ -45,6 +46,14 @@ class JpaClassRoster implements ClassRoster {
     }
     return members.activeOfStudents(studentIds.toArray(Long[]::new)).stream()
         .map(TeachingClassEntityMapper::toMembership)
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<ClassPlace> placesOf(final Long studentId) {
+    return members.placesOf(studentId).stream()
+        .map(row -> new ClassPlace(row.getClassId(), row.getActive()))
         .toList();
   }
 

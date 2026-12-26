@@ -3,6 +3,7 @@ package io.trellis.assessment.application.round.usecase.participants;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.RoundEvents;
@@ -34,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RestrictRoundParticipantsUseCase {
   static final String AUDIT_ACTION = "exam-round.participants-restricted";
 
+  private final MistakeRecorder mistakes;
   private final RoundParticipantRounds rounds;
   private final RoundParticipants participants;
   private final RoundRepository roundRepository;
@@ -76,6 +78,7 @@ public class RestrictRoundParticipantsUseCase {
           participant.taker(),
           why);
     }
+    mistakes.refresh(round);
     return participants.changedOf(round, chosen.keySet());
   }
 }

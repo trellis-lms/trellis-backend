@@ -3652,6 +3652,36 @@
         ],
         "type": "object"
       },
+      "KindCountView": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "SINGLE",
+              "MULTIPLE",
+              "TRUE_FALSE",
+              "STATEMENTS",
+              "FILL_BLANK",
+              "ESSAY",
+              "MATCHING",
+              "ORDERING",
+              "VIDEO_FILL_BLANK",
+              "DICTATION",
+              "SHADOWING",
+              "LISTEN_REPEAT"
+            ],
+            "type": "string"
+          },
+          "misses": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "misses"
+        ],
+        "type": "object"
+      },
       "LatestPracticeView": {
         "properties": {
           "items": {
@@ -5459,6 +5489,352 @@
         ],
         "type": "object"
       },
+      "MistakeAnswerView": {
+        "properties": {
+          "optionIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MistakeOptionView": {
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "correct",
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "MistakeOriginPageView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MistakeOriginView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "type": "object"
+      },
+      "MistakeOriginView": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "attemptId": {
+            "type": "string"
+          },
+          "formerClass": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "setId": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "EXAM",
+              "VIDEO",
+              "OWN_SET"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "formerClass",
+          "key",
+          "note",
+          "source",
+          "title"
+        ],
+        "type": "object"
+      },
+      "MistakePageView": {
+        "properties": {
+          "fixed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MistakeView"
+            },
+            "type": "array"
+          },
+          "open": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fixed",
+          "items",
+          "open",
+          "page",
+          "size",
+          "total"
+        ],
+        "type": "object"
+      },
+      "MistakeQuestionView": {
+        "properties": {
+          "accepted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/MistakeOptionView"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accepted",
+          "options",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "MistakeRetryView": {
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/MistakeView"
+          }
+        },
+        "required": [
+          "correct",
+          "entry"
+        ],
+        "type": "object"
+      },
+      "MistakeSentenceView": {
+        "properties": {
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "language": {
+            "type": "string"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          },
+          "transcriptId": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          },
+          "videoTitle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "endMs",
+          "language",
+          "startMs",
+          "text",
+          "videoId",
+          "videoTitle"
+        ],
+        "type": "object"
+      },
+      "MistakeSummaryView": {
+        "properties": {
+          "hiddenExams": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/KindCountView"
+            },
+            "type": "array"
+          },
+          "recentlyFixed": {
+            "items": {
+              "$ref": "#/components/schemas/MistakeView"
+            },
+            "type": "array"
+          },
+          "resultOnly": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCountView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "hiddenExams",
+          "kinds",
+          "recentlyFixed",
+          "resultOnly",
+          "sources"
+        ],
+        "type": "object"
+      },
+      "MistakeView": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/MistakeAnswerView"
+          },
+          "fixedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "SINGLE",
+              "MULTIPLE",
+              "TRUE_FALSE",
+              "STATEMENTS",
+              "FILL_BLANK",
+              "ESSAY",
+              "MATCHING",
+              "ORDERING",
+              "VIDEO_FILL_BLANK",
+              "DICTATION",
+              "SHADOWING",
+              "LISTEN_REPEAT"
+            ],
+            "type": "string"
+          },
+          "lastMissedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "misses": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "origins": {
+            "items": {
+              "$ref": "#/components/schemas/MistakeOriginView"
+            },
+            "type": "array"
+          },
+          "question": {
+            "$ref": "#/components/schemas/MistakeQuestionView"
+          },
+          "questionId": {
+            "type": "string"
+          },
+          "sentence": {
+            "$ref": "#/components/schemas/MistakeSentenceView"
+          },
+          "setId": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "EXAM",
+              "VIDEO",
+              "OWN_SET"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "OPEN",
+              "FIXED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "lastMissedAt",
+          "misses",
+          "origins",
+          "source",
+          "state"
+        ],
+        "type": "object"
+      },
       "MyCapabilitiesView": {
         "properties": {
           "permissions": {
@@ -6737,6 +7113,26 @@
       "PracticeQuestionRequest": {
         "properties": {
           "content": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "SINGLE",
+              "MULTIPLE",
+              "TRUE_FALSE",
+              "STATEMENTS",
+              "FILL_BLANK",
+              "ESSAY",
+              "MATCHING",
+              "ORDERING",
+              "VIDEO_FILL_BLANK",
+              "DICTATION",
+              "SHADOWING",
+              "LISTEN_REPEAT"
+            ],
             "type": "string"
           }
         },
@@ -8710,6 +9106,34 @@
         "required": [
           "questions",
           "title"
+        ],
+        "type": "object"
+      },
+      "RetryMistakeRequest": {
+        "properties": {
+          "clientRetryId": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "optionIds": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientRetryId"
         ],
         "type": "object"
       },
@@ -10948,6 +11372,32 @@
           "sentence",
           "startMs",
           "videoId"
+        ],
+        "type": "object"
+      },
+      "SourceCountView": {
+        "properties": {
+          "fixed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "open": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "EXAM",
+              "VIDEO",
+              "OWN_SET"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "fixed",
+          "open",
+          "source"
         ],
         "type": "object"
       },
@@ -17817,6 +18267,321 @@
         },
         "tags": [
           "my-live-challenge"
+        ]
+      }
+    },
+    "/api/me/mistakes": {
+      "get": {
+        "operationId": "listMistakes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "enum": [
+                "EXAM",
+                "VIDEO",
+                "OWN_SET"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "OPEN",
+                "FIXED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "RECENT",
+              "enum": [
+                "RECENT",
+                "MOST_MISSED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MistakePageView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-mistake"
+        ]
+      }
+    },
+    "/api/me/mistakes/origins": {
+      "get": {
+        "operationId": "listMistakeOrigins",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "enum": [
+                "EXAM",
+                "VIDEO",
+                "OWN_SET"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MistakeOriginPageView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-mistake"
+        ]
+      }
+    },
+    "/api/me/mistakes/practice": {
+      "get": {
+        "operationId": "getMistakePractice",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "enum": [
+                "EXAM",
+                "VIDEO",
+                "OWN_SET"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entry",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MistakeView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-mistake"
+        ]
+      }
+    },
+    "/api/me/mistakes/summary": {
+      "get": {
+        "operationId": "getMistakeSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MistakeSummaryView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-mistake"
+        ]
+      }
+    },
+    "/api/me/mistakes/{id}/retries": {
+      "post": {
+        "operationId": "retryMistake",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryMistakeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MistakeRetryView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-mistake"
         ]
       }
     },

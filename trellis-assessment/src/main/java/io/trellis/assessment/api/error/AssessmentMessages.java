@@ -32,6 +32,8 @@ public final class AssessmentMessages {
   public static final String DEFAULT_BANK_MISSING = "The default question bank was not created";
 
   public static final String PRACTICE_SET_NOT_FOUND = "Practice set %s not found";
+  public static final String MISTAKE_NOT_FOUND = "Mistake %s was not found";
+  public static final String MISTAKE_RETRY_CONFLICT = "Retry %s was already recorded differently";
   public static final String PRACTICE_RUN_CONFLICT = "Run %s was already recorded differently";
   public static final String FIELD_UNREADABLE = "%s holds a character that cannot be stored";
   public static final String FIELD_OUT_OF_RANGE = "%s is out of range";

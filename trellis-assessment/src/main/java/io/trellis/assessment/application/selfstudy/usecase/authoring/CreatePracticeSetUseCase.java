@@ -47,7 +47,7 @@ public class CreatePracticeSetUseCase {
                 content.title(),
                 content.subject(),
                 content.text(),
-                QuestionIdentity.identifyNew(content.questionContents()),
+                content.described(QuestionIdentity.identifyNew(content.questionContents())),
                 FIRST_VERSION,
                 now,
                 now,

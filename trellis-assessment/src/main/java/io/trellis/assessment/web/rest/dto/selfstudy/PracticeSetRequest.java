@@ -1,5 +1,6 @@
 package io.trellis.assessment.web.rest.dto.selfstudy;
 
+import io.trellis.assessment.api.dto.MistakeKind;
 import io.trellis.assessment.application.selfstudy.validation.PracticeSetContent;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -15,10 +16,22 @@ public record PracticeSetRequest(
     @NotNull String text,
     @NotNull List<@NotNull @Valid PracticeQuestionRequest> questions) {
 
-  public record PracticeQuestionRequest(@NotNull String content) {}
+  /**
+   * {@code kind} and {@code explanation} are what the mistakes notebook shows the question with.
+   */
+  public record PracticeQuestionRequest(
+      @NotNull String content, MistakeKind kind, String explanation) {}
 
   public PracticeSetContent toContent() {
     return new PracticeSetContent(
-        title, subject, text, questions.stream().map(PracticeQuestionRequest::content).toList());
+        title,
+        subject,
+        text,
+        questions.stream()
+            .map(
+                question ->
+                    new PracticeSetContent.Question(
+                        question.content(), question.kind(), question.explanation()))
+            .toList());
   }
 }

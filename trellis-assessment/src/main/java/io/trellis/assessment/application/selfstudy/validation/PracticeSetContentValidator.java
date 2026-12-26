@@ -1,10 +1,14 @@
 package io.trellis.assessment.application.selfstudy.validation;
 
+import io.trellis.assessment.api.dto.MistakeKind;
 import io.trellis.assessment.api.error.AssessmentMessages;
 import io.trellis.assessment.api.error.AssessmentViolationCodes;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.Violations;
+import java.util.EnumSet;
+import java.util.Objects;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,6 +22,14 @@ public class PracticeSetContentValidator implements CommandValidator<PracticeSet
   static final int MAX_CONTENTS = 200_000;
 
   private static final char NUL = 0;
+
+  private static final Set<MistakeKind> OWN_KINDS =
+      EnumSet.of(
+          MistakeKind.SINGLE,
+          MistakeKind.MULTIPLE,
+          MistakeKind.STATEMENTS,
+          MistakeKind.FILL_BLANK,
+          MistakeKind.ESSAY);
 
   @Override
   public void validate(
@@ -41,6 +53,30 @@ public class PracticeSetContentValidator implements CommandValidator<PracticeSet
         AssessmentViolationCodes.TOO_LONG,
         AssessmentMessages.FIELD_TOO_LONG.formatted(
             AssessmentMessages.Fields.QUESTIONS, MAX_CONTENTS));
+    final long explained =
+        content.questions().stream()
+            .map(PracticeSetContent.Question::explanation)
+            .filter(Objects::nonNull)
+            .mapToLong(String::length)
+            .sum();
+    violations.check(
+        explained <= MAX_TEXT,
+        AssessmentMessages.Fields.QUESTIONS,
+        AssessmentViolationCodes.TOO_LONG,
+        AssessmentMessages.FIELD_TOO_LONG.formatted(AssessmentMessages.Fields.QUESTIONS, MAX_TEXT));
+    violations.check(
+        content.questions().stream()
+            .map(PracticeSetContent.Question::kind)
+            .filter(Objects::nonNull)
+            .allMatch(OWN_KINDS::contains),
+        AssessmentMessages.Fields.QUESTIONS,
+        AssessmentViolationCodes.NOT_ALLOWED,
+        AssessmentMessages.FIELD_NOT_ALLOWED.formatted(AssessmentMessages.Fields.QUESTIONS));
+    content.questions().stream()
+        .map(PracticeSetContent.Question::explanation)
+        .filter(Objects::nonNull)
+        .forEach(
+            explanation -> readable(violations, AssessmentMessages.Fields.QUESTIONS, explanation));
     content
         .questionContents()
         .forEach(

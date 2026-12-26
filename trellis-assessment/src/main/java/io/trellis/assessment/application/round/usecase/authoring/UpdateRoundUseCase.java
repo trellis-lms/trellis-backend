@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.link.support.RoundLinks;
+import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundAudiences;
 import io.trellis.assessment.application.round.support.RoundChecks;
@@ -44,6 +45,7 @@ public class UpdateRoundUseCase {
   private final RoundViews views;
   private final RoundClock clock;
   private final RoundLinks links;
+  private final MistakeRecorder mistakes;
 
   @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = AssessmentPermissions.EXAM_ROUND_MANAGE)
@@ -76,6 +78,7 @@ public class UpdateRoundUseCase {
 
     final ExamRound next = round.edited(applied, now);
     roundRepository.update(next);
+    mistakes.refresh(next);
     if (audienceChanged) {
       roundRepository.replaceAudience(next);
     }
