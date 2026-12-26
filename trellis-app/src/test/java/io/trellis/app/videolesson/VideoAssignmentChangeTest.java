@@ -87,6 +87,7 @@ class VideoAssignmentChangeTest {
     val notice = noticesOf(id).getLast();
     assertEquals("DUE_DATE_CHANGED", notice.path("kind").asString());
     assertEquals(2, notice.path("recipientIds").size());
+    assertEquals("Group", notice.path("context").asString());
     assertEquals(List.of("video-assignment.due-changed"), auditActions(id));
   }
 
@@ -147,6 +148,7 @@ class VideoAssignmentChangeTest {
     assertEquals(
         0, read(teacher, "/api/home/teacher").path("lessons").path("data").path("running").asInt());
     assertEquals("ASSIGNMENT_CANCELLED", noticesOf(id).getLast().path("kind").asString());
+    assertEquals("Group", noticesOf(id).getLast().path("context").asString());
     assertEquals(List.of("video-assignment.cancelled"), auditActions(id));
     assertCode(move(teacher, id, in(2)), 409, "VIDEO_ASSIGNMENT_CANCELLED");
     assertCode(cancel(teacher, id), 409, "VIDEO_ASSIGNMENT_CANCELLED");

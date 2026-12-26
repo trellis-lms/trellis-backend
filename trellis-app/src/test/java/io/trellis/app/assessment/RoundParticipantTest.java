@@ -2,6 +2,7 @@ package io.trellis.app.assessment;
 
 import static io.trellis.app.assessment.RoundApi.CLASSES;
 import static io.trellis.app.assessment.RoundApi.ROUNDS;
+import static io.trellis.app.assessment.RoundApi.forStudents;
 import static io.trellis.app.assessment.RoundApi.path;
 import static io.trellis.app.assessment.RoundApi.settings;
 import static io.trellis.app.assessment.RoundApi.with;
@@ -28,6 +29,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.hibernate.SessionFactory;
@@ -96,6 +98,31 @@ class RoundParticipantTest {
     assertEquals(1, after.size());
     assertEquals(2, api.json(api.get(teacher, path(round)), 200).path("classes").size());
     assertEquals(1, api.json(api.get(teacher, path(round)), 200).path("participantCount").asInt());
+  }
+
+  @Test
+  void eachStudentsOpeningAndReminderNameTheirClass() throws Exception {
+    // Given: the first student is in both classes, a third only in the second.
+    val other = api.createClass(teacher, "Class B");
+    val third = api.student();
+    api.join(teacher, other, first);
+    api.join(teacher, other, third);
+
+    // When
+    val round = assign(settings("Named", classId, other));
+    api.json(api.post(teacher, path(round) + "/reminders", Map.of("text", "Hi")), 201);
+
+    // Then
+    val expected = Map.of(first.id(), "Class A", second.id(), "Class A", third.id(), "Class B");
+    assertEquals(expected, classNamesTold(round, "ROUND_OPENED"));
+    assertEquals(expected, classNamesTold(round, "REMINDER"));
+  }
+
+  @Test
+  void aRoundForChosenStudentsNamesTheClassTheTeacherHasThemIn() throws Exception {
+    val round = assign(forStudents(settings("Chosen", classId), second));
+
+    assertEquals(Map.of(second.id(), "Class A"), classNamesTold(round, "ROUND_OPENED"));
   }
 
   @Test
@@ -441,6 +468,26 @@ class RoundParticipantTest {
         path(round) + "/participants/" + student.id() + "/alias",
         teacher.token(),
         body);
+  }
+
+  private Map<Long, String> classNamesTold(final JsonNode round, final String kind) {
+    return jdbc
+        .sql(
+            """
+            SELECT CAST(r.id AS bigint) AS student, e.payload ->> 'context' AS class_name
+              FROM outbox_event e,
+                   jsonb_array_elements_text(e.payload -> 'recipientIds') AS r(id)
+             WHERE e.aggregate_type = 'ExamRound' AND e.aggregate_id = :id
+               AND e.payload ->> 'kind' = :kind
+            """)
+        .param("id", round.path("id").asString())
+        .param("kind", kind)
+        .query()
+        .listOfRows()
+        .stream()
+        .collect(
+            Collectors.toMap(
+                row -> (Long) row.get("student"), row -> (String) row.get("class_name")));
   }
 
   private long reminderNotices(final JsonNode round) {

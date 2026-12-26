@@ -186,6 +186,7 @@ class VideoAssignmentReviewTest {
     assertEquals(1, notices.size());
     assertEquals(text, notices.getFirst().path("note").asString());
     assertEquals("Words", notices.getFirst().path("subject").asString());
+    assertEquals("Group", notices.getFirst().path("context").asString());
     assertEquals(
         List.of(String.valueOf(student.id())),
         List.of(notices.getFirst().path("recipientIds").get(0).asString()));

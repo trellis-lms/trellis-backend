@@ -1,6 +1,8 @@
 package io.trellis.learningcontent.application.videolesson.support;
 
+import io.trellis.classroom.api.ClassAudience;
 import io.trellis.classroom.api.ClassHead;
+import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentHeading;
@@ -23,7 +25,8 @@ import org.springframework.stereotype.Service;
  * Tells students about an assignment. Every notice goes to the outbox in the caller's transaction;
  * a large audience is split into several events. The opening is told once: the assignment is marked
  * opened in that transaction, which must hold the row (new or locked), so assigning and the
- * schedule cannot both send.
+ * schedule cannot both send. The second line of a notice is the class the student got it through,
+ * never the channel of the video.
  */
 @Service
 @RequiredArgsConstructor
@@ -82,25 +85,23 @@ public class VideoAssignmentNotices {
   }
 
   /** Who has the assignment now: the students who see it, before its opening too. */
-  private List<String> studentsOf(final VideoAssignment assignment, final Instant now) {
+  private List<Long> studentsOf(final VideoAssignment assignment, final Instant now) {
     return roster.studentsOf(List.of(assignment), now).get(assignment.id()).stream()
         .filter(student -> !student.formerMember())
         .map(AssignedStudent::studentId)
-        .map(String::valueOf)
         .toList();
   }
 
   /** An archived class hears of no later change, unless the student also has another one. */
-  private List<String> inActiveClasses(
-      final VideoAssignment assignment, final List<String> students) {
+  private List<Long> inActiveClasses(final VideoAssignment assignment, final List<Long> students) {
     final List<Long> active =
         classRoster.classes(assignment.classIds()).values().stream()
             .filter(head -> !head.archived())
             .map(ClassHead::classId)
             .toList();
-    final Set<String> members =
+    final Set<Long> members =
         classRoster.activeMembersOf(active).stream()
-            .map(membership -> String.valueOf(membership.studentId()))
+            .map(ClassMembership::studentId)
             .collect(Collectors.toSet());
     return students.stream().filter(members::contains).toList();
   }
@@ -119,7 +120,7 @@ public class VideoAssignmentNotices {
         ctx,
         assignment,
         InboxItemKind.REMINDER,
-        studentIds.stream().map(String::valueOf).toList(),
+        studentIds,
         text,
         REMINDER_DEDUPE_PREFIX + reminderId,
         now);
@@ -129,7 +130,7 @@ public class VideoAssignmentNotices {
       final RequestContext ctx,
       final VideoAssignment assignment,
       final InboxItemKind kind,
-      final List<String> recipients,
+      final List<Long> recipients,
       final String note,
       final String dedupeKey,
       final Instant now) {
@@ -138,26 +139,30 @@ public class VideoAssignmentNotices {
     }
     final VideoAssignmentHeading heading =
         assignmentRepository.headingsOf(List.of(assignment.id())).get(assignment.id());
-    for (int from = 0; from < recipients.size(); from += MAX_RECIPIENTS) {
-      final InboxDeliveryRequestedV1 notice =
-          new InboxDeliveryRequestedV1(
-              kind,
-              recipients.subList(from, Math.min(from + MAX_RECIPIENTS, recipients.size())),
-              cut(heading.title()),
-              heading.channelName().isBlank() ? null : cut(heading.channelName()),
-              note,
-              InboxTargetType.VIDEO_ASSIGNMENT,
-              assignment.id().toString(),
-              dedupeKey,
-              now);
-      outboxWriter.append(
-          ctx,
-          OutboxMessage.of(
-                  InboxDeliveryRequestedV1.EVENT_TYPE,
-                  VideoAssignment.AGGREGATE_TYPE,
-                  assignment.id().toString(),
-                  notice)
-              .withVersion(InboxDeliveryRequestedV1.EVENT_VERSION));
+    for (final ClassAudience audience :
+        classRoster.audiencesOf(recipients, assignment.classIds())) {
+      final List<String> ids = audience.studentIds().stream().map(String::valueOf).toList();
+      for (int from = 0; from < ids.size(); from += MAX_RECIPIENTS) {
+        final InboxDeliveryRequestedV1 notice =
+            new InboxDeliveryRequestedV1(
+                kind,
+                ids.subList(from, Math.min(from + MAX_RECIPIENTS, ids.size())),
+                cut(heading.title()),
+                audience.className(),
+                note,
+                InboxTargetType.VIDEO_ASSIGNMENT,
+                assignment.id().toString(),
+                dedupeKey,
+                now);
+        outboxWriter.append(
+            ctx,
+            OutboxMessage.of(
+                    InboxDeliveryRequestedV1.EVENT_TYPE,
+                    VideoAssignment.AGGREGATE_TYPE,
+                    assignment.id().toString(),
+                    notice)
+                .withVersion(InboxDeliveryRequestedV1.EVENT_VERSION));
+      }
     }
   }
 
