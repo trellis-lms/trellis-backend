@@ -14,7 +14,8 @@ import java.util.List;
  * never touches the inbox tables.
  *
  * @param recipientIds 1 to 500 {@code users} ids; split a larger group into several events
- * @param context the class or the exam, or null
+ * @param context on a student's notice the class it came from, on a teacher's the class or the
+ *     round, or null
  * @param note the teacher's text on a reminder, or null
  * @param dedupeKey identifies the fact within one kind, so sending it twice gives one item
  */

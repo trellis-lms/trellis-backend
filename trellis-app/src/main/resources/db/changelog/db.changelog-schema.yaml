@@ -192,6 +192,9 @@ databaseChangeLog:
       file: db/changelog/schema/classroom/003-existing-teachers.sql
   - include:
       file: db/changelog/schema/classroom/004-class-post.sql
+  # Notification again: a backfill that reads classroom, lesson and round tables, so it follows them.
+  - include:
+      file: db/changelog/schema/notification/007-inbox-class-context.sql
   # Platform media (ADR 0021): last, because its permissions need identity's tables.
   - include:
       file: db/changelog/schema/platform/media/001-media.sql

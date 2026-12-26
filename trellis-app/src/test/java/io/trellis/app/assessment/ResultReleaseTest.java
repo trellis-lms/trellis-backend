@@ -101,6 +101,15 @@ class ResultReleaseTest {
     // Then
     assertEquals(1, releases(attempt));
     assertEquals(1, notices(attempt, "RESULT_RELEASED"));
+    assertEquals(
+        "Class A",
+        jdbc.sql(
+                "SELECT payload ->> 'context' FROM outbox_event WHERE aggregate_type ="
+                    + " 'ExamAttempt' AND aggregate_id = ? AND payload ->> 'kind' ="
+                    + " 'RESULT_RELEASED'")
+            .param(attempt.path("id").asString())
+            .query(String.class)
+            .single());
   }
 
   @Test

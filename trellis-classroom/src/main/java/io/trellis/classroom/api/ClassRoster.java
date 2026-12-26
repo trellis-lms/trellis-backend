@@ -1,8 +1,12 @@
 package io.trellis.classroom.api;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Rosters for other modules: who is in which class. Every method answers many classes or students
@@ -28,4 +32,38 @@ public interface ClassRoster {
 
   /** The classes that exist among the given ids, by id. */
   Map<Long, ClassHead> classes(Collection<Long> classIds);
+
+  /**
+   * Splits students by the class a notice about work given to {@code classIds} names: of those
+   * classes the student is an active member of, the first that is not archived, else the first, in
+   * the order given. Every student is in exactly one of the audiences.
+   */
+  default List<ClassAudience> audiencesOf(
+      final Collection<Long> studentIds, final List<Long> classIds) {
+    final Map<Long, ClassHead> heads = classes(classIds);
+    final Map<Long, Set<Long>> memberOf =
+        activeClassesOf(studentIds).stream()
+            .collect(
+                Collectors.groupingBy(
+                    ClassMembership::studentId,
+                    Collectors.mapping(ClassMembership::classId, Collectors.toSet())));
+    // A LinkedHashMap, for its null key: the students in none of the classes.
+    final Map<String, List<Long>> byName = new LinkedHashMap<>();
+    for (final Long studentId : studentIds) {
+      final Set<Long> own = memberOf.getOrDefault(studentId, Set.of());
+      final List<ClassHead> shared =
+          classIds.stream().filter(own::contains).map(heads::get).toList();
+      final String name =
+          shared.stream()
+              .filter(head -> !head.archived())
+              .findFirst()
+              .or(() -> shared.stream().findFirst())
+              .map(ClassHead::name)
+              .orElse(null);
+      byName.computeIfAbsent(name, key -> new ArrayList<>()).add(studentId);
+    }
+    return byName.entrySet().stream()
+        .map(entry -> new ClassAudience(entry.getKey(), entry.getValue()))
+        .toList();
+  }
 }

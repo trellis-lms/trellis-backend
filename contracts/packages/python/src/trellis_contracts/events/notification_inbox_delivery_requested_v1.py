@@ -62,7 +62,11 @@ class NotificationInboxDeliveryRequestedV1(BaseModel):
         ),
     ]
     context: Annotated[
-        str | None, Field(description="Where it happened: the class or the exam.", max_length=200)
+        str | None,
+        Field(
+            description="The second line of the item. For a student, the class it came from; for a teacher, the class or the exam round it happened in.",
+            max_length=200,
+        ),
     ] = None
     note: Annotated[
         str | None, Field(description="The teacher's own text on a REMINDER.", max_length=500)

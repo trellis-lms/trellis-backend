@@ -1,9 +1,12 @@
 package io.trellis.assessment.application.round.support;
 
-import io.trellis.assessment.application.round.port.RoundQueries;
+import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.Taker;
+import io.trellis.classroom.api.ClassAudience;
+import io.trellis.classroom.api.ClassHead;
+import io.trellis.classroom.api.ClassRoster;
 import io.trellis.common.context.RequestContext;
 import io.trellis.notification.api.dto.InboxItemKind;
 import io.trellis.notification.api.dto.InboxTargetType;
@@ -15,14 +18,13 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
  * Tells students about a round, and its teacher about a paper, through the outbox, in the
  * transaction that causes it, so opening by hand and by the schedule cannot both send. A large
- * audience is split into several events.
+ * audience is split into several events. The second line of a student's notice is their class.
  */
 @Service
 @RequiredArgsConstructor
@@ -30,7 +32,7 @@ public class RoundNotices {
   static final int MAX_RECIPIENTS = 500;
 
   private final OutboxWriter outboxWriter;
-  private final RoundQueries roundQueries;
+  private final ClassRoster classRoster;
   private final RoundRoster roster;
   private final RoundClock clock;
 
@@ -65,7 +67,16 @@ public class RoundNotices {
     if (told.isEmpty()) {
       return;
     }
-    final String exam = roundQueries.examsOf(List.of(round.id())).get(round.id()).title();
+    final Map<Long, String> classNames =
+        audiencesOf(
+                round, told.stream().map(result -> result.taker().studentId()).distinct().toList())
+            .stream()
+            .filter(audience -> audience.className() != null)
+            .flatMap(
+                audience ->
+                    audience.studentIds().stream()
+                        .map(studentId -> Map.entry(studentId, audience.className())))
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     final Instant now = clock.now();
     for (final ReleasedResult result : told) {
       final String id = result.attemptId().toString();
@@ -74,7 +85,7 @@ public class RoundNotices {
               InboxItemKind.RESULT_RELEASED,
               List.of(result.taker().studentIdText()),
               round.settings().name(),
-              exam,
+              classNames.get(result.taker().studentId()),
               null,
               InboxTargetType.EXAM_ATTEMPT,
               id,
@@ -128,39 +139,49 @@ public class RoundNotices {
       final Collection<Long> studentIds,
       final String note,
       final String dedupeKey) {
-    final List<String> recipients = studentIds.stream().map(String::valueOf).toList();
-    if (recipients.isEmpty()) {
+    if (studentIds.isEmpty()) {
       return;
     }
-    final String exam = roundQueries.examsOf(List.of(round.id())).get(round.id()).title();
     final Instant now = clock.now();
-    final Map<Integer, List<String>> batches =
-        IntStream.range(0, recipients.size())
-            .boxed()
-            .collect(
-                Collectors.groupingBy(
-                    index -> index / MAX_RECIPIENTS,
-                    Collectors.mapping(recipients::get, Collectors.toList())));
-    for (final List<String> batch : batches.values()) {
-      final InboxDeliveryRequestedV1 notice =
-          new InboxDeliveryRequestedV1(
-              kind,
-              batch,
-              round.settings().name(),
-              exam,
-              note,
-              InboxTargetType.EXAM_ROUND,
-              round.id().toString(),
-              dedupeKey,
-              now);
-      outboxWriter.append(
-          ctx,
-          OutboxMessage.of(
-                  InboxDeliveryRequestedV1.EVENT_TYPE,
-                  ExamRound.AGGREGATE_TYPE,
-                  round.id().toString(),
-                  notice)
-              .withVersion(InboxDeliveryRequestedV1.EVENT_VERSION));
+    for (final ClassAudience audience : audiencesOf(round, studentIds)) {
+      final List<String> ids = audience.studentIds().stream().map(String::valueOf).toList();
+      for (int from = 0; from < ids.size(); from += MAX_RECIPIENTS) {
+        final InboxDeliveryRequestedV1 notice =
+            new InboxDeliveryRequestedV1(
+                kind,
+                ids.subList(from, Math.min(from + MAX_RECIPIENTS, ids.size())),
+                round.settings().name(),
+                audience.className(),
+                note,
+                InboxTargetType.EXAM_ROUND,
+                round.id().toString(),
+                dedupeKey,
+                now);
+        outboxWriter.append(
+            ctx,
+            OutboxMessage.of(
+                    InboxDeliveryRequestedV1.EVENT_TYPE,
+                    ExamRound.AGGREGATE_TYPE,
+                    round.id().toString(),
+                    notice)
+                .withVersion(InboxDeliveryRequestedV1.EVENT_VERSION));
+      }
     }
+  }
+
+  /**
+   * A round for chosen students was given to no class, so theirs among the teacher's classes is
+   * named, the oldest first.
+   */
+  private List<ClassAudience> audiencesOf(
+      final ExamRound round, final Collection<Long> studentIds) {
+    final List<Long> classIds =
+        round.settings().audience() == RoundAudience.CLASSES
+            ? round.settings().classIds()
+            : classRoster.ownedBy(round.ownerId()).stream()
+                .map(ClassHead::classId)
+                .sorted()
+                .toList();
+    return classRoster.audiencesOf(studentIds, classIds);
   }
 }

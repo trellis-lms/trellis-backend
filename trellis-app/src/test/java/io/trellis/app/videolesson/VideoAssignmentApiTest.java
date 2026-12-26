@@ -30,13 +30,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
 import lombok.RequiredArgsConstructor;
@@ -373,6 +376,58 @@ class VideoAssignmentApiTest {
   }
 
   @Test
+  void eachStudentsNoticeNamesTheClassTheyGotTheLessonThrough() throws Exception {
+    // Given: one student in both classes and one only in the second.
+    val teacher = api.teacher();
+    val morning = api.createClass(teacher, "Morning");
+    val evening = api.createClass(teacher, "Evening");
+    val both = api.person(LEARNER_ROLE);
+    val late = api.person(LEARNER_ROLE);
+    api.join(teacher, morning, both);
+    api.join(teacher, evening, both);
+    api.join(teacher, evening, late);
+    val lesson = api.savedLesson(teacher, "Shared");
+
+    // When: the evening class is named first.
+    val id =
+        api.json(api.assign(teacher, lesson, terms(now(), in(2), evening, morning)), 201)
+            .path("id")
+            .asString();
+
+    // Then: the order of the assignment decides for the student in both.
+    val told = new HashMap<String, String>();
+    for (val notice : noticesOf(id)) {
+      notice
+          .path("recipientIds")
+          .forEach(recipient -> told.put(recipient.asString(), notice.path("context").asString()));
+    }
+    assertEquals(
+        Map.of(String.valueOf(both.id()), "Evening", String.valueOf(late.id()), "Evening"), told);
+
+    // When: the morning class is named first, so the two students are told apart.
+    val next =
+        api.json(
+                api.assign(
+                    teacher,
+                    api.savedLesson(teacher, "Shared again"),
+                    terms(now(), in(2), morning, evening)),
+                201)
+            .path("id")
+            .asString();
+
+    // Then
+    assertEquals(
+        Set.of("Morning " + both.id(), "Evening " + late.id()),
+        noticesOf(next).stream()
+            .map(
+                notice ->
+                    notice.path("context").asString()
+                        + " "
+                        + notice.path("recipientIds").get(0).asString())
+            .collect(Collectors.toSet()));
+  }
+
+  @Test
   void aScheduledOpeningIsAnnouncedOnceEvenWhileRunsAndAnAssignmentRace() throws Exception {
     // Given
     val teacher = api.teacher();
@@ -413,7 +468,7 @@ class VideoAssignmentApiTest {
     assertEquals("ROUND_OPENED", notice.path("kind").asString());
     assertEquals("VIDEO_ASSIGNMENT", notice.path("targetType").asString());
     assertEquals("Scheduled", notice.path("subject").asString());
-    assertEquals("Sample channel", notice.path("context").asString());
+    assertEquals("Group", notice.path("context").asString());
     assertEquals("video-assignment-" + id, notice.path("dedupeKey").asString());
     assertEquals(1, notice.path("recipientIds").size());
     assertEquals(String.valueOf(student.id()), notice.path("recipientIds").get(0).asString());
