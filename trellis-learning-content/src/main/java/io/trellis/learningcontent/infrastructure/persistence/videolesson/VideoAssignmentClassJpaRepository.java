@@ -15,7 +15,7 @@ public interface VideoAssignmentClassJpaRepository
           SELECT DISTINCT c.class_id
             FROM video_assignment a
             JOIN video_assignment_class c ON c.assignment_id = a.id
-           WHERE a.owner_id = :ownerId
+           WHERE a.owner_id = :ownerId AND a.cancelled_at IS NULL
           """,
       nativeQuery = true)
   List<Long> findClassIdsOfOwner(@Param("ownerId") long ownerId);

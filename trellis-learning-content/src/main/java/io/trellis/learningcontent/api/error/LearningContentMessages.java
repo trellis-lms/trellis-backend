@@ -97,6 +97,9 @@ public final class LearningContentMessages {
   public static final String VIDEO_ASSIGNMENT_EMBED_REFUSED =
       "The video of lesson %s cannot be played outside YouTube";
   public static final String VIDEO_ASSIGNMENT_NOT_OPEN = "Video assignment %s opens at %s";
+  public static final String VIDEO_ASSIGNMENT_CANCELLED = "Video assignment %s was cancelled";
+  public static final String VIDEO_ASSIGNMENT_CHANGED =
+      "Video assignment %s was changed elsewhere; read it again";
   public static final String VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED = "Step %s was not assigned";
   public static final String VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND = "Sentence %s not found";
   public static final String VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND = "Student %s not found";

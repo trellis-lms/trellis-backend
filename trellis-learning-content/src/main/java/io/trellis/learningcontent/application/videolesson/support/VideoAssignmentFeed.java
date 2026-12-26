@@ -74,7 +74,10 @@ public class VideoAssignmentFeed implements AssignmentFeed, LearnerLessonCounts 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS, fallback = "noItems")
   public List<AssignmentItem> itemsOf(final Long studentId, final List<Long> ids) {
     final List<ClassMembership> memberships = classRoster.activeClassesOf(List.of(studentId));
-    final List<VideoAssignment> assignments = assignmentRepository.ofIds(ids);
+    final List<VideoAssignment> assignments =
+        assignmentRepository.ofIds(ids).stream()
+            .filter(assignment -> !assignment.isCancelled())
+            .toList();
     if (memberships.isEmpty() || assignments.isEmpty()) {
       return List.of();
     }

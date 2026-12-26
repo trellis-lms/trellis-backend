@@ -9,6 +9,7 @@ import java.time.Instant;
  *
  * @param classId the first of the assignment's classes the student is in; null for a former member
  * @param formerMember in none of the classes any more, listed because work was done
+ * @param started whether the student has done anything in the lesson
  * @param finishedAt when the lesson counted as finished, or null
  * @param quiz where the student stands with the exam, or null when the lesson has none
  */
@@ -16,6 +17,7 @@ public record AssignedStudent(
     Long studentId,
     Long classId,
     boolean formerMember,
+    boolean started,
     RosterStatus status,
     Instant finishedAt,
     QuizState quiz) {

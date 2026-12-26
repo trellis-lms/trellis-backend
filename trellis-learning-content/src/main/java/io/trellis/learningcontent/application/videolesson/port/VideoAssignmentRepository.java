@@ -9,7 +9,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Lists are newest first. Every method is one query per table, whatever the number of ids. */
+/**
+ * Lists are newest first. Every method is one query per table, whatever the number of ids.
+ * Cancelled assignments come only by id and in the two paged lists, where the teacher reads them;
+ * every other list feeds figures and rules, which they are not part of.
+ */
 public interface VideoAssignmentRepository {
   /** Stores a new assignment with its classes and returns it with its id. */
   VideoAssignment create(VideoAssignment assignment);
@@ -49,6 +53,18 @@ public interface VideoAssignmentRepository {
   List<VideoAssignment> lockUnopened(Instant now, int limit);
 
   void markOpened(long id, Instant now);
+
+  /**
+   * Holds an assignment against being changed or cancelled until the transaction ends. False when
+   * it is cancelled. Any number of callers hold it at once.
+   */
+  boolean holdUncancelled(long id);
+
+  /** False when the version moved on or the assignment is cancelled. */
+  boolean changeDue(long id, long version, Instant dueAt);
+
+  /** False when the version moved on or the assignment is already cancelled. */
+  boolean cancel(long id, long version, Instant now);
 
   List<AssignmentProgress> progressOf(Collection<Long> assignmentIds);
 

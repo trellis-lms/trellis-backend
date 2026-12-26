@@ -1,5 +1,7 @@
 package io.trellis.learningcontent.application.videolesson.support;
 
+import io.trellis.classroom.api.ClassHead;
+import io.trellis.classroom.api.ClassRoster;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentHeading;
 import io.trellis.learningcontent.application.videolesson.port.VideoAssignmentRepository;
@@ -12,13 +14,16 @@ import io.trellis.platform.events.outbox.OutboxMessage;
 import io.trellis.platform.events.outbox.OutboxWriter;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * Tells students that an assignment opened, once: the notices go to the outbox and the assignment
- * is marked opened in the caller's transaction, which must hold the row (new or locked), so
- * assigning and the schedule cannot both send. A large audience is split into several events.
+ * Tells students about an assignment. Every notice goes to the outbox in the caller's transaction;
+ * a large audience is split into several events. The opening is told once: the assignment is marked
+ * opened in that transaction, which must hold the row (new or locked), so assigning and the
+ * schedule cannot both send.
  */
 @Service
 @RequiredArgsConstructor
@@ -31,24 +36,73 @@ public class VideoAssignmentNotices {
 
   private final OutboxWriter outboxWriter;
   private final AssignmentRoster roster;
+  private final ClassRoster classRoster;
   private final VideoAssignmentRepository assignmentRepository;
 
   public void open(final RequestContext ctx, final VideoAssignment assignment, final Instant now) {
     assignmentRepository.markOpened(assignment.id(), now);
-    final List<String> recipients =
-        roster.studentsOf(List.of(assignment), now).get(assignment.id()).stream()
-            .filter(student -> !student.formerMember())
-            .map(AssignedStudent::studentId)
-            .map(String::valueOf)
-            .toList();
     send(
         ctx,
         assignment,
         InboxItemKind.ROUND_OPENED,
-        recipients,
+        studentsOf(assignment, now),
         null,
         DEDUPE_PREFIX + assignment.id(),
         now);
+  }
+
+  /**
+   * @param assignment with the new due date, so the students who have it now are told
+   */
+  public void dueChanged(
+      final RequestContext ctx, final VideoAssignment assignment, final Instant now) {
+    send(
+        ctx,
+        assignment,
+        InboxItemKind.DUE_DATE_CHANGED,
+        inActiveClasses(assignment, studentsOf(assignment, now)),
+        null,
+        DEDUPE_PREFIX + assignment.id() + "-due-" + assignment.version(),
+        now);
+  }
+
+  /**
+   * @param assignment as it was before the cancellation
+   */
+  public void cancelled(
+      final RequestContext ctx, final VideoAssignment assignment, final Instant now) {
+    send(
+        ctx,
+        assignment,
+        InboxItemKind.ASSIGNMENT_CANCELLED,
+        inActiveClasses(assignment, studentsOf(assignment, now)),
+        null,
+        DEDUPE_PREFIX + assignment.id() + "-cancelled",
+        now);
+  }
+
+  /** Who has the assignment now: the students who see it, before its opening too. */
+  private List<String> studentsOf(final VideoAssignment assignment, final Instant now) {
+    return roster.studentsOf(List.of(assignment), now).get(assignment.id()).stream()
+        .filter(student -> !student.formerMember())
+        .map(AssignedStudent::studentId)
+        .map(String::valueOf)
+        .toList();
+  }
+
+  /** An archived class hears of no later change, unless the student also has another one. */
+  private List<String> inActiveClasses(
+      final VideoAssignment assignment, final List<String> students) {
+    final List<Long> active =
+        classRoster.classes(assignment.classIds()).values().stream()
+            .filter(head -> !head.archived())
+            .map(ClassHead::classId)
+            .toList();
+    final Set<String> members =
+        classRoster.activeMembersOf(active).stream()
+            .map(membership -> String.valueOf(membership.studentId()))
+            .collect(Collectors.toSet());
+    return students.stream().filter(members::contains).toList();
   }
 
   /**

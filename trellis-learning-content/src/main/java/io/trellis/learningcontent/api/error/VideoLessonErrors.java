@@ -74,11 +74,23 @@ public final class VideoLessonErrors {
         LearningContentMessages.VIDEO_ASSIGNMENT_NOT_OPEN.formatted(id, opensAt));
   }
 
-  /** The student still reads the lesson, but writes nothing. */
+  /** The student still reads the lesson but writes nothing, and the teacher changes nothing. */
   public static TrellisException classesArchived(final String id) {
     return new TrellisException(
         VideoLessonErrorCode.VIDEO_ASSIGNMENT_CLASS_ARCHIVED,
         LearningContentMessages.VIDEO_ASSIGNMENT_CLASSES_ARCHIVED.formatted(id));
+  }
+
+  public static TrellisException assignmentCancelled(final String id) {
+    return new TrellisException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_CANCELLED,
+        LearningContentMessages.VIDEO_ASSIGNMENT_CANCELLED.formatted(id));
+  }
+
+  public static TrellisException assignmentChanged(final String id) {
+    return new TrellisException(
+        VideoLessonErrorCode.VIDEO_ASSIGNMENT_CHANGED,
+        LearningContentMessages.VIDEO_ASSIGNMENT_CHANGED.formatted(id));
   }
 
   public static TrellisException stepNotAssigned(final String step) {

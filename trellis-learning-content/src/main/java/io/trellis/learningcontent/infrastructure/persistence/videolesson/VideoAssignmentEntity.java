@@ -60,4 +60,11 @@ public class VideoAssignmentEntity {
 
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
+
+  @Column(name = "cancelled_at")
+  private Instant cancelledAt;
+
+  // Moved by the guarded statements of the repository, not by JPA.
+  @Column(name = "version", nullable = false)
+  private long version;
 }

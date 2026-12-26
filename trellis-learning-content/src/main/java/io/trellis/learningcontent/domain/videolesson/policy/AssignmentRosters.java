@@ -15,7 +15,8 @@ import java.util.stream.Collectors;
 /**
  * Who an assignment is for. Nobody is copied in: an assigned student is an active member of one of
  * its classes who joined at or before the due date, or an active member who already has progress.
- * Someone in two of the classes counts once. Whoever did some work and left is a former member.
+ * Someone in two of the classes counts once. Whoever did some work and left is a former member. A
+ * cancelled assignment is read as it stood when it was cancelled.
  */
 public final class AssignmentRosters {
   private AssignmentRosters() {}
@@ -51,14 +52,20 @@ public final class AssignmentRosters {
     final Map<Long, AssignedStudent> students = new LinkedHashMap<>();
     final Map<Long, Long> present = new LinkedHashMap<>();
 
+    final Instant asOf = assignment.isCancelled() ? assignment.cancelledAt() : now;
+    final Instant joinedBy =
+        assignment.isCancelled() && assignment.cancelledAt().isBefore(assignment.dueAt())
+            ? assignment.cancelledAt()
+            : assignment.dueAt();
+
     for (final Long classId : assignment.classIds()) {
       for (final Member member : byClass.getOrDefault(classId, List.of())) {
         present.putIfAbsent(member.studentId(), classId);
         final AssignmentProgress row = rows.get(member.studentId());
-        if (row != null || !member.joinedAt().isAfter(assignment.dueAt())) {
+        if (row != null || !member.joinedAt().isAfter(joinedBy)) {
           students.putIfAbsent(
               member.studentId(),
-              student(assignment, member.studentId(), classId, false, row, quizzes, now));
+              student(assignment, member.studentId(), classId, false, row, quizzes, asOf));
         }
       }
     }
@@ -67,7 +74,8 @@ public final class AssignmentRosters {
     rows.values().stream()
         .filter(row -> !present.containsKey(row.studentId()))
         .forEach(
-            row -> roster.add(student(assignment, row.studentId(), null, true, row, quizzes, now)));
+            row ->
+                roster.add(student(assignment, row.studentId(), null, true, row, quizzes, asOf)));
     return roster;
   }
 
@@ -85,6 +93,7 @@ public final class AssignmentRosters {
         studentId,
         classId,
         former,
+        row != null,
         RosterStatus.of(row != null, completedAt, quiz, assignment.dueAt(), now),
         QuizStanding.finishedAt(completedAt, quiz),
         quiz == null ? null : quiz.state());

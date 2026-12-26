@@ -37,13 +37,19 @@ public final class AssignmentRules {
         LessonContentRules.REQUIRED,
         "choose at least one step");
     checkTime(terms.opensAt(), FIELD_OPENS, violations);
-    checkTime(terms.dueAt(), FIELD_DUE, violations);
+    checkDue(terms.opensAt(), terms.dueAt(), now, violations);
+  }
+
+  /** A due date, first set or moved: after the opening time and still ahead. */
+  public static void checkDue(
+      final Instant opensAt, final Instant dueAt, final Instant now, final Violations violations) {
+    checkTime(dueAt, FIELD_DUE, violations);
     violations.check(
-        terms.dueAt().isAfter(terms.opensAt()),
+        dueAt.isAfter(opensAt),
         FIELD_DUE,
         LessonContentRules.OUT_OF_RANGE,
         "the due date must be after the opening time");
-    violations.check(terms.dueAt().isAfter(now), FIELD_DUE, WINDOW, "the due date has passed");
+    violations.check(dueAt.isAfter(now), FIELD_DUE, WINDOW, "the due date has passed");
   }
 
   private static void checkTime(

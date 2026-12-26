@@ -2,6 +2,7 @@ package io.trellis.learningcontent.infrastructure.persistence.videolesson;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -16,18 +17,23 @@ public interface VideoAssignmentJpaRepository extends JpaRepository<VideoAssignm
   List<VideoAssignmentEntity> findOfIds(@Param("ids") Long[] ids);
 
   @Query(
-      value = "SELECT a.* FROM video_assignment a WHERE a.owner_id = :ownerId ORDER BY a.id DESC",
+      value =
+          "SELECT a.* FROM video_assignment a WHERE a.owner_id = :ownerId AND a.cancelled_at IS NULL"
+              + " ORDER BY a.id DESC",
       nativeQuery = true)
   List<VideoAssignmentEntity> findOfOwner(@Param("ownerId") long ownerId);
 
   @Query(
-      value = "SELECT a.* FROM video_assignment a WHERE a.lesson_id = :lessonId ORDER BY a.id DESC",
+      value =
+          "SELECT a.* FROM video_assignment a WHERE a.lesson_id = :lessonId AND a.cancelled_at IS NULL"
+              + " ORDER BY a.id DESC",
       nativeQuery = true)
   List<VideoAssignmentEntity> findOfLesson(@Param("lessonId") long lessonId);
 
   @Query(
       value =
-          "SELECT a.* FROM video_assignment a WHERE a.lesson_id = ANY(:lessonIds) ORDER BY a.id DESC",
+          "SELECT a.* FROM video_assignment a WHERE a.lesson_id = ANY(:lessonIds)"
+              + " AND a.cancelled_at IS NULL ORDER BY a.id DESC",
       nativeQuery = true)
   List<VideoAssignmentEntity> findOfLessons(@Param("lessonIds") Long[] lessonIds);
 
@@ -36,7 +42,7 @@ public interface VideoAssignmentJpaRepository extends JpaRepository<VideoAssignm
           """
           SELECT a.*
             FROM video_assignment a
-           WHERE a.owner_id = :ownerId AND a.due_at < :now
+           WHERE a.owner_id = :ownerId AND a.due_at < :now AND a.cancelled_at IS NULL
            ORDER BY a.id DESC
           """,
       nativeQuery = true)
@@ -49,7 +55,7 @@ public interface VideoAssignmentJpaRepository extends JpaRepository<VideoAssignm
           SELECT a.*
             FROM video_assignment a
             JOIN video_assignment_class c ON c.assignment_id = a.id
-           WHERE c.class_id = :classId
+           WHERE c.class_id = :classId AND a.cancelled_at IS NULL
            ORDER BY a.id DESC
           """,
       nativeQuery = true)
@@ -60,7 +66,7 @@ public interface VideoAssignmentJpaRepository extends JpaRepository<VideoAssignm
           """
           SELECT a.*
             FROM video_assignment a
-           WHERE a.opened_at IS NULL AND a.opens_at <= :now
+           WHERE a.opened_at IS NULL AND a.cancelled_at IS NULL AND a.opens_at <= :now
            ORDER BY a.opens_at, a.id
            LIMIT :limit
              FOR UPDATE SKIP LOCKED
@@ -71,6 +77,40 @@ public interface VideoAssignmentJpaRepository extends JpaRepository<VideoAssignm
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(value = "UPDATE video_assignment SET opened_at = :now WHERE id = :id", nativeQuery = true)
   int markOpened(@Param("id") long id, @Param("now") Instant now);
+
+  @Query(
+      value =
+          """
+          SELECT a.id
+            FROM video_assignment a
+           WHERE a.id = :id AND a.cancelled_at IS NULL
+             FOR SHARE
+          """,
+      nativeQuery = true)
+  Optional<Long> holdUncancelled(@Param("id") long id);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE video_assignment
+             SET due_at = :dueAt, version = version + 1
+           WHERE id = :id AND version = :version AND cancelled_at IS NULL
+          """,
+      nativeQuery = true)
+  int changeDue(
+      @Param("id") long id, @Param("version") long version, @Param("dueAt") Instant dueAt);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE video_assignment
+             SET cancelled_at = :now, version = version + 1
+           WHERE id = :id AND version = :version AND cancelled_at IS NULL
+          """,
+      nativeQuery = true)
+  int cancel(@Param("id") long id, @Param("version") long version, @Param("now") Instant now);
 
   @Query(
       value =
@@ -88,7 +128,8 @@ public interface VideoAssignmentJpaRepository extends JpaRepository<VideoAssignm
       value =
           """
           SELECT a.* FROM video_assignment a
-           WHERE EXISTS (SELECT 1 FROM video_assignment_class c
+           WHERE a.cancelled_at IS NULL
+             AND EXISTS (SELECT 1 FROM video_assignment_class c
                           WHERE c.assignment_id = a.id AND c.class_id = ANY(:classIds))
           """,
       nativeQuery = true)

@@ -31,6 +31,13 @@ public enum VideoLessonErrorCode implements ErrorCode {
   VIDEO_ASSIGNMENT_ALREADY_GIVEN(ErrorCategory.CONFLICT, "The class already has this lesson"),
   /** Before the opening time a student reads the plan of the lesson and writes nothing. */
   VIDEO_ASSIGNMENT_NOT_OPEN(ErrorCategory.CONFLICT, "The lesson is not open yet"),
+  /**
+   * A cancelled assignment takes no further change or reminder, and its students can no longer open
+   * it.
+   */
+  VIDEO_ASSIGNMENT_CANCELLED(ErrorCategory.CONFLICT, "The assignment was cancelled"),
+  /** Changed by another request since this one read it. */
+  VIDEO_ASSIGNMENT_CHANGED(ErrorCategory.CONFLICT, "The assignment was changed elsewhere"),
   VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED(ErrorCategory.CONFLICT, "The step was not assigned"),
   /** Not a key sentence of the lesson. */
   VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Sentence not found"),

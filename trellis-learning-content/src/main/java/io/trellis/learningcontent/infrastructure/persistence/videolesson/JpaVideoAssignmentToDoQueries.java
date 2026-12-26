@@ -55,7 +55,8 @@ class JpaVideoAssignmentToDoQueries implements VideoAssignmentToDoQueries {
           FROM video_assignment a
           LEFT JOIN video_assignment_progress p
             ON p.assignment_id = a.id AND p.student_id = :studentId
-         WHERE EXISTS (SELECT 1 FROM video_assignment_class c
+         WHERE a.cancelled_at IS NULL
+           AND EXISTS (SELECT 1 FROM video_assignment_class c
                          JOIN unnest(CAST(:classIds AS bigint[]),
                                      CAST(CAST(:joinedAt AS text[]) AS timestamptz[]))
                                 AS j(class_id, joined_at)

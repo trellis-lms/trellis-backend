@@ -6,6 +6,8 @@ import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.common.page.CursorPage;
 import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
 import io.trellis.learningcontent.application.videolesson.usecase.assigning.AssignVideoLessonUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.assigning.CancelVideoAssignmentUseCase;
+import io.trellis.learningcontent.application.videolesson.usecase.assigning.ChangeVideoAssignmentDueUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetAssignmentStudentUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetClassCardFiguresUseCase;
 import io.trellis.learningcontent.application.videolesson.usecase.reviewing.GetVideoAssignmentUseCase;
@@ -22,6 +24,7 @@ import io.trellis.learningcontent.application.videolesson.view.VideoAssignmentVi
 import io.trellis.learningcontent.domain.videolesson.value.RosterStatus;
 import io.trellis.learningcontent.web.rest.dto.videolesson.AssignVideoLessonRequest;
 import io.trellis.learningcontent.web.rest.dto.videolesson.AssignmentStudentPage;
+import io.trellis.learningcontent.web.rest.dto.videolesson.ChangeVideoAssignmentDueRequest;
 import io.trellis.learningcontent.web.rest.dto.videolesson.RemindVideoAssignmentRequest;
 import io.trellis.learningcontent.web.rest.dto.videolesson.VideoAssignmentPage;
 import jakarta.validation.Valid;
@@ -32,6 +35,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -55,6 +59,8 @@ class VideoAssignmentController {
   private final GetAssignmentStudentUseCase getStudent;
   private final ListAssignmentStudentsUseCase listStudents;
   private final RemindVideoAssignmentUseCase remind;
+  private final ChangeVideoAssignmentDueUseCase changeDue;
+  private final CancelVideoAssignmentUseCase cancel;
   private final GetClassCardFiguresUseCase getCardFigures;
 
   @GetMapping(OF_LESSON)
@@ -133,6 +139,22 @@ class VideoAssignmentController {
           final String idempotencyKey,
       @Valid @RequestBody final RemindVideoAssignmentRequest request) {
     return remind.execute(ctx, id, request.studentIds(), request.text(), idempotencyKey);
+  }
+
+  @PutMapping(BASE_PATH + "/{id}/due-date")
+  @RateLimited(policy = VideoRateLimitPolicies.LESSON_WRITE)
+  public VideoAssignmentView changeVideoAssignmentDueDate(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @Valid @RequestBody final ChangeVideoAssignmentDueRequest request) {
+    return changeDue.execute(ctx, id, request.dueAt());
+  }
+
+  @PostMapping(BASE_PATH + "/{id}/cancel")
+  @RateLimited(policy = VideoRateLimitPolicies.LESSON_WRITE)
+  public VideoAssignmentView cancelVideoAssignment(
+      final RequestContext ctx, @PathVariable final String id) {
+    return cancel.execute(ctx, id);
   }
 
   private static VideoAssignmentPage pageOf(final CursorPage<VideoAssignmentView> page) {

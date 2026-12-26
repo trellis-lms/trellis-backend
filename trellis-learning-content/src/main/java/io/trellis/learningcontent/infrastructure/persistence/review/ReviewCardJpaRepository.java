@@ -75,7 +75,7 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
             SELECT DISTINCT a.lesson_id
               FROM video_assignment_class ac
               JOIN video_assignment a ON a.id = ac.assignment_id
-             WHERE ac.class_id = :classId AND a.opens_at <= :now
+             WHERE ac.class_id = :classId AND a.opens_at <= :now AND a.cancelled_at IS NULL
           ), held AS (
             SELECT c.id, c.learner_id,
                    CAST((CAST(:now AS timestamptz) AT TIME ZONE v.time_zone) - INTERVAL '4 hours'

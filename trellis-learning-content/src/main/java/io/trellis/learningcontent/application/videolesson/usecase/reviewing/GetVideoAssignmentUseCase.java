@@ -65,7 +65,8 @@ public class GetVideoAssignmentUseCase {
     return new VideoAssignmentDetailView(
         views.of(List.of(assignment), students).getFirst(),
         VideoLessonMapper.toLessonContentView(content),
-        VideoAssignmentMapper.toRosterCountsView(roster, !assignment.opensAt().isAfter(now)),
+        VideoAssignmentMapper.toRosterCountsView(
+            roster, !assignment.isCancelled() && !assignment.opensAt().isAfter(now)),
         figures.stream().map(VideoAssignmentMapper::toSentenceFiguresView).toList(),
         WeakSentences.of(figures),
         reminderRepository.of(assignment.id()).stream()

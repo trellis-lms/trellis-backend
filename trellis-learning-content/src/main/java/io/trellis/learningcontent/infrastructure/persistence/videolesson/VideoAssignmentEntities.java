@@ -34,7 +34,9 @@ final class VideoAssignmentEntities {
         steps,
         entity.getQuizRoundId(),
         entity.getOpenedAt(),
-        entity.getCreatedAt());
+        entity.getCreatedAt(),
+        entity.getCancelledAt(),
+        entity.getVersion());
   }
 
   static VideoAssignmentEntity toEntity(final VideoAssignment assignment) {
@@ -50,6 +52,8 @@ final class VideoAssignmentEntities {
     entity.setQuizRoundId(assignment.quizRoundId());
     entity.setOpenedAt(assignment.openedAt());
     entity.setCreatedAt(assignment.createdAt());
+    entity.setCancelledAt(assignment.cancelledAt());
+    entity.setVersion(assignment.version());
     return entity;
   }
 
