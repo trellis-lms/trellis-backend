@@ -7,7 +7,7 @@ import io.trellis.common.error.NotFoundException;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.application.port.PreviewSessionRepository;
-import io.trellis.identity.application.support.PreviewCallers;
+import io.trellis.identity.application.support.SelfCallers;
 import io.trellis.identity.domain.preview.PreviewSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,7 +29,7 @@ public class EndPreviewUseCase {
       aggregateId = "#id")
   @Observed(name = "identity.preview.end")
   public void execute(final RequestContext ctx, final long id) {
-    final Long userId = PreviewCallers.userIdOf(ctx);
+    final Long userId = SelfCallers.userIdOf(ctx);
     final PreviewSession session =
         previewSessionRepository
             .findById(id)

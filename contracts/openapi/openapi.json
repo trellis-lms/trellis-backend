@@ -2976,6 +2976,43 @@
         ],
         "type": "object"
       },
+      "GuidePreferenceView": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "TEACHER",
+              "STUDENT"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "key",
+          "role"
+        ],
+        "type": "object"
+      },
+      "GuidePreferencesView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GuidePreferenceView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "HiddenVideoPageView": {
         "properties": {
           "items": {
@@ -3459,6 +3496,22 @@
         },
         "required": [
           "recent"
+        ],
+        "type": "object"
+      },
+      "ImportHiddenGuidesRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -11379,6 +11432,17 @@
         ],
         "type": "object"
       },
+      "SetGuidePreferenceRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
       "SetVideoVisibilityRequest": {
         "properties": {
           "hidden": {
@@ -18315,6 +18379,138 @@
         },
         "tags": [
           "my-exam-link"
+        ]
+      }
+    },
+    "/api/me/guides": {
+      "get": {
+        "operationId": "listMyGuides",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuidePreferencesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-guide"
+        ]
+      }
+    },
+    "/api/me/guides/import": {
+      "post": {
+        "operationId": "importMyHiddenGuides",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportHiddenGuidesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuidePreferencesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-guide"
+        ]
+      }
+    },
+    "/api/me/guides/{role}/{key}": {
+      "put": {
+        "operationId": "setMyGuide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "role",
+            "required": true,
+            "schema": {
+              "enum": [
+                "TEACHER",
+                "STUDENT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGuidePreferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuidePreferenceView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-guide"
         ]
       }
     },

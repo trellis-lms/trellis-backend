@@ -122,4 +122,16 @@ public final class IdentityErrors {
     return new TrellisException(
         IdentityErrorCode.USER_NOT_DISABLED, "This account is not suspended");
   }
+
+  public static TrellisException guideKeyInvalid() {
+    return new TrellisException(
+        IdentityErrorCode.GUIDE_KEY_INVALID,
+        "A guide key is lowercase letters, digits and hyphens, at most 64 characters");
+  }
+
+  public static TrellisException guideLimitReached() {
+    return new TrellisException(
+        IdentityErrorCode.GUIDE_LIMIT_REACHED,
+        "This account already stores the most guides it can");
+  }
 }

@@ -1473,6 +1473,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyGuides"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/guides/{role}/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setMyGuide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/guides/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importMyHiddenGuides"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/live-challenges": {
         parameters: {
             query?: never;
@@ -4483,6 +4531,15 @@ export interface components {
         GuestKeyView: {
             key: string;
         };
+        GuidePreferencesView: {
+            items: components["schemas"]["GuidePreferenceView"][];
+        };
+        GuidePreferenceView: {
+            enabled: boolean;
+            key: string;
+            /** @enum {string} */
+            role: "TEACHER" | "STUDENT";
+        };
         HiddenVideoPageView: {
             items: components["schemas"]["HiddenVideoView"][];
             /** Format: int32 */
@@ -4652,6 +4709,9 @@ export interface components {
             lastOpenedAt: string;
             title: string;
             videoId: string;
+        };
+        ImportHiddenGuidesRequest: {
+            items: components["schemas"]["Item"][];
         };
         ImportVideoLibraryRequest: {
             notes?: components["schemas"]["ImportedNote"][];
@@ -6860,6 +6920,9 @@ export interface components {
             cardIds: string[];
             /** @enum {string} */
             topic?: "FEELINGS" | "CHARACTER" | "PEOPLE" | "HOME" | "FOOD" | "CLOTHES" | "HEALTH" | "SCHOOL" | "WORK" | "MONEY" | "TRAVEL" | "NATURE" | "ANIMALS" | "ARTS" | "SPORTS" | "TECHNOLOGY" | "LAW" | "CULTURE";
+        };
+        SetGuidePreferenceRequest: {
+            enabled: boolean;
         };
         SettleCaptionCallRequest: {
             /** Format: int64 */
@@ -10826,6 +10889,104 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMyGuides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuidePreferencesView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setMyGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                role: "TEACHER" | "STUDENT";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetGuidePreferenceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuidePreferenceView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    importMyHiddenGuides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportHiddenGuidesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuidePreferencesView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

@@ -17,9 +17,9 @@ import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.application.mapper.PreviewMapper;
 import io.trellis.identity.application.port.PreviewSessionRepository;
 import io.trellis.identity.application.port.UserRepository;
-import io.trellis.identity.application.support.PreviewCallers;
 import io.trellis.identity.application.support.PreviewScopes;
 import io.trellis.identity.application.support.PreviewScopes.PreviewTarget;
+import io.trellis.identity.application.support.SelfCallers;
 import io.trellis.identity.application.view.PreviewView;
 import io.trellis.identity.domain.preview.PreviewSession;
 import java.time.Instant;
@@ -56,7 +56,7 @@ public class StartPreviewUseCase {
       final String resourceType,
       final String resourceId,
       final PreviewContentVersion contentVersion) {
-    final Long userId = PreviewCallers.userIdOf(ctx);
+    final Long userId = SelfCallers.userIdOf(ctx);
 
     final PreviewTarget target = previewScopes.resolve(resourceType, resourceId);
     if (!target.exists()

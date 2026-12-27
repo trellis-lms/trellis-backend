@@ -347,6 +347,24 @@ INDEX uq_user_action_token_outstanding: (user_id, token_type) WHERE consumed_at 
 '''
 }
 
+Table user_guide_preference {
+  id bigint [pk, not null, default: `nextval('user_guide_preference_id_seq')`]
+  user_id bigint [not null]
+  role varchar(16) [not null]
+  guide_key varchar(64) [not null]
+  enabled boolean [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (user_id, role, guide_key) [unique, name: 'uq_user_guide_preference']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/020-user-guide-preference.sql, 021-welcome-off-for-existing-users.sql
+One row per guide a user has closed or switched on again (start cards, welcome dialog, tour links, first-visit guides), per role, so the choice follows them across devices. No row means the guide behaves as by default. guide_key is owned by the web app; the server checks only its shape and caps the rows per user. 021 records the welcome dialog as closed for accounts that existed when it was added.
+CONSTRAINT uq_user_guide_preference UNIQUE (user_id, role, guide_key)
+CONSTRAINT ck_user_guide_preference_role CHECK (role IN ('TEACHER', 'STUDENT'))
+'''
+}
+
 Table identity_mail_job {
   id bigint [pk, not null, default: `nextval('identity_mail_job_id_seq')`]
   status varchar(16) [not null, default: `'PENDING'`]
@@ -2085,6 +2103,7 @@ TableGroup identity {
   role_permission
   permission
   role_grant
+  user_guide_preference
 }
 
 TableGroup notification {
@@ -2262,3 +2281,4 @@ Ref logical_108: self_study_set.learner_id > users.id
 Ref logical_109: self_study_run.set_id > self_study_set.id
 Ref logical_110: self_study_run.learner_id > users.id
 Ref logical_111: practice_study_day.learner_id > video_learner.id
+Ref logical_119: user_guide_preference.user_id > users.id

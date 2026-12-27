@@ -545,7 +545,7 @@ class LiveSettings(BaseModel):
     speed_points: Annotated[bool, Field(alias="speedPoints")]
 
 
-class Role(StrEnum):
+class Role1(StrEnum):
     HOST = "HOST"
     PLAYER = "PLAYER"
 
@@ -941,7 +941,7 @@ class LiveSnapshotMessage(BaseModel):
     question: LiveQuestionOpenMessage | None = None
     question_count: Annotated[int, Field(alias="questionCount")]
     rank: int | None = None
-    role: Role
+    role: Role1
     server_time: Annotated[AwareDatetime, Field(alias="serverTime")]
     settings: LiveSettings
     you: LivePlayer | None = None
@@ -1146,6 +1146,16 @@ class CardSentenceView(BaseModel):
     transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
     video_id: Annotated[str, Field(alias="videoId")]
     video_title: Annotated[str, Field(alias="videoTitle")]
+
+
+class Item(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    points: float
+    question: QuestionRequest | None = None
+    question_revision_id: Annotated[str | None, Field(alias="questionRevisionId")] = None
 
 
 class LessonCueView(BaseModel):
