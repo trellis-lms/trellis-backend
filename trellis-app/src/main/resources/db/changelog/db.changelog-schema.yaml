@@ -63,6 +63,10 @@ databaseChangeLog:
       file: db/changelog/schema/identity/018-permission.sql
   - include:
       file: db/changelog/schema/identity/019-role-grant-role-index.sql
+  - include:
+      file: db/changelog/schema/identity/020-user-guide-preference.sql
+  - include:
+      file: db/changelog/schema/identity/021-welcome-off-for-existing-users.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql

@@ -6,9 +6,9 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.ForbiddenException;
 import io.trellis.common.error.UnauthenticatedException;
 
-/** Resolves the {@code users} row id of whoever owns a preview call. */
-public final class PreviewCallers {
-  private PreviewCallers() {}
+/** Resolves the {@code users} row id of a caller acting on their own data. */
+public final class SelfCallers {
+  private SelfCallers() {}
 
   /**
    * @throws UnauthenticatedException for an anonymous caller

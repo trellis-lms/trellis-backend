@@ -268,6 +268,14 @@ class MyExamLinkPaths:
     START_MY_LINK_ATTEMPT: Final = "/api/me/exam-links/{code}/attempts"
 
 
+class MyGuidePaths:
+    """Paths of the ``my-guide`` operations."""
+
+    LIST_MY_GUIDES: Final = "/api/me/guides"
+    IMPORT_MY_HIDDEN_GUIDES: Final = "/api/me/guides/import"
+    SET_MY_GUIDE: Final = "/api/me/guides/{role}/{key}"
+
+
 class MyLiveChallengePaths:
     """Paths of the ``my-live-challenge`` operations."""
 

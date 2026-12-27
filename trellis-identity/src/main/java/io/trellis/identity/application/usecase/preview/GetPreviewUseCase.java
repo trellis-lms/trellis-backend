@@ -8,7 +8,7 @@ import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.mapper.PreviewMapper;
 import io.trellis.identity.application.port.PreviewSessionRepository;
-import io.trellis.identity.application.support.PreviewCallers;
+import io.trellis.identity.application.support.SelfCallers;
 import io.trellis.identity.application.view.PreviewView;
 import io.trellis.identity.domain.preview.PreviewSession;
 import java.time.Instant;
@@ -29,7 +29,7 @@ public class GetPreviewUseCase {
   @Transactional
   @Observed(name = "identity.preview.get")
   public PreviewView execute(final RequestContext ctx, final long id) {
-    final Long userId = PreviewCallers.userIdOf(ctx);
+    final Long userId = SelfCallers.userIdOf(ctx);
     final PreviewSession session =
         previewSessionRepository
             .findById(id)

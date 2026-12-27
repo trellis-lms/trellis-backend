@@ -32,6 +32,7 @@ from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResour
 from trellis_contracts.api.resources.my_class import MyClassResource
 from trellis_contracts.api.resources.my_class_post import MyClassPostResource
 from trellis_contracts.api.resources.my_exam_link import MyExamLinkResource
+from trellis_contracts.api.resources.my_guide import MyGuideResource
 from trellis_contracts.api.resources.my_live_challenge import MyLiveChallengeResource
 from trellis_contracts.api.resources.my_mistake import MyMistakeResource
 from trellis_contracts.api.resources.my_question_set import MyQuestionSetResource
@@ -183,6 +184,10 @@ class GeneratedResources:
     @cached_property
     def my_exam_link(self) -> MyExamLinkResource:
         return MyExamLinkResource(self.http)
+
+    @cached_property
+    def my_guide(self) -> MyGuideResource:
+        return MyGuideResource(self.http)
 
     @cached_property
     def my_live_challenge(self) -> MyLiveChallengeResource:

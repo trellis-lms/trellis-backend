@@ -21,6 +21,8 @@ public enum IdentityErrorCode implements ErrorCode {
   AUTH_PASSWORD_REQUIRED(ErrorCategory.VALIDATION, "Password sign-in cannot be turned off yet"),
   AUTH_PROVIDER_NOT_CONFIGURED(ErrorCategory.VALIDATION, "Sign-in provider is not configured"),
   AUTH_SETTINGS_CONFLICT(ErrorCategory.CONFLICT, "Sign-in settings changed concurrently"),
+  GUIDE_KEY_INVALID(ErrorCategory.VALIDATION, "Invalid guide key"),
+  GUIDE_LIMIT_REACHED(ErrorCategory.CONFLICT, "Too many stored guides"),
   INVALID_EXPIRY(ErrorCategory.VALIDATION, "Invalid expiry"),
   INVALID_GRANT_SUBJECT(ErrorCategory.VALIDATION, "Invalid grant subject"),
   INVALID_GRANT_SCOPE(ErrorCategory.VALIDATION, "Invalid grant scope"),
