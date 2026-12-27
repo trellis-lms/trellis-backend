@@ -4,15 +4,20 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.NotFoundException;
+import io.trellis.common.security.SecurityAction;
+import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.api.security.IdentityPermissions;
 import io.trellis.identity.application.mapper.UserAdminMapper;
 import io.trellis.identity.application.port.UserAdminActionRepository;
 import io.trellis.identity.application.port.UserAdminQueries;
+import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.domain.session.SessionEndReason;
 import io.trellis.identity.domain.user.UserAdminActionType;
 import java.time.Instant;
@@ -27,10 +32,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class RevokeUserSessionUseCase {
+  private final UserRepository userRepository;
   private final UserSessionRepository userSessionRepository;
   private final UserAdminActionRepository actions;
+  private final BreakGlassAccounts breakGlassAccounts;
   private final UserAdminQueries queries;
 
+  @SecurityAudited(value = SecurityAction.USER_ADMIN, recordSuccess = false)
   @RequiresPermission(anyOf = IdentityPermissions.USER_MANAGE)
   @Idempotent(key = "#userId + ':' + #sessionId + ':' + #idempotencyKey")
   @Transactional
@@ -47,6 +55,9 @@ public class RevokeUserSessionUseCase {
       final String idempotencyKey) {
     if (!queries.sessionBelongsToUser(userId, sessionId)) {
       throw new NotFoundException(IdentityMessages.SESSION_NOT_FOUND);
+    }
+    if (userRepository.userById(userId).filter(breakGlassAccounts::protects).isPresent()) {
+      throw IdentityErrors.accountProtected();
     }
     final Instant now = ctx.requestTime();
 

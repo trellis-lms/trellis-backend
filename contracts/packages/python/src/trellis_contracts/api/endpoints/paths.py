@@ -115,6 +115,13 @@ class ExamAttemptPaths:
     GRADE_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}/grades"
 
 
+class ExamDevicePaths:
+    """Paths of the ``exam-device`` operations."""
+
+    LIST_EXAM_DEVICE_EVENTS: Final = "/api/exam-devices/events"
+    LIST_EXAM_DEVICE_LOCKS: Final = "/api/exam-devices/locks"
+
+
 class ExamRoundPaths:
     """Paths of the ``exam-round`` operations."""
 

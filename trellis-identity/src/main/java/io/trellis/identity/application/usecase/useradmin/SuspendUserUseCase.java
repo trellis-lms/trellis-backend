@@ -4,9 +4,11 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.NotFoundException;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.api.security.IdentityAuditActions;
@@ -18,6 +20,7 @@ import io.trellis.identity.application.port.UserAdminActionRepository;
 import io.trellis.identity.application.port.UserAdminQueries;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.application.view.AdminUserDetail;
 import io.trellis.identity.domain.session.SessionEndReason;
 import io.trellis.identity.domain.user.User;
@@ -41,9 +44,11 @@ public class SuspendUserUseCase {
   private final PreviewSessionRepository previewSessionRepository;
   private final PermissionHolders permissionHolders;
   private final UserAdminActionRepository actions;
+  private final BreakGlassAccounts breakGlassAccounts;
   private final UserAdminQueries queries;
 
   // The key is scoped to the account, so one key reused for another account is a new request.
+  @SecurityAudited(value = SecurityAction.USER_ADMIN, recordSuccess = false)
   @RequiresPermission(anyOf = IdentityPermissions.USER_MANAGE)
   @Idempotent(key = "#userId + ':' + #idempotencyKey")
   @Transactional
@@ -69,6 +74,9 @@ public class SuspendUserUseCase {
         userRepository
             .findAndLockUserById(userId)
             .orElseThrow(() -> new NotFoundException(IdentityMessages.USER_NOT_FOUND));
+    if (breakGlassAccounts.protects(user)) {
+      throw IdentityErrors.accountProtected();
+    }
     if (user.status() == UserStatus.DISABLED) {
       throw IdentityErrors.userAlreadyDisabled();
     }

@@ -122,6 +122,7 @@ public enum AssessmentErrorCode implements ErrorCode {
   /** A range of the gradebook's filters is impossible. */
   GRADEBOOK_FILTER_INVALID(ErrorCategory.VALIDATION, "The filter is not valid"),
   /** More rows than one file may hold: the filters have to narrow them. */
+  DEVICE_MONITOR_FILTER_INVALID(ErrorCategory.VALIDATION, "The filter is not valid"),
   GRADEBOOK_EXPORT_TOO_LARGE(ErrorCategory.UNPROCESSABLE_ENTITY, "Too many rows to download"),
   /** If-Match does not name the current version: someone else changed the resource. */
   ASSESSMENT_VERSION_MISMATCH(ErrorCategory.PRECONDITION_FAILED, "It was changed by someone else"),

@@ -92,6 +92,13 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### The emergency recovery account can no longer be signed out or suspended by an administrator
+
+- **What changed:** ending one or all sessions of an account listed in
+  `TRELLIS_IDENTITY_BREAK_GLASS_EMAILS`, or suspending it, is now refused.
+- **Who is affected:** administrators and support scripts that managed that account this way.
+- **What to do:** to lock the account, first remove its address from the setting and restart.
+
 ### A timed exam stays on the browser it was started in
 
 - **What changed:** an exam with a time limit can no longer be continued from another browser or sign-in,

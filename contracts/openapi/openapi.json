@@ -2510,6 +2510,85 @@
         ],
         "type": "object"
       },
+      "DeviceEventPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceEventView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "DeviceEventView": {
+        "properties": {
+          "actorName": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "classNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "guest": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "DEVICE_IN_USE",
+              "MISMATCH",
+              "SESSION_REBOUND",
+              "RECOVERY_GRANTED",
+              "RECOVERED"
+            ],
+            "type": "string"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "roundName": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "classNames",
+          "guest",
+          "id",
+          "kind",
+          "personName",
+          "roundId",
+          "roundName"
+        ],
+        "type": "object"
+      },
       "ExamAssignmentDetail": {
         "properties": {
           "durationMinutes": {
@@ -2644,6 +2723,85 @@
           "teacherName",
           "title",
           "viewer"
+        ],
+        "type": "object"
+      },
+      "ExamLockPage": {
+        "properties": {
+          "hasNext": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExamLockView"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ExamLockView": {
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "classNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "deadlineAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "guest": {
+            "type": "boolean"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "recoverable": {
+            "type": "boolean"
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "roundName": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "LOCKED",
+              "RECOVERY_PENDING"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attemptId",
+          "classNames",
+          "deadlineAt",
+          "guest",
+          "personName",
+          "recoverable",
+          "roundId",
+          "roundName",
+          "startedAt",
+          "state"
         ],
         "type": "object"
       },
@@ -15399,6 +15557,187 @@
         ]
       }
     },
+    "/api/exam-devices/events": {
+      "get": {
+        "operationId": "listExamDeviceEvents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "roundId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "round",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "person",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "DEVICE_IN_USE",
+                "MISMATCH",
+                "SESSION_REBOUND",
+                "RECOVERY_GRANTED",
+                "RECOVERED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceEventPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-device"
+        ]
+      }
+    },
+    "/api/exam-devices/locks": {
+      "get": {
+        "operationId": "listExamDeviceLocks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "roundId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "round",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "person",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamLockPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-device"
+        ]
+      }
+    },
     "/api/exam-rounds": {
       "get": {
         "operationId": "listExamRounds",
@@ -21433,7 +21772,8 @@
                 "VIDEO_TRANSCRIPT_ACCESS",
                 "AUTHENTICATE",
                 "REFRESH_REPLAY",
-                "PREVIEW_START"
+                "PREVIEW_START",
+                "USER_ADMIN"
               ],
               "type": "string"
             }

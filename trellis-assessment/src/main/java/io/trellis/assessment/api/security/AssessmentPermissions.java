@@ -40,6 +40,12 @@ public final class AssessmentPermissions {
   /** Move any running exam attempt to another device, for administrators. */
   public static final String ATTEMPT_RECOVER = "exam-attempt:recover";
 
+  /**
+   * See device conflicts and open exam locks of every round, for administrators. A teacher sees
+   * those of their own rounds under {@link #EXAM_ROUND_MANAGE}.
+   */
+  public static final String EXAM_DEVICE_READ = "exam-device:read";
+
   /** Read the live challenges the caller ran. */
   public static final String LIVE_CHALLENGE_READ = "live-challenge:read";
 

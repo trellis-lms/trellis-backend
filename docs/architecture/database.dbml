@@ -1063,6 +1063,7 @@ Table exam_attempt_binding {
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
   indexes {
+    (created_at, id) [name: 'ix_exam_attempt_binding_created', note: 'DESC, DESC']
     attempt_id [unique, name: 'ux_exam_attempt_binding_attempt']
     device_hash [name: 'ix_exam_attempt_binding_device', note: 'where device_hash is not null']
   }
@@ -1104,6 +1105,7 @@ Table exam_device_event {
   created_at timestamptz [not null]
   indexes {
     (round_id, id) [name: 'ix_exam_device_event_round']
+    (created_at, id) [name: 'ix_exam_device_event_created', note: 'DESC, DESC']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/026-exam-device.sql

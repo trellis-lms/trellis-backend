@@ -33,6 +33,7 @@ public enum IdentityErrorCode implements ErrorCode {
   PREVIEW_SCOPE_INVALID(ErrorCategory.VALIDATION, "Preview scope invalid"),
   PREVIEW_NOT_ALLOWED(ErrorCategory.CONFLICT, "Preview not allowed"),
   LAST_ADMIN_ACCOUNT(ErrorCategory.CONFLICT, "Last administrator account"),
+  ACCOUNT_PROTECTED(ErrorCategory.FORBIDDEN, "Account is protected"),
   SELF_SUSPEND(ErrorCategory.CONFLICT, "Own account cannot be suspended"),
   USER_ALREADY_DISABLED(ErrorCategory.CONFLICT, "User already suspended"),
   USER_NOT_DISABLED(ErrorCategory.CONFLICT, "User is not suspended");

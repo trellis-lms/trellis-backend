@@ -29,6 +29,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
       "trellis.identity.bcrypt-strength=10",
+      "trellis.identity.break-glass-emails=" + SecurityTestContext.RECOVERY_EMAIL,
       // Every test calls from one address, so the per-address baseline would throttle whichever
       // tests run last. BaselineQuotaTest covers the quota itself.
       "trellis.rate-limit.http.client=1000000/PT1M",
@@ -54,4 +55,5 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
     })
 public @interface SecurityTestContext {
   String INTERNAL_KEY = "shared-test-internal-key";
+  String RECOVERY_EMAIL = "recovery@example.test";
 }
