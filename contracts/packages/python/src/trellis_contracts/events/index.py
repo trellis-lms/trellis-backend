@@ -12,6 +12,7 @@ from trellis_contracts.events import (
     notification_inbox_delivery_requested_v1,
     notification_published_v1,
     review_word_saved_v1,
+    video_public_availability_requested_v1,
     video_public_sort_requested_v1,
     video_transcript_readings_requested_v1,
     video_transcript_requested_v1,
@@ -39,6 +40,10 @@ PAYLOAD_MODELS: Final[dict[tuple[str, int], type[BaseModel]]] = {
         review_word_saved_v1.EVENT_TYPE,
         review_word_saved_v1.EVENT_VERSION,
     ): review_word_saved_v1.ReviewWordSavedV1,
+    (
+        video_public_availability_requested_v1.EVENT_TYPE,
+        video_public_availability_requested_v1.EVENT_VERSION,
+    ): video_public_availability_requested_v1.VideoPublicAvailabilityRequestedV1,
     (
         video_public_sort_requested_v1.EVENT_TYPE,
         video_public_sort_requested_v1.EVENT_VERSION,

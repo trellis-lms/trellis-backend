@@ -25820,6 +25820,49 @@
         ]
       }
     },
+    "/api/videos/public/{videoId}/availability": {
+      "put": {
+        "operationId": "recordVideoAvailability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "videoId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "public-video"
+        ]
+      }
+    },
     "/api/videos/public/{videoId}/groups": {
       "put": {
         "operationId": "recordVideoGroups",

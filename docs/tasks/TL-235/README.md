@@ -35,6 +35,22 @@ the web screens come in a later round.
 - One sort request per video. Videos stored before this are counted and given their transcript by
   changeset `029`; `PublicVideoSortBackfillWorker` then sends their requests in batches.
 
+## Availability checked again
+
+A listed video can turn private or stop allowing embedding, and a check can be wrong. The
+sort-backfill job emits `video.public.availability-requested` v1 (the video id only) for every video
+with a reported availability that an admin has not hidden:
+
+- listed: `trellis.video.public-sorting.recheck-after` (P30D) after the last request;
+- kept off the list by its availability: `…unlisted-recheck-after` (P90D), so it can come back.
+
+The worker answers `PUT /api/videos/public/{videoId}/availability`, which writes availability only:
+groups and spoken language are never touched. An old worker does not subscribe to the event. No new
+column: `sort_requested_at` carries the time.
+
+Cost with the worker's actor on the free plan, per 100 videos each time: about 0.10 USD for listed,
+unlisted, non-embeddable or age-gated ones, and 0.11 USD for private or removed ones.
+
 ## Open points for trellis-ai
 
 1. **Availability is not reported yet, so the list stays empty until it is.** The transcript worker

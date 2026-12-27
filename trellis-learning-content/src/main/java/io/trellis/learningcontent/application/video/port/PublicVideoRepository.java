@@ -38,6 +38,22 @@ public interface PublicVideoRepository {
 
   List<SortCandidateRecord> claimPendingSortRequests(int limit, Instant now);
 
+  /**
+   * Claims the videos whose availability is due again: listed ones last asked before the first
+   * instant, unlisted ones before the second. Nothing changes until the worker answers.
+   *
+   * @return the claimed video ids
+   */
+  List<String> claimAvailabilityRechecks(
+      Instant listedBefore, Instant unlistedBefore, int limit, Instant now);
+
+  /**
+   * Writes the availability and nothing else; a null value keeps the stored one.
+   *
+   * @return false when no video with a stored transcript has this id
+   */
+  boolean recordAvailability(YoutubeVideoId videoId, VideoAvailability availability);
+
   /** False when no video with a stored transcript has this id. */
   boolean setVisibility(YoutubeVideoId videoId, boolean hidden, String reason, Instant now);
 

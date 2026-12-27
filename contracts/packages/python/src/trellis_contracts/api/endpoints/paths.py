@@ -360,6 +360,7 @@ class PublicVideoPaths:
     """Paths of the ``public-video`` operations."""
 
     LIST_PUBLIC_VIDEOS: Final = "/api/videos/public"
+    RECORD_VIDEO_AVAILABILITY: Final = "/api/videos/public/{videoId}/availability"
     RECORD_VIDEO_GROUPS: Final = "/api/videos/public/{videoId}/groups"
 
 

@@ -18,6 +18,16 @@ trellis:
       worker-enabled: ${TRELLIS_VIDEO_ASSIGNMENTS_WORKER_ENABLED:true}
       interval: ${TRELLIS_VIDEO_ASSIGNMENTS_INTERVAL:PT30S}
       batch-size: ${TRELLIS_VIDEO_ASSIGNMENTS_BATCH_SIZE:50}
+    public-sorting:
+      # Asks for the sorting of listable videos that never asked, and for listed ones again.
+      worker-enabled: ${TRELLIS_VIDEO_PUBLIC_SORTING_WORKER_ENABLED:true}
+      interval: ${TRELLIS_VIDEO_PUBLIC_SORTING_INTERVAL:PT10M}
+      # A listed video can turn private or stop allowing embedding. Its availability is asked again
+      # this long after the last request; each check is a paid call to the worker's provider.
+      recheck-after: ${TRELLIS_VIDEO_PUBLIC_SORTING_RECHECK_AFTER:P30D}
+      # The same for a video its availability keeps off the list, so one that opens again, or was
+      # judged wrongly, comes back.
+      unlisted-recheck-after: ${TRELLIS_VIDEO_PUBLIC_SORTING_UNLISTED_RECHECK_AFTER:P90D}
     readings:
       # The reading engine version the deployed worker reports. Stored readings of an older one are
       # still served and are computed again when next asked for.

@@ -11,10 +11,12 @@ import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.time.MutableClock;
+import io.trellis.learningcontent.application.video.usecase.publiclibrary.RequestAvailabilityRechecksUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RequestPendingSortsUseCase;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +46,7 @@ class PublicVideoTest {
   private final JdbcClient jdbc;
   private final MutableClock clock;
   private final RequestPendingSortsUseCase requestPendingSorts;
+  private final RequestAvailabilityRechecksUseCase requestRechecks;
 
   @Test
   void onlyVideosKnownToBePublicEmbeddableAndUnrestrictedAreListed() throws Exception {
@@ -289,6 +292,42 @@ class PublicVideoTest {
   }
 
   @Test
+  void aCheckAgainChangesOnlyAvailabilityAndAHiddenVideoCanReturn() throws Exception {
+    // Given: a sorted, listed video, asked about longer ago than the wait.
+    val tag = tag();
+    val video = ready(video(tag, Map.of()));
+    sort(video, Map.of("kind", "STORY", "topic", "ARTS"));
+    askedDaysAgo(video, 31);
+
+    // When: it is found private, and much later public again.
+    recheck();
+    recheck();
+    val requests = events("video.public.availability-requested", "videoId", video).size();
+    check(video, Map.of("privacy", "PRIVATE"));
+    val whilePrivate = list("?q=" + tag).path("total").asInt();
+    askedDaysAgo(video, 31);
+    recheck();
+    val beforeItsTurn = events("video.public.availability-requested", "videoId", video).size();
+    askedDaysAgo(video, 91);
+    recheck();
+    check(video, Map.of("privacy", "PUBLIC"));
+
+    // Then: asked once per wait, never sorted again, and the groups are as they were.
+    assertEquals(1, requests);
+    assertEquals(1, beforeItsTurn);
+    assertEquals(2, events("video.public.availability-requested", "videoId", video).size());
+    assertEquals(1, events("video.public.sort-requested", "videoId", video).size());
+    assertEquals(0, whilePrivate);
+    val listed = list("?q=" + tag).path("items");
+    assertEquals(1, listed.size());
+    assertEquals("STORY", listed.get(0).path("kind").asString());
+    assertEquals("ARTS", listed.get(0).path("topic").asString());
+    body(
+        send("PUT", PUBLIC + "/" + video + "/availability", learner(), Map.of()),
+        HttpStatus.FORBIDDEN);
+  }
+
+  @Test
   void anAdminHidesAndShowsAVideoAndItsOwnersKeepIt() throws Exception {
     // Given
     val tag = tag();
@@ -377,6 +416,26 @@ class PublicVideoTest {
 
   private void backfill() {
     requestPendingSorts.execute(RequestContext.system("test", clock), 1_000);
+  }
+
+  private void recheck() {
+    requestRechecks.execute(
+        RequestContext.system("test", clock), Duration.ofDays(30), Duration.ofDays(90), 1_000);
+  }
+
+  private void askedDaysAgo(final String videoId, final int days) {
+    jdbc.sql(
+            "UPDATE video_source SET sort_requested_at = now() - make_interval(days => :days)"
+                + " WHERE youtube_video_id = :id")
+        .param("days", days)
+        .param("id", videoId)
+        .update();
+  }
+
+  private void check(final String videoId, final Map<String, Object> availability)
+      throws Exception {
+    val response = send("PUT", PUBLIC + "/" + videoId + "/availability", sorter(), availability);
+    assertEquals(HttpStatus.NO_CONTENT.value(), response.statusCode(), response.body());
   }
 
   private static Map<String, Object> video(final String tag, final Map<String, Object> overrides) {
