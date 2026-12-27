@@ -9,6 +9,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -86,6 +87,13 @@ public final class FrameworkProblemMapper implements ProblemMapper {
               MappedProblem.of(
                   PlatformErrorCode.MALFORMED_REQUEST,
                   "The request body is missing or not valid JSON");
+          case InvalidParameterException e when e.getErrorCode()
+                  == HttpStatus.CONTENT_TOO_LARGE.value() ->
+              MappedProblem.of(
+                  PlatformErrorCode.PAYLOAD_TOO_LARGE, "The request parameters exceed the limit");
+          case InvalidParameterException e ->
+              MappedProblem.of(
+                  PlatformErrorCode.MALFORMED_REQUEST, "The request parameters could not be read");
           case HttpRequestMethodNotSupportedException e -> methodNotAllowed(e);
           case HttpMediaTypeNotSupportedException e ->
               MappedProblem.of(
