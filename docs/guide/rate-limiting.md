@@ -43,14 +43,20 @@ client behind an untrusted peer can therefore never choose its address.
 
 ## Baseline quotas (TL-170 D3)
 
-Besides the route and operation policies above, every `/api` request spends tokens from three
+Besides the route and operation policies above, every `/api` request spends tokens from
 shared buckets, all through the same engine and store, configured under `trellis.rate-limit.http`:
 
 | Policy | Default | Subject and hook |
 | --- | --- | --- |
-| `client` | 600/PT1M | the resolved client address; `ClientQuotaFilter`, in the security chain right after the internal-key filter and before the auth route policies. OPTIONS is not counted. |
+| `client` | 3000/PT1M | the resolved client address; `ClientQuotaFilter`, in the security chain right after the internal-key filter and before the auth route policies. OPTIONS is not counted. |
 | `guest` | 3000/PT1M | the resolved client address, **instead of** `client` on `/api/guest/**`: a class behind one address takes an exam there with no account to be counted by. Attempt writes are further bounded per guest. |
-| `actor` | 1200/PT1M | the authenticated actor (`USER:<id>` or `SERVICE:<id>`); `ActorQuotaFilter`, a servlet filter ordered right after the request-context filter, so it runs after bearer and internal-key authentication and the preview lens. Anonymous and system callers are skipped. |
+| `actor` | 600/PT1M | the authenticated actor (`USER:<id>` or `SERVICE:<id>`); `ActorQuotaFilter`, a servlet filter ordered right after the request-context filter, so it runs after bearer and internal-key authentication and the preview lens. Anonymous and system callers are skipped. |
+| `actor-write` | 300/PT1M | on top of `actor`, a signed-in person's writes (every method but GET, HEAD and OPTIONS). Services are not charged. |
+
+Each number is overridden by `TRELLIS_RATE_LIMIT_HTTP_<NAME>` (for example
+`TRELLIS_RATE_LIMIT_HTTP_ACTOR_WRITE`). The owner confirmed the defaults on 27 December 2026
+([ADR 0005](../adr/0005-layered-rate-limiting.md)). Everyone behind one address shares the
+`client` bucket, which is why it is sized for a school class.
 
 A refused request is 429 with `Retry-After`. A request pays the client bucket, then the route policy (auth routes), then
 the actor bucket: a flood from one address is refused before it reaches authentication, and one
@@ -79,11 +85,11 @@ The new policies have new ids, so existing keys, the revision and the namespace 
 no cutover is needed. Setting a different bandwidth for an existing policy follows the release
 rules below.
 
-**Redis failure policy (provisional, owner decision open).** The three baseline policies fail
+**Redis failure policy (owner decision, 27 December 2026).** The baseline policies fail
 open: when the store is down the request is allowed, `trellis.rate.limit` counts it with outcome
 `fail_open`, and one WARNING is logged per open circuit. The `/api/auth` route policies and every
 `@RateLimited` operation keep failing closed (503), because a login or reset flood is the abuse
-the limit exists for. The split is a placeholder until the owner decides the policy per route.
+the limit exists for.
 
 ## Server resource limits (TL-170 D2)
 
@@ -97,6 +103,7 @@ Every value is a key in `config/web.yml`, `config/persistence.yml` or `config/id
 | `server.tomcat.max-swallow-size` | 2MB | an unread body past this closes the connection |
 | `server.tomcat.connection-timeout` | 20s | slow or idle connections are dropped |
 | `server.tomcat.max-connections` | 8192 | Tomcat's own default, unchanged |
+| `server.tomcat.accept-count` | 100 | connections queued past `max-connections`; further ones are refused |
 | `server.tomcat.max-http-form-post-size` | 64KB | the API takes no forms |
 | `trellis.web.request-body.max-size` | 1MB | larger `/api` body gets 413 (declared or streamed) |
 | `trellis.web.request-body.large-max-size` / `large-paths` | 8MB / `/api/video-transcripts/**` | worker and browser transcript uploads carry up to 1,000,000 characters of text |
@@ -114,6 +121,53 @@ flood; the management port serves its own context and is never counted. Watch
 Liquibase on the application pool, so `config/persistence.yml` sets the statement timeout to 0
 whenever `trellis.setup.enabled=true`; a slow migration is never cut off and nothing needs to be
 set by hand. List pages are clamped to `PageSize.MAX` (100) in one place.
+
+## Edge layer (not applied)
+
+Nothing in this repository configures an edge, and the hosting is not chosen. Before go-live:
+
+- Put web and API behind the same edge, with WAF managed rules and a rate rule on `/api/auth/*`.
+- Let the origin accept traffic only from the edge (tunnel or address allowlist).
+- Set `TRELLIS_CLIENT_IP_HEADER` on the web app to the header the platform sets
+  (`cf-connecting-ip` on Cloudflare Workers), and `TRELLIS_RATE_LIMIT_TRUSTED_PROXIES` here to the
+  web app's egress ranges.
+- The live-challenge WebSocket connects straight to the API, so the edge must cover it too.
+
+## Flood incident runbook
+
+1. Find what is refusing: `trellis_http_shed_total` rising means the server is at its in-flight
+   cap; `trellis_rate_limit_total{outcome="exceeded"}` by `policy` shows which quota is working;
+   `hikaricp_connections_pending` above zero means the database is the bottleneck.
+2. Find the source in the edge and request logs: one address, one account or many.
+3. One address: block it at the edge. Without an edge, block it at the host firewall.
+4. One account: suspend it and end its sessions from the admin user screen.
+5. Many addresses: turn on the edge's attack mode and tighten its `/api/auth/*` rule.
+6. Still overloaded: lower `TRELLIS_WEB_MAX_IN_FLIGHT` so admitted requests stay fast, or the
+   `TRELLIS_RATE_LIMIT_HTTP_*` numbers, then restart. A changed quota follows the release rules
+   below. Raising the database pool only helps when PostgreSQL has spare capacity.
+7. Redis down: sign-in and other protected operations answer 503 while general traffic is
+   **unthrottled** by the baseline quotas. Restore Redis first, and rate limit at the edge meanwhile.
+8. Afterwards, record what tripped, what was changed and whether to keep it.
+
+## Alerts to add
+
+No alert rule exists yet. The thresholds are starting points to tune against a load test, which has
+not been run.
+
+| Alert | Signal | Starting threshold |
+| --- | --- | --- |
+| Shedding | `rate(trellis_http_shed_total[5m])` | above 0 for 5 minutes |
+| 429 share | `http_server_requests_seconds_count{status="429"}` over all requests | above 5% for 10 minutes |
+| 503 share | the same with `status="503"` | above 1% for 5 minutes |
+| Limiter store down | `trellis_rate_limit_total{outcome=~"store_error\|fail_open"}` | any for 1 minute |
+| Latency | p95 of `http_server_requests_seconds` on `/api` | above 1 s for 10 minutes |
+| Pool saturation | `hikaricp_connections_pending` | above 0 for 2 minutes |
+| Pool timeouts | `rate(hikaricp_connections_timeout_total[5m])` | above 0 |
+
+The latency alert needs histogram buckets, which are off: set
+`management.metrics.distribution.percentiles-histogram.http.server.requests=true` when the alerts
+are deployed. A request refused inside the security filters may be recorded with `uri="UNKNOWN"`,
+so group 429s by `trellis_rate_limit_total{policy}` and not by route.
 
 ## Release and rollback
 

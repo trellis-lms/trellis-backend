@@ -28,6 +28,9 @@ public class HttpRateLimitConfiguration {
 
   public static final String ACTOR = "http.actor";
 
+  /** Charged on top of {@link #ACTOR} for a signed-in person's writes. */
+  public static final String ACTOR_WRITE = "http.actor-write";
+
   /** Takes the place of {@link #CLIENT} on the guest routes, where many share one address. */
   public static final String GUEST = "http.guest";
 
@@ -49,14 +52,17 @@ public class HttpRateLimitConfiguration {
   @Value("${trellis.rate-limit.http.session:120/PT1M}")
   private String session;
 
-  @Value("${trellis.rate-limit.http.client:600/PT1M}")
+  @Value("${trellis.rate-limit.http.client:3000/PT1M}")
   private String client;
 
   @Value("${trellis.rate-limit.http.guest:3000/PT1M}")
   private String guest;
 
-  @Value("${trellis.rate-limit.http.actor:1200/PT1M}")
+  @Value("${trellis.rate-limit.http.actor:600/PT1M}")
   private String actor;
+
+  @Value("${trellis.rate-limit.http.actor-write:300/PT1M}")
+  private String actorWrite;
 
   /** Fails startup in production when the per-client quota cannot tell callers apart. */
   @Bean
@@ -77,6 +83,11 @@ public class HttpRateLimitConfiguration {
   @Bean
   RateLimitPolicy httpActorPolicy() {
     return RateLimitPolicies.parse(ACTOR, "actor", value -> value, actor);
+  }
+
+  @Bean
+  RateLimitPolicy httpActorWritePolicy() {
+    return RateLimitPolicies.parse(ACTOR_WRITE, "actor", value -> value, actorWrite);
   }
 
   /**

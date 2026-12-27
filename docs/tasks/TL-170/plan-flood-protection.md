@@ -1,6 +1,6 @@
 # TL-170 — Flood and DDoS protection plan
 
-Status: D1-D3 and D5 implemented; D4 and D6 deferred until go-live. Decisions in section 4 still open. Jira: TL-170.
+Status: D1-D3 and D5 implemented. D4 documented, not applied. D6: runbook and alert list written; load test and alert rules deferred until go-live. The owner decided section 4's Redis-failure policy, bot challenge and quota numbers on 27 December 2026; hosting and target load stay open ([ADR 0005](../../adr/0005-layered-rate-limiting.md)). Jira: TL-170.
 
 ## 1. Goal
 

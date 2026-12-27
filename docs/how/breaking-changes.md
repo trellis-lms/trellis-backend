@@ -12,6 +12,19 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### Tighter limits per person, and class rosters come at most 100 at a time
+
+- **What changed:** one signed-in person may now make 600 requests a minute (was 1200), of which at
+  most 300 may change something. A request over a limit is answered "too many requests" with the
+  time to wait. A class's member and invite lists return at most 100 lines a page (was 200). The
+  limit per network address is higher than before (3000 a minute, was 600), so a class sharing one
+  address has more room.
+- **Who is affected:** programs that send many requests under one account, and programs that read
+  more than 100 members or invites in one request.
+- **What to do:** wait as long as the answer says before retrying, or raise
+  `TRELLIS_RATE_LIMIT_HTTP_ACTOR` and `TRELLIS_RATE_LIMIT_HTTP_ACTOR_WRITE`. Read long lists page
+  by page.
+
 ### A student's classmates come a page at a time, on their own address
 
 - **What changed:** a student's class no longer carries the list of classmates, only how many

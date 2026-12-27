@@ -77,21 +77,24 @@ trellis:
       review-write: ${TRELLIS_RATE_LIMIT_REVIEW_WRITE:60/PT1M}
     http:
       trusted-proxies: ${TRELLIS_RATE_LIMIT_TRUSTED_PROXIES:}
-      auth: 60/PT1M
-      recovery: 20/PT1M
-      action: 60/PT1M
-      session: 120/PT1M
+      auth: ${TRELLIS_RATE_LIMIT_HTTP_AUTH:60/PT1M}
+      recovery: ${TRELLIS_RATE_LIMIT_HTTP_RECOVERY:20/PT1M}
+      action: ${TRELLIS_RATE_LIMIT_HTTP_ACTION:60/PT1M}
+      session: ${TRELLIS_RATE_LIMIT_HTTP_SESSION:120/PT1M}
+      # Numbers and failure policy: ADR 0005, owner decision of 27 December 2026.
       # Baseline quotas (TL-170 D3), on top of the route and operation policies above. They fail open
-      # when Redis is down (provisional; the failure policy is an owner decision, see the guide).
+      # when Redis is down.
       # Per client address, every /api request. Callers verified by the internal key are not charged.
-      client: 600/PT1M
+      client: ${TRELLIS_RATE_LIMIT_HTTP_CLIENT:3000/PT1M}
       # Instead of "client" on /api/guest/**: a class of 50 guests behind one address autosaves
       # about once a second each.
-      guest: 3000/PT1M
+      guest: ${TRELLIS_RATE_LIMIT_HTTP_GUEST:3000/PT1M}
       client-quota:
         # false switches the per-address baseline off. The prod profile refuses to start with it on
         # and an empty trusted-proxies, because behind the web proxy every caller would then share
         # one bucket: declare the proxy ranges, or turn it off on purpose.
         enabled: ${TRELLIS_RATE_LIMIT_CLIENT_QUOTA_ENABLED:true}
       # Per authenticated actor, every /api request.
-      actor: 1200/PT1M
+      actor: ${TRELLIS_RATE_LIMIT_HTTP_ACTOR:600/PT1M}
+      # On top of "actor", a signed-in person's writes (every method but GET and HEAD).
+      actor-write: ${TRELLIS_RATE_LIMIT_HTTP_ACTOR_WRITE:300/PT1M}
