@@ -44,6 +44,12 @@ public interface MediaStore {
    */
   List<StoredMedia> findPurgeable(Instant pendingBefore, Instant unusedBefore, int limit);
 
+  /**
+   * Holds the row until the caller's transaction ends; true when it exists and no content uses it,
+   * which then stays so, because taking a picture needs a share lock on it.
+   */
+  boolean lockIfUnreferenced(Long id);
+
   /** Deletes the row if it is still unreferenced; false when a reference appeared meanwhile. */
   boolean deleteIfUnreferenced(Long id);
 }

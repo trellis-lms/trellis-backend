@@ -17,6 +17,7 @@ public class PracticeSetContentValidator implements CommandValidator<PracticeSet
   static final int MAX_SUBJECT = 60;
   static final int MAX_TEXT = 50_000;
   static final int MAX_QUESTIONS = 1_000;
+  static final int MAX_PICTURES = 50;
 
   /** All question contents together: the text's own limit with room for their encoding. */
   static final int MAX_CONTENTS = 200_000;
@@ -40,6 +41,12 @@ public class PracticeSetContentValidator implements CommandValidator<PracticeSet
     bounded(violations, AssessmentMessages.Fields.SUBJECT, content.subject(), MAX_SUBJECT);
     bounded(violations, AssessmentMessages.Fields.TEXT, content.text(), MAX_TEXT);
 
+    violations.check(
+        content.pictureRefs().size() <= MAX_PICTURES,
+        AssessmentMessages.Fields.PICTURES,
+        AssessmentViolationCodes.COUNT,
+        AssessmentMessages.FIELD_COUNT_OUT_OF_RANGE.formatted(
+            AssessmentMessages.Fields.PICTURES, 0, MAX_PICTURES));
     violations.check(
         content.questionContents().size() <= MAX_QUESTIONS,
         AssessmentMessages.Fields.QUESTIONS,

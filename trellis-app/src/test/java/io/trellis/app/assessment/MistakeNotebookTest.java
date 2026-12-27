@@ -18,9 +18,11 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.time.MutableClock;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
@@ -211,6 +213,53 @@ class MistakeNotebookTest {
     assertEquals(
         204, http.request(port, "DELETE", SETS + "/" + id, author.token(), null).statusCode());
     assertEquals(0, mistakes(author, "").path("items").size());
+  }
+
+  @Test
+  void entriesMissedAtTheSameInstantArePagedWithoutRepeatsOrGaps() throws Exception {
+    // Given one run, so every entry has the same last miss and the same number of misses
+    val author = api.student();
+    final List<Map<String, Object>> questions =
+        IntStream.rangeClosed(1, 7)
+            .mapToObj(
+                n ->
+                    Map.<String, Object>of(
+                        "content", "[\"Q" + n + "?\",[[\"Yes\",true],[\"No\",false]],\"\"]"))
+            .toList();
+    val set =
+        api.json(
+            api.postWithKey(
+                author,
+                SETS,
+                Map.of("title", "Ties", "subject", "", "text", "text", "questions", questions),
+                UUID.randomUUID().toString()),
+            201);
+    val outcomes = new ArrayList<Map<String, Object>>();
+    set.path("questions")
+        .forEach(
+            question ->
+                outcomes.add(
+                    Map.of("questionId", question.path("id").asString(), "isKnown", false)));
+    api.json(
+        api.post(
+            author,
+            SETS + "/" + set.path("id").asString() + "/runs",
+            Map.of("clientRunId", "tie-run", "score", 0, "outcomes", outcomes)),
+        200);
+
+    for (val sort : List.of("RECENT", "MOST_MISSED")) {
+      // When
+      val seen = new ArrayList<String>();
+      for (int page = 0; page < 4; page++) {
+        mistakes(author, "?size=2&sort=" + sort + "&page=" + page)
+            .path("items")
+            .forEach(item -> seen.add(item.path("id").asString()));
+      }
+
+      // Then
+      assertEquals(7, seen.size(), sort);
+      assertEquals(7, new HashSet<>(seen).size(), sort);
+    }
   }
 
   @Test

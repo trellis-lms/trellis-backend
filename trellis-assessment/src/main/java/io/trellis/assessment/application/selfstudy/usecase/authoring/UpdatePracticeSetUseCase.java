@@ -5,6 +5,7 @@ import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.selfstudy.mapper.PracticeSetMapper;
 import io.trellis.assessment.application.selfstudy.port.PracticeSetRepository;
+import io.trellis.assessment.application.selfstudy.support.PracticeSetPictures;
 import io.trellis.assessment.application.selfstudy.support.PracticeSets;
 import io.trellis.assessment.application.selfstudy.validation.PracticeSetContent;
 import io.trellis.assessment.application.selfstudy.view.PracticeSetView;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UpdatePracticeSetUseCase {
   private final PracticeSetRepository sets;
   private final PracticeSets practiceSets;
+  private final PracticeSetPictures pictures;
   private final ValidationPipeline<PracticeSetContent> validationPipeline;
   private final Clock clock;
 
@@ -56,6 +58,7 @@ public class UpdatePracticeSetUseCase {
             set.lastPractisedAt(),
             set.bestScore());
     sets.update(next);
+    pictures.keep(next, content.pictureRefs());
 
     return PracticeSetMapper.toPracticeSetView(next);
   }
