@@ -1,5 +1,6 @@
 package io.trellis.identity.application.support;
 
+import io.trellis.identity.domain.user.User;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Set;
@@ -20,6 +21,11 @@ public final class BreakGlassAccounts {
             .map(email -> email.trim().toLowerCase(Locale.ROOT))
             .filter(email -> !email.isEmpty())
             .collect(Collectors.toUnmodifiableSet());
+  }
+
+  /** Whether administrators may neither sign this account out nor suspend it. */
+  public boolean protects(final User user) {
+    return user.email() != null && contains(user.email().toLowerCase(Locale.ROOT));
   }
 
   public boolean contains(final String canonicalEmail) {

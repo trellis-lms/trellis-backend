@@ -236,7 +236,7 @@ class Entry(StrEnum):
     LINK = "LINK"
 
 
-class Kind8(StrEnum):
+class Kind9(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
 
@@ -247,12 +247,12 @@ class LeaveRequest(BaseModel):
         populate_by_name=True,
     )
     client_event_id: Annotated[str | None, Field(alias="clientEventId")] = None
-    kind: Kind8 | None = None
+    kind: Kind9 | None = None
     left_at: Annotated[AwareDatetime | None, Field(alias="leftAt")] = None
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 
 
-class State4(StrEnum):
+class State5(StrEnum):
     RUNNING = "RUNNING"
     HANDED_IN = "HANDED_IN"
 
@@ -266,7 +266,7 @@ class LeaveStateView(BaseModel):
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
     leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
     leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
-    state: State4
+    state: State5
 
 
 class ReadingStyle(StrEnum):
@@ -346,7 +346,7 @@ class Phase(StrEnum):
     CANCELLED = "CANCELLED"
 
 
-class State5(StrEnum):
+class State6(StrEnum):
     OPEN = "OPEN"
     FINISHED = "FINISHED"
     CANCELLED = "CANCELLED"
@@ -704,7 +704,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State9(StrEnum):
+class State10(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -883,7 +883,7 @@ class LiveChallengeHeadView(BaseModel):
     settings: LiveSettings
     skipped_count: Annotated[int, Field(alias="skippedCount")]
     started_at: Annotated[AwareDatetime | None, Field(alias="startedAt")] = None
-    state: State5
+    state: State6
     teacher_name: Annotated[str, Field(alias="teacherName")]
 
 
@@ -1206,7 +1206,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State9
+    state: State10
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]

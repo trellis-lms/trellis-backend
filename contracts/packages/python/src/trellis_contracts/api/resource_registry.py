@@ -15,6 +15,7 @@ from trellis_contracts.api.resources.class_invite import ClassInviteResource
 from trellis_contracts.api.resources.class_post import ClassPostResource
 from trellis_contracts.api.resources.course import CourseResource
 from trellis_contracts.api.resources.exam_attempt import ExamAttemptResource
+from trellis_contracts.api.resources.exam_device import ExamDeviceResource
 from trellis_contracts.api.resources.exam_round import ExamRoundResource
 from trellis_contracts.api.resources.exam_round_link import ExamRoundLinkResource
 from trellis_contracts.api.resources.exam_round_participant import ExamRoundParticipantResource
@@ -116,6 +117,10 @@ class GeneratedResources:
     @cached_property
     def exam_attempt(self) -> ExamAttemptResource:
         return ExamAttemptResource(self.http)
+
+    @cached_property
+    def exam_device(self) -> ExamDeviceResource:
+        return ExamDeviceResource(self.http)
 
     @cached_property
     def exam_round(self) -> ExamRoundResource:

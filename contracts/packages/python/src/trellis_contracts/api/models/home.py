@@ -62,7 +62,7 @@ class HomeReview(BaseModel):
     next: list[HomeDueCard]
 
 
-class State3(StrEnum):
+class State4(StrEnum):
     DRAFT = "DRAFT"
     SCHEDULED = "SCHEDULED"
     OPEN = "OPEN"
@@ -87,7 +87,7 @@ class HomeRound(BaseModel):
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     participants: int | None = None
     ready: int | None = None
-    state: State3
+    state: State4
     submitted: int | None = None
     to_grade: Annotated[int | None, Field(alias="toGrade")] = None
     total_points: Annotated[float, Field(alias="totalPoints")]

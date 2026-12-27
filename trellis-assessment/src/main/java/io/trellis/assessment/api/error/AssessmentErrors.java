@@ -440,6 +440,16 @@ public final class AssessmentErrors {
                 AssessmentMessages.GRADEBOOK_SCORE_RANGE)));
   }
 
+  public static ValidationException deviceMonitorTimeRange() {
+    return new ValidationException(
+        AssessmentErrorCode.DEVICE_MONITOR_FILTER_INVALID,
+        List.of(
+            new Violation(
+                AssessmentMessages.Fields.FROM,
+                AssessmentViolationCodes.RANGE,
+                AssessmentMessages.DEVICE_MONITOR_TIME_RANGE)));
+  }
+
   public static ValidationException gradebookTimeRange() {
     return new ValidationException(
         AssessmentErrorCode.GRADEBOOK_FILTER_INVALID,

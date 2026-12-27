@@ -108,6 +108,12 @@ public final class IdentityErrors {
         "This is the last active account that can manage users, so it cannot be suspended");
   }
 
+  public static TrellisException accountProtected() {
+    return new TrellisException(
+        IdentityErrorCode.ACCOUNT_PROTECTED,
+        "This is an emergency recovery account; an administrator cannot end its sessions or suspend it");
+  }
+
   public static TrellisException selfSuspend() {
     return new TrellisException(
         IdentityErrorCode.SELF_SUSPEND, "You cannot suspend your own account");

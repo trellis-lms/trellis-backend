@@ -639,6 +639,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exam-devices/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listExamDeviceEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exam-devices/locks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listExamDeviceLocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exam-rounds": {
         parameters: {
             query?: never;
@@ -4411,6 +4443,26 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        DeviceEventPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["DeviceEventView"][];
+            nextCursor?: string;
+        };
+        DeviceEventView: {
+            actorName?: string;
+            /** Format: date-time */
+            at: string;
+            classNames: string[];
+            guest: boolean;
+            id: string;
+            /** @enum {string} */
+            kind: "DEVICE_IN_USE" | "MISMATCH" | "SESSION_REBOUND" | "RECOVERY_GRANTED" | "RECOVERED";
+            personName: string;
+            reason?: string;
+            roundId: string;
+            roundName: string;
+            studentId?: string;
+        };
         ExamAssignmentDetail: {
             /** Format: int32 */
             durationMinutes?: number;
@@ -4456,6 +4508,27 @@ export interface components {
             title: string;
             /** @enum {string} */
             viewer: "OWNER" | "NEW" | "SEATED";
+        };
+        ExamLockPage: {
+            hasNext?: boolean;
+            items: components["schemas"]["ExamLockView"][];
+            nextCursor?: string;
+        };
+        ExamLockView: {
+            attemptId: string;
+            classNames: string[];
+            /** Format: date-time */
+            deadlineAt: string;
+            guest: boolean;
+            personName: string;
+            recoverable: boolean;
+            roundId: string;
+            roundName: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** @enum {string} */
+            state: "LOCKED" | "RECOVERY_PENDING";
+            studentId?: string;
         };
         FacetCountView: {
             /** Format: int64 */
@@ -9043,6 +9116,79 @@ export interface operations {
             };
         };
     };
+    listExamDeviceEvents: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                from?: string;
+                kind?: "DEVICE_IN_USE" | "MISMATCH" | "SESSION_REBOUND" | "RECOVERY_GRANTED" | "RECOVERED";
+                person?: string;
+                round?: string;
+                roundId?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeviceEventPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listExamDeviceLocks: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+                person?: string;
+                round?: string;
+                roundId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExamLockPage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listExamRounds: {
         parameters: {
             query?: {
@@ -12842,7 +12988,7 @@ export interface operations {
     searchSecurityEvents: {
         parameters: {
             query?: {
-                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "QUESTION_SET_ACCESS" | "CLASS_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START";
+                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "QUESTION_SET_ACCESS" | "CLASS_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START" | "USER_ADMIN";
                 actorId?: string;
                 after?: string;
                 correlationId?: string;

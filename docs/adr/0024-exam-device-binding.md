@@ -43,6 +43,12 @@ holds it by then.
 one attempt move once, with a reason: `POST /api/exam-attempts/{id}/device-recovery`. The next request from
 another session or browser takes the paper over; answers and deadline stay.
 
+**Watching.** `GET /api/exam-devices/events` and `/api/exam-devices/locks` list the conflicts and the
+running bound papers: a teacher those of their own rounds, an administrator holding `exam-device:read`
+every round. They name people and rounds and carry no session, address, device token or hash. Ending a
+login session stays with user administration (`user:manage`), which refuses the emergency recovery
+accounts.
+
 **Records.** Refusals, moves and recoveries are rows of `exam_device_event`; recoveries and moves are also in
 `audit_event`, and refused recovery calls in `security_event`.
 
