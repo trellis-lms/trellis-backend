@@ -7,11 +7,11 @@ from urllib.parse import quote
 
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import ExamRoundPaths
+from trellis_contracts.api.models.common import RoundReasonRequest
 from trellis_contracts.api.models.exam_round import (
     CloseRoundRequest,
     CreateRoundRequest,
     RoundPage,
-    RoundReasonRequest,
     RoundView,
     UpdateRoundRequest,
 )

@@ -9,6 +9,7 @@ import io.trellis.assessment.application.attempt.view.AttemptReceiptView;
 import io.trellis.assessment.domain.attempt.model.AnswerChange;
 import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.Sensitive;
 import io.trellis.common.context.RequestContext;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +30,8 @@ public class HandInAttemptUseCase {
       final RequestContext ctx,
       final String id,
       final List<AnswerChange> answers,
-      final AttemptClient client) {
-    return papers.handIn(ctx, paperAccess.requireOwn(ctx, id), answers, client);
+      final AttemptClient client,
+      @Sensitive final String deviceToken) {
+    return papers.handIn(ctx, paperAccess.requireOwn(ctx, id), answers, client, deviceToken);
   }
 }

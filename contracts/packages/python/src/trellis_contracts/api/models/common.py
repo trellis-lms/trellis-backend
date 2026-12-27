@@ -742,6 +742,14 @@ class RichValue(RootModel[str | float | bool | list[int]]):
     root: str | float | bool | list[int]
 
 
+class RoundReasonRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    reason: str | None = None
+
+
 class SentenceProgressView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

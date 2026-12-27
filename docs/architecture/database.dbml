@@ -1053,6 +1053,64 @@ Starts, resumes, leaves and the hand-in; the address and user agent are cleared 
 '''
 }
 
+Table exam_attempt_binding {
+  id bigint [pk, not null, default: `nextval('exam_attempt_binding_id_seq')`]
+  attempt_id bigint [not null]
+  session_id bigint
+  device_hash varchar(64)
+  recovery_granted_at timestamptz
+  recovery_granted_by bigint
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    attempt_id [unique, name: 'ux_exam_attempt_binding_attempt']
+    device_hash [name: 'ix_exam_attempt_binding_device', note: 'where device_hash is not null']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/026-exam-device.sql
+The login session and browser a timed paper is written from; untimed papers have no row. The hash is keyed, the browser's token is never stored.
+'''
+}
+
+Table exam_device_lock {
+  id bigint [pk, not null, default: `nextval('exam_device_lock_id_seq')`]
+  device_hash varchar(64) [not null]
+  student_id bigint
+  guest_id bigint
+  acquired_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  released_at timestamptz
+  indexes {
+    device_hash [unique, name: 'ux_exam_device_lock_open', note: 'where released_at is null']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/026-exam-device.sql
+Which person holds a browser while their timed exam runs; exactly one of student_id and guest_id is set.
+CONSTRAINT ck_exam_device_lock_holder CHECK (num_nonnulls(student_id, guest_id) = 1)
+'''
+}
+
+Table exam_device_event {
+  id bigint [pk, not null, default: `nextval('exam_device_event_id_seq')`]
+  attempt_id bigint
+  round_id bigint [not null]
+  student_id bigint
+  guest_id bigint
+  kind varchar(24) [not null]
+  session_id bigint
+  device_hash varchar(64)
+  actor_id bigint
+  reason varchar(500)
+  created_at timestamptz [not null]
+  indexes {
+    (round_id, id) [name: 'ix_exam_device_event_round']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/026-exam-device.sql
+Refused starts and requests, new logins that took a paper over, and recoveries.
+'''
+}
+
 Table exam_grade {
   id bigint [pk, not null, default: `nextval('exam_grade_id_seq')`]
   attempt_id bigint [not null]

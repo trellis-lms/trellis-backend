@@ -110,6 +110,7 @@ class ExamAttemptPaths:
     """Paths of the ``exam-attempt`` operations."""
 
     GET_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}"
+    RECOVER_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}/device-recovery"
     LIST_EXAM_ATTEMPT_GRADES: Final = "/api/exam-attempts/{id}/grades"
     GRADE_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}/grades"
 

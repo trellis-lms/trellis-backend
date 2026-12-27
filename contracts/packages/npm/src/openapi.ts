@@ -609,6 +609,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exam-attempts/{id}/device-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recoverExamAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exam-attempts/{id}/grades": {
         parameters: {
             query?: never;
@@ -6677,6 +6693,7 @@ export interface components {
             reachable?: boolean;
             /** Format: date-time */
             releasedAt?: string;
+            runningAttemptId?: string;
             score?: number;
             /** Format: date-time */
             startedAt?: string;
@@ -8929,6 +8946,39 @@ export interface operations {
             };
         };
     };
+    recoverExamAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listExamAttemptGrades: {
         parameters: {
             query?: never;
@@ -9876,6 +9926,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "Trellis-Device"?: string;
                 "X-Trellis-Guest-Key"?: string;
             };
             path: {
@@ -9909,6 +9960,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "Trellis-Device"?: string;
                 "X-Trellis-Guest-Key"?: string;
             };
             path: {
@@ -9943,6 +9995,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "Trellis-Device"?: string;
                 "X-Trellis-Guest-Key"?: string;
             };
             path: {
@@ -9981,6 +10034,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "Trellis-Device"?: string;
                 "X-Trellis-Guest-Key"?: string;
             };
             path: {
@@ -10019,6 +10073,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "Trellis-Device"?: string;
                 "X-Trellis-Guest-Key"?: string;
             };
             path: {
@@ -10446,6 +10501,7 @@ export interface operations {
             query?: never;
             header?: {
                 "Idempotency-Key"?: string;
+                "Trellis-Device"?: string;
             };
             path: {
                 roundId: string;
@@ -10506,7 +10562,9 @@ export interface operations {
     getMyAttempt: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Trellis-Device"?: string;
+            };
             path: {
                 attemptId: string;
             };
@@ -10537,7 +10595,9 @@ export interface operations {
     saveMyAnswers: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Trellis-Device"?: string;
+            };
             path: {
                 attemptId: string;
             };
@@ -10572,7 +10632,9 @@ export interface operations {
     handInMyAttempt: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Trellis-Device"?: string;
+            };
             path: {
                 attemptId: string;
             };
@@ -10607,7 +10669,9 @@ export interface operations {
     recordMyLeaves: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Trellis-Device"?: string;
+            };
             path: {
                 attemptId: string;
             };
@@ -10897,6 +10961,7 @@ export interface operations {
             query?: never;
             header?: {
                 "Idempotency-Key"?: string;
+                "Trellis-Device"?: string;
             };
             path: {
                 code: string;

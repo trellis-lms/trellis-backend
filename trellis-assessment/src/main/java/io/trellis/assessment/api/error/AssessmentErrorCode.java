@@ -98,6 +98,13 @@ public enum AssessmentErrorCode implements ErrorCode {
   ATTEMPT_BLOCKED(ErrorCategory.CONFLICT, "Your paper is blocked"),
   /** The paper is handed in, so nothing more is saved. */
   ATTEMPT_OVER(ErrorCategory.CONFLICT, "The paper is handed in"),
+  /** The paper is bound to another browser or login session. */
+  EXAM_ATTEMPT_DEVICE_MISMATCH(
+      ErrorCategory.CONFLICT, "This exam is being taken on another device or sign-in"),
+  /** Another person's timed exam runs on this browser. */
+  EXAM_DEVICE_IN_USE(ErrorCategory.CONFLICT, "Another exam is running on this device"),
+  /** An untimed paper is bound to nothing, so there is nothing to recover. */
+  EXAM_ATTEMPT_NOT_BOUND(ErrorCategory.CONFLICT, "This attempt is not tied to a device"),
   /** An answer or event that does not fit the paper; the violations name each one. */
   ATTEMPT_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The request does not fit the paper"),
   /** The exam shows more distinct pictures than one exam may hold. */

@@ -37,6 +37,9 @@ public final class AssessmentPermissions {
   /** Start, answer and hand in the exams given to the caller. */
   public static final String ATTEMPT_TAKE = "attempt:take";
 
+  /** Move any running exam attempt to another device, for administrators. */
+  public static final String ATTEMPT_RECOVER = "exam-attempt:recover";
+
   /** Read the live challenges the caller ran. */
   public static final String LIVE_CHALLENGE_READ = "live-challenge:read";
 

@@ -39,7 +39,8 @@ public final class TrellisProblemMapper implements ProblemMapper {
     return Optional.of(new MappedProblem(te.errorCode(), te.getMessage(), properties, headers));
   }
 
-  static String retryAfterSeconds(Duration duration) {
+  /** The Retry-After value of a wait, for a refusal that is written without a problem body. */
+  public static String retryAfterSeconds(Duration duration) {
     long seconds = duration.getSeconds() + (duration.getNano() == 0 ? 0 : 1);
     return String.valueOf(Math.max(MIN_RETRY_AFTER_SECONDS, seconds));
   }

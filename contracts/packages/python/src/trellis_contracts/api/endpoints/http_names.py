@@ -19,6 +19,7 @@ class HeaderName(StrEnum):
 
     IDEMPOTENCY_KEY = "Idempotency-Key"
     IF_MATCH = "If-Match"
+    TRELLIS_DEVICE = "Trellis-Device"
     X_TRELLIS_GUEST_KEY = "X-Trellis-Guest-Key"
 
 

@@ -25,6 +25,7 @@ public class AttemptSettling {
   private final AttemptRepository attemptRepository;
   private final RoundClock clock;
   private final AttemptScoring scoring;
+  private final DeviceLocks deviceLocks;
 
   /** One paper to hand in. */
   public record HandIn(
@@ -70,6 +71,7 @@ public class AttemptSettling {
                 })
             .toList();
     scoring.handedIn(ctx, sheets);
+    deviceLocks.releaseOf(sheets.stream().map(AttemptScoring.Sheet::attempt).toList());
     return sheets.stream().map(AttemptScoring.Sheet::attempt).toList();
   }
 }

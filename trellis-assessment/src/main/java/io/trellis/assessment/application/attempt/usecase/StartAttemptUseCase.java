@@ -15,6 +15,7 @@ import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.Sensitive;
 import io.trellis.common.context.RequestContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,7 +43,8 @@ public class StartAttemptUseCase {
       final RequestContext ctx,
       final String roundId,
       final String idempotencyKey,
-      final AttemptClient client) {
+      final AttemptClient client,
+      @Sensitive final String deviceToken) {
     final Long studentId = Caller.ownerId(ctx);
     final ExamRound round =
         Caller.parseId(roundId)
@@ -52,6 +54,6 @@ public class StartAttemptUseCase {
         studentRounds
             .find(studentId, round.id())
             .orElseThrow(() -> AssessmentErrors.roundNotFound(roundId));
-    return starts.start(ctx, seen, Taker.student(studentId), client);
+    return starts.start(ctx, seen, Taker.student(studentId), client, deviceToken);
   }
 }

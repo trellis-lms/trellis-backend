@@ -51,18 +51,26 @@ class MyAttemptController {
       @RequestHeader(name = HttpHeaderNames.IDEMPOTENCY_KEY, required = false)
           final String idempotencyKey,
       final ClientAddress address,
-      final ClientUserAgent userAgent) {
+      final ClientUserAgent userAgent,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
     final String id =
         startAttempt
             .execute(
-                ctx, roundId, idempotencyKey, new AttemptClient(address.value(), userAgent.value()))
+                ctx,
+                roundId,
+                idempotencyKey,
+                new AttemptClient(address.value(), userAgent.value()),
+                device)
             .id();
-    return getAttempt.execute(ctx, id);
+    return getAttempt.execute(ctx, id, device);
   }
 
   @GetMapping("/attempts/{attemptId}")
-  public AttemptView getMyAttempt(final RequestContext ctx, @PathVariable final String attemptId) {
-    return getAttempt.execute(ctx, attemptId);
+  public AttemptView getMyAttempt(
+      final RequestContext ctx,
+      @PathVariable final String attemptId,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
+    return getAttempt.execute(ctx, attemptId, device);
   }
 
   @GetMapping("/attempts/{attemptId}/result")
@@ -76,8 +84,9 @@ class MyAttemptController {
   public AnswerResultsView saveMyAnswers(
       final RequestContext ctx,
       @PathVariable final String attemptId,
-      @RequestBody final List<AnswerRequest> answers) {
-    return saveAnswers.execute(ctx, attemptId, AnswerRequest.changes(answers));
+      @RequestBody final List<AnswerRequest> answers,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
+    return saveAnswers.execute(ctx, attemptId, AnswerRequest.changes(answers), device);
   }
 
   @PostMapping("/attempts/{attemptId}/hand-in")
@@ -87,12 +96,14 @@ class MyAttemptController {
       @PathVariable final String attemptId,
       @RequestBody(required = false) final List<AnswerRequest> answers,
       final ClientAddress address,
-      final ClientUserAgent userAgent) {
+      final ClientUserAgent userAgent,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
     return handInAttempt.execute(
         ctx,
         attemptId,
         AnswerRequest.changes(answers),
-        new AttemptClient(address.value(), userAgent.value()));
+        new AttemptClient(address.value(), userAgent.value()),
+        device);
   }
 
   @PostMapping("/attempts/{attemptId}/leaves")
@@ -102,11 +113,13 @@ class MyAttemptController {
       @PathVariable final String attemptId,
       @RequestBody final List<LeaveRequest> leaves,
       final ClientAddress address,
-      final ClientUserAgent userAgent) {
+      final ClientUserAgent userAgent,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
     return recordLeaves.execute(
         ctx,
         attemptId,
         LeaveRequest.reports(leaves),
-        new AttemptClient(address.value(), userAgent.value()));
+        new AttemptClient(address.value(), userAgent.value()),
+        device);
   }
 }

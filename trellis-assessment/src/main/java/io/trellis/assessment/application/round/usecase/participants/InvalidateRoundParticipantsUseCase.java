@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.attempt.port.AttemptRepository;
+import io.trellis.assessment.application.attempt.support.DeviceLocks;
 import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
@@ -50,6 +51,7 @@ public class InvalidateRoundParticipantsUseCase {
   private final AttemptRepository attemptRepository;
   private final RoundEvents events;
   private final InboxItems inboxItems;
+  private final DeviceLocks deviceLocks;
   private final RoundClock clock;
 
   @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
@@ -77,6 +79,7 @@ public class InvalidateRoundParticipantsUseCase {
         paper ->
             inboxItems.markRead(
                 round.ownerId(), InboxItemKind.HAND_IN, InboxTargetType.EXAM_ATTEMPT, paper.id()));
+    deviceLocks.releaseOf(papers);
     mistakes.refresh(round);
     return participants.changedOf(round, chosen);
   }

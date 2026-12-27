@@ -90,6 +90,7 @@ class RoundParticipantView(BaseModel):
     paper_status: Annotated[PaperStatus | None, Field(alias="paperStatus")] = None
     reachable: bool | None = None
     released_at: Annotated[AwareDatetime | None, Field(alias="releasedAt")] = None
+    running_attempt_id: Annotated[str | None, Field(alias="runningAttemptId")] = None
     score: float | None = None
     started_at: Annotated[AwareDatetime | None, Field(alias="startedAt")] = None
     status: Status11

@@ -12,6 +12,10 @@ trellis:
         cron: ${TRELLIS_ASSESSMENT_ATTEMPT_RETENTION_CRON:0 23 3 * * *}
         period: ${TRELLIS_ASSESSMENT_ATTEMPT_RETENTION_PERIOD:P12M}
         batch-size: ${TRELLIS_ASSESSMENT_ATTEMPT_RETENTION_BATCH_SIZE:500}
+    exam-device:
+      # Secret of the keyed hash of a browser's device token, 32 characters or more. Changing it
+      # makes running timed exams unknown to their browsers. No default: startup fails without one.
+      pepper: ${TRELLIS_ASSESSMENT_DEVICE_PEPPER:}
     live-challenge:
       # Comma-separated web origins that may open the live connection; none refuses all.
       allowed-origins: ${TRELLIS_LIVE_CHALLENGE_ORIGINS:}

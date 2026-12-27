@@ -2,6 +2,7 @@ package io.trellis.assessment.application.link.usecase;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.error.AssessmentErrors;
+import io.trellis.assessment.api.error.AttemptRefusedException;
 import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.application.attempt.support.AttemptLeaves;
 import io.trellis.assessment.application.attempt.support.PaperAccess;
@@ -27,7 +28,7 @@ public class RecordGuestLeavesUseCase {
   private final AttemptLeaves attemptLeaves;
 
   @RequiresFeature(flag = AssessmentFeatureFlags.GUEST_EXAM_LINKS)
-  @Transactional
+  @Transactional(noRollbackFor = AttemptRefusedException.class)
   @Observed(name = "guest-attempt.leave")
   public LeaveStateView execute(
       final RequestContext ctx,
@@ -35,10 +36,11 @@ public class RecordGuestLeavesUseCase {
       @Sensitive final String key,
       final String attemptId,
       final List<LeaveReport> leaves,
-      final AttemptClient client) {
+      final AttemptClient client,
+      @Sensitive final String deviceToken) {
     final Guest guest = seats.require(code, key);
     final PaperAccess.OwnAttempt own =
         paperAccess.requireOwn(guest.taker(), attemptId, AssessmentErrors::examLinkNotFound);
-    return attemptLeaves.record(ctx, own, leaves, client);
+    return attemptLeaves.record(ctx, own, leaves, client, deviceToken);
   }
 }

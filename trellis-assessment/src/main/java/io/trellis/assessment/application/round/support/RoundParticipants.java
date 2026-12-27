@@ -122,7 +122,8 @@ public class RoundParticipants {
                   openOf(papers, standing),
                   current.map(PaperStandings.Standing::number).orElse(null),
                   current.map(PaperStandings.Standing::releasedAt).orElse(null),
-                  voidedAt);
+                  voidedAt,
+                  runningOf(own, now));
             })
         .toList();
   }
@@ -194,6 +195,15 @@ public class RoundParticipants {
         .map(attempt -> attempt.asOf(now))
         .filter(attempt -> !attempt.running())
         .toList();
+  }
+
+  private static String runningOf(final List<ExamAttempt> attempts, final Instant now) {
+    return attempts.stream()
+        .map(attempt -> attempt.asOf(now))
+        .filter(ExamAttempt::running)
+        .map(attempt -> attempt.id().toString())
+        .findFirst()
+        .orElse(null);
   }
 
   private static String openOf(

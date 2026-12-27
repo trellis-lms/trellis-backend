@@ -10515,6 +10515,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "runningAttemptId": {
+            "type": "string"
+          },
           "score": {
             "type": "number"
           },
@@ -15265,6 +15268,49 @@
         ]
       }
     },
+    "/api/exam-attempts/{id}/device-recovery": {
+      "post": {
+        "operationId": "recoverExamAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "exam-attempt"
+        ]
+      }
+    },
     "/api/exam-attempts/{id}/grades": {
       "get": {
         "operationId": "listExamAttemptGrades",
@@ -16865,6 +16911,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -16921,6 +16975,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -16974,6 +17036,14 @@
             "in": "path",
             "name": "attemptId",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -17046,6 +17116,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -17111,6 +17189,14 @@
             "in": "path",
             "name": "attemptId",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -17778,6 +17864,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -17818,6 +17912,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -17855,6 +17957,14 @@
             "in": "path",
             "name": "attemptId",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -17911,6 +18021,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -17960,6 +18078,14 @@
             "in": "path",
             "name": "attemptId",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -18377,6 +18503,14 @@
           {
             "in": "header",
             "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Trellis-Device",
             "required": false,
             "schema": {
               "type": "string"

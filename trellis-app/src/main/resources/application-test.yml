@@ -29,6 +29,9 @@ trellis:
       allowed-origins: http://localhost:3000
       # Tests end abandoned rooms by hand, at the time their clock says.
       sweep-enabled: false
+    exam-device:
+      # Local only: a published value that protects nothing outside this profile.
+      pepper: ${TRELLIS_ASSESSMENT_DEVICE_PEPPER:dev-only-exam-device-pepper-0123456789}
     answer-key:
       # Local only: a published key that protects nothing outside this profile.
       keys: ${TRELLIS_ASSESSMENT_ANSWER_KEYS:v1:ZGV2LW9ubHktYW5zd2VyLWtleS0wMTIzNDU2Nzg5YWI=}

@@ -92,6 +92,18 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### A timed exam stays on the browser it was started in
+
+- **What changed:** an exam with a time limit can no longer be continued from another browser or sign-in,
+  and one browser cannot run the exams of two people at the same time. The teacher of the exam, or an
+  administrator, can let a student move once. The server needs one more secret and does not start in
+  production without it.
+- **Who is affected:** whoever deploys the backend; students who switch devices during an exam; the web app.
+- **What to do:** before the start set `TRELLIS_ASSESSMENT_DEVICE_PEPPER` to 32 or more random characters
+  (for example `openssl rand -base64 32`) and keep it unchanged. The web app sends each browser's own random
+  token in the `Trellis-Device` header on exam calls. Until it does, a student who signs in again during a
+  timed exam needs the teacher to let them continue.
+
 ### Video caption settings list a new source, and new transcripts have a daily number
 
 - **What changed:** the caption sources now include `AVAILABILITY` (the paid check of whether a

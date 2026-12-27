@@ -44,12 +44,17 @@ class MyExamLinkController {
       @RequestHeader(name = HttpHeaderNames.IDEMPOTENCY_KEY, required = false)
           final String idempotencyKey,
       final ClientAddress address,
-      final ClientUserAgent userAgent) {
+      final ClientUserAgent userAgent,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
     final String id =
         startAttempt
             .execute(
-                ctx, code, idempotencyKey, new AttemptClient(address.value(), userAgent.value()))
+                ctx,
+                code,
+                idempotencyKey,
+                new AttemptClient(address.value(), userAgent.value()),
+                device)
             .id();
-    return getAttempt.execute(ctx, id);
+    return getAttempt.execute(ctx, id, device);
   }
 }

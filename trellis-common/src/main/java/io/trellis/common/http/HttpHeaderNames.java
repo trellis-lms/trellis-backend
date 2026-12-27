@@ -29,5 +29,8 @@ public final class HttpHeaderNames {
   /** Id of the audience preview the request is made under; see {@code PreviewLens}. */
   public static final String PREVIEW_SESSION = "Trellis-Preview";
 
+  /** The browser's own token, kept in a cookie by the web BFF and forwarded on exam calls. */
+  public static final String EXAM_DEVICE = "Trellis-Device";
+
   private HttpHeaderNames() {}
 }

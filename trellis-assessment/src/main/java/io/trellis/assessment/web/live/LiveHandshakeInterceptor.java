@@ -7,9 +7,12 @@ import io.trellis.assessment.application.livechallenge.support.LiveChallengeProp
 import io.trellis.assessment.application.livechallenge.usecase.connecting.ConsumeLiveTicketUseCase;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.platform.aspect.ratelimit.RateLimitEngine;
+import io.trellis.platform.web.error.TrellisProblemMapper;
 import io.trellis.platform.web.security.ClientAddressResolver;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -67,9 +70,12 @@ class LiveHandshakeInterceptor implements HandshakeInterceptor {
     if (origin == null || !properties.allowedOrigins().contains(origin)) {
       return refuse(response, HttpStatus.FORBIDDEN);
     }
-    if (!rateLimits
-        .consumeFailOpen(AssessmentRateLimitPolicies.LIVE_HANDSHAKE, addressOf(request))
-        .isZero()) {
+    final Duration wait =
+        rateLimits.consumeFailOpen(AssessmentRateLimitPolicies.LIVE_HANDSHAKE, addressOf(request));
+    if (!wait.isZero()) {
+      response
+          .getHeaders()
+          .set(HttpHeaderNames.RETRY_AFTER, TrellisProblemMapper.retryAfterSeconds(wait));
       return refuse(response, HttpStatus.TOO_MANY_REQUESTS);
     }
 
