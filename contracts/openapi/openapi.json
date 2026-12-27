@@ -9535,6 +9535,153 @@
         ],
         "type": "object"
       },
+      "ReviewGameBestView": {
+        "properties": {
+          "bestScore": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bestScore"
+        ],
+        "type": "object"
+      },
+      "ReviewGameDeckView": {
+        "properties": {
+          "game": {
+            "$ref": "#/components/schemas/ReviewGameView"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewGameQuestionView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "game",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "ReviewGamePageView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewGameView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ReviewGameQuestionView": {
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "SINGLE",
+              "MULTIPLE",
+              "TRUE_FALSE",
+              "STATEMENTS",
+              "FILL_BLANK",
+              "ESSAY",
+              "MATCHING",
+              "ORDERING",
+              "VIDEO_FILL_BLANK",
+              "DICTATION",
+              "SHADOWING",
+              "LISTEN_REPEAT"
+            ],
+            "type": "string"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "question": {
+            "$ref": "#/components/schemas/MistakeQuestionView"
+          }
+        },
+        "required": [
+          "correct",
+          "id",
+          "kind",
+          "number",
+          "question"
+        ],
+        "type": "object"
+      },
+      "ReviewGameView": {
+        "properties": {
+          "bestScore": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "className": {
+            "type": "string"
+          },
+          "formerClass": {
+            "type": "boolean"
+          },
+          "missed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "questions": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "raceable": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "roundId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "className",
+          "formerClass",
+          "missed",
+          "name",
+          "partial",
+          "questions",
+          "raceable",
+          "roundId"
+        ],
+        "type": "object"
+      },
       "ReviewHistoryView": {
         "properties": {
           "dueAfter": {
@@ -10794,6 +10941,18 @@
         },
         "required": [
           "key"
+        ],
+        "type": "object"
+      },
+      "SaveReviewGameScoreRequest": {
+        "properties": {
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score"
         ],
         "type": "object"
       },
@@ -19055,6 +19214,156 @@
         },
         "tags": [
           "my-result"
+        ]
+      }
+    },
+    "/api/me/review-games": {
+      "get": {
+        "operationId": "listReviewGames",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewGamePageView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-review-game"
+        ]
+      }
+    },
+    "/api/me/review-games/{roundId}": {
+      "get": {
+        "operationId": "getReviewGame",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewGameDeckView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-review-game"
+        ]
+      }
+    },
+    "/api/me/review-games/{roundId}/best": {
+      "put": {
+        "operationId": "saveReviewGameScore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveReviewGameScoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewGameBestView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-review-game"
         ]
       }
     },

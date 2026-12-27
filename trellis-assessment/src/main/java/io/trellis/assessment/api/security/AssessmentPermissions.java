@@ -52,5 +52,8 @@ public final class AssessmentPermissions {
   /** A student's own mistakes notebook. */
   public static final String MISTAKE_USE = "mistake:use";
 
+  /** Replay one's own released exam papers as games. */
+  public static final String REVIEW_GAME_USE = "review-game:use";
+
   private AssessmentPermissions() {}
 }

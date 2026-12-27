@@ -563,6 +563,27 @@ class LiveStanding(BaseModel):
     rank: int
 
 
+class MistakeOptionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    correct: bool
+    id: str
+    text: str
+
+
+class MistakeQuestionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    accepted: list[str]
+    explanation: str | None = None
+    options: list[MistakeOptionView]
+    prompt: str
+
+
 class MyClassListItemView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

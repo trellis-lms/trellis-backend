@@ -299,6 +299,14 @@ class MyResultPaths:
     COUNT_MY_RESULTS: Final = "/api/me/results/counts"
 
 
+class MyReviewGamePaths:
+    """Paths of the ``my-review-game`` operations."""
+
+    LIST_REVIEW_GAMES: Final = "/api/me/review-games"
+    GET_REVIEW_GAME: Final = "/api/me/review-games/{roundId}"
+    SAVE_REVIEW_GAME_SCORE: Final = "/api/me/review-games/{roundId}/best"
+
+
 class MyVideoAssignmentPaths:
     """Paths of the ``my-video-assignment`` operations."""
 

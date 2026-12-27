@@ -33,6 +33,7 @@ public final class AssessmentMessages {
 
   public static final String PRACTICE_SET_NOT_FOUND = "Practice set %s not found";
   public static final String MISTAKE_NOT_FOUND = "Mistake %s was not found";
+  public static final String REVIEW_GAME_NOT_FOUND = "No review game for round %s";
   public static final String MISTAKE_RETRY_CONFLICT = "Retry %s was already recorded differently";
   public static final String PRACTICE_RUN_CONFLICT = "Run %s was already recorded differently";
   public static final String FIELD_UNREADABLE = "%s holds a character that cannot be stored";
@@ -201,6 +202,7 @@ public final class AssessmentMessages {
     public static final String PAIRS = "answerKey.pairs";
     public static final String ORDER = "answerKey.order";
     public static final String ID = "id";
+    public static final String SCORE_POINTS = "score";
     public static final String TITLE = "title";
     public static final String DESCRIPTION = "description";
     public static final String ESSAY_RUBRIC_LABEL = "essayRubricLabel";

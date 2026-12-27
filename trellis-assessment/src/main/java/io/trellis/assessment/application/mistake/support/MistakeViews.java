@@ -1,8 +1,8 @@
 package io.trellis.assessment.application.mistake.support;
 
-import io.trellis.assessment.api.dto.MistakeKind;
 import io.trellis.assessment.api.dto.MistakeSource;
 import io.trellis.assessment.api.dto.MistakeState;
+import io.trellis.assessment.application.mistake.mapper.MistakeQuestionMapper;
 import io.trellis.assessment.application.mistake.port.MistakeQueries;
 import io.trellis.assessment.application.mistake.view.MistakeAnswerView;
 import io.trellis.assessment.application.mistake.view.MistakeOptionView;
@@ -14,16 +14,12 @@ import io.trellis.assessment.application.question.port.QuestionRepository;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.domain.mistake.model.MistakeAnswer;
 import io.trellis.assessment.domain.mistake.model.MistakeSnapshot;
-import io.trellis.assessment.domain.question.model.ContentEntry;
-import io.trellis.assessment.domain.question.model.QuestionBody;
 import io.trellis.assessment.domain.question.model.QuestionRevision;
-import io.trellis.assessment.domain.question.model.StatementAnswer;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassPlace;
 import io.trellis.classroom.api.ClassRoster;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,9 +37,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class MistakeViews {
-  private static final String TRUE_OPTION = "true";
-  private static final String FALSE_OPTION = "false";
-
   private final MistakeQueries queries;
   private final QuestionRepository questionRepository;
   private final RoundRepository roundRepository;
@@ -158,7 +151,7 @@ public class MistakeViews {
               .anyMatch(
                   event ->
                       event.explanationsFrom() != null && !event.explanationsFrom().isAfter(now));
-      return examQuestion(entry.kind(), revision.body(), explained);
+      return MistakeQuestionMapper.toQuestionView(entry.kind(), revision.body(), explained);
     }
     final MistakeSnapshot snapshot = entry.snapshot();
     if (snapshot == null || snapshot.question() == null) {
@@ -172,39 +165,6 @@ public class MistakeViews {
             .toList(),
         question.accepted(),
         question.explanation());
-  }
-
-  private static MistakeQuestionView examQuestion(
-      final MistakeKind kind, final QuestionBody body, final boolean explained) {
-    final List<MistakeOptionView> options = new ArrayList<>();
-    if (kind == MistakeKind.TRUE_FALSE) {
-      final boolean truth = Boolean.TRUE.equals(body.answerKey().correct());
-      options.add(new MistakeOptionView(TRUE_OPTION, "", truth));
-      options.add(new MistakeOptionView(FALSE_OPTION, "", !truth));
-    } else if (kind == MistakeKind.STATEMENTS) {
-      final Map<String, Boolean> truths =
-          body.answerKey().statementAnswers().stream()
-              .collect(
-                  Collectors.toMap(StatementAnswer::statementId, StatementAnswer::statementIsTrue));
-      for (final ContentEntry statement : body.content().statements()) {
-        options.add(
-            new MistakeOptionView(
-                statement.id(), statement.text(), truths.getOrDefault(statement.id(), false)));
-      }
-    } else if (kind == MistakeKind.SINGLE || kind == MistakeKind.MULTIPLE) {
-      for (final ContentEntry option : body.content().options()) {
-        options.add(
-            new MistakeOptionView(
-                option.id(),
-                option.text(),
-                body.answerKey().correctOptionIds().contains(option.id())));
-      }
-    }
-    return new MistakeQuestionView(
-        body.prompt(),
-        options,
-        kind == MistakeKind.FILL_BLANK ? body.answerKey().acceptedAnswers() : List.of(),
-        explained ? body.explanation() : null);
   }
 
   private static MistakeSentenceView sentenceOf(final MistakeSnapshot snapshot) {

@@ -719,10 +719,26 @@ Table mistake_paper {
   indexes {
     attempt_id [unique, name: 'ux_mistake_paper_attempt']
     round_id [name: 'ix_mistake_paper_round']
+    (learner_id, round_id) [name: 'ix_mistake_paper_learner']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/021-mistake-notebook.sql
 From when a released paper may be shown; null is never. Written by ResultDisclosure's rule only.
+'''
+}
+
+Table review_game_best {
+  id bigint [pk, not null, default: `nextval('review_game_best_id_seq')`]
+  learner_id bigint [not null]
+  round_id bigint [not null]
+  best_score integer [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (learner_id, round_id) [unique, name: 'ux_review_game_best_round']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/024-review-game-best.sql
+A student's best score in the timed review game of a round. CHECK best_score >= 0.
 '''
 }
 
@@ -2160,6 +2176,8 @@ Ref logical_115: mistake_paper.round_id > exam_round.id
 Ref logical_116: mistake_item.question_revision_id > question_revision.id
 Ref logical_117: mistake_item.set_id > self_study_set.id
 Ref logical_118: mistake_item.learner_id > users.id
+Ref logical_119: review_game_best.learner_id > users.id
+Ref logical_120: review_game_best.round_id > exam_round.id
 
 // Columns that are NOT an id of one table, so no Ref:
 // audit_event, security_event, outbox_event, processed_event, idempotency_record: records that outlive or precede the row.

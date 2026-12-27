@@ -125,7 +125,7 @@ class RecordVideoGroupsRequest(BaseModel):
     topic: Topic | None = None
 
 
-class Kind18(StrEnum):
+class Kind19(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -140,7 +140,7 @@ class VideoGroupsView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind18 | None = None
+    kind: Kind19 | None = None
     level: Level | None = None
     topic: Topic | None = None
     video_id: Annotated[str, Field(alias="videoId")]
