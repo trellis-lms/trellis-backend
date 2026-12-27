@@ -27,10 +27,17 @@ must not fill the storage. Production storage is Cloudflare R2, locally MinIO: b
 - **References per field.** A module records the pictures its content shows with
   `MediaReferences.replace` in its own transaction; every ref must be a READY picture of the
   author, else 422 and nothing is saved. Assessment records them per question revision, because
-  revisions are immutable and exam revisions pin them.
-- **Clean-up**: a scheduled job, under a distributed lock, deletes PENDING rows after 1 hour and
-  unreferenced READY rows after 24 hours, then their objects after the commit. Rows locked `FOR
-  SHARE` by a save in progress are not deleted.
+  revisions are immutable and exam revisions pin them. A learner's practice set records its own,
+  replaced on every save and dropped with the set; no access policy knows that owner, so only the
+  author reads them. Learners therefore hold `media:upload`. A `local-` ref is a picture that only
+  the writing browser holds: it is left in the text, unchecked.
+- **Clean-up**: a scheduled job (every 15 minutes), under a distributed lock, removes PENDING rows
+  after 1 hour and unreferenced READY rows after 24 hours, in batches of 100, and logs how many it
+  removed. So a picture uploaded but never saved into any content does not stay in storage, and
+  neither does one whose last reference was dropped (the age counts from the upload). The windows
+  are `TRELLIS_MEDIA_PURGE_PENDING_AFTER` and `TRELLIS_MEDIA_PURGE_UNUSED_AFTER`. Each row is
+  locked while it is removed, which waits out a save taking the picture, and the object goes before
+  the row, so a storage failure is retried by the next run.
 - **Keys** are `media/<owner id>/<UUIDv7>`, never a file name. Signing is hand-written SigV4, which
   MinIO and R2 both accept, signed with the wall clock rather than the application clock.
 - **Bucket**: private. Setup writes CORS rules allowing PUT and GET from the app origins

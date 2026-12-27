@@ -5,6 +5,7 @@ import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.selfstudy.port.PracticeRunRepository;
 import io.trellis.assessment.application.selfstudy.port.PracticeSetRepository;
+import io.trellis.assessment.application.selfstudy.support.PracticeSetPictures;
 import io.trellis.assessment.application.selfstudy.support.PracticeSets;
 import io.trellis.assessment.domain.selfstudy.model.PracticeSet;
 import io.trellis.common.aop.Audited;
@@ -23,6 +24,7 @@ public class DeletePracticeSetUseCase {
   private final PracticeSetRepository sets;
   private final PracticeRunRepository runs;
   private final PracticeSets practiceSets;
+  private final PracticeSetPictures pictures;
 
   @RequiresPermission(anyOf = AssessmentPermissions.PRACTICE_SET_USE)
   @Transactional
@@ -33,6 +35,7 @@ public class DeletePracticeSetUseCase {
     final PracticeSet set = practiceSets.lockOwned(ctx, id);
     mistakes.forgetSet(set.id());
     runs.deleteOfSet(set.id());
+    pictures.release(set);
     sets.delete(set.id());
   }
 }

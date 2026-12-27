@@ -89,6 +89,11 @@ class JpaMediaStore implements MediaStore {
   }
 
   @Override
+  public boolean lockIfUnreferenced(final Long id) {
+    return !media.lock(id).isEmpty() && refs.findByMedia(id).isEmpty();
+  }
+
+  @Override
   public boolean deleteIfUnreferenced(final Long id) {
     return media.deleteIfUnreferenced(id) == 1;
   }

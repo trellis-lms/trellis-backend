@@ -4,6 +4,7 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.selfstudy.mapper.PracticeSetMapper;
 import io.trellis.assessment.application.selfstudy.port.PracticeSetRepository;
+import io.trellis.assessment.application.selfstudy.support.PracticeSetPictures;
 import io.trellis.assessment.application.selfstudy.validation.PracticeSetContent;
 import io.trellis.assessment.application.selfstudy.view.PracticeSetView;
 import io.trellis.assessment.application.support.Caller;
@@ -26,6 +27,7 @@ public class CreatePracticeSetUseCase {
   private static final long FIRST_VERSION = 1;
 
   private final PracticeSetRepository sets;
+  private final PracticeSetPictures pictures;
   private final ValidationPipeline<PracticeSetContent> validationPipeline;
   private final Clock clock;
 
@@ -53,6 +55,7 @@ public class CreatePracticeSetUseCase {
                 now,
                 null,
                 null));
+    pictures.keep(created, content.pictureRefs());
     return PracticeSetMapper.toPracticeSetView(created);
   }
 }

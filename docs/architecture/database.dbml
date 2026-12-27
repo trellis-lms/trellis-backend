@@ -2026,7 +2026,7 @@ Table media {
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/platform/media/001-media.sql
-Stored pictures (ADR 0021). PENDING from the upload request until the server reads the stored bytes, then READY with the type read from them. object_key is media/<owner_id>/<uuidv7>. The clean-up removes PENDING rows after an hour and unreferenced READY rows after a day.
+Stored pictures (ADR 0021). PENDING from the upload request until the server reads the stored bytes, then READY with the type read from them. object_key is media/<owner_id>/<uuidv7>. The clean-up removes PENDING rows after an hour and unreferenced READY rows after a day, each object before its row. Learners upload too, for their own practice sets.
 CONSTRAINT ck_media_status CHECK (status IN ('PENDING', 'READY'))
 CONSTRAINT ck_media_size CHECK (size_bytes > 0)
 CONSTRAINT ck_media_dimensions CHECK ((width IS NULL OR width > 0) AND (height IS NULL OR height > 0))
@@ -2046,7 +2046,7 @@ Table media_ref {
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/platform/media/001-media.sql
-Which field of which owner shows a picture. The owner is a module's own row (assessment: QUESTION_REVISION), replaced in the same transaction as that content.
+Which field of which owner shows a picture. The owner is a module's own row (assessment: QUESTION_REVISION, PRACTICE_SET), replaced in the same transaction as that content.
 CONSTRAINT ck_media_ref_field CHECK (field IN ('PROMPT', 'CHOICE', 'EXPLANATION', 'ANSWER'))
 '''
 }
@@ -2293,6 +2293,7 @@ Ref logical_41: teaching_class_invite.accepted_by > users.id
 Ref logical_42: media.owner_id > users.id
 Ref logical_43: media_ref.media_id > media.id
 Ref logical_44: media_ref.owner_id > question_revision.id [note: 'when owner_module = assessment and owner_type = QUESTION_REVISION']
+Ref logical_121: media_ref.owner_id > self_study_set.id [note: 'when owner_module = assessment and owner_type = PRACTICE_SET']
 Ref logical_45: review_card.learner_id > video_learner.id
 Ref logical_46: review_card.transcript_id > video_transcript.id
 Ref logical_47: review_card_source.card_id > review_card.id

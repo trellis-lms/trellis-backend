@@ -64,6 +64,10 @@ public interface MediaJpaRepository extends JpaRepository<MediaEntity, Long> {
       @Param("unusedBefore") Instant unusedBefore,
       @Param("limit") int limit);
 
+  /** Waits out a save that is taking the picture, so the delete after it sees the reference. */
+  @Query(value = "SELECT id FROM media WHERE id = :id FOR UPDATE", nativeQuery = true)
+  List<Long> lock(@Param("id") Long id);
+
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
