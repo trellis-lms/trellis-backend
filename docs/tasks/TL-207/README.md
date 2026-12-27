@@ -1,9 +1,8 @@
 # TL-207 — [BE] Video transcripts: one transcript model, shared video library, source error codes and metrics
 
-Jira: [TL-207](https://tama-nguyen.atlassian.net/browse/TL-207). Status: In Progress since 2026-12-23.
-Repository: trellis-backend, branch `feat/TL-207-caption-sources` on `origin/main` `fcbce90`. Phase B was
-implemented 2026-12-23 against §12 of the backend plan and reviewed the same day; the fixes of §12.9
-come before the pull request.
+Jira: [TL-207](https://tama-nguyen.atlassian.net/browse/TL-207). Status: Done (Jira, checked
+2026-12-27). Repository: trellis-backend; phase B with the fixes of §12.9 is on `main` (PR 31,
+`26631e73`), and the settled-call count followed in PR 33 (`850f49e3`).
 
 | Document | Purpose / status | Affected areas | Commits |
 | --- | --- | --- | --- |

@@ -7,5 +7,7 @@ public enum CaptionChangeKind {
   MOVED,
   LIMITED,
   KEY_SAVED,
-  KEY_REMOVED
+  KEY_REMOVED,
+  /** The daily number of new transcripts per person. */
+  REQUEST_LIMIT
 }

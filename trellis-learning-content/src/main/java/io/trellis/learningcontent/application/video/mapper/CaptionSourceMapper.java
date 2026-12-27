@@ -25,7 +25,7 @@ public final class CaptionSourceMapper {
   private CaptionSourceMapper() {}
 
   public static CaptionPolicy toCaptionPolicy(
-      final long version, final List<CaptionSourceView> sources) {
+      final long version, final List<CaptionSourceView> sources, final int dailyRequestsPerUser) {
     return new CaptionPolicy(
         version,
         sources.stream()
@@ -36,7 +36,8 @@ public final class CaptionSourceMapper {
                         view.enabled(),
                         view.dailyCostCapMicros(),
                         view.dailyCallCap()))
-            .toList());
+            .toList(),
+        dailyRequestsPerUser);
   }
 
   public static CaptionChangeView toCaptionChangeView(final CaptionPolicyChange change) {

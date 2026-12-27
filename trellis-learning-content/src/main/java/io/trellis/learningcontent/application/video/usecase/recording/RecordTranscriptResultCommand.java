@@ -22,7 +22,7 @@ public record RecordTranscriptResultCommand(
     List<TranscriptSegment> translation,
     CaptionSource source,
     List<String> availableLanguages,
-    Integer attempt,
+    int attempt,
     Instant sourcesChangedAt) {
   public RecordTranscriptResultCommand {
     segments = segments == null ? List.of() : List.copyOf(segments);

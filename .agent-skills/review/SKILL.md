@@ -111,4 +111,5 @@ Severity: blocking | high | medium
 Rules: cite `file:line`; quote the offending line when it is short; never file a finding that
 `./gradlew build` already reports; no style comments that Spotless owns; if the diff is clean,
 say so and name what you checked. Review platform suites and owner-authorized feature tests;
-new feature tests still follow AGENTS.md's testing policy.
+a change that adds or changes a business rule without a feature test for it is a finding (AGENTS.md
+testing policy).

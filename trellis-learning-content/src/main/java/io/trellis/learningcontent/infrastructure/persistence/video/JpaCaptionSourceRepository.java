@@ -51,6 +51,20 @@ class JpaCaptionSourceRepository implements CaptionSourceRepository {
   }
 
   @Override
+  public int dailyRequestsPerUser() {
+    return policies
+        .findSingleton()
+        .map(CaptionSourcePolicyEntity::getDailyRequestsPerUser)
+        .orElseThrow(
+            () -> new IllegalStateException(LearningContentMessages.CAPTION_POLICY_MISSING));
+  }
+
+  @Override
+  public void setDailyRequestsPerUser(final int requests) {
+    policies.setDailyRequestsPerUser(requests);
+  }
+
+  @Override
   public List<CaptionSourceView> sources() {
     return settingRows.findInOrder().stream()
         .map(

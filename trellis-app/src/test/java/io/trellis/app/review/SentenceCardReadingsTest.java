@@ -240,7 +240,9 @@ class SentenceCardReadingsTest {
             "track",
             Map.of("kind", "MANUAL", "sourceLanguage", captions),
             "segments",
-            segments),
+            segments,
+            "attempt",
+            1),
         HttpStatus.OK);
     return id;
   }

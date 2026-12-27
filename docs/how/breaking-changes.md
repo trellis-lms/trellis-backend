@@ -79,6 +79,29 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Video caption settings list a new source, and new transcripts have a daily number
+
+- **What changed:** the caption sources now include `AVAILABILITY` (the paid check of whether a
+  public video can be shown, capped at $0.05 a day), and a save must list it too. A person can have
+  30 new video transcripts queued per day (an admin can change the number); the next one answers
+  429 `VIDEO_TRANSCRIPT_DAILY_LIMIT`. Videos already transcribed still open.
+- **Who is affected:** the admin page of the caption sources and programs that save those settings.
+- **What to do:** update the web app and the workers with this release; an older admin page cannot
+  show the new source. Deploy the backend before the sorting worker.
+
+### The sorting worker pays with the connected Apify account
+
+- **What changed:** `video-public-sort` reads the Apify key saved on the admin page and no longer
+  reads `TRELLIS_APIFY_TOKEN`. Its role gains `caption-source-key:read`, for that account only.
+- **Who is affected:** deployments of the sorting worker.
+- **What to do:** connect Apify on the admin page. Until then its checks are put off day by day.
+
+### A transcript result must name the request it answers
+
+- **What changed:** `attempt` is required on `PUT /api/video-transcripts/{id}/result`.
+- **Who is affected:** workers that report transcripts.
+- **What to do:** send the `attempt` of the request event, or 1 for an event written without it.
+
 ### An exam round can be for its link alone
 
 - **What changed:** a teacher can give a round to no class and no student, so that only its public

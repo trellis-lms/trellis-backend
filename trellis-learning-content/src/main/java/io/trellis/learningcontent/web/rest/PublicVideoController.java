@@ -6,6 +6,7 @@ import io.trellis.learningcontent.api.dto.CefrLevel;
 import io.trellis.learningcontent.api.dto.LengthBand;
 import io.trellis.learningcontent.api.dto.VideoKind;
 import io.trellis.learningcontent.api.error.VideoErrors;
+import io.trellis.learningcontent.application.video.usecase.publiclibrary.DeferVideoAvailabilityUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.ListPublicVideosUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.PublicVideoPageRequest;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RecordVideoAvailabilityUseCase;
@@ -39,6 +40,7 @@ class PublicVideoController {
   private final ListPublicVideosUseCase listVideos;
   private final RecordVideoGroupsUseCase recordGroups;
   private final RecordVideoAvailabilityUseCase recordAvailability;
+  private final DeferVideoAvailabilityUseCase deferAvailability;
 
   @GetMapping
   public PublicVideoPageView listPublicVideos(
@@ -70,6 +72,13 @@ class PublicVideoController {
       @PathVariable final String videoId,
       @Valid @RequestBody final RecordVideoGroupsRequest.AvailabilityRequest request) {
     recordAvailability.execute(ctx, videoId, request.toAvailability());
+  }
+
+  /** The daily spend cap left the check unmade; it is asked again the next day. */
+  @PutMapping("/{videoId}/availability/deferral")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void deferVideoAvailability(final RequestContext ctx, @PathVariable final String videoId) {
+    deferAvailability.execute(ctx, videoId);
   }
 
   @PutMapping("/{videoId}/groups")

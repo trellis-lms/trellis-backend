@@ -21,6 +21,11 @@ public interface CaptionSourceRepository {
    */
   void lockPolicy();
 
+  /** New transcripts one person may ask for in a UTC day. */
+  int dailyRequestsPerUser();
+
+  void setDailyRequestsPerUser(int requests);
+
   /** In the order of use. */
   List<CaptionSourceView> sources();
 

@@ -3617,6 +3617,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/videos/public/{videoId}/availability/deferral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["deferVideoAvailability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/videos/public/{videoId}/groups": {
         parameters: {
             query?: never;
@@ -4011,11 +4027,11 @@ export interface components {
         };
         CaptionChangeView: {
             /** @enum {string} */
-            kind: "ENABLED" | "DISABLED" | "MOVED" | "LIMITED" | "KEY_SAVED" | "KEY_REMOVED";
+            kind: "ENABLED" | "DISABLED" | "MOVED" | "LIMITED" | "KEY_SAVED" | "KEY_REMOVED" | "REQUEST_LIMIT";
             /** @enum {string} */
             provider?: "APIFY" | "SUPADATA";
             /** @enum {string} */
-            source?: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            source?: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
         };
         CaptionPolicyView: {
             /** Format: date-time */
@@ -4047,7 +4063,7 @@ export interface components {
             /** Format: int64 */
             keyRevision?: number;
             /** @enum {string} */
-            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
             /** Format: date-time */
             until: string;
         };
@@ -4059,7 +4075,7 @@ export interface components {
             /** Format: int32 */
             settled: number;
             /** @enum {string} */
-            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
             /** Format: int32 */
             successes: number;
         };
@@ -4070,9 +4086,11 @@ export interface components {
             dailyCostCapMicros?: number;
             enabled: boolean;
             /** @enum {string} */
-            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
         };
         CaptionSourcesView: {
+            /** Format: int32 */
+            dailyRequestsPerUser: number;
             keys: components["schemas"]["CaptionProviderKeyView"][];
             sources: components["schemas"]["CaptionSourceView"][];
             today: components["schemas"]["CaptionSourceActivityView"][];
@@ -4089,7 +4107,7 @@ export interface components {
             /** Format: date-time */
             restingUntil?: string;
             /** @enum {string} */
-            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
         };
         CaptionUsageDayView: {
             /** Format: int32 */
@@ -6165,7 +6183,7 @@ export interface components {
         };
         RecordTranscriptResultRequest: {
             /** Format: int32 */
-            attempt?: number;
+            attempt: number;
             availableLanguages?: string[];
             /** @enum {string} */
             failureCode?: "NO_CAPTIONS" | "VIDEO_UNAVAILABLE" | "LOGIN_REQUIRED" | "LANGUAGE_UNAVAILABLE" | "UPSTREAM_BLOCKED" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "TIMEOUT" | "INCOMPLETE" | "EMBED_DISABLED";
@@ -6173,7 +6191,7 @@ export interface components {
             outcome: "READY" | "FAILED";
             segments?: components["schemas"]["SegmentRequest"][];
             /** @enum {string} */
-            source?: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+            source?: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
             /** Format: date-time */
             sourcesChangedAt?: string;
             track?: components["schemas"]["TrackRequest"];
@@ -6792,6 +6810,8 @@ export interface components {
             version?: number;
         };
         SaveCaptionPolicyRequest: {
+            /** Format: int32 */
+            dailyRequestsPerUser?: number;
             sources: components["schemas"]["CaptionSourceItem"][];
         };
         SavedAnswerView: {
@@ -14635,7 +14655,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI";
+                source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
             };
             cookie?: never;
         };
@@ -16168,6 +16188,35 @@ export interface operations {
                 "application/json": components["schemas"]["AvailabilityRequest"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deferVideoAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                videoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

@@ -53,7 +53,8 @@ public class CaptionSourcesReader {
                     CaptionSourceMapper.toCaptionProviderKeyView(
                         provider, keys.get(provider), savers))
             .toList(),
-        activityToday());
+        activityToday(),
+        repository.dailyRequestsPerUser());
   }
 
   private List<CaptionSourceActivityView> activityToday() {

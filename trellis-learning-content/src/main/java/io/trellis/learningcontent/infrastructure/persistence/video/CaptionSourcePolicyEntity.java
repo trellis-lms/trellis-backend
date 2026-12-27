@@ -26,4 +26,7 @@ public class CaptionSourcePolicyEntity {
 
   @Column(name = "updated_by")
   private Long updatedBy;
+
+  @Column(name = "daily_requests_per_user", nullable = false)
+  private int dailyRequestsPerUser;
 }

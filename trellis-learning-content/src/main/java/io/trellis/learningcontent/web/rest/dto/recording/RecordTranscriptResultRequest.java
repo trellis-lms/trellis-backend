@@ -20,8 +20,8 @@ import java.util.List;
  * Body of the worker's result. Bean Validation checks shape only; which fields an outcome needs,
  * and every size limit, belong to {@code RecordTranscriptResultValidator}.
  *
- * @param attempt the {@code attempt} of the request event being answered; optional for workers that
- *     do not send it
+ * @param attempt the {@code attempt} of the request event being answered; an answer to an earlier
+ *     request is refused
  * @param sourcesChangedAt the {@code changedAt} of the caption policy the worker followed; optional
  */
 public record RecordTranscriptResultRequest(
@@ -33,7 +33,7 @@ public record RecordTranscriptResultRequest(
     List<@Valid @NotNull SegmentRequest> translation,
     CaptionSource source,
     List<@NotNull String> availableLanguages,
-    @Positive Integer attempt,
+    @NotNull @Positive Integer attempt,
     Instant sourcesChangedAt) {
 
   public RecordTranscriptResultCommand toCommand() {

@@ -16,7 +16,7 @@ public final class CaptionSourcePermissions {
   /** Save or remove a paying account's key. */
   public static final String MANAGE_KEYS = "caption-source-key:manage";
 
-  /** Read the keys back; the worker only. */
+  /** Read the keys back; the workers only. */
   public static final String READ_KEYS = "caption-source-key:read";
 
   private CaptionSourcePermissions() {}

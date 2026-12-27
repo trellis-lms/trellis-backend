@@ -8,9 +8,11 @@ import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.dto.CaptionCallOutcome;
 import io.trellis.learningcontent.api.dto.CaptionReservationState;
 import io.trellis.learningcontent.api.error.VideoErrors;
+import io.trellis.learningcontent.api.security.PublicVideoPermissions;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.port.CaptionReservationRecord;
 import io.trellis.learningcontent.application.video.port.CaptionUsageRepository;
+import io.trellis.learningcontent.application.video.support.CaptionCallAccess;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,10 +28,11 @@ public class SettleCaptionCallUseCase {
   private static final String OUTCOME_TAG = "outcome";
 
   private final CaptionUsageRepository usage;
+  private final CaptionCallAccess access;
   private final ValidationPipeline<SettleCaptionCallCommand> validationPipeline;
   private final MeterRegistry meters;
 
-  @RequiresPermission(anyOf = VideoPermissions.RECORD)
+  @RequiresPermission(anyOf = {VideoPermissions.RECORD, PublicVideoPermissions.CLASSIFY})
   @Transactional
   @Observed(name = "video.caption.source.settle")
   public void execute(final RequestContext ctx, final SettleCaptionCallCommand command) {
@@ -37,6 +40,7 @@ public class SettleCaptionCallUseCase {
 
     final CaptionReservationRecord reservation =
         usage.lock(command.key()).orElseThrow(() -> VideoErrors.reservationNotFound(command.key()));
+    access.require(ctx, reservation.source());
     if (reservation.state() == CaptionReservationState.SETTLED) {
       return;
     }

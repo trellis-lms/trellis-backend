@@ -133,7 +133,7 @@ read then (not built yet). Someone who joins a class late gets no items for work
 9. Run `./gradlew build` (ArchUnit, context load, config classification, contract drift).
 
 Tests (decision T5): only `NotificationFlowTest` in `trellis-app` (the template's reference flow: REST publish -> outbox ->
-relay -> projection exactly once, idempotent replay, STAFF 404, REST stats). A copied module does not copy
-that test unless the owner asks for feature tests.
+relay -> projection exactly once, idempotent replay, STAFF 404, REST stats). A copied module carries its own
+feature tests for its rules, as AGENTS.md's testing policy says.
 
 View mapping uses hand-written static `to<Target>` methods in application mapper classes. Entity-to-view mapping stays in infrastructure EntityMapper classes. REST response mapping lives in web/rest/mapper/<Aggregate>ResponseMapper.

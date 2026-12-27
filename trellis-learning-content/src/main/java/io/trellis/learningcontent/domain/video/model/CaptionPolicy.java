@@ -8,14 +8,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** The sources in their order of use. */
-public record CaptionPolicy(long version, List<CaptionSourceSetting> settings) {
+/** The sources in their order of use, and how many new transcripts one person may ask a day. */
+public record CaptionPolicy(
+    long version, List<CaptionSourceSetting> settings, int dailyRequestsPerUser) {
   public CaptionPolicy {
     settings = List.copyOf(settings);
   }
 
-  /** What an admin changed by putting {@code next} in place of these settings. */
-  public List<CaptionPolicyChange> changesTo(final List<CaptionSourceSetting> next) {
+  /** What an admin changed by putting {@code next} and {@code nextRequests} in place. */
+  public List<CaptionPolicyChange> changesTo(
+      final List<CaptionSourceSetting> next, final int nextRequests) {
     final List<CaptionSource> before = settings.stream().map(CaptionSourceSetting::source).toList();
     final List<CaptionPolicyChange> changes = new ArrayList<>();
 
@@ -38,6 +40,9 @@ public record CaptionPolicy(long version, List<CaptionSourceSetting> settings) {
       if (index < previousIndex) {
         changes.add(new CaptionPolicyChange(CaptionChangeKind.MOVED, after.source()));
       }
+    }
+    if (nextRequests != dailyRequestsPerUser) {
+      changes.add(new CaptionPolicyChange(CaptionChangeKind.REQUEST_LIMIT, null));
     }
     return changes;
   }

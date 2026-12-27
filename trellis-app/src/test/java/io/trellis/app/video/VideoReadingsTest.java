@@ -400,7 +400,9 @@ class VideoReadingsTest {
                 "track",
                 Map.of("kind", "MANUAL", "sourceLanguage", captions),
                 "segments",
-                segments)),
+                segments,
+                "attempt",
+                1)),
         HttpStatus.OK);
     return id;
   }
@@ -422,7 +424,7 @@ class VideoReadingsTest {
   }
 
   private static Map<String, Object> failed(final String code) {
-    return Map.of("outcome", FAILED, "failureCode", code);
+    return Map.of("outcome", FAILED, "failureCode", code, "attempt", 1);
   }
 
   private static String path(final String id) {

@@ -145,7 +145,9 @@ class VideoTranslationWordsTest {
     val saved = body(saveFromBrowser(id), HttpStatus.OK);
 
     // When
-    body(record(id, Map.of("outcome", FAILED, "failureCode", "UPSTREAM_ERROR")), HttpStatus.OK);
+    body(
+        record(id, Map.of("outcome", FAILED, "failureCode", "UPSTREAM_ERROR", "attempt", 1)),
+        HttpStatus.OK);
 
     // Then
     assertEquals(FAILED, body(poll(id), HttpStatus.OK).path("status").asString());
@@ -197,7 +199,9 @@ class VideoTranslationWordsTest {
                 "track",
                 Map.of("kind", "MANUAL", "sourceLanguage", "en"),
                 "segments",
-                segments("the harbour", "the tide"))),
+                segments("the harbour", "the tide"),
+                "attempt",
+                1)),
         HttpStatus.OK);
     return id;
   }

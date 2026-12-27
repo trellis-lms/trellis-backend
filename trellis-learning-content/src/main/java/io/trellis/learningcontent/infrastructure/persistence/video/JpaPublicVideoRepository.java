@@ -76,6 +76,11 @@ class JpaPublicVideoRepository implements PublicVideoRepository {
   }
 
   @Override
+  public boolean deferAvailability(final YoutubeVideoId videoId, final Instant dueAt) {
+    return videos.deferAvailability(videoId.value(), dueAt) > 0;
+  }
+
+  @Override
   public boolean setVisibility(
       final YoutubeVideoId videoId, final boolean hidden, final String reason, final Instant now) {
     return videos.setVisibility(videoId.value(), hidden, reason, now) > 0;

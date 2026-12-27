@@ -42,12 +42,17 @@ public class SaveCaptionPolicyUseCase {
     validationPipeline.validate(ctx, command);
 
     final CaptionPolicy before =
-        CaptionSourceMapper.toCaptionPolicy(repository.version(), repository.sources());
+        CaptionSourceMapper.toCaptionPolicy(
+            repository.version(), repository.sources(), repository.dailyRequestsPerUser());
     if (before.version() != command.expectedVersion()) {
       throw VideoErrors.captionPolicyConflict(reader.current());
     }
 
-    final List<CaptionPolicyChange> changes = before.changesTo(command.settings());
+    final int requests =
+        command.dailyRequestsPerUser() == null
+            ? before.dailyRequestsPerUser()
+            : command.dailyRequestsPerUser();
+    final List<CaptionPolicyChange> changes = before.changesTo(command.settings(), requests);
     if (changes.isEmpty()) {
       return reader.current();
     }
@@ -59,6 +64,7 @@ public class SaveCaptionPolicyUseCase {
     }
 
     repository.replaceSettings(command.settings());
+    repository.setDailyRequestsPerUser(requests);
     repository.recordChanges(
         changes.stream().map(CaptionSourceMapper::toCaptionChangeView).toList(), now, author);
     auditRecorder.record(new AuditEntry(now, ctx, AUDIT_ACTION, AGGREGATE_TYPE, SINGLETON_ID));

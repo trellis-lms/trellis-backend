@@ -116,7 +116,7 @@ class CaptionSourceApiTest {
     // Then
     http.assertJsonBody(response, HttpStatus.BAD_REQUEST.value());
     assertEquals(
-        List.of("YOUTUBE", "DAMI", "SUPADATA"),
+        List.of("YOUTUBE", "DAMI", "SUPADATA", "AVAILABILITY"),
         opened
             .path("sources")
             .valueStream()
@@ -147,8 +147,8 @@ class CaptionSourceApiTest {
             HttpStatus.OK.value());
     val entry = history.path("items").get(0);
     assertEquals("External user", entry.path("author").asString());
-    // Reversing five sources lifts two; the middle one stays and the rest only sank.
-    assertEquals(2, entry.path("changes").size());
+    // Reversing six sources lifts three; the rest only sank.
+    assertEquals(3, entry.path("changes").size());
 
     assertEquals(
         HttpStatus.OK.value(),
@@ -270,7 +270,8 @@ class CaptionSourceApiTest {
             "DAMI true 160000 -",
             "SUPADATA true - 3",
             "STREAMERS false 160000 -",
-            "DEAPI false 160000 -"),
+            "DEAPI false 160000 -",
+            "AVAILABILITY true 50000 -"),
         sources);
   }
 
@@ -601,10 +602,16 @@ class CaptionSourceApiTest {
     val result = "/api/video-transcripts/" + asked.path("id").asString() + "/result";
     val failure =
         Map.of(
-            "outcome", "FAILED",
-            "failureCode", "LANGUAGE_UNAVAILABLE",
-            "source", "YOUTUBE",
-            "availableLanguages", List.of("en", "de"));
+            "outcome",
+            "FAILED",
+            "failureCode",
+            "LANGUAGE_UNAVAILABLE",
+            "source",
+            "YOUTUBE",
+            "availableLanguages",
+            List.of("en", "de"),
+            "attempt",
+            1);
     val recorded =
         http.assertJsonBody(
             http.request(port, "PUT", result, worker, failure), HttpStatus.OK.value());
@@ -676,9 +683,14 @@ class CaptionSourceApiTest {
     val result = "/api/video-transcripts/" + asked.path("id").asString() + "/result";
     val failure =
         Map.of(
-            "outcome", "FAILED",
-            "failureCode", "NO_CAPTIONS",
-            "sourcesChangedAt", sourcesChangedAt);
+            "outcome",
+            "FAILED",
+            "failureCode",
+            "NO_CAPTIONS",
+            "sourcesChangedAt",
+            sourcesChangedAt,
+            "attempt",
+            1);
     http.assertJsonBody(http.request(port, "PUT", result, worker, failure), HttpStatus.OK.value());
   }
 
@@ -768,6 +780,145 @@ class CaptionSourceApiTest {
     assertEquals(HttpStatus.NO_CONTENT.value(), settled.statusCode(), settled.body());
     assertEquals(before + 1, successesOn("SUPADATA", day));
     assertEquals(0, successesOn("SUPADATA", day.plusDays(1)));
+  }
+
+  @Test
+  void theAvailabilityCheckSpendsUnderItsOwnCapAndOnlyTheSortingWorkerMay() throws Exception {
+    // Given
+    val sorter = serviceJwt(UUID.randomUUID().toString(), "video-sort-worker");
+    val worker = worker();
+    val path = SOURCES + "/AVAILABILITY/reservations";
+
+    // A month back, so this spending stays out of the usage the other tests read.
+    clock.set(Instant.now().minus(Duration.ofDays(40)));
+    // When: eleven calls of half a cent meet the cap of five cents.
+    final List<JsonNode> answers = new ArrayList<>();
+    for (int call = 0; call < 11; call++) {
+      answers.add(
+          http.assertJsonBody(
+              http.request(
+                  port,
+                  "POST",
+                  path,
+                  sorter,
+                  Map.of("key", UUID.randomUUID().toString(), "costMicros", 5_000)),
+              HttpStatus.OK.value()));
+    }
+    val body = Map.of("key", UUID.randomUUID().toString(), "costMicros", 900);
+    val captionWorker = http.request(port, "POST", path, worker, body);
+    val sorterOnCaptions =
+        http.request(port, "POST", SOURCES + "/YOUTUBE/reservations", sorter, body);
+    val listed =
+        http.assertJsonBody(
+            http.request(port, "GET", SOURCES + "/policy", worker, null), HttpStatus.OK.value());
+
+    clock.set(Instant.now());
+
+    // Then
+    assertEquals(10, answers.stream().filter(answer -> answer.path("granted").asBoolean()).count());
+    assertEquals("COST_CAP", answers.get(10).path("refusal").asString());
+    assertEquals(HttpStatus.FORBIDDEN.value(), captionWorker.statusCode(), captionWorker.body());
+    assertEquals(
+        HttpStatus.FORBIDDEN.value(), sorterOnCaptions.statusCode(), sorterOnCaptions.body());
+    assertFalse(order(listed).contains("AVAILABILITY"), listed.toString());
+  }
+
+  @Test
+  void theSortingWorkerReadsOnlyTheAccountItsCheckPaysWith() throws Exception {
+    // Given: both accounts connected.
+    val admin = admin();
+    saveApifyKey(admin);
+    val supadata = Map.of("key", "supadata_" + UUID.randomUUID().toString().replace("-", ""));
+    http.assertJsonBody(
+        http.request(port, "PUT", SOURCES + "/providers/SUPADATA/key", admin, supadata),
+        HttpStatus.OK.value());
+    val sorter = serviceJwt(UUID.randomUUID().toString(), "video-sort-worker");
+
+    // When
+    val bySorter = providersReadBy(sorter);
+    val byTranscriber = providersReadBy(worker());
+    removeApifyKey(admin);
+    http.request(port, "DELETE", SOURCES + "/providers/SUPADATA/key", admin, null);
+
+    // Then
+    assertEquals(List.of("APIFY"), bySorter);
+    assertEquals(List.of("APIFY", "SUPADATA"), byTranscriber);
+  }
+
+  private List<String> providersReadBy(final String token) throws Exception {
+    return http.assertJsonBody(
+            http.request(port, "GET", SOURCES + "/provider-keys", token, null),
+            HttpStatus.OK.value())
+        .valueStream()
+        .map(key -> key.path("provider").asString())
+        .sorted()
+        .toList();
+  }
+
+  @Test
+  void onlyNewTranscriptsCountAgainstTheDailyNumberOfAPerson() throws Exception {
+    // Given: two new transcripts a day.
+    val admin = admin();
+    val opened = read(admin);
+    val limited = http.assertJsonBody(saveRequestLimit(admin, opened, 2), HttpStatus.OK.value());
+    val learner = jwt(UUID.randomUUID().toString(), "learner");
+    val first = Map.<String, Object>of("videoId", "limit000001", "language", "es");
+    val second = Map.<String, Object>of("videoId", "limit000002", "language", "es");
+    val third = Map.<String, Object>of("videoId", "limit000003", "language", "es");
+
+    // When: the second is asked twice, then another new one.
+    transcript(learner, first, HttpStatus.ACCEPTED);
+    transcript(learner, second, HttpStatus.ACCEPTED);
+    transcript(learner, second, HttpStatus.ACCEPTED);
+    val refused = http.request(port, "POST", "/api/video-transcripts", learner, third);
+    val rows =
+        jdbc.sql(
+                "SELECT count(*) FROM video_transcript t JOIN video_source s"
+                    + " ON s.id = t.video_source_id WHERE s.youtube_video_id = 'limit000003'")
+            .query(Integer.class)
+            .single();
+    val other = jwt(UUID.randomUUID().toString(), "learner");
+    transcript(other, third, HttpStatus.ACCEPTED);
+    val shared = http.request(port, "POST", "/api/video-transcripts", learner, third);
+
+    // Then
+    val problem = http.assertJsonBody(refused, HttpStatus.TOO_MANY_REQUESTS.value());
+    assertEquals("VIDEO_TRANSCRIPT_DAILY_LIMIT", problem.path("code").asString());
+    assertEquals(0, rows);
+    assertEquals(HttpStatus.ACCEPTED.value(), shared.statusCode(), shared.body());
+    assertEquals(2, limited.path("dailyRequestsPerUser").asInt());
+    val history =
+        http.assertJsonBody(
+            http.request(port, "GET", SOURCES + "/changes?first=1", admin, null),
+            HttpStatus.OK.value());
+    assertEquals(
+        "REQUEST_LIMIT",
+        history.path("items").get(0).path("changes").get(0).path("kind").asString());
+
+    // A save that does not name the number keeps it; one out of range is refused.
+    val untouched =
+        http.assertJsonBody(
+            save(admin, limited.path("version").asLong(), items(limited)), HttpStatus.OK.value());
+    assertEquals(2, untouched.path("dailyRequestsPerUser").asInt());
+    val tooMany = saveRequestLimit(admin, untouched, 10_001);
+    assertEquals(HttpStatus.BAD_REQUEST.value(), tooMany.statusCode(), tooMany.body());
+
+    assertEquals(
+        HttpStatus.OK.value(),
+        saveRequestLimit(admin, untouched, opened.path("dailyRequestsPerUser").asInt())
+            .statusCode());
+    assertEquals(30, read(admin).path("dailyRequestsPerUser").asInt());
+  }
+
+  private HttpResponse<String> saveRequestLimit(
+      final String token, final JsonNode view, final int requests) throws Exception {
+    return http.request(
+        port,
+        "PUT",
+        SOURCES,
+        token,
+        Map.of("sources", items(view), "dailyRequestsPerUser", requests),
+        Map.of("If-Match", "\"" + view.path("version").asLong() + "\""));
   }
 
   private JsonNode reservation(final String worker, final String source, final String key)

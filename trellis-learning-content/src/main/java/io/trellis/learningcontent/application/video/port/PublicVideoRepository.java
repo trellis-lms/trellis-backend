@@ -54,6 +54,13 @@ public interface PublicVideoRepository {
    */
   boolean recordAvailability(YoutubeVideoId videoId, VideoAvailability availability);
 
+  /**
+   * Has the availability asked again from that instant.
+   *
+   * @return false when no video with a stored transcript has this id
+   */
+  boolean deferAvailability(YoutubeVideoId videoId, Instant dueAt);
+
   /** False when no video with a stored transcript has this id. */
   boolean setVisibility(YoutubeVideoId videoId, boolean hidden, String reason, Instant now);
 

@@ -11,6 +11,7 @@ import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
+import io.trellis.learningcontent.application.video.support.TranscriptRequestLimit;
 import io.trellis.learningcontent.application.video.support.TranscriptRetryPolicy;
 import io.trellis.learningcontent.application.video.view.TranscriptView;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
@@ -28,7 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Finds or starts the transcript for a video and language. A ready transcript is returned as is; a
  * pending one is shared by every caller; a new request, or a transient failure old enough to retry,
- * asks the worker through {@code video.transcript.requested} in the same transaction.
+ * asks the worker through {@code video.transcript.requested} in the same transaction. Queued work
+ * counts against the caller's daily number; a transcript that is only read back does not.
  *
  * <p>Requires a signed-in caller with {@code video-study:use} and the {@code videoTranscripts}
  * release flag.
@@ -39,6 +41,7 @@ public class RequestVideoTranscriptUseCase {
   private final VideoTranscriptRepository transcriptRepository;
   private final ValidationPipeline<RequestVideoTranscriptCommand> validationPipeline;
   private final TranscriptRetryPolicy retryPolicy;
+  private final TranscriptRequestLimit requestLimit;
   private final OutboxWriter outboxWriter;
   private final Clock clock;
 
@@ -60,6 +63,7 @@ public class RequestVideoTranscriptUseCase {
         transcriptRepository.createIfAbsent(
             VideoTranscript.draft(videoId, language, translateTo, now));
     if (created.isPresent()) {
+      requestLimit.charge(ctx, now);
       requestWork(ctx, created.get(), command.preferHostedCaptions());
       return TranscriptMapper.toTranscriptView(created.get());
     }
@@ -71,6 +75,7 @@ public class RequestVideoTranscriptUseCase {
 
     final VideoTranscript retried = existing.retry(now);
     if (transcriptRepository.updateIfVersionMatches(retried)) {
+      requestLimit.charge(ctx, now);
       requestWork(ctx, retried, command.preferHostedCaptions());
       return TranscriptMapper.toTranscriptView(retried);
     }

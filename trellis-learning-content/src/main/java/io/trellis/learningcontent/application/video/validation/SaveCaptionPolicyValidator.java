@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SaveCaptionPolicyValidator implements CommandValidator<SaveCaptionPolicyCommand> {
   private static final String SOURCES = "sources";
+  private static final String REQUESTS = "dailyRequestsPerUser";
 
   private final CaptionSourceAvailability availability;
 
@@ -48,6 +49,12 @@ public class SaveCaptionPolicyValidator implements CommandValidator<SaveCaptionP
         SOURCES,
         VideoValidationCodes.OUT_OF_RANGE,
         "a daily cap is outside the allowed range");
+
+    violations.check(
+        within(command.dailyRequestsPerUser(), VideoLimits.MAX_DAILY_TRANSCRIPT_REQUESTS),
+        REQUESTS,
+        VideoValidationCodes.OUT_OF_RANGE,
+        "the daily transcript requests per person are outside the allowed range");
 
     violations.check(
         settings.stream()
