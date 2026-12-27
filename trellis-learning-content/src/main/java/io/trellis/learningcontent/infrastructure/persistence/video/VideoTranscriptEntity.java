@@ -64,6 +64,9 @@ public class VideoTranscriptEntity {
   @Column(name = "track_kind", length = 16)
   private CaptionTrackKind trackKind;
 
+  @Column(name = "track_kind_known", nullable = false)
+  private boolean trackKindKnown;
+
   @Column(name = "source_language", length = 35)
   private String sourceLanguage;
 

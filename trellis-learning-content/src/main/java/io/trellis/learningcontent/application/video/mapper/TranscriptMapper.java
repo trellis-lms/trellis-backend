@@ -34,7 +34,9 @@ public final class TranscriptMapper {
         transcript.track() == null
             ? null
             : new TranscriptView.Track(
-                transcript.track().kind(), transcript.track().sourceLanguage()),
+                transcript.track().kind(),
+                transcript.track().sourceLanguage(),
+                transcript.track().kindKnown()),
         segments(transcript.segments()),
         segments(transcript.translation()),
         transcript.requestedAt(),

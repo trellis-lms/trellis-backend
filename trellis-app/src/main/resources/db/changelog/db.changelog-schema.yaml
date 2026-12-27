@@ -146,6 +146,8 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/032-public-video-search-unaccent.sql
   - include:
       file: db/changelog/schema/learning-content/033-video-assignment-cancel.sql
+  - include:
+      file: db/changelog/schema/learning-content/034-video-transcript-track-kind-known.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

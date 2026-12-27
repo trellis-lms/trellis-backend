@@ -41,7 +41,7 @@ public record RecordTranscriptResultRequest(
         outcome,
         failureCode,
         video == null ? null : video.toMetadata(),
-        track == null ? null : new CaptionTrack(track.kind(), track.sourceLanguage()),
+        track == null ? null : track.toTrack(),
         segments(segments),
         segments(translation),
         source,
@@ -78,7 +78,16 @@ public record RecordTranscriptResultRequest(
     }
   }
 
-  public record TrackRequest(@NotNull CaptionTrackKind kind, @NotNull String sourceLanguage) {}
+  /**
+   * @param kindKnown false when the worker cannot tell whether {@code kind} is right; optional,
+   *     absent means known
+   */
+  public record TrackRequest(
+      @NotNull CaptionTrackKind kind, @NotNull String sourceLanguage, Boolean kindKnown) {
+    CaptionTrack toTrack() {
+      return new CaptionTrack(kind, sourceLanguage, kindKnown == null || kindKnown);
+    }
+  }
 
   public record SegmentRequest(@NotNull Long startMs, @NotNull Long endMs, @NotNull String text) {}
 }

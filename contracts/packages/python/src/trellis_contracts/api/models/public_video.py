@@ -80,6 +80,7 @@ class PublicVideoView(BaseModel):
         populate_by_name=True,
     )
     caption_kind: Annotated[CaptionKind, Field(alias="captionKind")]
+    caption_kind_known: Annotated[bool, Field(alias="captionKindKnown")]
     channel_name: Annotated[str | None, Field(alias="channelName")] = None
     duration_seconds: Annotated[int | None, Field(alias="durationSeconds")] = None
     kind: Kind13 | None = None

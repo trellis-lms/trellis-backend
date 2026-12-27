@@ -30,6 +30,7 @@ final class PublicVideoRows {
         (String) row[12],
         (String) row[5],
         CaptionTrackKind.valueOf((String) row[6]),
+        (Boolean) row[13],
         row[7] == null ? null : VideoKind.valueOf((String) row[7]),
         row[8] == null ? null : WordTopic.valueOf((String) row[8]),
         row[9] == null ? null : CefrLevel.valueOf((String) row[9]),

@@ -29,7 +29,10 @@ final class VideoTranscriptEntities {
         metadata(source),
         transcript.getTrackKind() == null
             ? null
-            : new CaptionTrack(transcript.getTrackKind(), transcript.getSourceLanguage()),
+            : new CaptionTrack(
+                transcript.getTrackKind(),
+                transcript.getSourceLanguage(),
+                transcript.isTrackKindKnown()),
         segments,
         translation,
         transcript.getRequestedAt(),

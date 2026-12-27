@@ -40,7 +40,8 @@ public record TranscriptView(
 
   public record VideoInfo(String title, String channelName) {}
 
-  public record Track(@NotNull CaptionTrackKind kind, @NotNull String sourceLanguage) {}
+  public record Track(
+      @NotNull CaptionTrackKind kind, @NotNull String sourceLanguage, @NotNull boolean kindKnown) {}
 
   public record Segment(@NotNull long startMs, @NotNull long endMs, @NotNull String text) {}
 }

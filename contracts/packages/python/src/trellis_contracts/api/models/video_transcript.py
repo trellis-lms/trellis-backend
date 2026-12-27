@@ -105,6 +105,7 @@ class Track(BaseModel):
         populate_by_name=True,
     )
     kind: Kind17
+    kind_known: Annotated[bool, Field(alias="kindKnown")]
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -114,6 +115,7 @@ class TrackRequest(BaseModel):
         populate_by_name=True,
     )
     kind: Kind17
+    kind_known: Annotated[bool | None, Field(alias="kindKnown")] = None
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 

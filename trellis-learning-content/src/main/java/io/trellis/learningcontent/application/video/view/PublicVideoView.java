@@ -14,6 +14,8 @@ import jakarta.validation.constraints.NotNull;
  * @param spokenLanguage the base language subtag heard in the video, which the list is filtered and
  *     counted by; null while unknown, and then the video is in no language group
  * @param translateTo the translation the stored transcript was asked with; usually null
+ * @param captionKindKnown false when nobody can tell how the captions were made; {@code
+ *     captionKind} then says nothing
  * @param kind null until sorted, or when the worker could not tell
  * @param durationSeconds null when unknown, and then {@code lengthBand} is too
  * @param learners how many learners have the video in their library
@@ -28,6 +30,7 @@ public record PublicVideoView(
     String spokenLanguage,
     String translateTo,
     @NotNull CaptionTrackKind captionKind,
+    @NotNull boolean captionKindKnown,
     VideoKind kind,
     WordTopic topic,
     CefrLevel level,
