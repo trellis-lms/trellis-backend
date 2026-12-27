@@ -44,10 +44,14 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
           + LengthBand.LONG_FROM_SECONDS
           + " THEN 'MEDIUM' WHEN s.duration_seconds IS NOT NULL THEN 'LONG' END";
 
+  /** Null when the kind is unknown: such a video is under neither kind, in filter and counts. */
+  private static final String KNOWN_CAPTION_KIND =
+      "CASE WHEN t.track_kind_known THEN t.track_kind END";
+
   private static final String SELECT_ITEMS =
       "SELECT s.youtube_video_id, s.title, s.channel_name, s.duration_seconds,"
           + " t.requested_language, t.translate_to, t.track_kind, s.kind, s.topic, s.level,"
-          + " s.learner_count, t.id, s.spoken_language";
+          + " s.learner_count, t.id, s.spoken_language, t.track_kind_known";
 
   private static final String MOST_KEPT_FIRST =
       " ORDER BY s.learner_count DESC, s.listed_at DESC, s.id DESC";
@@ -60,7 +64,9 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
           + " COALESCE(language, kind, topic, level, length, caption_kind), COUNT(*)"
           + " FROM (SELECT s.spoken_language AS language, s.kind, s.topic, s.level, "
           + LENGTH_BAND
-          + " AS length, t.track_kind AS caption_kind%s) listed"
+          + " AS length, "
+          + KNOWN_CAPTION_KIND
+          + " AS caption_kind%s) listed"
           + " GROUP BY GROUPING SETS ((language), (kind), (topic), (level), (length),"
           + " (caption_kind)) ORDER BY 1, 3 DESC, 2";
 
@@ -80,7 +86,7 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
     equal(where, parameters, "s.topic", "topic", filter.topic());
     equal(where, parameters, "s.level", "level", filter.level());
     equal(where, parameters, "(" + LENGTH_BAND + ")", "length", filter.length());
-    equal(where, parameters, "t.track_kind", "captionKind", filter.captionKind());
+    equal(where, parameters, "(" + KNOWN_CAPTION_KIND + ")", "captionKind", filter.captionKind());
 
     final List<PublicVideoView> items =
         rows(SELECT_ITEMS + where + MOST_KEPT_FIRST, parameters, page, size).stream()

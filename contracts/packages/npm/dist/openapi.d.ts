@@ -5872,6 +5872,7 @@ export interface components {
         PublicVideoView: {
             /** @enum {string} */
             captionKind: "MANUAL" | "GENERATED";
+            captionKindKnown: boolean;
             channelName?: string;
             /** Format: int32 */
             durationSeconds?: number;
@@ -7048,11 +7049,13 @@ export interface components {
         Track: {
             /** @enum {string} */
             kind: "MANUAL" | "GENERATED";
+            kindKnown: boolean;
             sourceLanguage: string;
         };
         TrackRequest: {
             /** @enum {string} */
             kind: "MANUAL" | "GENERATED";
+            kindKnown?: boolean;
             sourceLanguage: string;
         };
         TranscriptReadingView: {

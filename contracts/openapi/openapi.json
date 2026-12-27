@@ -7622,6 +7622,9 @@
             ],
             "type": "string"
           },
+          "captionKindKnown": {
+            "type": "boolean"
+          },
           "channelName": {
             "type": "string"
           },
@@ -7708,6 +7711,7 @@
         },
         "required": [
           "captionKind",
+          "captionKindKnown",
           "language",
           "learners",
           "title",
@@ -11876,12 +11880,16 @@
             ],
             "type": "string"
           },
+          "kindKnown": {
+            "type": "boolean"
+          },
           "sourceLanguage": {
             "type": "string"
           }
         },
         "required": [
           "kind",
+          "kindKnown",
           "sourceLanguage"
         ],
         "type": "object"
@@ -11894,6 +11902,9 @@
               "GENERATED"
             ],
             "type": "string"
+          },
+          "kindKnown": {
+            "type": "boolean"
           },
           "sourceLanguage": {
             "type": "string"

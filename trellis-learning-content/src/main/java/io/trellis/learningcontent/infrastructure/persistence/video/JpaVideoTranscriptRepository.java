@@ -71,6 +71,7 @@ class JpaVideoTranscriptRepository implements VideoTranscriptRepository {
             next.status().name(),
             next.failureCode() == null ? null : next.failureCode().name(),
             next.track() == null ? null : next.track().kind().name(),
+            next.track() == null || next.track().kindKnown(),
             next.track() == null ? null : next.track().sourceLanguage(),
             json.writeValueAsString(next.segments()),
             json.writeValueAsString(next.translation()),
