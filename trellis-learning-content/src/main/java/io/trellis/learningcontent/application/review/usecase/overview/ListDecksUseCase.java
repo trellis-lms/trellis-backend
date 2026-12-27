@@ -13,10 +13,8 @@ import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.domain.review.model.DeckKind;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,7 +36,7 @@ public class ListDecksUseCase {
   public List<DeckView> execute(final RequestContext ctx) {
     final VideoLearner learner = learners.resolve(ctx);
     final Instant now = DatabaseInstants.now(clock);
-    final Instant nextDay = StudyDay.nextStart(now, ZoneId.of(learner.timeZone()));
+    final Instant nextDay = learner.nextStudyDayStart(now);
     return queries.deckCounts(learner.id(), now, nextDay).stream()
         .map(
             row ->

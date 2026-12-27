@@ -8,6 +8,7 @@ import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.model.ReviewLog;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -39,7 +40,7 @@ public interface ReviewQueries {
    * Active cards by the study day they are next due (overdue on {@code today}), from {@code today}
    * on, {@code days} days.
    */
-  List<DayCount> forecast(long learnerId, String timeZone, LocalDate today, int days);
+  List<DayCount> forecast(long learnerId, ZoneId timeZone, LocalDate today, int days);
 
   /**
    * The days from {@code from} to {@code to} with a review answer (not undone) or a practice
@@ -68,7 +69,7 @@ public interface ReviewQueries {
    * @param today the current study day; {@code day} is not before it
    */
   CursorPage<ReviewCard> dueOn(
-      long learnerId, String timeZone, LocalDate today, LocalDate day, String after, int limit);
+      long learnerId, ZoneId timeZone, LocalDate today, LocalDate day, String after, int limit);
 
   /**
    * @param latestAt when the newest word of the topic was saved

@@ -16,10 +16,8 @@ import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.usecase.library.LibraryPageRequest;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -48,12 +46,12 @@ public class ListReviewDueCardsUseCase {
     final LibraryPageRequest page = new LibraryPageRequest(first, after);
 
     final VideoLearner learner = learners.resolve(ctx);
-    final LocalDate today = StudyDay.of(DatabaseInstants.now(clock), ZoneId.of(learner.timeZone()));
+    final LocalDate today = learner.studyDayAt(DatabaseInstants.now(clock));
     if (day.isBefore(today)) {
       return new CursorPage<>(List.of(), null, false);
     }
     final CursorPage<ReviewCard> cards =
-        queries.dueOn(learner.id(), learner.timeZone(), today, day, page.after(), page.first());
+        queries.dueOn(learner.id(), learner.zone(), today, day, page.after(), page.first());
 
     return new CursorPage<>(views.ofAll(cards.items()), cards.nextCursor(), cards.hasNext());
   }

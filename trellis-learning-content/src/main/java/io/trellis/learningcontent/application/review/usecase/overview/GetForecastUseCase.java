@@ -14,10 +14,8 @@ import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.validation.VideoValidationCodes;
 import io.trellis.learningcontent.domain.review.policy.ReviewLimits;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,10 +49,10 @@ public class GetForecastUseCase {
         "days must be between 1 and 60");
     violations.throwIfAny();
     final VideoLearner learner = learners.resolve(ctx);
-    final LocalDate today = StudyDay.of(DatabaseInstants.now(clock), ZoneId.of(learner.timeZone()));
+    final LocalDate today = learner.studyDayAt(DatabaseInstants.now(clock));
     final Map<LocalDate, Integer> counts = new HashMap<>();
     for (final ReviewQueries.DayCount row :
-        queries.forecast(learner.id(), learner.timeZone(), today, days)) {
+        queries.forecast(learner.id(), learner.zone(), today, days)) {
       counts.put(row.day(), row.count());
     }
     return Stream.iterate(today, day -> day.plusDays(1))

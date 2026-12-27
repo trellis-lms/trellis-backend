@@ -3,6 +3,7 @@ package io.trellis.app.video;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.trellis.learningcontent.domain.video.value.StudyTimeZones;
+import io.trellis.learningcontent.infrastructure.persistence.review.StudyDaySql;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -50,6 +51,28 @@ class StudyTimeZonePostgresTest {
 
     // Then
     assertEquals(List.of(), missing);
+  }
+
+  @Test
+  void sqlReadsAStoredZoneAsJavaDoes() throws SQLException {
+    // Given: rows may still hold names that were accepted before offsets were refused.
+    val stored = List.of("Asia/Ho_Chi_Minh", "UTC", "+07:00", "GMT+7", "CET", "SystemV/PST8");
+
+    // When / Then
+    try (val connection = connect();
+        val query =
+            connection.prepareStatement(
+                "SELECT "
+                    + StudyDaySql.LEARNER_ZONE
+                    + " FROM (SELECT CAST(? AS text) AS time_zone) v")) {
+      for (val name : stored) {
+        query.setString(1, name);
+        try (val row = query.executeQuery()) {
+          row.next();
+          assertEquals(StudyTimeZones.zoneOf(name).getId(), row.getString(1), name);
+        }
+      }
+    }
   }
 
   @Test

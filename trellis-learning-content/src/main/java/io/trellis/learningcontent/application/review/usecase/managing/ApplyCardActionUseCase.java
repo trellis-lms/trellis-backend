@@ -14,10 +14,8 @@ import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +42,7 @@ public class ApplyCardActionUseCase {
     validationPipeline.validate(ctx, command);
     final VideoLearner learner = learners.resolve(ctx);
     final Instant now = DatabaseInstants.now(clock);
-    final Instant nextDay = StudyDay.nextStart(now, ZoneId.of(learner.timeZone()));
+    final Instant nextDay = learner.nextStudyDayStart(now);
     int changed = 0;
     for (final ReviewCard card :
         cards.lockOwnedAll(OwnedCardIds.parse(command.cardIds()), learner.id())) {

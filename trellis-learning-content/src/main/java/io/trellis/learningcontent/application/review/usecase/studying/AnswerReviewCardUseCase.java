@@ -22,13 +22,11 @@ import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.model.ReviewLog;
 import io.trellis.learningcontent.domain.review.policy.ReviewLimits;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -97,7 +95,7 @@ public class AnswerReviewCardUseCase {
             before.state(),
             after.state(),
             now,
-            StudyDay.of(now, ZoneId.of(learner.timeZone())),
+            learner.studyDayAt(now),
             elapsedDays(before, now),
             after.scheduledDays(),
             after.dueAt(),
