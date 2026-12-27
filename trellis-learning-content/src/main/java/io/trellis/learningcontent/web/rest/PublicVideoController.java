@@ -8,6 +8,7 @@ import io.trellis.learningcontent.api.dto.VideoKind;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.ListPublicVideosUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.PublicVideoPageRequest;
+import io.trellis.learningcontent.application.video.usecase.publiclibrary.RecordVideoAvailabilityUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RecordVideoGroupsUseCase;
 import io.trellis.learningcontent.application.video.view.PublicVideoPageView;
 import io.trellis.learningcontent.application.video.view.VideoGroupsView;
@@ -17,12 +18,14 @@ import io.trellis.learningcontent.domain.video.value.SpokenLanguage;
 import io.trellis.learningcontent.web.rest.dto.publiclibrary.RecordVideoGroupsRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -35,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 class PublicVideoController {
   private final ListPublicVideosUseCase listVideos;
   private final RecordVideoGroupsUseCase recordGroups;
+  private final RecordVideoAvailabilityUseCase recordAvailability;
 
   @GetMapping
   public PublicVideoPageView listPublicVideos(
@@ -56,6 +60,16 @@ class PublicVideoController {
         ctx,
         new PublicVideoFilter(q, wanted, kind, topic, level, length, captionKind),
         new PublicVideoPageRequest(page, size));
+  }
+
+  /** The answer to a repeated check: availability only, never the groups. */
+  @PutMapping("/{videoId}/availability")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void recordVideoAvailability(
+      final RequestContext ctx,
+      @PathVariable final String videoId,
+      @Valid @RequestBody final RecordVideoGroupsRequest.AvailabilityRequest request) {
+    recordAvailability.execute(ctx, videoId, request.toAvailability());
   }
 
   @PutMapping("/{videoId}/groups")

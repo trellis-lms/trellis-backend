@@ -56,6 +56,26 @@ class JpaPublicVideoRepository implements PublicVideoRepository {
   }
 
   @Override
+  public List<String> claimAvailabilityRechecks(
+      final Instant listedBefore,
+      final Instant unlistedBefore,
+      final int limit,
+      final Instant now) {
+    return videos.claimAvailabilityRechecks(listedBefore, unlistedBefore, limit, now);
+  }
+
+  @Override
+  public boolean recordAvailability(
+      final YoutubeVideoId videoId, final VideoAvailability availability) {
+    return videos.recordAvailability(
+            videoId.value(),
+            availability.privacy() == null ? null : availability.privacy().name(),
+            availability.embeddable(),
+            availability.ageRestricted())
+        > 0;
+  }
+
+  @Override
   public boolean setVisibility(
       final YoutubeVideoId videoId, final boolean hidden, final String reason, final Instant now) {
     return videos.setVisibility(videoId.value(), hidden, reason, now) > 0;

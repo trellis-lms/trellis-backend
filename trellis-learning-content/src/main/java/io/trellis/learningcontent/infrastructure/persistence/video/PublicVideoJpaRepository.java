@@ -89,6 +89,50 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
       nativeQuery = true)
   List<Claimed> claimPendingSortRequests(@Param("limit") int limit, @Param("now") Instant now);
 
+  /**
+   * Every video with a reported availability comes due again, listed or not, so one hidden by a
+   * wrong answer can return. A check that never came back is asked for again after the same wait.
+   */
+  @Query(
+      value =
+          """
+          UPDATE video_source SET sort_requested_at = :now
+           WHERE id IN (
+             SELECT id FROM video_source
+              WHERE public_transcript_id IS NOT NULL AND title IS NOT NULL
+                AND privacy IS NOT NULL AND NOT hidden
+                AND sort_requested_at <
+                    CASE WHEN privacy = 'PUBLIC' AND embeddable AND NOT age_restricted
+                         THEN CAST(:listedBefore AS timestamptz)
+                         ELSE CAST(:unlistedBefore AS timestamptz)
+                    END
+              ORDER BY sort_requested_at LIMIT :limit FOR UPDATE SKIP LOCKED)
+          RETURNING youtube_video_id
+          """,
+      nativeQuery = true)
+  List<String> claimAvailabilityRechecks(
+      @Param("listedBefore") Instant listedBefore,
+      @Param("unlistedBefore") Instant unlistedBefore,
+      @Param("limit") int limit,
+      @Param("now") Instant now);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE video_source
+             SET privacy = COALESCE(CAST(:privacy AS varchar), privacy),
+                 embeddable = COALESCE(CAST(:embeddable AS boolean), embeddable),
+                 age_restricted = COALESCE(CAST(:ageRestricted AS boolean), age_restricted)
+           WHERE youtube_video_id = :videoId AND public_transcript_id IS NOT NULL
+          """,
+      nativeQuery = true)
+  int recordAvailability(
+      @Param("videoId") String videoId,
+      @Param("privacy") String privacy,
+      @Param("embeddable") Boolean embeddable,
+      @Param("ageRestricted") Boolean ageRestricted);
+
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =

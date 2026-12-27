@@ -26,7 +26,11 @@ public record RecordVideoGroupsRequest(
     @Size(max = 35) @Pattern(regexp = SpokenLanguage.TAG_PATTERN) String spokenLanguage) {
 
   public record AvailabilityRequest(
-      VideoPrivacy privacy, Boolean embeddable, Boolean ageRestricted) {}
+      VideoPrivacy privacy, Boolean embeddable, Boolean ageRestricted) {
+    public VideoAvailability toAvailability() {
+      return new VideoAvailability(privacy, embeddable, ageRestricted);
+    }
+  }
 
   public VideoGroups toGroups() {
     return new VideoGroups(kind, topic, level);
@@ -37,9 +41,6 @@ public record RecordVideoGroupsRequest(
   }
 
   public VideoAvailability toAvailability() {
-    return availability == null
-        ? VideoAvailability.UNKNOWN
-        : new VideoAvailability(
-            availability.privacy(), availability.embeddable(), availability.ageRestricted());
+    return availability == null ? VideoAvailability.UNKNOWN : availability.toAvailability();
   }
 }

@@ -3,6 +3,7 @@ package io.trellis.learningcontent.application.video.support;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.dto.CaptionTrackKind;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
+import io.trellis.learningcontent.api.event.VideoPublicAvailabilityRequestedV1;
 import io.trellis.learningcontent.api.event.VideoPublicSortRequestedV1;
 import io.trellis.learningcontent.application.video.port.PublicVideoRepository;
 import io.trellis.learningcontent.application.video.port.SortCandidateRecord;
@@ -82,6 +83,19 @@ public class PublicVideoListing {
         OutboxMessage.of(
                 VideoPublicSortRequestedV1.EVENT_TYPE, AGGREGATE_TYPE, candidate.videoId(), event)
             .withVersion(VideoPublicSortRequestedV1.EVENT_VERSION));
+  }
+
+  /** Asks only whether a sorted video can still be shown; its groups are not asked again. */
+  public void requestAvailability(
+      final RequestContext ctx, final String videoId, final Instant now) {
+    outboxWriter.append(
+        ctx,
+        OutboxMessage.of(
+                VideoPublicAvailabilityRequestedV1.EVENT_TYPE,
+                AGGREGATE_TYPE,
+                videoId,
+                new VideoPublicAvailabilityRequestedV1(videoId, now))
+            .withVersion(VideoPublicAvailabilityRequestedV1.EVENT_VERSION));
   }
 
   /** The first lines of the captions, up to the sample limit. */
