@@ -15,11 +15,9 @@ import io.trellis.learningcontent.domain.video.model.VideoLearner;
 import io.trellis.learningcontent.domain.video.policy.PracticeOutcomes;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -54,7 +52,7 @@ public class PracticeAnswerLog {
       final Long transcriptId,
       final String clientAnswerId,
       final Instant now) {
-    final LocalDate studyDate = StudyDay.of(now, ZoneId.of(learner.timeZone()));
+    final LocalDate studyDate = learner.studyDayAt(now);
     final PracticeOutcome outcome =
         PracticeOutcomes.of(command.kind(), command.score(), command.selfRating());
 

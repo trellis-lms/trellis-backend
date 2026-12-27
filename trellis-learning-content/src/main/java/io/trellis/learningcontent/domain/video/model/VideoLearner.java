@@ -3,8 +3,11 @@ package io.trellis.learningcontent.domain.video.model;
 import io.trellis.common.error.CommonMessages;
 import io.trellis.common.validation.Checks;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
+import io.trellis.learningcontent.domain.video.value.StudyDay;
 import io.trellis.learningcontent.domain.video.value.StudyTimeZones;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 /**
  * The signed-in learner of the video study feature, mapped 1-1 to a user ({@code userId}: the id of
@@ -24,7 +27,7 @@ public record VideoLearner(
     Instant updatedAt,
     long version) {
   public static final String AGGREGATE_TYPE = "VideoLearner";
-  public static final String DEFAULT_TIME_ZONE = "UTC";
+  public static final String DEFAULT_TIME_ZONE = StudyTimeZones.DEFAULT;
   public static final boolean DEFAULT_SENTENCE_CARDS_AUTOMATIC = true;
   public static final int DEFAULT_SENTENCE_CARDS_PER_DAY = 5;
   public static final int MAX_SENTENCE_CARDS_PER_DAY = 20;
@@ -82,6 +85,20 @@ public record VideoLearner(
         createdAt,
         updatedAt,
         version);
+  }
+
+  public ZoneId zone() {
+    return StudyTimeZones.zoneOf(timeZone);
+  }
+
+  /** The learner's study day that holds {@code instant}. */
+  public LocalDate studyDayAt(final Instant instant) {
+    return StudyDay.of(instant, zone());
+  }
+
+  /** When the learner's study day after the one holding {@code instant} begins. */
+  public Instant nextStudyDayStart(final Instant instant) {
+    return StudyDay.nextStart(instant, zone());
   }
 
   public VideoLearner withTimeZone(final String nextTimeZone, final Instant now) {

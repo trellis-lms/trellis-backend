@@ -16,11 +16,9 @@ import io.trellis.learningcontent.domain.review.policy.ReviewLimits;
 import io.trellis.learningcontent.domain.review.policy.Streak;
 import io.trellis.learningcontent.domain.review.policy.StudyMinutes;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,7 +44,7 @@ public class GetReviewProgressUseCase {
   public ReviewProgressView execute(final RequestContext ctx) {
     final VideoLearner learner = learners.resolve(ctx);
     final Instant now = DatabaseInstants.now(clock);
-    final LocalDate today = StudyDay.of(now, ZoneId.of(learner.timeZone()));
+    final LocalDate today = learner.studyDayAt(now);
 
     final Set<LocalDate> studyDays =
         queries.studyDays(learner.id(), Streak.oldestDayCounted(today), today);

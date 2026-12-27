@@ -103,9 +103,9 @@ class JpaReviewQueries implements ReviewQueries {
 
   // The forecast's rule: list_due is GREATEST(due_at, buried_until) for a card that is not new.
   private static final String DUE_ON_DAY =
-      """
-      GREATEST(CAST((c.list_due AT TIME ZONE :zone) - INTERVAL '4 hours' AS date), :today) = :day
-      """;
+      "GREATEST(CAST((c.list_due AT TIME ZONE :zone)"
+          + StudyDaySql.SHIFT
+          + " AS date), :today) = :day";
   private static final String DUE_FROM = "c.list_due >= :from";
   private static final String DUE_BEFORE = "c.list_due < :until";
 
@@ -266,9 +266,9 @@ class JpaReviewQueries implements ReviewQueries {
 
   @Override
   public List<DayCount> forecast(
-      final long learnerId, final String timeZone, final LocalDate today, final int days) {
+      final long learnerId, final ZoneId timeZone, final LocalDate today, final int days) {
     final LocalDate end = today.plusDays(days);
-    return cards.forecast(learnerId, timeZone, today).stream()
+    return cards.forecast(learnerId, timeZone.getId(), today).stream()
         .filter(row -> row.getDay().isBefore(end))
         .map(row -> new DayCount(row.getDay(), row.getCount().intValue()))
         .toList();
@@ -334,27 +334,28 @@ class JpaReviewQueries implements ReviewQueries {
   @Override
   public CursorPage<ReviewCard> dueOn(
       final long learnerId,
-      final String timeZone,
+      final ZoneId timeZone,
       final LocalDate today,
       final LocalDate day,
       final String after,
       final int limit) {
-    final ZoneId zone = ZoneId.of(timeZone);
     FilteredSelect select =
         FilteredSelect.from(SELECT_OWN_CARDS)
             .and(OWNED_BY_LEARNER)
             .bind(LEARNER, learnerId)
             .and(SCHEDULED)
             .and(DUE_BEFORE)
-            .bind("until", StudyDay.start(day.plusDays(1 + RANGE_SLACK_DAYS), zone))
+            .bind("until", StudyDay.start(day.plusDays(1 + RANGE_SLACK_DAYS), timeZone))
             .and(DUE_ON_DAY)
-            .bind("zone", timeZone)
+            .bind("zone", timeZone.getId())
             .bind("today", today)
             .bind("day", day);
     // Today also holds everything overdue, so only a later day has a lower bound.
     if (day.isAfter(today)) {
       select =
-          select.and(DUE_FROM).bind("from", StudyDay.start(day.minusDays(RANGE_SLACK_DAYS), zone));
+          select
+              .and(DUE_FROM)
+              .bind("from", StudyDay.start(day.minusDays(RANGE_SLACK_DAYS), timeZone));
     }
     select = select.seek(BY_DUE, decoded(after), limit);
 

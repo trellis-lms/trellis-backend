@@ -78,7 +78,12 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
              WHERE ac.class_id = :classId AND a.opens_at <= :now AND a.cancelled_at IS NULL
           ), held AS (
             SELECT c.id, c.learner_id,
-                   CAST((CAST(:now AS timestamptz) AT TIME ZONE v.time_zone) - INTERVAL '4 hours'
+                   CAST((CAST(:now AS timestamptz) AT TIME ZONE
+          """
+              + StudyDaySql.LEARNER_ZONE
+              + ")"
+              + StudyDaySql.SHIFT
+              + """
                         AS date) AS today,
                    (c.suspended_at IS NULL AND c.state <> 'NEW' AND c.due_at <= :now
                     AND (c.buried_until IS NULL OR c.buried_until <= :now)) AS due
@@ -400,7 +405,10 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
           """
           SELECT GREATEST(
                      ((GREATEST(c.due_at, c.buried_until) AT TIME ZONE :zone)
-                         - INTERVAL '4 hours')::date,
+          """
+              + StudyDaySql.SHIFT
+              + """
+                     )::date,
                      :today) AS "day",
                  count(*) AS "count"
             FROM review_card c

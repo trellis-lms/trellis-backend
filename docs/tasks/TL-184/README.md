@@ -12,3 +12,7 @@ daily minutes goal). Status: To Do; plan written and accepted 2026-12-24, in pro
 
 Related: TL-50 + TL-51 (`StudyDay`, `review_log`), TL-160 (the midnight study date this replaces),
 TL-182 (student home), TL-185 (mistakes notebook), TL-217 (own sets join the streak).
+
+2026-12-27: the learner's zone is now resolved in one place (`VideoLearner.zone()` / `studyDayAt`, fallback `UTC`)
+and the SQL takes the 04:00 boundary from `StudyDay` through `StudyDaySql`. No contract or schema change. The
+web now adopts the browser's zone on every signed-in screen, not only under video study.

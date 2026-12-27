@@ -16,10 +16,8 @@ import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.domain.review.model.WordTopic;
 import io.trellis.learningcontent.domain.review.policy.ReviewLimits;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -47,8 +45,7 @@ public class ListTopicsUseCase {
   public TopicsView execute(final RequestContext ctx, final String language) {
     final VideoLearner learner = learners.resolve(ctx);
     final Instant now = DatabaseInstants.now(clock);
-    final ZoneId zone = ZoneId.of(learner.timeZone());
-    final DayCounts done = logs.countsOn(learner.id(), StudyDay.of(now, zone));
+    final DayCounts done = logs.countsOn(learner.id(), learner.studyDayAt(now));
     final int reviewsLeft = Math.max(0, ReviewLimits.REVIEWS_PER_DAY - done.reviewsDone());
     final int newLeft = Math.max(0, ReviewLimits.NEW_PER_DAY - done.newDone());
 
@@ -60,7 +57,7 @@ public class ListTopicsUseCase {
             language,
             now,
             now.plus(ReviewLimits.LEARN_AHEAD),
-            StudyDay.nextStart(now, zone))) {
+            learner.nextStudyDayStart(now))) {
       if (row.topic() == null) {
         unsorted = row.words();
         continue;

@@ -16,12 +16,10 @@ import io.trellis.learningcontent.application.video.support.LibraryVideoIds;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
 import io.trellis.learningcontent.domain.video.policy.WatchTime;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,8 +60,7 @@ public class RecordVideoPositionUseCase {
         WatchTime.between(
             saved.previousPositionMs(), saved.previousSave(), saved.positionMs(), now);
     if (watched.toMillis() > 0) {
-      studyTime.addWatched(
-          learner.id(), StudyDay.of(now, ZoneId.of(learner.timeZone())), watched.toMillis(), now);
+      studyTime.addWatched(learner.id(), learner.studyDayAt(now), watched.toMillis(), now);
     }
   }
 }

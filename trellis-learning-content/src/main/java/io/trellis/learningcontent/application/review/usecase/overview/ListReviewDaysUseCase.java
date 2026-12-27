@@ -13,11 +13,9 @@ import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.domain.review.policy.StudyMinutes;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +47,7 @@ public class ListReviewDaysUseCase {
     final LocalDate last = asked.atEndOfMonth();
 
     final VideoLearner learner = learners.resolve(ctx);
-    final LocalDate today = StudyDay.of(DatabaseInstants.now(clock), ZoneId.of(learner.timeZone()));
+    final LocalDate today = learner.studyDayAt(DatabaseInstants.now(clock));
     final Map<LocalDate, ReviewQueries.DayAnswers> answers =
         queries.answersByDay(learner.id(), first, last).stream()
             .collect(Collectors.toMap(ReviewQueries.DayAnswers::day, Function.identity()));
@@ -70,7 +68,7 @@ public class ListReviewDaysUseCase {
       return Map.of();
     }
     final int days = (int) ChronoUnit.DAYS.between(today, last) + 1;
-    return queries.forecast(learner.id(), learner.timeZone(), today, days).stream()
+    return queries.forecast(learner.id(), learner.zone(), today, days).stream()
         .collect(Collectors.toMap(ReviewQueries.DayCount::day, ReviewQueries.DayCount::count));
   }
 

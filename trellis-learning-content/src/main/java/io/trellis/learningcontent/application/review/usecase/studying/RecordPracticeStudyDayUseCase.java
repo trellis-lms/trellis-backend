@@ -5,10 +5,8 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.application.review.port.PracticeStudyDayRepository;
 import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +28,6 @@ public class RecordPracticeStudyDayUseCase {
   public void execute(final RequestContext ctx, final long userId, final Instant practisedAt) {
     final VideoLearner learner =
         learners.findOrCreate(VideoLearner.draft(userId, clock.instant())).withSupportedTimeZone();
-    studyDays.add(learner.id(), StudyDay.of(practisedAt, ZoneId.of(learner.timeZone())));
+    studyDays.add(learner.id(), learner.studyDayAt(practisedAt));
   }
 }

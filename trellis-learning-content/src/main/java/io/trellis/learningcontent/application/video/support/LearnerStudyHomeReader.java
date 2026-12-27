@@ -21,11 +21,8 @@ import io.trellis.learningcontent.domain.review.policy.ReviewQueuePlan;
 import io.trellis.learningcontent.domain.review.policy.Streak;
 import io.trellis.learningcontent.domain.review.policy.StudyMinutes;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -71,7 +68,7 @@ public class LearnerStudyHomeReader implements LearnerStudyHome {
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
   public HomeStreak streakOf(final RequestContext ctx) {
     final VideoLearner learner = learners.resolve(ctx);
-    final LocalDate today = todayOf(learner, DatabaseInstants.now(clock));
+    final LocalDate today = learner.studyDayAt(DatabaseInstants.now(clock));
     final Set<LocalDate> studyDays =
         reviewQueries.studyDays(learner.id(), Streak.oldestDayCounted(today), today);
 
@@ -98,7 +95,7 @@ public class LearnerStudyHomeReader implements LearnerStudyHome {
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
   public HomeStudyTime studyTimeOf(final RequestContext ctx) {
     final VideoLearner learner = learners.resolve(ctx);
-    final LocalDate today = todayOf(learner, DatabaseInstants.now(clock));
+    final LocalDate today = learner.studyDayAt(DatabaseInstants.now(clock));
     final long studied =
         studyTime.watchedMsOn(learner.id(), today)
             + reviewQueries.answersByDay(learner.id(), today, today).stream()
@@ -107,9 +104,5 @@ public class LearnerStudyHomeReader implements LearnerStudyHome {
 
     return new HomeStudyTime(
         studied == 0 ? 0 : StudyMinutes.spent(studied), learner.dailyGoalMinutes());
-  }
-
-  private static LocalDate todayOf(final VideoLearner learner, final Instant now) {
-    return StudyDay.of(now, ZoneId.of(learner.timeZone()));
   }
 }

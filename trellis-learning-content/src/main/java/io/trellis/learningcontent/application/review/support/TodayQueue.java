@@ -8,10 +8,8 @@ import io.trellis.learningcontent.domain.review.model.CardType;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.policy.ReviewLimits;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
-import io.trellis.learningcontent.domain.video.value.StudyDay;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -33,8 +31,7 @@ public class TodayQueue {
       final CardFilter filter,
       final Instant now,
       final boolean extraNew) {
-    final ZoneId zone = ZoneId.of(learner.timeZone());
-    final LocalDate studyDay = StudyDay.of(now, zone);
+    final LocalDate studyDay = learner.studyDayAt(now);
     final DayCounts done = logs.countsOn(learner.id(), studyDay);
 
     final int reviewsLeft = Math.max(0, ReviewLimits.REVIEWS_PER_DAY - done.reviewsDone());
@@ -56,7 +53,7 @@ public class TodayQueue {
         reviewsLeft == 0
             ? List.of()
             : cards.reviewsDue(
-                learner.id(), now, StudyDay.nextStart(now, zone), filter, reviewsLeft);
+                learner.id(), now, learner.nextStudyDayStart(now), filter, reviewsLeft);
     final int sentenceCap = Math.min(newLeft, sentencesLeft);
     final List<ReviewCard> sentences =
         sentenceCap == 0
