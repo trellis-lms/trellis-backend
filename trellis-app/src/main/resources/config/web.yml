@@ -17,6 +17,8 @@ server:
     connection-timeout: ${TRELLIS_SERVER_CONNECTION_TIMEOUT:20s}
     # Tomcat's own default; lower it only after measuring, because the edge should hold the surplus.
     max-connections: ${TRELLIS_SERVER_MAX_CONNECTIONS:8192}
+    # Connections the OS queues once max-connections is reached; past it they are refused.
+    accept-count: ${TRELLIS_SERVER_ACCEPT_COUNT:100}
     # Form posts are not part of the JSON API; trellis.web.request-body bounds JSON bodies.
     max-http-form-post-size: ${TRELLIS_SERVER_MAX_FORM_POST_SIZE:64KB}
   error:

@@ -46,3 +46,20 @@ trusted forwarding and recovery suppression.
 Rate limiting is an HTTP boundary concern. Direct application calls execute their business logic
 without HTTP throttling. Other adapters own their admission controls. Business authorization and
 transactions stay on application services. Architecture rules enforce this placement.
+
+## Amendment: flood protection (owner decision, 27 December 2026)
+
+Status: accepted. The owner confirmed these defaults. Numbers and keys are configuration, listed in
+[rate limiting](../guide/rate-limiting.md).
+
+- Redis failure: the `/api/auth` route policies and `@RateLimited` operations fail closed (503). The
+  general quotas fail open, warn once per open circuit and count `fail_open`.
+- No bot challenge and no account lockout. Lockout would let anyone lock another person out.
+- Quotas: 3000/min per address, 600/min per actor and 300/min for a person's writes. Guest routes
+  keep their own address quota, also 3000/min. The address quota was revised the same day from
+  300/min: one school class shares an address.
+- The edge layer (WAF, rate rules, origin lock) is documented and not applied.
+
+Consequence: the address quota bounds a whole network rather than one person, so one person on an
+address is held back by the actor and write quotas, and anonymous traffic from one address may reach
+3000/min.

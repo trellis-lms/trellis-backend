@@ -41,6 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
 class BaselineQuotaTest {
   private static final String QUOTA_FREE = "100/PT1H";
   private static final String COURSES = "/api/courses";
+  private static final String PROXIES = "10.0.0.0/8";
   private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
   private final ProblemResponseWriter problems =
       new ProblemResponseWriter(
@@ -147,6 +148,69 @@ class BaselineQuotaTest {
   }
 
   @Test
+  void anUntrustedPeerCannotBuyANewBucketWithASpoofedForwardedAddress() throws Exception {
+    // Given
+    val client =
+        new ClientQuotaFilter(
+            engine("1/PT1H", QUOTA_FREE), new ClientAddressResolver(PROXIES), problems);
+    call(client, forwarded("192.0.2.1", "198.51.100.1"));
+
+    // When
+    val rotated = call(client, forwarded("192.0.2.1", "198.51.100.2"));
+
+    // Then
+    assertEquals(429, rotated.getStatus());
+  }
+
+  @Test
+  void clientsBehindTheTrustedProxyGetDistinctBuckets() throws Exception {
+    // Given
+    val client =
+        new ClientQuotaFilter(
+            engine("1/PT1H", QUOTA_FREE), new ClientAddressResolver(PROXIES), problems);
+    call(client, forwarded("10.0.0.5", "198.51.100.1"));
+
+    // When
+    val sameClient = call(client, forwarded("10.0.0.5", "198.51.100.1"));
+    val otherClient = call(client, forwarded("10.0.0.5", "198.51.100.2"));
+
+    // Then
+    assertEquals(429, sameClient.getStatus());
+    assertEquals(200, otherClient.getStatus());
+  }
+
+  @Test
+  void aPersonsWritesSpendASmallerBucketThanTheirReads() throws Exception {
+    // Given
+    val actors = new ActorQuotaFilter(engine(QUOTA_FREE, "10/PT1H"), contexts(), problems);
+    caller.set(Actor.user("alice", Set.of(), Set.of()));
+    call(actors, write());
+
+    // When
+    val secondWrite = call(actors, write());
+    val read = call(actors, address("192.0.2.1"));
+
+    // Then
+    assertEquals(429, secondWrite.getStatus());
+    assertNotNull(secondWrite.getHeader("Retry-After"));
+    assertEquals(200, read.getStatus());
+  }
+
+  @Test
+  void aServicesWritesAreNotChargedToTheWriteBucket() throws Exception {
+    // Given
+    val actors = new ActorQuotaFilter(engine(QUOTA_FREE, "10/PT1H"), contexts(), problems);
+    caller.set(Actor.service("worker", Set.of(), Set.of()));
+    call(actors, write());
+
+    // When
+    val secondWrite = call(actors, write());
+
+    // Then
+    assertEquals(200, secondWrite.getStatus());
+  }
+
+  @Test
   void baselineQuotasAllowRequestsWhenTheStoreIsDown() throws Exception {
     // Given
     val store = mock(RateLimiterStore.class);
@@ -192,7 +256,9 @@ class BaselineQuotaTest {
             RateLimitPolicies.parse(
                 HttpRateLimitConfiguration.CLIENT, "ip", value -> value, client),
             RateLimitPolicies.parse(
-                HttpRateLimitConfiguration.ACTOR, "actor", value -> value, actor));
+                HttpRateLimitConfiguration.ACTOR, "actor", value -> value, actor),
+            RateLimitPolicies.parse(
+                HttpRateLimitConfiguration.ACTOR_WRITE, "actor", value -> value, "1/PT1H"));
     return new RateLimitEngine(
         store, policies, RateLimitEngineTest.properties(), meters, Clock.systemUTC());
   }
@@ -210,6 +276,18 @@ class BaselineQuotaTest {
     filter.doFilter(
         request, response, (FilterChain) (req, res) -> ((HttpServletResponse) res).setStatus(200));
     return response;
+  }
+
+  private static MockHttpServletRequest write() {
+    val request = address("192.0.2.1");
+    request.setMethod("POST");
+    return request;
+  }
+
+  private static MockHttpServletRequest forwarded(final String peer, final String client) {
+    val request = address(peer);
+    request.addHeader("X-Forwarded-For", client);
+    return request;
   }
 
   private static MockHttpServletRequest address(final String remote) {
