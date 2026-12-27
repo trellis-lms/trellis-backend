@@ -11,6 +11,8 @@ import org.springframework.boot.security.oauth2.server.resource.autoconfigure.se
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.web.firewall.HttpFirewall;
+import org.springframework.security.web.firewall.StrictHttpFirewall;
 
 /**
  * HTTP edge of security: the two filter chains, the JWT decoder bean and the mapping of Spring
@@ -32,5 +34,22 @@ public class WebSecurityAutoConfiguration {
   @Order(WebAutoConfiguration.TRELLIS_MAPPER_ORDER + 10)
   SecurityProblemMapper securityProblemMapper(SecurityEventRecorder events, Clock clock) {
     return new SecurityProblemMapper(events, clock);
+  }
+
+  /**
+   * One firewall for both chains. Parameter names are checked by default, values are not, and the
+   * database refuses a NUL character. A value is checked when the application reads it.
+   */
+  @Bean
+  HttpFirewall httpFirewall() {
+    final StrictHttpFirewall firewall = new StrictHttpFirewall();
+    firewall.setAllowedParameterValues(WebSecurityAutoConfiguration::isText);
+    return firewall;
+  }
+
+  private static boolean isText(final String value) {
+    return value
+        .chars()
+        .allMatch(c -> !Character.isISOControl(c) || c == '\t' || c == '\n' || c == '\r');
   }
 }

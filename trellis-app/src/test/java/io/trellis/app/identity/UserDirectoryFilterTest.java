@@ -167,7 +167,7 @@ class UserDirectoryFilterTest {
             port,
             admin(),
             "?status=SUSPENDED&type=ROBOT&role=no-such-role&createdFrom=2021-01-10T08:00:00"
-                + "&createdTo=yesterday&neverSignedIn=maybe&q=%00");
+                + "&createdTo=yesterday&neverSignedIn=maybe&q=a%09b");
 
     // Then
     assertEquals(

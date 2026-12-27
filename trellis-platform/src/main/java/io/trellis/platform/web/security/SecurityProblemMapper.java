@@ -21,6 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.firewall.RequestRejectedException;
 
 /** Maps Spring Security's exceptions; the detail never says why a token was rejected. */
 @RequiredArgsConstructor
@@ -71,6 +72,11 @@ public final class SecurityProblemMapper implements ProblemMapper {
               MappedProblem.of(
                   PlatformErrorCode.ACCESS_DENIED,
                   "You do not have permission to perform this action"));
+      case RequestRejectedException e ->
+          Optional.of(
+              MappedProblem.of(
+                  PlatformErrorCode.MALFORMED_REQUEST,
+                  "The request holds characters or a form that are not accepted"));
       default -> Optional.empty();
     };
   }

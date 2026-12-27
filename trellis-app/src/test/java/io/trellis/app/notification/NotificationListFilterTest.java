@@ -161,7 +161,7 @@ class NotificationListFilterTest {
         list(
             token(ADMIN_ROLE),
             "?audience=NOBODY&status=DELETED&severity=info&createdFrom=2021-01-10"
-                + "&publishedTo=2021-01-10T08:00:00&query=%00");
+                + "&publishedTo=2021-01-10T08:00:00&query=a%09b");
 
     // Then
     assertEquals(
