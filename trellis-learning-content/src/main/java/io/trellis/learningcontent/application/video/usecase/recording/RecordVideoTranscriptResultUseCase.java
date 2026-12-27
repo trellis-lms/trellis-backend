@@ -79,7 +79,7 @@ public class RecordVideoTranscriptResultUseCase {
   private VideoTranscript loadAnswered(
       final String id, final RecordTranscriptResultCommand command) {
     final VideoTranscript transcript = transcriptLoader.load(id);
-    if (command.attempt() != null && command.attempt() != transcript.attempt()) {
+    if (command.attempt() != transcript.attempt()) {
       throw VideoErrors.transcriptResultStale(id);
     }
     return transcript;

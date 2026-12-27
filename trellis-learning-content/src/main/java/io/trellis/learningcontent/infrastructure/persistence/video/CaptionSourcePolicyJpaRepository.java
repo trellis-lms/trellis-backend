@@ -21,6 +21,12 @@ public interface CaptionSourcePolicyJpaRepository
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
+      value = "UPDATE caption_source_policy SET daily_requests_per_user = :requests WHERE id = 1",
+      nativeQuery = true)
+  int setDailyRequestsPerUser(@Param("requests") int requests);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
       value = "UPDATE caption_source_policy SET updated_at = :at, updated_by = :by WHERE id = 1",
       nativeQuery = true)
   int touch(@Param("at") Instant at, @Param("by") Long by);

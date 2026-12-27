@@ -12,6 +12,8 @@ public final class LearningContentMessages {
   public static final String CAPTION_RESERVATION_KEY_REUSED =
       "Reservation %s already stands for another call";
   public static final String CAPTION_USAGE_PERIOD_UNSUPPORTED = "days must be 7 or 30";
+  public static final String VIDEO_TRANSCRIPT_DAILY_LIMIT =
+      "No more new video transcripts today; videos already transcribed still open";
   public static final String CAPTION_POLICY_MISSING = "The caption source policy row is missing";
 
   public static final String COURSE_CODE_INVALID = "Not a course code: %s";

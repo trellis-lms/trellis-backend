@@ -7,11 +7,13 @@ import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.dto.CaptionReservationRefusal;
 import io.trellis.learningcontent.api.dto.CaptionReservationState;
 import io.trellis.learningcontent.api.error.VideoErrors;
+import io.trellis.learningcontent.api.security.PublicVideoPermissions;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.port.CaptionReservationRecord;
 import io.trellis.learningcontent.application.video.port.CaptionSourceRepository;
 import io.trellis.learningcontent.application.video.port.CaptionUsageRecord;
 import io.trellis.learningcontent.application.video.port.CaptionUsageRepository;
+import io.trellis.learningcontent.application.video.support.CaptionCallAccess;
 import io.trellis.learningcontent.application.video.view.CaptionReservationView;
 import io.trellis.learningcontent.application.video.view.CaptionSourceView;
 import java.time.Instant;
@@ -26,14 +28,16 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ReserveCaptionCallUseCase {
   private final CaptionUsageRepository usage;
+  private final CaptionCallAccess access;
   private final CaptionSourceRepository sources;
   private final ValidationPipeline<ReserveCaptionCallCommand> validationPipeline;
 
-  @RequiresPermission(anyOf = VideoPermissions.RECORD)
+  @RequiresPermission(anyOf = {VideoPermissions.RECORD, PublicVideoPermissions.CLASSIFY})
   @Transactional
   @Observed(name = "video.caption.source.reserve")
   public CaptionReservationView execute(
       final RequestContext ctx, final ReserveCaptionCallCommand command) {
+    access.require(ctx, command.source());
     validationPipeline.validate(ctx, command);
 
     final Instant now = ctx.requestTime();

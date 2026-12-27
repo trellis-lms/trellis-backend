@@ -117,8 +117,9 @@ splitting or updating a plan.
 - Always maintain platform guardrails, contract/shared-vector conformance and the reference flow
   (`NotificationFlowTest`). Maintain feature suites already authorized by the owner, including identity,
   course authorization and security remediation tests.
-- **Do not write feature tests unless the owner asks.** This is a deliberate, temporary rule pending the
-  owner's decision (T5).
+- **Backend changes carry feature tests for the business rules they add or change**, above all
+  permissions, data isolation, disclosure and money or spend limits (decided by the owner, 27 December
+  2026).
 - When tests are written: a test must be able to catch a real regression. Do not test framework
   behaviour, exact error message wording, or that an annotation exists.
 
@@ -424,7 +425,7 @@ Guardrail tests and what each pins: [platform guardrail tests](docs/guide/java-t
 `ConfigClassificationTest` is never disabled. Java must match the
 shared vectors in `contracts/testdata/*.json` (`SharedVectorsTest`).
 Maintain owner-authorized
-feature suites; add new feature tests when requested. Follow the focused behavior, fixture and SQL
+feature suites; changes add feature tests for the rules they add or change (testing policy above). Follow the focused behavior, fixture and SQL
 rules in [Java and JUnit conventions](docs/guide/java-testing-conventions.md).
 
 - Name test classes `*Test`, including integration tests; use no `IT` suffix.

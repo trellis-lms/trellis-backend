@@ -1314,7 +1314,8 @@
               "MOVED",
               "LIMITED",
               "KEY_SAVED",
-              "KEY_REMOVED"
+              "KEY_REMOVED",
+              "REQUEST_LIMIT"
             ],
             "type": "string"
           },
@@ -1331,7 +1332,8 @@
               "DAMI",
               "SUPADATA",
               "STREAMERS",
-              "DEAPI"
+              "DEAPI",
+              "AVAILABILITY"
             ],
             "type": "string"
           }
@@ -1447,7 +1449,8 @@
               "DAMI",
               "SUPADATA",
               "STREAMERS",
-              "DEAPI"
+              "DEAPI",
+              "AVAILABILITY"
             ],
             "type": "string"
           },
@@ -1482,7 +1485,8 @@
               "DAMI",
               "SUPADATA",
               "STREAMERS",
-              "DEAPI"
+              "DEAPI",
+              "AVAILABILITY"
             ],
             "type": "string"
           },
@@ -1519,7 +1523,8 @@
               "DAMI",
               "SUPADATA",
               "STREAMERS",
-              "DEAPI"
+              "DEAPI",
+              "AVAILABILITY"
             ],
             "type": "string"
           }
@@ -1556,7 +1561,8 @@
               "DAMI",
               "SUPADATA",
               "STREAMERS",
-              "DEAPI"
+              "DEAPI",
+              "AVAILABILITY"
             ],
             "type": "string"
           }
@@ -1570,6 +1576,10 @@
       },
       "CaptionSourcesView": {
         "properties": {
+          "dailyRequestsPerUser": {
+            "format": "int32",
+            "type": "integer"
+          },
           "keys": {
             "items": {
               "$ref": "#/components/schemas/CaptionProviderKeyView"
@@ -1594,6 +1604,7 @@
           }
         },
         "required": [
+          "dailyRequestsPerUser",
           "keys",
           "sources",
           "today",
@@ -8707,7 +8718,8 @@
               "DAMI",
               "SUPADATA",
               "STREAMERS",
-              "DEAPI"
+              "DEAPI",
+              "AVAILABILITY"
             ],
             "type": "string"
           },
@@ -8729,6 +8741,7 @@
           }
         },
         "required": [
+          "attempt",
           "outcome"
         ],
         "type": "object"
@@ -10976,6 +10989,10 @@
       },
       "SaveCaptionPolicyRequest": {
         "properties": {
+          "dailyRequestsPerUser": {
+            "format": "int32",
+            "type": "integer"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/CaptionSourceItem"
@@ -24410,7 +24427,8 @@
                 "DAMI",
                 "SUPADATA",
                 "STREAMERS",
-                "DEAPI"
+                "DEAPI",
+                "AVAILABILITY"
               ],
               "type": "string"
             }
@@ -26359,6 +26377,39 @@
           },
           "required": true
         },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "public-video"
+        ]
+      }
+    },
+    "/api/videos/public/{videoId}/availability/deferral": {
+      "put": {
+        "operationId": "deferVideoAvailability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "videoId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "No Content"

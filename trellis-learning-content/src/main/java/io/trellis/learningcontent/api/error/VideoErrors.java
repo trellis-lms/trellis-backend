@@ -39,6 +39,12 @@ public final class VideoErrors {
         VideoErrorCode.VIDEO_TRANSCRIPT_NOT_FOUND, "Video transcript " + id + " not found");
   }
 
+  public static TrellisException transcriptDailyLimit() {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_TRANSCRIPT_DAILY_LIMIT,
+        LearningContentMessages.VIDEO_TRANSCRIPT_DAILY_LIMIT);
+  }
+
   public static NotFoundException translationNotFound(final String id, final String language) {
     return new NotFoundException(
         VideoErrorCode.VIDEO_TRANSLATION_NOT_FOUND,

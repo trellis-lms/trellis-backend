@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 /** The sources the deployed worker has an adapter for; only those can be turned on. */
 @Component
 public class CaptionSourceAvailability {
-  @Value("${trellis.video.caption-sources.available:youtube,supadata,dami}")
+  @Value("${trellis.video.caption-sources.available:youtube,supadata,dami,availability}")
   private Set<CaptionSource> available;
 
   public boolean isAvailable(final CaptionSource source) {

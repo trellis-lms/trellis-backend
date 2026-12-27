@@ -3,7 +3,7 @@ trellis:
   video:
     caption-sources:
       # Comma-separated sources the deployed worker has an adapter for; no other can be turned on.
-      available: ${TRELLIS_VIDEO_CAPTION_SOURCES_AVAILABLE:youtube,supadata,dami}
+      available: ${TRELLIS_VIDEO_CAPTION_SOURCES_AVAILABLE:youtube,supadata,dami,availability}
       # Which key of the list encrypts a provider key that is saved now.
       active-key-id: ${TRELLIS_PROVIDER_KEY_ACTIVE_ID:v1}
       # Comma-separated <key id>:<Base64 of 32 random bytes>. Keep a retired key listed while any

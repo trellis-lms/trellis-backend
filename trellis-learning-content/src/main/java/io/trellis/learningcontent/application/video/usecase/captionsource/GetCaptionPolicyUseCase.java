@@ -25,6 +25,9 @@ public class GetCaptionPolicyUseCase {
     // at worst asks a video once more.
     final Instant changedAt = repository.changedAt();
 
-    return new CaptionPolicyView(repository.version(), repository.sources(), changedAt);
+    return new CaptionPolicyView(
+        repository.version(),
+        repository.sources().stream().filter(view -> view.source().suppliesCaptions()).toList(),
+        changedAt);
   }
 }

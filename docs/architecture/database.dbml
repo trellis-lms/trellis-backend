@@ -1172,6 +1172,7 @@ Table video_source {
   public_transcript_id bigint [null]
   listed_at timestamptz [null]
   sort_requested_at timestamptz [null]
+  availability_due_at timestamptz [null]
   kind varchar(16) [null]
   topic varchar(32) [null]
   level varchar(2) [null]
@@ -1205,10 +1206,13 @@ Table caption_source_policy {
   version bigint [not null]
   updated_at timestamptz [not null]
   updated_by bigint [null]
+  daily_requests_per_user integer [not null, default: 30]
   Note: '''
-Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql, learning-content/035-transcript-request-limit.sql
 A singleton row (id = 1) whose version guards a save of every source setting at once. updated_by is the users.id of the editor, NULL for the seed.
+daily_requests_per_user is how many new transcripts one person may have queued per UTC day.
 CONSTRAINT ck_caption_source_policy_singleton CHECK (id = 1)
+CONSTRAINT ck_caption_source_policy_requests CHECK (daily_requests_per_user >= 0)
 '''
 }
 
@@ -1226,7 +1230,7 @@ Table caption_source_setting {
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
-One row per caption source; position is the order of use, unique and checked at commit so a reorder can pass through duplicates. Cost caps are millionths of a dollar per UTC day.
+One row per caption source, and one (AVAILABILITY) for the paid check of whether a public video can be shown; position is the order of use, unique and checked at commit so a reorder can pass through duplicates. Cost caps are millionths of a dollar per UTC day.
 CONSTRAINT ck_caption_source_setting_caps CHECK (caps are not negative)
 '''
 }
@@ -1245,8 +1249,8 @@ Table caption_source_change {
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
-What admins changed, one change set per save, because the audit row has no room for it. Names a source, or a paying account for a key change.
-CONSTRAINT ck_caption_source_change_subject CHECK ((source IS NULL) <> (provider IS NULL))
+What admins changed, one change set per save, because the audit row has no room for it. Names a source, or a paying account for a key change; a REQUEST_LIMIT change names neither.
+CONSTRAINT ck_caption_source_change_subject CHECK (REQUEST_LIMIT names neither, any other kind exactly one of source and provider) (035)
 '''
 }
 
@@ -1305,6 +1309,20 @@ Table caption_source_reservation {
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/008-caption-source.sql
 One call: the worker's key makes a repeated reserve or settle count once. Deleted after 30 days.
 CONSTRAINT ck_caption_source_reservation_state CHECK (state IN ('RESERVED', 'SETTLED'))
+'''
+}
+
+Table video_transcript_request_usage {
+  id bigint [pk, not null, default: `nextval('video_transcript_request_usage_id_seq')`]
+  user_id bigint [not null]
+  usage_day date [not null]
+  requests integer [not null]
+  indexes {
+    (user_id, usage_day) [unique, name: 'uq_video_transcript_request_usage']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/035-transcript-request-limit.sql
+New transcripts one person (users.id) had queued on one UTC day; a transcript that already existed is not counted.
 '''
 }
 

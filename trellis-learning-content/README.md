@@ -80,7 +80,7 @@ Then: an event (`api/event` + outbox, write the JSON Schema first), a read model
 (`infrastructure/messaging`), an external client (`infrastructure/client`) - each has a live example in
 `trellis-notification`.
 
-Tests (decision T5): none here. Only the platform and `trellis-notification`'s reference flow are tested; do not add
-feature tests unless the owner asks.
+Tests (decision T5, updated 27 December 2026): changes carry feature tests for the business rules they add or
+change, as AGENTS.md's testing policy says.
 
 View mapping uses hand-written static `to<Target>` methods in application mapper classes. Entity-to-view mapping stays in infrastructure EntityMapper classes. REST response mapping lives in web/rest/mapper/<Aggregate>ResponseMapper.

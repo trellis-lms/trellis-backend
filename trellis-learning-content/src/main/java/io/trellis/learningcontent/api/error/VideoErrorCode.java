@@ -28,6 +28,9 @@ public enum VideoErrorCode implements ErrorCode {
   /** The result answers an earlier request than the one now pending or answered. */
   VIDEO_TRANSCRIPT_RESULT_STALE(
       ErrorCategory.CONFLICT, "Video transcript was requested again since this attempt"),
+  /** The person has had as many new transcripts queued today as one person may. */
+  VIDEO_TRANSCRIPT_DAILY_LIMIT(
+      ErrorCategory.RATE_LIMITED, "Daily limit of new video transcripts reached"),
   /** The requested change is not allowed from the current status. */
   VIDEO_TRANSCRIPT_INVALID_TRANSITION(
       ErrorCategory.CONFLICT, "Video transcript status does not allow this change"),

@@ -8,9 +8,14 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
-/** The whole list in its order of use. */
+/**
+ * The whole list in its order of use.
+ *
+ * @param dailyRequestsPerUser new transcripts one person may ask a day; left out, it is unchanged
+ */
 public record SaveCaptionPolicyRequest(
-    @NotNull @Size(max = 20) List<@Valid @NotNull CaptionSourceItem> sources) {
+    @NotNull @Size(max = 20) List<@Valid @NotNull CaptionSourceItem> sources,
+    Integer dailyRequestsPerUser) {
 
   public record CaptionSourceItem(
       @NotNull CaptionSource source,
@@ -29,6 +34,7 @@ public record SaveCaptionPolicyRequest(
                         item.enabled(),
                         item.dailyCostCapMicros(),
                         item.dailyCallCap()))
-            .toList());
+            .toList(),
+        dailyRequestsPerUser);
   }
 }

@@ -414,6 +414,76 @@ class PublicVideoTest {
         HttpStatus.NOT_FOUND);
   }
 
+  @Test
+  void aCheckTheDailyCapTurnedAwayIsAskedAgainTheNextDayAndNotBefore() throws Exception {
+    // Given: a video still waiting for its first answer, and a listed one due for its recheck.
+    val tag = tag();
+    val waiting = ready(Map.of("title", tag, "channelName", "Example"));
+    val listed = ready(video(tag(), Map.of()));
+    askedDaysAgo(listed, 31);
+    recheck();
+
+    // When: the sorting worker finds the cap used up for both.
+    defer(waiting, sorter(), HttpStatus.NO_CONTENT);
+    defer(listed, sorter(), HttpStatus.NO_CONTENT);
+    backfill();
+    recheck();
+    val sortsToday = events("video.public.sort-requested", "videoId", waiting).size();
+    val checksToday = events("video.public.availability-requested", "videoId", listed).size();
+    val dueAt =
+        jdbc.sql(
+                "SELECT availability_due_at = (date_trunc('day', now() AT TIME ZONE 'UTC')"
+                    + " + interval '1 day') AT TIME ZONE 'UTC'"
+                    + " FROM video_source WHERE youtube_video_id = :id")
+            .param("id", waiting)
+            .query(Boolean.class)
+            .single();
+    dayCameRound(waiting);
+    dayCameRound(listed);
+    backfill();
+    backfill();
+    recheck();
+    recheck();
+
+    // Then: each is asked once more, by the job that asked it before.
+    assertTrue(dueAt);
+    assertEquals(1, sortsToday);
+    assertEquals(1, checksToday);
+    assertEquals(2, events("video.public.sort-requested", "videoId", waiting).size());
+    assertEquals(2, events("video.public.availability-requested", "videoId", listed).size());
+    assertEquals(1, events("video.public.sort-requested", "videoId", listed).size());
+    defer(listed, learner(), HttpStatus.FORBIDDEN);
+  }
+
+  @Test
+  void aResultThatNamesNoAttemptIsRefused() throws Exception {
+    // Given
+    val transcriptId = requested(randomVideoId(), "en");
+
+    // When, then: without it an answer to an earlier request could not be told from this one's.
+    body(
+        send(
+            "PUT",
+            TRANSCRIPTS + "/" + transcriptId + "/result",
+            serviceJwt(UUID.randomUUID().toString(), "transcript-worker"),
+            Map.of("outcome", "FAILED", "failureCode", "NO_CAPTIONS")),
+        HttpStatus.BAD_REQUEST);
+  }
+
+  private void defer(final String videoId, final String token, final HttpStatus expected)
+      throws Exception {
+    val response = send("PUT", PUBLIC + "/" + videoId + "/availability/deferral", token, null);
+    assertEquals(expected.value(), response.statusCode(), response.body());
+  }
+
+  private void dayCameRound(final String videoId) {
+    jdbc.sql(
+            "UPDATE video_source SET availability_due_at = now() - interval '1 second'"
+                + " WHERE youtube_video_id = :id")
+        .param("id", videoId)
+        .update();
+  }
+
   private void backfill() {
     requestPendingSorts.execute(RequestContext.system("test", clock), 1_000);
   }
@@ -502,7 +572,9 @@ class PublicVideoTest {
                 "segments",
                 List.of(
                     Map.of("startMs", 0, "endMs", 900, "text", "hello"),
-                    Map.of("startMs", 1_000, "endMs", 90_000, "text", "there")))),
+                    Map.of("startMs", 1_000, "endMs", 90_000, "text", "there")),
+                "attempt",
+                1)),
         HttpStatus.OK);
   }
 
