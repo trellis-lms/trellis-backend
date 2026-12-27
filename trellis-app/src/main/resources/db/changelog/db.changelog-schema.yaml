@@ -189,6 +189,10 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/022-mistake-permissions.sql
   - include:
       file: db/changelog/schema/assessment/023-mistake-backfill.sql
+  - include:
+      file: db/changelog/schema/assessment/024-review-game-best.sql
+  - include:
+      file: db/changelog/schema/assessment/025-review-game-permissions.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

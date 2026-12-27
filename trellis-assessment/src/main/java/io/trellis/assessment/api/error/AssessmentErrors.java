@@ -43,6 +43,13 @@ public final class AssessmentErrors {
         AssessmentErrorCode.MISTAKE_NOT_FOUND, AssessmentMessages.MISTAKE_NOT_FOUND.formatted(id));
   }
 
+  /** No released paper of the round can be played, whatever the reason. */
+  public static NotFoundException reviewGameNotFound(final String roundId) {
+    return new NotFoundException(
+        AssessmentErrorCode.REVIEW_GAME_NOT_FOUND,
+        AssessmentMessages.REVIEW_GAME_NOT_FOUND.formatted(roundId));
+  }
+
   public static TrellisException mistakeRetryConflict(final String clientRetryId) {
     return new TrellisException(
         AssessmentErrorCode.MISTAKE_RETRY_CONFLICT,

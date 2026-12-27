@@ -1,6 +1,7 @@
 package io.trellis.assessment;
 
 import io.trellis.assessment.application.bank.validation.BankDetails;
+import io.trellis.assessment.application.reviewgame.usecase.recording.SaveReviewGameScoreCommand;
 import io.trellis.assessment.application.round.validation.RoundCandidate;
 import io.trellis.assessment.application.selfstudy.validation.PracticeRunCommand;
 import io.trellis.assessment.application.selfstudy.validation.PracticeSetContent;
@@ -60,6 +61,12 @@ public class AssessmentModule {
   @Bean
   ValidationPipeline<QuestionBody> questionValidationPipeline(
       final List<CommandValidator<QuestionBody>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SaveReviewGameScoreCommand> reviewGameScoreValidationPipeline(
+      final List<CommandValidator<SaveReviewGameScoreCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 }

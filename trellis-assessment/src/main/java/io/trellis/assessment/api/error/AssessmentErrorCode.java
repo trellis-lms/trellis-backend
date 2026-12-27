@@ -13,6 +13,7 @@ public enum AssessmentErrorCode implements ErrorCode {
   PRACTICE_SET_NOT_FOUND(ErrorCategory.NOT_FOUND, "Practice set not found"),
   /** Missing, another learner's, or not open to them yet: all answer the same. */
   MISTAKE_NOT_FOUND(ErrorCategory.NOT_FOUND, "Mistake not found"),
+  REVIEW_GAME_NOT_FOUND(ErrorCategory.NOT_FOUND, "Review game not found"),
   /** The client id of this answer already names a different answer. */
   MISTAKE_RETRY_CONFLICT(ErrorCategory.CONFLICT, "The retry id was used for another answer"),
   /** The client id of this run already names a different run. */
