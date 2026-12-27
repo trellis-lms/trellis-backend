@@ -36,10 +36,11 @@ public class HandInGuestAttemptUseCase {
       @Sensitive final String key,
       final String attemptId,
       final List<AnswerChange> answers,
-      final AttemptClient client) {
+      final AttemptClient client,
+      @Sensitive final String deviceToken) {
     final Guest guest = seats.require(code, key);
     final PaperAccess.OwnAttempt own =
         paperAccess.requireOwn(guest.taker(), attemptId, AssessmentErrors::examLinkNotFound);
-    return papers.handIn(ctx, own, answers, client);
+    return papers.handIn(ctx, own, answers, client, deviceToken);
   }
 }

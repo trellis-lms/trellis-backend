@@ -114,6 +114,12 @@ public final class AssessmentMessages {
       "The link of exam round %s is off for new attempts";
   public static final String ATTEMPT_BLOCKED = "Attempt %s is blocked by the teacher";
   public static final String ATTEMPT_OVER = "Attempt %s is handed in";
+  public static final String ATTEMPT_DEVICE_MISMATCH =
+      "Attempt %s is being taken on another device or sign-in";
+  public static final String DEVICE_IN_USE = "Another exam is running on this device";
+  public static final String ATTEMPT_NOT_BOUND = "Attempt %s is not tied to a device";
+  public static final String DEVICE_PEPPER_TOO_SHORT =
+      "trellis.assessment.exam-device.pepper needs at least %s characters";
   public static final String ATTEMPT_ITEMS = "%s must hold 1 to %s entries";
   public static final String ATTEMPT_ENTRY_REPEATED = "%s repeats a question";
   public static final String ATTEMPT_QUESTION_UNKNOWN = "%s is not a question of this paper";

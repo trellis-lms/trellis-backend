@@ -24,6 +24,8 @@ import java.util.List;
  * @param attemptId the latest handed-in paper, which a release names; null before one
  * @param openAttemptId the paper a row opens: the latest while it waits for marking, else the one
  *     that counts; null before a hand-in
+ * @param runningAttemptId the paper being written right now, which a device recovery names; null
+ *     when none is
  * @param handedInAt when the latest handed-in paper was handed in, or null
  * @param handInKind who or what handed that paper in, or null
  * @param late that paper was handed in after the due date
@@ -57,4 +59,5 @@ public record RoundParticipantView(
     String openAttemptId,
     Integer gradeNumber,
     Instant releasedAt,
-    Instant voidedAt) {}
+    Instant voidedAt,
+    String runningAttemptId) {}

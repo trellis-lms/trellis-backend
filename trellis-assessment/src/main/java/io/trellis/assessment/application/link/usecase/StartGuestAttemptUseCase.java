@@ -53,7 +53,8 @@ public class StartGuestAttemptUseCase {
       final RequestContext ctx,
       final String code,
       @Sensitive final String key,
-      final AttemptClient client) {
+      final AttemptClient client,
+      @Sensitive final String deviceToken) {
     final Guest guest = seats.require(code, key);
     // Held ahead of the round, so their details cannot be cleared, nor the unused row swept, while
     // the paper is made.
@@ -83,7 +84,8 @@ public class StartGuestAttemptUseCase {
         ctx,
         guestRounds.find(guest.taker(), round.id()).orElseThrow(AssessmentErrors::examLinkNotFound),
         guest.taker(),
-        client);
+        client,
+        deviceToken);
   }
 
   private boolean linkOn(final String code) {

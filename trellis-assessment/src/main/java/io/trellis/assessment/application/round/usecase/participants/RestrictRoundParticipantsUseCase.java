@@ -3,6 +3,8 @@ package io.trellis.assessment.application.round.usecase.participants;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
+import io.trellis.assessment.application.attempt.port.AttemptRepository;
+import io.trellis.assessment.application.attempt.support.DeviceLocks;
 import io.trellis.assessment.application.mistake.support.MistakeRecorder;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
@@ -11,6 +13,7 @@ import io.trellis.assessment.application.round.support.RoundParticipantRounds;
 import io.trellis.assessment.application.round.support.RoundParticipants;
 import io.trellis.assessment.application.round.support.RoundReasons;
 import io.trellis.assessment.application.round.view.RoundParticipantsView;
+import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.round.model.ChosenSeats;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundAction;
@@ -22,6 +25,7 @@ import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -40,6 +44,8 @@ public class RestrictRoundParticipantsUseCase {
   private final RoundParticipants participants;
   private final RoundRepository roundRepository;
   private final RoundEvents events;
+  private final AttemptRepository attemptRepository;
+  private final DeviceLocks deviceLocks;
   private final RoundClock clock;
 
   /**
@@ -65,6 +71,8 @@ public class RestrictRoundParticipantsUseCase {
 
     final Map<Taker, RoundParticipant> chosen = participants.requireReachable(round, seats);
 
+    // Held before the rows change, so a save that is under way finishes first.
+    final List<ExamAttempt> papers = attemptRepository.lockOfTakers(round.id(), chosen.keySet());
     for (final RoundParticipant participant : chosen.values()) {
       if ((participant.restrictedAt() != null) == restrict) {
         throw RoundParticipants.stateRefusal(participant.taker());
@@ -78,6 +86,7 @@ public class RestrictRoundParticipantsUseCase {
           participant.taker(),
           why);
     }
+    deviceLocks.releaseOf(papers);
     mistakes.refresh(round);
     return participants.changedOf(round, chosen.keySet());
   }

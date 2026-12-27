@@ -26,6 +26,7 @@ public final class SensitiveProperties {
           "trellis.identity.break-glass-emails",
           "trellis.storage.s3.secret-key",
           "trellis.assessment.answer-key.keys",
+          "trellis.assessment.exam-device.pepper",
           "trellis.video.caption-sources.encryption-keys");
 
   /** Safe to show to an operator. */

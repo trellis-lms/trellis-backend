@@ -19,6 +19,7 @@ import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.Sensitive;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.id.ShortCode;
 import java.time.Instant;
@@ -55,7 +56,8 @@ public class StartLinkAttemptUseCase {
       final RequestContext ctx,
       final String code,
       final String idempotencyKey,
-      final AttemptClient client) {
+      final AttemptClient client,
+      @Sensitive final String deviceToken) {
     final Long studentId = Caller.ownerId(ctx);
     final ShortCode wanted = ShortCode.parse(code).orElseThrow(AssessmentErrors::examLinkNotFound);
     final ExamRound round =
@@ -72,7 +74,11 @@ public class StartLinkAttemptUseCase {
 
     final Optional<SeenRound> seen = studentRounds.find(studentId, round.id());
     return starts.start(
-        ctx, seen.orElseGet(() -> seat(studentId, round, link)), Taker.student(studentId), client);
+        ctx,
+        seen.orElseGet(() -> seat(studentId, round, link)),
+        Taker.student(studentId),
+        client,
+        deviceToken);
   }
 
   /** Gives a person who does not reach the round a seat in it, through a working code. */

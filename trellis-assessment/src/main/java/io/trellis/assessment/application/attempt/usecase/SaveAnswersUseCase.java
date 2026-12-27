@@ -8,6 +8,7 @@ import io.trellis.assessment.application.attempt.support.SeatPapers;
 import io.trellis.assessment.application.attempt.view.AnswerResultsView;
 import io.trellis.assessment.domain.attempt.model.AnswerChange;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.Sensitive;
 import io.trellis.common.context.RequestContext;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +26,10 @@ public class SaveAnswersUseCase {
   @Transactional(noRollbackFor = AttemptRefusedException.class)
   @Observed(name = "attempt.save")
   public AnswerResultsView execute(
-      final RequestContext ctx, final String id, final List<AnswerChange> answers) {
-    return papers.save(ctx, paperAccess.requireOwn(ctx, id), answers);
+      final RequestContext ctx,
+      final String id,
+      final List<AnswerChange> answers,
+      @Sensitive final String deviceToken) {
+    return papers.save(ctx, paperAccess.requireOwn(ctx, id), answers, deviceToken);
   }
 }

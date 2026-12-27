@@ -90,14 +90,6 @@ class RoundPage(BaseModel):
     next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
 
 
-class RoundReasonRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    reason: str | None = None
-
-
 class Answers(StrEnum):
     NEVER = "NEVER"
     FINAL = "FINAL"

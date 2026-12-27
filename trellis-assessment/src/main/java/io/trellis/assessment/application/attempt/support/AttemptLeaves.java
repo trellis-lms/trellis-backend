@@ -33,15 +33,20 @@ public class AttemptLeaves {
 
   private final AttemptSettling settling;
   private final AttemptRepository attemptRepository;
+  private final AttemptGuard guard;
   private final RoundClock clock;
 
   public LeaveStateView record(
       final RequestContext ctx,
       final PaperAccess.OwnAttempt own,
       final List<LeaveReport> leaves,
-      final AttemptClient client) {
+      final AttemptClient client,
+      final String deviceToken) {
     ExamAttempt attempt = settling.settle(ctx, own.seen().round(), own.attempt());
     require(leaves);
+    if (attempt.running()) {
+      guard.require(ctx, attempt, deviceToken, own.seen().barred());
+    }
 
     final RoundSettings settings = own.seen().round().settings();
     final Instant now = clock.now();

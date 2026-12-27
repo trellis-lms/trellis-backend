@@ -31,19 +31,26 @@ public class SeatPapers {
   private final AnswerSaving saving;
   private final AttemptReceipts receipts;
   private final ResultViews results;
+  private final AttemptGuard guard;
   private final RoundClock clock;
 
   /** The paper, handed in by the clock first when its time has passed. */
-  public AttemptView read(final RequestContext ctx, final PaperAccess.OwnAttempt own) {
+  public AttemptView read(
+      final RequestContext ctx, final PaperAccess.OwnAttempt own, final String deviceToken) {
     final ExamRound round = own.seen().round();
-    return views.viewOf(settling.settle(ctx, round, own.attempt()), round);
+    final ExamAttempt attempt = settling.settle(ctx, round, own.attempt());
+    if (attempt.running()) {
+      guard.require(ctx, attempt, deviceToken, own.seen().barred());
+    }
+    return views.viewOf(attempt, round);
   }
 
   /** Autosave: answers of the running paper. */
   public AnswerResultsView save(
       final RequestContext ctx,
       final PaperAccess.OwnAttempt own,
-      final List<AnswerChange> answers) {
+      final List<AnswerChange> answers,
+      final String deviceToken) {
     final ExamAttempt attempt = settling.settle(ctx, own.seen().round(), own.attempt());
     final String id = attempt.id().toString();
     if (!attempt.running()) {
@@ -52,6 +59,7 @@ public class SeatPapers {
     if (own.seen().barred()) {
       throw AssessmentErrors.attemptBlocked(id);
     }
+    guard.require(ctx, attempt, deviceToken, false);
     return new AnswerResultsView(
         saving.save(attempt, own.seen().round(), answers), attempt.deadlineAt(), clock.now());
   }
@@ -64,12 +72,14 @@ public class SeatPapers {
       final RequestContext ctx,
       final PaperAccess.OwnAttempt own,
       final List<AnswerChange> answers,
-      final AttemptClient client) {
+      final AttemptClient client,
+      final String deviceToken) {
     ExamAttempt attempt = settling.settle(ctx, own.seen().round(), own.attempt());
     if (attempt.running()) {
       if (own.seen().barred()) {
         throw AssessmentErrors.attemptBlocked(attempt.id().toString());
       }
+      guard.require(ctx, attempt, deviceToken, false);
       if (answers != null && !answers.isEmpty()) {
         saving.save(attempt, own.seen().round(), answers);
       }

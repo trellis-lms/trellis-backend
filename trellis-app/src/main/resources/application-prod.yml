@@ -39,6 +39,8 @@ trellis:
     caption-sources:
       encryption-keys: ${TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS}
   assessment:
+    exam-device:
+      pepper: ${TRELLIS_ASSESSMENT_DEVICE_PEPPER}
     answer-key:
       keys: ${TRELLIS_ASSESSMENT_ANSWER_KEYS}
   security:

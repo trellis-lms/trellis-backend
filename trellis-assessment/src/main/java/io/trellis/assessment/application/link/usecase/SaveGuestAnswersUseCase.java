@@ -34,10 +34,11 @@ public class SaveGuestAnswersUseCase {
       final String code,
       @Sensitive final String key,
       final String attemptId,
-      final List<AnswerChange> answers) {
+      final List<AnswerChange> answers,
+      @Sensitive final String deviceToken) {
     final Guest guest = seats.require(code, key);
     final PaperAccess.OwnAttempt own =
         paperAccess.requireOwn(guest.taker(), attemptId, AssessmentErrors::examLinkNotFound);
-    return papers.save(ctx, own, answers);
+    return papers.save(ctx, own, answers, deviceToken);
   }
 }

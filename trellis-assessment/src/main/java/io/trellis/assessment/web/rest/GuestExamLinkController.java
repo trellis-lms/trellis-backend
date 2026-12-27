@@ -24,6 +24,7 @@ import io.trellis.assessment.web.rest.dto.attempts.LeaveRequest;
 import io.trellis.assessment.web.rest.dto.link.CreateGuestRequest;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.platform.web.context.ClientUserAgent;
 import io.trellis.platform.web.security.ClientAddress;
 import io.trellis.platform.web.security.PublicEndpoint;
@@ -92,12 +93,13 @@ class GuestExamLinkController {
       @PathVariable final String code,
       @RequestHeader(name = KEY, required = false) final String key,
       final ClientAddress address,
-      final ClientUserAgent userAgent) {
+      final ClientUserAgent userAgent,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
     final String id =
         startGuestAttempt
-            .execute(ctx, code, key, new AttemptClient(address.value(), userAgent.value()))
+            .execute(ctx, code, key, new AttemptClient(address.value(), userAgent.value()), device)
             .id();
-    return getGuestAttempt.execute(ctx, code, key, id);
+    return getGuestAttempt.execute(ctx, code, key, id, device);
   }
 
   @GetMapping("/attempts/{attemptId}")
@@ -105,8 +107,9 @@ class GuestExamLinkController {
       final RequestContext ctx,
       @PathVariable final String code,
       @RequestHeader(name = KEY, required = false) final String key,
-      @PathVariable final String attemptId) {
-    return getGuestAttempt.execute(ctx, code, key, attemptId);
+      @PathVariable final String attemptId,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
+    return getGuestAttempt.execute(ctx, code, key, attemptId, device);
   }
 
   @GetMapping("/attempts/{attemptId}/result")
@@ -135,8 +138,10 @@ class GuestExamLinkController {
       @RequestHeader(name = KEY, required = false) final String key,
       @PathVariable final String attemptId,
       @RequestBody final List<AnswerRequest> answers,
-      final ClientAddress address) {
-    return saveGuestAnswers.execute(ctx, code, key, attemptId, AnswerRequest.changes(answers));
+      final ClientAddress address,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
+    return saveGuestAnswers.execute(
+        ctx, code, key, attemptId, AnswerRequest.changes(answers), device);
   }
 
   @PostMapping("/attempts/{attemptId}/hand-in")
@@ -148,14 +153,16 @@ class GuestExamLinkController {
       @PathVariable final String attemptId,
       @RequestBody(required = false) final List<AnswerRequest> answers,
       final ClientAddress address,
-      final ClientUserAgent userAgent) {
+      final ClientUserAgent userAgent,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
     return handInGuestAttempt.execute(
         ctx,
         code,
         key,
         attemptId,
         AnswerRequest.changes(answers),
-        new AttemptClient(address.value(), userAgent.value()));
+        new AttemptClient(address.value(), userAgent.value()),
+        device);
   }
 
   @PostMapping("/attempts/{attemptId}/leaves")
@@ -167,13 +174,15 @@ class GuestExamLinkController {
       @PathVariable final String attemptId,
       @RequestBody final List<LeaveRequest> leaves,
       final ClientAddress address,
-      final ClientUserAgent userAgent) {
+      final ClientUserAgent userAgent,
+      @RequestHeader(name = HttpHeaderNames.EXAM_DEVICE, required = false) final String device) {
     return recordGuestLeaves.execute(
         ctx,
         code,
         key,
         attemptId,
         LeaveRequest.reports(leaves),
-        new AttemptClient(address.value(), userAgent.value()));
+        new AttemptClient(address.value(), userAgent.value()),
+        device);
   }
 }

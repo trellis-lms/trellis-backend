@@ -6,6 +6,7 @@ from urllib.parse import quote
 
 from trellis_contracts.api.endpoints.http_names import HttpMethod
 from trellis_contracts.api.endpoints.paths import ExamAttemptPaths
+from trellis_contracts.api.models.common import RoundReasonRequest
 from trellis_contracts.api.models.exam_attempt import GradeHistoryView, GradeRequest, PaperView
 from trellis_contracts.transport import HttpTransport
 
@@ -22,6 +23,14 @@ class ExamAttemptResource:
             HttpMethod.GET, ExamAttemptPaths.GET_EXAM_ATTEMPT.format(id=quote(str(id), safe=""))
         )
         return PaperView.model_validate_json(response.content)
+
+    def recover_exam_attempt(self, id: str, body: RoundReasonRequest) -> None:
+        """``POST /api/exam-attempts/{id}/device-recovery``."""
+        self._http.request(
+            HttpMethod.POST,
+            ExamAttemptPaths.RECOVER_EXAM_ATTEMPT.format(id=quote(str(id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
 
     def list_exam_attempt_grades(self, id: str) -> GradeHistoryView:
         """``GET /api/exam-attempts/{id}/grades``."""

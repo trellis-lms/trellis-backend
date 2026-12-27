@@ -333,6 +333,23 @@ public final class AssessmentErrors {
         AssessmentErrorCode.ATTEMPT_OVER, AssessmentMessages.ATTEMPT_OVER.formatted(id));
   }
 
+  public static AttemptRefusedException attemptDeviceMismatch(final String id) {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.EXAM_ATTEMPT_DEVICE_MISMATCH,
+        AssessmentMessages.ATTEMPT_DEVICE_MISMATCH.formatted(id));
+  }
+
+  public static AttemptRefusedException deviceInUse() {
+    return new AttemptRefusedException(
+        AssessmentErrorCode.EXAM_DEVICE_IN_USE, AssessmentMessages.DEVICE_IN_USE);
+  }
+
+  public static ConflictException attemptNotBound(final String id) {
+    return new ConflictException(
+        AssessmentErrorCode.EXAM_ATTEMPT_NOT_BOUND,
+        AssessmentMessages.ATTEMPT_NOT_BOUND.formatted(id));
+  }
+
   public static ValidationException attemptInvalid(
       final String field, final String violation, final String message) {
     return new ValidationException(

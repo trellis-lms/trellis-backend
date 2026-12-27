@@ -38,13 +38,15 @@ public class AttemptStarts {
   private final AttemptRepository attemptRepository;
   private final AttemptSettling settling;
   private final AttemptPapers papers;
+  private final AttemptGuard guard;
   private final RoundClock clock;
 
   public CreatedAttemptView start(
       final RequestContext ctx,
       final SeenRound seen,
       final Taker taker,
-      final AttemptClient client) {
+      final AttemptClient client,
+      final String deviceToken) {
     final ExamRound round = seen.round();
     final String roundId = round.id().toString();
     final Instant now = clock.now();
@@ -61,28 +63,31 @@ public class AttemptStarts {
       throw AssessmentErrors.attemptNotAllowed(roundId);
     }
     if (running.filter(ExamAttempt::running).isPresent()) {
+      guard.require(ctx, running.orElseThrow(), deviceToken, false);
       final Long id = running.orElseThrow().id();
       attemptRepository.record(AttemptEvent.of(id, AttemptEventKind.RESUMED, client, now));
       return new CreatedAttemptView(id.toString());
     }
-    return new CreatedAttemptView(create(seen, taker, client, now).toString());
+    return new CreatedAttemptView(create(ctx, seen, taker, client, deviceToken, now).toString());
   }
 
   private Long create(
-      final SeenRound seen, final Taker taker, final AttemptClient client, final Instant now) {
+      final RequestContext ctx,
+      final SeenRound seen,
+      final Taker taker,
+      final AttemptClient client,
+      final String deviceToken,
+      final Instant now) {
     final ExamRound round = seen.round();
     final int used = attemptRepository.countOf(round.id(), taker);
     requireNewAttempt(seen, used, now);
+    final Instant deadline = AttemptDeadline.of(round.settings(), now);
+    final AttemptGuard.Writer writer = guard.reserve(ctx, round, taker, deadline, deviceToken);
 
     final ExamAttempt created =
         attemptRepository.create(
-            ExamAttempt.started(
-                round.id(),
-                taker,
-                used + 1,
-                round.revision(),
-                AttemptDeadline.of(round.settings(), now),
-                now));
+            ExamAttempt.started(round.id(), taker, used + 1, round.revision(), deadline, now));
+    guard.bind(created, writer);
     attemptRepository.update(
         created.ordered(
             AttemptOrderPolicy.choose(
