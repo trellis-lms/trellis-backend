@@ -224,7 +224,6 @@ class PracticeSetApiTest {
         Arguments.of("subject", with(content("t", "q"), "subject", "s".repeat(61))),
         Arguments.of("text", with(content("t", "q"), "text", "x".repeat(50_001))),
         Arguments.of("text", with(content("t", "q"), "text", " ")),
-        Arguments.of("text", with(content("t", "q"), "text", "a\u0000b")),
         Arguments.of("questions", content("t", "")),
         Arguments.of("questions", content("t", "x".repeat(200_001))));
   }

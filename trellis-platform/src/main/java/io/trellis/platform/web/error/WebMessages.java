@@ -15,4 +15,6 @@ public final class WebMessages {
   public static final String INSTANT_EXPECTED = "Expected an Instant";
 
   public static final String ISO_8601_STRING_EXPECTED = "Expected an ISO-8601 string";
+
+  public static final String NUL_CHARACTER_REFUSED = "Text must not hold the NUL character";
 }
