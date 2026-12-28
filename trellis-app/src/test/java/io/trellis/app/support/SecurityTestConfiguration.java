@@ -6,12 +6,14 @@ import io.trellis.app.course.CourseFixtures;
 import io.trellis.app.security.MutableClockTestConfig;
 import io.trellis.app.security.RoleGrantApi;
 import io.trellis.app.setup.MinioTestcontainer;
+import java.io.IOException;
 import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 
 @TestConfiguration(proxyBeanMethods = false)
 @Import({
@@ -30,13 +32,32 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
   CourseFixtures.class,
   CourseApi.class,
   RoleGrantApi.class,
-  ClassArchiveBlockersProbe.class
+  ClassArchiveBlockersProbe.class,
+  GoogleApi.class
 })
 public class SecurityTestConfiguration {
   @Bean
   @Primary
   JwtDecoder testDecoder() throws Exception {
     return TestJwtIssuer.decoder();
+  }
+
+  @Bean(destroyMethod = "close")
+  FakeGoogle fakeGoogle() throws IOException {
+    return new FakeGoogle();
+  }
+
+  /** Google sign-in is configured against the fake provider; no test reaches the real one. */
+  @Bean
+  DynamicPropertyRegistrar fakeGoogleProperties(final FakeGoogle google) {
+    return registry -> {
+      registry.add("trellis.identity.google.client-id", () -> FakeGoogle.CLIENT_ID);
+      registry.add("trellis.identity.google.client-secret", () -> FakeGoogle.CLIENT_SECRET);
+      registry.add("trellis.identity.google.redirect-uris", () -> FakeGoogle.REDIRECT_URI);
+      registry.add("trellis.identity.google.authorization-uri", () -> google.uri("/authorize"));
+      registry.add("trellis.identity.google.token-uri", () -> google.uri("/token"));
+      registry.add("trellis.identity.google.jwk-set-uri", () -> google.uri("/certs"));
+    };
   }
 
   @Bean

@@ -11,4 +11,7 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-mail")
   implementation("io.micrometer:micrometer-observation")
   implementation("org.springframework:spring-tx")
+  // Google sign-in: the authorization code exchange and ID token verification (ADR 0025).
+  implementation("org.springframework.security:spring-security-oauth2-client")
+  implementation("org.springframework.security:spring-security-oauth2-jose")
 }

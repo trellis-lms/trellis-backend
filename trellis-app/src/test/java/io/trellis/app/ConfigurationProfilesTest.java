@@ -8,10 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.trellis.app.setup.SetupProperties;
+import io.trellis.identity.GoogleSignInProperties;
 import io.trellis.identity.infrastructure.messaging.IdentityMailWorker;
 import io.trellis.platform.events.ConditionalOnEventConsumers;
 import io.trellis.platform.events.ConditionalOnOutboxRelay;
 import io.trellis.platform.web.security.ClientQuotaTopologyGuard;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import lombok.val;
@@ -110,6 +112,55 @@ class ConfigurationProfilesTest {
       assertThrows(IllegalStateException.class, guard::afterPropertiesSet);
     } else {
       assertDoesNotThrow(guard::afterPropertiesSet);
+    }
+  }
+
+  @Test
+  void productionStartsWithoutAnIssuerWhenExternalJwtsAreSwitchedOff() {
+    // Given
+    val off = environment("prod", Map.of("TRELLIS_EXTERNAL_JWT_ENABLED", "false"));
+    val byDefault = environment("prod");
+
+    // Then
+    assertEquals("false", off.getProperty("trellis.security.external-jwt.enabled"));
+    assertEquals("", off.getProperty("trellis.security.issuer-uri"));
+    assertEquals("", off.getProperty("trellis.security.audiences"));
+    assertEquals("true", byDefault.getProperty("trellis.security.external-jwt.enabled"));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "'','','',true",
+    "'','',https://app.example.test/api/auth/oauth,true",
+    "client,secret,https://app.example.test/api/auth/oauth,true",
+    "client,'',https://app.example.test/api/auth/oauth,false",
+    "'',secret,https://app.example.test/api/auth/oauth,false",
+    "client,secret,'',false"
+  })
+  void googleClientIsConfiguredWhollyOrNotAtAll(
+      final String clientId,
+      final String clientSecret,
+      final String redirectUri,
+      final boolean accepted) {
+    // Given
+    val redirects = redirectUri.isEmpty() ? List.<String>of() : List.of(redirectUri);
+    val properties =
+        new GoogleSignInProperties(
+            clientId,
+            clientSecret,
+            redirects,
+            "https://accounts.google.com",
+            null,
+            null,
+            null,
+            null,
+            null);
+
+    // Then
+    if (accepted) {
+      assertDoesNotThrow(properties::afterPropertiesSet);
+    } else {
+      assertThrows(IllegalStateException.class, properties::afterPropertiesSet);
     }
   }
 

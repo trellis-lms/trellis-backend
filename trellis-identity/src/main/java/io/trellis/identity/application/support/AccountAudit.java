@@ -1,0 +1,55 @@
+package io.trellis.identity.application.support;
+
+import io.trellis.common.context.RequestContext;
+import io.trellis.identity.api.security.IdentityAuditActions;
+import io.trellis.identity.application.view.IssuedSession;
+import io.trellis.identity.domain.user.User;
+import io.trellis.platform.aspect.audit.AuditEntry;
+import io.trellis.platform.aspect.audit.AuditRecorder;
+import java.time.Clock;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/**
+ * Audit entries of an external sign-in, each naming the account. The caller is anonymous and which
+ * entries apply is known only inside its transaction, so {@code @Audited} cannot express them.
+ */
+@Component
+@RequiredArgsConstructor
+public class AccountAudit {
+  private final AuditRecorder auditRecorder;
+  private final NativeActors nativeActors;
+  private final Clock clock;
+
+  public void provisioned(final RequestContext ctx, final User user) {
+    record(
+        ctx.withActor(nativeActors.of(user)),
+        IdentityAuditActions.USER_PROVISIONED,
+        IdentityAuditActions.USER_AGGREGATE_TYPE,
+        user.id().toString());
+  }
+
+  public void identityLinked(final RequestContext ctx, final User user) {
+    record(
+        ctx.withActor(nativeActors.of(user)),
+        IdentityAuditActions.IDENTITY_LINKED,
+        IdentityAuditActions.USER_AGGREGATE_TYPE,
+        user.id().toString());
+  }
+
+  public void signedIn(final RequestContext ctx, final IssuedSession session) {
+    record(
+        ctx.withActor(session.actor()),
+        IdentityAuditActions.LOGIN,
+        IdentityAuditActions.AGGREGATE_TYPE,
+        session.sessionId().toString());
+  }
+
+  private void record(
+      final RequestContext ctx,
+      final String action,
+      final String aggregateType,
+      final String aggregateId) {
+    auditRecorder.record(new AuditEntry(clock.instant(), ctx, action, aggregateType, aggregateId));
+  }
+}

@@ -46,7 +46,7 @@ trellis:
   security:
     issuer-uri: ${TRELLIS_OIDC_ISSUER_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri:}}
     jwk-set-uri: ${TRELLIS_OIDC_JWK_SET_URI:}
-    audiences: ${TRELLIS_OIDC_AUDIENCES}
+    audiences: ${TRELLIS_OIDC_AUDIENCES:}
     cors:
       allowed-origins: ${TRELLIS_CORS_ORIGINS:}
   identity:

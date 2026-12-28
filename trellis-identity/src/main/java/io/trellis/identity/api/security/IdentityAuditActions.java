@@ -11,6 +11,7 @@ public final class IdentityAuditActions {
   public static final String LOGIN = "identity.login";
   public static final String REGISTER = "identity.register";
   public static final String USER_PROVISIONED = "identity.user-provisioned";
+  public static final String IDENTITY_LINKED = "identity.identity-linked";
   public static final String VERIFY_EMAIL = "identity.verify-email";
   public static final String REFRESH = "identity.refresh";
   public static final String LOGOUT = "identity.logout";

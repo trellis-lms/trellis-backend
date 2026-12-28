@@ -3,6 +3,7 @@ package io.trellis.identity.application.usecase.principal;
 import io.trellis.common.context.RequestContext;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.application.port.ExternalIdentityRepository;
+import io.trellis.identity.application.port.SignInProvider;
 import io.trellis.identity.application.support.ExternalAccounts;
 import io.trellis.identity.application.support.ExternalPrincipalRejectedException;
 import io.trellis.identity.domain.user.NewExternalAccount;
@@ -27,8 +28,14 @@ import org.springframework.stereotype.Service;
 public class ResolveExternalPrincipalUseCase {
   private final ExternalIdentityRepository identities;
   private final ProvisionExternalPrincipalUseCase provisionExternalPrincipal;
+  private final SignInProvider signInProvider;
 
   public Long execute(final RequestContext ctx, final ExternalPrincipal principal) {
+    // The first-party provider's tokens only prove a sign-in to this backend (ADR 0025); they are
+    // never an API credential, even if that issuer is also configured for bearer tokens.
+    if (signInProvider.issuers().contains(principal.issuer())) {
+      throw new ExternalPrincipalRejectedException(IdentityMessages.EXTERNAL_PRINCIPAL_REJECTED);
+    }
     final NewExternalAccount account = ExternalAccounts.toNewAccount(principal, ctx.requestTime());
 
     final Optional<User> known = findUser(account);

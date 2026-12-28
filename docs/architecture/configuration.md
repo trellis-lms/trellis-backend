@@ -207,6 +207,18 @@ java -jar /path/to/trellis-app.jar
 
 **Quan trọng:** Tách YAML là một thay đổi về tổ chức config, **không phải** quyết định chuyển production sang Kafka, Redis, hay bắt buộc S3. Các quyết định đó cần được xử lý riêng, kiểm thử và review.
 
+### 6.2 Đăng nhập: Google trực tiếp và JWT bên ngoài
+
+| Biến | Mặc định | Ghi chú |
+| --- | --- | --- |
+| `TRELLIS_GOOGLE_CLIENT_ID` | rỗng | Đặt cùng secret và redirect URI, hoặc không đặt gì; đặt thiếu thì không khởi động |
+| `TRELLIS_GOOGLE_CLIENT_SECRET` | rỗng | Secret; inject từ secret manager |
+| `TRELLIS_GOOGLE_REDIRECT_URIS` | `dev`: `http://localhost:3000/api/auth/oauth`; còn lại rỗng | Danh sách cách nhau bằng dấu phẩy; request phải khớp chính xác một giá trị |
+| `TRELLIS_EXTERNAL_JWT_ENABLED` | `true` | `false`: không cần issuer/audience, mọi JWT bên ngoài (Keycloak) bị trả 401; token native và internal key không đổi |
+
+Đăng nhập Google chỉ chạy khi client đã cấu hình **và** quản trị viên bật công tắc `google`
+([ADR 0025](../adr/0025-direct-google-sign-in.md)).
+
 ## 7. Job setup: một cờ, không phải profile
 
 `trellis.setup.enabled` (biến `TRELLIS_SETUP_ENABLED`, mặc định `false`) biến app thành job chạy một

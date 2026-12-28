@@ -17,16 +17,21 @@ public interface UserCredentialJpaRepository extends JpaRepository<UserCredentia
   @Query(
       value =
           """
-                    UPDATE user_credential
-                       SET password_hash = :passwordHash,
-                           password_changed_at = :changedAt
-                     WHERE user_id = :userId
+                    INSERT INTO user_credential (user_id, password_hash, password_changed_at)
+                    VALUES (:userId, :passwordHash, :changedAt)
+                    ON CONFLICT (user_id) DO UPDATE
+                       SET password_hash = excluded.password_hash,
+                           password_changed_at = excluded.password_changed_at
                     """,
       nativeQuery = true)
   int changePassword(
       @Param("userId") Long userId,
       @Param("passwordHash") String passwordHash,
       @Param("changedAt") Instant changedAt);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(value = "DELETE FROM user_credential WHERE user_id = :userId", nativeQuery = true)
+  int deleteByUser(@Param("userId") Long userId);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(

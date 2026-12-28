@@ -67,6 +67,8 @@ databaseChangeLog:
       file: db/changelog/schema/identity/020-user-guide-preference.sql
   - include:
       file: db/changelog/schema/identity/021-welcome-off-for-existing-users.sql
+  - include:
+      file: db/changelog/schema/identity/022-oauth-link-request.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql

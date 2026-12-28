@@ -2,6 +2,10 @@
 # Issuer, audience, CORS origins and signing secrets belong to environment profiles.
 trellis:
   security:
+    # Bearer JWTs of an external OIDC provider (Keycloak). Set false for a deployment that has none:
+    # no issuer or audience is then required and every such token is refused.
+    external-jwt:
+      enabled: ${TRELLIS_EXTERNAL_JWT_ENABLED:true}
     internal-key: ${TRELLIS_INTERNAL_KEY:}
     roles-claim: realm_access.roles
     permissions-claim: permissions

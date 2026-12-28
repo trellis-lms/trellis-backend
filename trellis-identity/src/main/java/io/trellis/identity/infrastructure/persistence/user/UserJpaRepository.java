@@ -44,6 +44,39 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
   @Query(value = "SELECT u.* FROM users u WHERE u.email = :email", nativeQuery = true)
   Optional<UserEntity> findByEmail(@Param("email") String email);
 
+  @Query(value = "SELECT u.id FROM users u WHERE u.email = :email", nativeQuery = true)
+  Optional<Long> findIdByEmail(@Param("email") String email);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE users
+             SET display_name = :displayName,
+                 updated_at = :changedAt
+           WHERE id = :userId
+          """,
+      nativeQuery = true)
+  int changeDisplayName(
+      @Param("userId") Long userId,
+      @Param("displayName") String displayName,
+      @Param("changedAt") Instant changedAt);
+
+  @Query(
+      value =
+          """
+          SELECT i.user_id
+            FROM user_identity i
+           WHERE i.issuer = :issuer
+             AND i.kind = :kind
+             AND i.external_id = :externalId
+          """,
+      nativeQuery = true)
+  Optional<Long> findIdByExternalIdentity(
+      @Param("issuer") String issuer,
+      @Param("kind") String kind,
+      @Param("externalId") String externalId);
+
   /** The row is locked by the caller, which has already checked that the transition is legal. */
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(

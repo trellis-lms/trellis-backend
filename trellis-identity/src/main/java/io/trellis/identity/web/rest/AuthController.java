@@ -3,9 +3,14 @@ package io.trellis.identity.web.rest;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.identity.api.security.IdentityRateLimitPolicies;
+import io.trellis.identity.application.port.SignInProvider.AuthorizationRequest;
+import io.trellis.identity.application.port.SignInProvider.CodeExchange;
 import io.trellis.identity.application.usecase.authentication.LoginUseCase;
 import io.trellis.identity.application.usecase.authentication.LogoutUseCase;
 import io.trellis.identity.application.usecase.authentication.RefreshSessionUseCase;
+import io.trellis.identity.application.usecase.oauth.LinkOAuthIdentityUseCase;
+import io.trellis.identity.application.usecase.oauth.OAuthSignInUseCase;
+import io.trellis.identity.application.usecase.oauth.StartOAuthSignInUseCase;
 import io.trellis.identity.application.usecase.password.ForgotPasswordUseCase;
 import io.trellis.identity.application.usecase.password.ResetPasswordUseCase;
 import io.trellis.identity.application.usecase.profile.GetCurrentUserUseCase;
@@ -13,10 +18,14 @@ import io.trellis.identity.application.usecase.registration.RegisterUseCase;
 import io.trellis.identity.application.usecase.registration.VerifyEmailUseCase;
 import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.application.view.AuthenticatedUser;
+import io.trellis.identity.application.view.AuthorizationRedirect;
 import io.trellis.identity.domain.session.SessionClientMetadata;
 import io.trellis.identity.web.rest.dto.authentication.LoginRequest;
 import io.trellis.identity.web.rest.dto.authentication.LogoutRequest;
 import io.trellis.identity.web.rest.dto.authentication.RefreshRequest;
+import io.trellis.identity.web.rest.dto.oauth.OAuthAuthorizationRequest;
+import io.trellis.identity.web.rest.dto.oauth.OAuthLinkRequest;
+import io.trellis.identity.web.rest.dto.oauth.OAuthSignInRequest;
 import io.trellis.identity.web.rest.dto.password.ForgotPasswordRequest;
 import io.trellis.identity.web.rest.dto.password.ResetPasswordRequest;
 import io.trellis.identity.web.rest.dto.registration.ActionTokenRequest;
@@ -41,6 +50,10 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>One use case per endpoint: the controller picks the collaborator and passes the request
  * through, and holds no rule of its own.
+ *
+ * <p>The {@code /oauth} routes are direct Google sign-in for the BFF (ADR 0025). They are limited
+ * per client address by the HTTP edge, as sign-in is; a link attempt also draws on the sign-in
+ * quota of its account.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -57,6 +70,9 @@ class AuthController {
   private final RefreshSessionUseCase refreshSession;
   private final LogoutUseCase signOut;
   private final GetCurrentUserUseCase getCurrentUser;
+  private final StartOAuthSignInUseCase startOAuthSignIn;
+  private final OAuthSignInUseCase oauthSignIn;
+  private final LinkOAuthIdentityUseCase linkOAuthIdentity;
 
   @PublicEndpoint
   @PostMapping("/login")
@@ -132,5 +148,47 @@ class AuthController {
           jwt.getToken().getClaimAsString(NAME_CLAIM));
     }
     return getCurrentUser.execute(ctx, null, null);
+  }
+
+  @PublicEndpoint
+  @PostMapping("/oauth/authorization")
+  AuthorizationRedirect oauthAuthorization(
+      final RequestContext ctx, @Valid @RequestBody final OAuthAuthorizationRequest request) {
+    return startOAuthSignIn.execute(
+        ctx,
+        new AuthorizationRequest(
+            request.redirectUri(), request.state(), request.nonce(), request.codeChallenge()));
+  }
+
+  @PublicEndpoint
+  @PostMapping("/oauth/sign-in")
+  AuthTokens oauthSignIn(
+      final RequestContext ctx,
+      final ClientAddress clientAddress,
+      final ClientUserAgent userAgent,
+      @Valid @RequestBody final OAuthSignInRequest request) {
+    return oauthSignIn
+        .execute(
+            ctx,
+            new CodeExchange(
+                request.code(), request.codeVerifier(), request.nonce(), request.redirectUri()),
+            SessionClientMetadata.of(clientAddress.value(), userAgent.value()))
+        .tokens();
+  }
+
+  @PublicEndpoint
+  @PostMapping("/oauth/link")
+  AuthTokens oauthLink(
+      final RequestContext ctx,
+      final ClientAddress clientAddress,
+      final ClientUserAgent userAgent,
+      @Valid @RequestBody final OAuthLinkRequest request) {
+    return linkOAuthIdentity
+        .execute(
+            ctx,
+            request.linkToken(),
+            request.password(),
+            SessionClientMetadata.of(clientAddress.value(), userAgent.value()))
+        .tokens();
   }
 }

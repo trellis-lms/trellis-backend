@@ -25,6 +25,11 @@ public final class IdentityMessages {
   public static final String EXTERNAL_PRINCIPAL_INACTIVE = "External principal is not active";
   public static final String EXTERNAL_PRINCIPAL_REJECTED = "External principal was rejected";
 
+  public static final String GOOGLE_CLIENT_INCOMPLETE =
+      "TRELLIS_GOOGLE_CLIENT_ID and TRELLIS_GOOGLE_CLIENT_SECRET must be set together";
+  public static final String GOOGLE_REDIRECT_URIS_MISSING =
+      "TRELLIS_GOOGLE_REDIRECT_URIS must name at least one redirect URI when the Google client is set";
+
   public static final String GRANT_RESOURCE_MISSING = "Grant resource does not exist";
   public static final String GRANT_SCOPE_INVALID =
       "Grant scope must be global or use a registered resource type";

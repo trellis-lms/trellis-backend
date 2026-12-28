@@ -41,14 +41,6 @@ public final class IdentityProperties {
   private String mailFrom;
 
   /**
-   * Operator declaration that the Google identity provider is set up in the OIDC provider. A JWT
-   * key source alone does not prove it, and an administrator must not be able to disable password
-   * sign-in in favour of a method that cannot work.
-   */
-  @Value("${trellis.identity.google-idp-configured:false}")
-  private boolean googleIdpConfigured;
-
-  /**
    * Accounts that may still sign in with a password while password sign-in is disabled, so an
    * administrator is never locked out of the settings that disabled it.
    */
