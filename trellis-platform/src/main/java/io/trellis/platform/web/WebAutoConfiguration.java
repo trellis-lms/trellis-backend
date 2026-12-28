@@ -20,6 +20,7 @@ import io.trellis.platform.web.filter.ConcurrencyLimitFilter;
 import io.trellis.platform.web.filter.CorrelationIdFilter;
 import io.trellis.platform.web.filter.RequestBodyLimitFilter;
 import io.trellis.platform.web.filter.RequestLoggingFilter;
+import io.trellis.platform.web.json.NulRefusingModule;
 import java.time.Clock;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -28,12 +29,16 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.http.converter.autoconfigure.ServerHttpMessageConvertersCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import tools.jackson.databind.json.JsonMapper;
@@ -53,6 +58,14 @@ public class WebAutoConfiguration {
   public static final int TRELLIS_MAPPER_ORDER = Ordered.HIGHEST_PRECEDENCE + 100;
 
   public static final int FRAMEWORK_MAPPER_ORDER = Ordered.LOWEST_PRECEDENCE - 100;
+
+  private static final List<MediaType> REFUSED_DOCUMENT_TYPES =
+      List.of(
+          MediaType.APPLICATION_YAML,
+          MediaType.APPLICATION_XML,
+          MediaType.TEXT_XML,
+          MediaType.APPLICATION_CBOR,
+          new MediaType("application", "x-jackson-smile"));
 
   @Bean
   @ConditionalOnMissingBean
@@ -91,6 +104,27 @@ public class WebAutoConfiguration {
   @Bean
   ProblemResponseWriter problemResponseWriter(ProblemFactory problems, JsonMapper json) {
     return new ProblemResponseWriter(problems, json);
+  }
+
+  // Runs after Boot's own JSON customizer, so this converter takes the single JSON slot. The API is
+  // JSON only: Spring registers the other formats whenever their libraries are on the classpath,
+  // and the converters builder can replace those but not switch them off.
+  @Bean
+  @Order(Ordered.LOWEST_PRECEDENCE)
+  ServerHttpMessageConvertersCustomizer jsonOnlyConverterCustomizer(final JsonMapper json) {
+    final JsonMapper requestJson = json.rebuild().addModule(NulRefusingModule.create()).build();
+
+    return builder ->
+        builder
+            .withJsonConverter(new JacksonJsonHttpMessageConverter(requestJson))
+            .configureMessageConvertersList(
+                converters -> converters.removeIf(WebAutoConfiguration::isOtherDocumentFormat));
+  }
+
+  private static boolean isOtherDocumentFormat(final HttpMessageConverter<?> converter) {
+    return converter.getSupportedMediaTypes().stream()
+        .anyMatch(
+            supported -> REFUSED_DOCUMENT_TYPES.stream().anyMatch(supported::equalsTypeAndSubtype));
   }
 
   @Bean
