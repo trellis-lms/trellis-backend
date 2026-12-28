@@ -45,17 +45,25 @@ import io.trellis.assessment.api.live.LiveRoomPausedMessage;
 import io.trellis.assessment.api.live.LiveServerMessageType;
 import io.trellis.assessment.api.live.LiveSnapshotMessage;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.error.ErrorCode;
 import io.trellis.common.error.ProblemFields;
 import io.trellis.common.error.ProblemTypes;
+import io.trellis.common.security.Permission;
+import io.trellis.common.security.PermissionRegistry;
 import io.trellis.platform.web.context.ClientUserAgent;
 import io.trellis.platform.web.security.ClientAddress;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.type.filter.AssignableTypeFilter;
+import org.springframework.util.ClassUtils;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
@@ -72,7 +80,10 @@ class OpenApiConfiguration {
   static final String PROBLEM = "Problem";
   static final String VIOLATION = "Violation";
   static final String DEFAULT_RESPONSE = "default";
+  static final String PERMISSION_CODE = "PermissionCode";
+  static final String PROBLEM_CODE = "ProblemCode";
   private static final String SCHEMA_REF = "#/components/schemas/";
+  private static final String BASE_PACKAGE = "io.trellis";
 
   /** Clients group operations by tag; the tag is the controller's resource name. */
   private static final String CONTROLLER_SUFFIX = "Controller";
@@ -204,6 +215,44 @@ class OpenApiConfiguration {
           type ->
               converters.readAll(type).forEach(openApi.getComponents().getSchemas()::putIfAbsent));
     };
+  }
+
+  /**
+   * The permission names and problem codes this server uses, so that a client can prove it waits
+   * for none it never sends. No field refers to them: the fields stay plain strings, and a new name
+   * breaks nobody.
+   */
+  @Bean
+  OpenApiCustomizer publishedNames(PermissionRegistry permissions) {
+    return openApi ->
+        openApi
+            .getComponents()
+            .addSchemas(
+                PERMISSION_CODE,
+                namesSchema(
+                    "Every permission the server can grant.",
+                    permissions.all().stream().map(Permission::value)))
+            .addSchemas(
+                PROBLEM_CODE,
+                namesSchema("Every code a Problem of this server can carry.", problemCodes()));
+  }
+
+  private static Stream<String> problemCodes() {
+    final ClassPathScanningCandidateComponentProvider scanner =
+        new ClassPathScanningCandidateComponentProvider(false);
+    scanner.addIncludeFilter(new AssignableTypeFilter(ErrorCode.class));
+    return scanner.findCandidateComponents(BASE_PACKAGE).stream()
+        .map(BeanDefinition::getBeanClassName)
+        .map(name -> ClassUtils.resolveClassName(name, ErrorCode.class.getClassLoader()))
+        .flatMap(type -> Stream.of(type.getEnumConstants()))
+        .map(constant -> ((ErrorCode) constant).code());
+  }
+
+  private static Schema<?> namesSchema(String description, Stream<String> names) {
+    final StringSchema schema = new StringSchema();
+    schema.setDescription(description);
+    schema.setEnum(names.distinct().sorted().toList());
+    return schema;
   }
 
   private static Schema<?> richValueSchema() {
