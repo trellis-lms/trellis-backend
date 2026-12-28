@@ -3892,9 +3892,7 @@ export interface components {
         };
         AppConfig: {
             authMethods: components["schemas"]["AuthMethods"];
-            featureFlags: {
-                [key: string]: boolean;
-            };
+            featureFlags: components["schemas"]["ClientFeatureFlags"];
         };
         ApplyCardActionRequest: {
             /** @enum {string} */
@@ -4387,6 +4385,20 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        ClientFeatureFlags: {
+            /** @description Whether classes are open. */
+            classes: boolean;
+            /** @description Whether exams and everything made of exam questions are open. */
+            exams: boolean;
+            /** @description Whether an exam can be taken through its link without an account. */
+            guestExamLinks: boolean;
+            /** @description Whether review cards, saved items and streaks are open. */
+            myLearning: boolean;
+            /** @description Whether the notification list has a search box. */
+            notificationSearch: boolean;
+            /** @description Whether self-study video and flashcard review are released. */
+            videoTranscripts: boolean;
+        };
         CloseRoundRequest: {
             confirmRunning?: boolean;
             reason?: string;
@@ -4759,7 +4771,8 @@ export interface components {
             data?: components["schemas"]["TeacherRoundsBlock"];
         };
         HomeDueCard: {
-            cardType: string;
+            /** @enum {string} */
+            cardType: "WORD" | "SENTENCE";
             id: string;
             text: string;
         };

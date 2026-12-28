@@ -226,8 +226,9 @@ Problem body (all errors, `Content-Type: application/problem+json`):
 - 5xx `detail` is always the generic text; `Retry-After` on 429 and 503. An unreachable identity provider is
   503, never 401.
 - `GET /api/app-config` (public, `Cache-Control: public, max-age=60`) returns
-  `{"featureFlags": {"notificationSearch": false}}`: only flags with `client-visible: true`, names are the
-  `FeatureFlags` component names (camelCase). `authMethods` lists what can be used now: an external
+  `{"featureFlags": {"notificationSearch": false, ...}}`: `featureFlags` has one required boolean for each
+  component of `ClientFeatureFlags` (the client-visible flags), named as in `FeatureFlags` (camelCase).
+  `authMethods` lists what can be used now: an external
   provider is `true` only when switched on and configured.
 
 ## 9. Cross-language alignment (Java = Python)

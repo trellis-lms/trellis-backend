@@ -12,6 +12,9 @@ import java.util.Optional;
 public interface VideoTranscriptRepository {
   Optional<VideoTranscript> findById(long id);
 
+  /** The video's own title, empty until a lookup has reported one. */
+  Optional<String> titleOf(YoutubeVideoId videoId);
+
   Optional<VideoTranscript> findByRequest(
       YoutubeVideoId videoId, LanguageCode language, LanguageCode translateTo);
 

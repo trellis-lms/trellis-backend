@@ -363,4 +363,5 @@ Chạy `./gradlew build` để xác nhận.
 - **A config property**: typed Spring `@Value` field in a plain properties class, key + comment in
   the owning `config/*.yml` file (imported by `application.yml`), classification in `SensitiveProperties`.
 - **A feature flag**: component in `FeatureFlags` with owner and sunset in `application.yml`; if the browser
-  needs it, `client-visible: true` and the same key in `web/src/shared/lib/featureFlags.ts`.
+  needs it, a component in `ClientFeatureFlags` (then regenerate the contracts), otherwise an entry with its
+  reason in `FeatureFlagContractTest`.

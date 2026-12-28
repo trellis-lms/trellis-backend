@@ -236,6 +236,11 @@ class Entry(StrEnum):
     LINK = "LINK"
 
 
+class CardType(StrEnum):
+    WORD = "WORD"
+    SENTENCE = "SENTENCE"
+
+
 class Kind9(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
@@ -690,11 +695,6 @@ class ReadingsView(BaseModel):
     kana: str | None = None
     pinyin: str | None = None
     zhuyin: str | None = None
-
-
-class CardType(StrEnum):
-    WORD = "WORD"
-    SENTENCE = "SENTENCE"
 
 
 class PartOfSpeech(StrEnum):

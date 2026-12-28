@@ -11,6 +11,7 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 
 import io.trellis.app.assessment.AssessmentApi.Person;
+import io.trellis.app.config.ClientFeatureFlags;
 import io.trellis.app.config.FeatureFlags;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
@@ -19,15 +20,18 @@ import io.trellis.assessment.application.attempt.usecase.SettleDueAttemptsUseCas
 import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.time.MutableClock;
+import java.lang.reflect.RecordComponent;
 import java.net.http.HttpResponse;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
@@ -320,6 +324,11 @@ class FeatureSwitchTest {
     assertTrue(open.path("classes").asBoolean(false));
     assertTrue(open.path("exams").asBoolean(false));
     assertTrue(open.path("myLearning").asBoolean(false));
+    assertEquals(
+        Arrays.stream(ClientFeatureFlags.class.getRecordComponents())
+            .map(RecordComponent::getName)
+            .collect(Collectors.toSet()),
+        Set.copyOf(open.propertyNames()));
 
     off(FeatureFlags.MY_LEARNING);
 
@@ -335,7 +344,7 @@ class FeatureSwitchTest {
   }
 
   private void off(final String feature) {
-    val closed = new FeatureFlags.Flag(false, "test", null, true);
+    val closed = new FeatureFlags.Flag(false, "test", null);
     switch (feature) {
       case FeatureFlags.CLASSES -> doReturn(closed).when(flags).classes();
       case FeatureFlags.EXAMS -> doReturn(closed).when(flags).exams();
