@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -472,7 +473,7 @@ class GoogleSignInTest {
     val userId = userIdOf(email);
     workers.worker().tick();
     val verification = ArgumentCaptor.forClass(String.class);
-    verify(delivery).sendEmailVerification(eq(email), anyString(), verification.capture());
+    verify(delivery).sendEmailVerification(eq(email), verification.capture(), any());
 
     // When
     val response = oauth.signIn(port, FakeGoogle.Person.withEmail(email));
@@ -535,7 +536,7 @@ class GoogleSignInTest {
         HttpStatus.ACCEPTED.value(), api.forgotPassword(port, person.email()).statusCode());
     workers.worker().tick();
     val code = ArgumentCaptor.forClass(String.class);
-    verify(delivery).sendPasswordResetCode(eq(person.email()), anyString(), code.capture());
+    verify(delivery).sendPasswordResetCode(eq(person.email()), anyString(), code.capture(), any());
     val reset = api.resetPassword(port, person.email(), code.getValue(), PASSWORD);
 
     // Then

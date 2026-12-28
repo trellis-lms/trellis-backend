@@ -108,7 +108,11 @@ class IdentityMailCipherTest {
 
   private IdentityMail verificationMail() {
     return new IdentityMail(
-        UserActionType.VERIFY_EMAIL, "user@example.test", "Display name", "secret-link-token");
+        UserActionType.VERIFY_EMAIL,
+        "user@example.test",
+        "Display name",
+        "secret-link-token",
+        "vi");
   }
 
   private String corruptPayload(final String encrypted) {

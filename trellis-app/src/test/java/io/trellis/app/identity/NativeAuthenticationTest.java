@@ -4,6 +4,7 @@ import static io.trellis.app.support.IdentityFixtures.PASSWORD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -216,7 +217,8 @@ class NativeAuthenticationTest {
         HttpStatus.ACCEPTED.value(), response.statusCode(), "reset fixture must enqueue mail");
     workers.worker().tick();
     val code = ArgumentCaptor.forClass(String.class);
-    verify(delivery).sendPasswordResetCode(eq(fixtures.email(user)), anyString(), code.capture());
+    verify(delivery)
+        .sendPasswordResetCode(eq(fixtures.email(user)), anyString(), code.capture(), any());
     return code.getValue();
   }
 }

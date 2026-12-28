@@ -21,6 +21,7 @@ import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.PasswordResetCodes;
 import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.UserStatus;
+import java.util.Locale;
 import java.util.Optional;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,7 +106,8 @@ class ForgotPasswordUseCaseTest {
 
     // Then
     verify(userMailSender)
-        .sendPasswordResetCode(user.email(), user.displayName(), "PW-1234-5678-9ABC");
+        .sendPasswordResetCode(
+            user.email(), user.displayName(), "PW-1234-5678-9ABC", Locale.ENGLISH);
   }
 
   @Test
@@ -118,7 +120,8 @@ class ForgotPasswordUseCaseTest {
     val unavailable = new MailSendException("mail unavailable");
     doThrow(unavailable)
         .when(userMailSender)
-        .sendPasswordResetCode(user.email(), user.displayName(), "PW-1234-5678-9ABC");
+        .sendPasswordResetCode(
+            user.email(), user.displayName(), "PW-1234-5678-9ABC", Locale.ENGLISH);
 
     // When
     val failure =

@@ -65,6 +65,30 @@ class ConfigurationProfilesTest {
     }
   }
 
+  @Test
+  void aMailOutageCannotFailTheProbesThatRestartOrDrainTheServer() {
+    // When
+    val environment = environment("prod");
+
+    // Then
+    val group = "management.endpoint.health.group.";
+    assertEquals("livenessState", environment.getProperty(group + "liveness.include"));
+    assertEquals("readinessState,db", environment.getProperty(group + "readiness.include"));
+  }
+
+  @Test
+  void productionMailNeedsTlsAndNeverWaitsForeverOnTheServer() {
+    // When
+    val environment = environment("prod");
+
+    // Then
+    val smtp = "spring.mail.properties.mail.smtp.";
+    assertEquals("true", environment.getProperty(smtp + "starttls.required"));
+    for (val timeout : List.of("connectiontimeout", "timeout", "writetimeout")) {
+      assertTrue(environment.getProperty(smtp + timeout, Integer.class, 0) > 0, timeout);
+    }
+  }
+
   @ParameterizedTest
   @CsvSource({
     "classes,TRELLIS_FEATURE_CLASSES",

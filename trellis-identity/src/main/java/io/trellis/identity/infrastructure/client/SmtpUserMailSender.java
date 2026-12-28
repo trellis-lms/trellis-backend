@@ -2,10 +2,15 @@ package io.trellis.identity.infrastructure.client;
 
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.application.port.IdentityMailDelivery;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -14,35 +19,40 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequiredArgsConstructor
 public class SmtpUserMailSender implements IdentityMailDelivery {
   private static final String TOKEN_PARAMETER = "token";
-  private static final String VERIFY_SUBJECT = "Verify your Trellis email";
-  private static final String RESET_SUBJECT = "Reset your Trellis password";
 
   private final JavaMailSender mail;
   private final IdentityProperties properties;
 
   @Override
-  public void sendEmailVerification(String email, String displayName, String token) {
+  public void sendEmailVerification(String email, String token, Locale locale) {
     send(
         email,
-        VERIFY_SUBJECT,
-        "Hello "
-            + displayName
-            + ",\n\nVerify your email: "
-            + actionUri(properties.verifyEmailUri(), token));
+        IdentityMailContent.verification(
+            locale,
+            actionUri(properties.verifyEmailUri(), token),
+            properties.verifyEmailTokenTtl()));
   }
 
   @Override
-  public void sendPasswordResetCode(String email, String displayName, String code) {
+  public void sendPasswordResetCode(String email, String displayName, String code, Locale locale) {
     send(
-        email, RESET_SUBJECT, "Hello " + displayName + ",\n\nYour password reset code is: " + code);
+        email,
+        IdentityMailContent.passwordReset(
+            locale, displayName, code, properties.resetPasswordCodeTtl()));
   }
 
-  private void send(String recipient, String subject, String body) {
-    SimpleMailMessage message = new SimpleMailMessage();
-    message.setFrom(properties.mailFrom());
-    message.setTo(recipient);
-    message.setSubject(subject);
-    message.setText(body);
+  private void send(String recipient, IdentityMailContent content) {
+    final MimeMessage message = mail.createMimeMessage();
+    try {
+      final MimeMessageHelper helper =
+          new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+      helper.setFrom(properties.mailFrom());
+      helper.setTo(recipient);
+      helper.setSubject(content.subject());
+      helper.setText(content.text(), content.html());
+    } catch (MessagingException invalid) {
+      throw new MailPreparationException(invalid);
+    }
     mail.send(message);
   }
 

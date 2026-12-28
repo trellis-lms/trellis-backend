@@ -122,6 +122,14 @@ class RegisterRequest(BaseModel):
     password: Annotated[str, Field(max_length=128, min_length=8)]
 
 
+class ResendVerificationRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    email: Annotated[EmailStr, Field(max_length=320, min_length=0)]
+
+
 class ResetPasswordRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

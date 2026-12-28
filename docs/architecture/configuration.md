@@ -35,7 +35,7 @@ resources/
 | `application.yml` | Profile selection, explicit imports, application lifecycle, feature flags và setup defaults |
 | `config/persistence.yml` | Pool size, JPA/schema validation, transaction retry, idempotency và migration defaults |
 | `config/security.yml` | Token claims và authorization cache |
-| `config/identity.yml` | Native token/code lifetimes, BCrypt và default role |
+| `config/identity.yml` | Native token/code lifetimes, BCrypt, default role và hàng đợi mail |
 | `config/rate-limit.yml` | Shared policy bandwidths, HTTP quotas, trusted proxy setting và revision |
 | `config/events.yml` | Relay, consumer và retention defaults |
 | `config/observability.yml` | Management endpoints, telemetry và common logging |
@@ -232,6 +232,55 @@ chỉ profile `dev` bật sẵn). `GET /api/app-config` báo cờ này dưới t
 
 Danh sách endpoint và hành vi khi tắt: [ADR 0026](../adr/0026-server-feature-switches.md). Cách tắt và
 bật lại: [hướng dẫn vận hành](../guide/running.md#tắt-và-bật-lại-một-khu-tính-năng).
+
+### 6.4 Email
+
+Thư của tài khoản (link xác minh, mã đặt lại mật khẩu) được xếp vào bảng `identity_mail_job` cùng
+transaction với đăng ký / yêu cầu, rồi worker gửi qua SMTP. Request không chờ máy chủ mail.
+
+| Biến | Ghi chú |
+| --- | --- |
+| `TRELLIS_SMTP_HOST` | Bắt buộc |
+| `TRELLIS_SMTP_PORT` | Mặc định `587`; máy chủ phải hỗ trợ STARTTLS (TLS ngầm định cổng 465 chưa hỗ trợ) |
+| `TRELLIS_SMTP_USERNAME`, `TRELLIS_SMTP_PASSWORD` | Bắt buộc; lấy từ secret manager |
+| `TRELLIS_IDENTITY_MAIL_FROM` | Người gửi, ví dụ `Trellis <no-reply@ten-mien-cua-ban>`; tên miền cần SPF, DKIM, DMARC |
+| `TRELLIS_IDENTITY_VERIFY_EMAIL_URI` | Trang xác minh của web, `https` công khai; link không bao giờ lấy từ request |
+| `TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY` | Khóa AES 32 byte (Base64) mã hóa hàng đợi, giống nhau trên mọi instance |
+
+Job setup (mục 7) cũng cần `TRELLIS_SMTP_HOST`, link xác minh, người gửi và khóa mã hóa, dù không gửi thư.
+
+Ở `prod`, thiếu host, user, mật khẩu, link không phải `https` công khai hoặc người gửi sai thì app
+dừng khi khởi động. Người gửi và địa chỉ được máy chủ chấp nhận chỉ kiểm tra được bằng một lần đăng ký
+thật sau khi deploy.
+
+Ngôn ngữ thư (vi, en, zh; khác thì tiếng Anh) theo header `Accept-Language` của request đăng ký, gửi
+lại link hoặc quên mật khẩu.
+
+**Gửi lại.** Lỗi gửi được thử lại, mỗi lần chờ lâu hơn 30 giây (tối đa 9 lần trong khoảng 26 phút).
+Link xác minh sống 30 phút, mã đặt lại 15 phút; hết hạn thì thư không gửi nữa và người dùng yêu cầu
+lại: `POST /api/auth/resend-verification` hoặc `/api/auth/forgot-password` (mỗi địa chỉ 1 lần/phút,
+3 lần/giờ; yêu cầu mới hủy link, mã cũ). Nếu worker chết ngay sau khi máy chủ mail nhận thư, thư có
+thể được gửi hai lần.
+
+**Theo dõi và cảnh báo.**
+
+| Dấu hiệu | Ý nghĩa |
+| --- | --- |
+| `trellis_identity_mail_total{outcome="failed"}` tăng, log ERROR `Gave up on` | Có người không nhận được thư. Cảnh báo ngay |
+| `outcome="retry"` tăng, log WARN `Account mail attempt failed` | Đang lỗi gửi; log có id job, lần thử và loại lỗi (không có địa chỉ, mã) |
+| Có người đăng ký mà `outcome="sent"` không tăng | Worker không chạy (`trellis.identity.mail.worker-enabled`) |
+| `/actuator/health` DOWN (cổng quản trị) | Gồm cả kết nối SMTP; readiness không phụ thuộc SMTP |
+
+**Khi mail ngừng.**
+
+1. Xem loại lỗi trong log WARN: `MailAuthenticationException` là sai user/mật khẩu;
+   `MailSendException` là không kết nối được, thiếu STARTTLS hoặc máy chủ từ chối (kiểm tra host,
+   cổng, người gửi, hạn mức của nhà cung cấp); `IllegalStateException` thường là sai khóa mã hóa.
+2. Xem hàng đợi:
+   `SELECT status, count(*), min(created_at) FROM identity_mail_job GROUP BY status;`
+3. Sửa cấu hình rồi khởi động lại. Job `PENDING` còn hạn tự được gửi. Job `FAILED` giữ nội dung đến khi
+   link hết hạn; đưa lại hàng đợi theo [runbook](../guide/security-remediation.md), hoặc nhờ người dùng
+   yêu cầu lại. Job đã xong được xóa sau một ngày.
 
 ## 7. Job setup: một cờ, không phải profile
 

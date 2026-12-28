@@ -41,32 +41,49 @@ public interface IdentityMailJobRepository extends JpaRepository<IdentityMailJob
       nativeQuery = true)
   int complete(@Param("id") Long id, @Param("attempt") int attempt, @Param("now") Instant now);
 
+  /** Mail a person still waits for and will not get: out of attempts, or its link expired. */
   @Modifying
   @Query(
       value =
           """
         UPDATE identity_mail_job j
-           SET completed_at = :now,
-               status = CASE WHEN EXISTS (
-                   SELECT 1 FROM user_action_token a
-                    WHERE a.token_hash = j.action_hash
-                      AND a.consumed_at IS NULL AND a.expires_at > :now
-               ) THEN 'FAILED' ELSE 'CANCELLED' END,
+           SET completed_at = :now, status = 'FAILED',
                payload = CASE WHEN EXISTS (
                    SELECT 1 FROM user_action_token a
                     WHERE a.token_hash = j.action_hash
                       AND a.consumed_at IS NULL AND a.expires_at > :now
                ) THEN j.payload ELSE '' END
          WHERE j.completed_at IS NULL AND j.status = 'PENDING'
+           AND (j.lease_until IS NULL OR j.lease_until <= :now)
+           AND EXISTS (
+               SELECT 1 FROM user_action_token a
+                WHERE a.token_hash = j.action_hash AND a.consumed_at IS NULL
+           )
            AND (j.attempts >= :attempts OR NOT EXISTS (
                SELECT 1 FROM user_action_token a
                 WHERE a.token_hash = j.action_hash
                   AND a.consumed_at IS NULL AND a.expires_at > :now
            ))
-           AND (j.lease_until IS NULL OR j.lease_until <= :now)
         """,
       nativeQuery = true)
-  int retireInvalid(@Param("now") Instant now, @Param("attempts") int attempts);
+  int failUndelivered(@Param("now") Instant now, @Param("attempts") int attempts);
+
+  /** Mail nobody needs any more: its link was used or replaced by a newer one. */
+  @Modifying
+  @Query(
+      value =
+          """
+        UPDATE identity_mail_job j
+           SET completed_at = :now, status = 'CANCELLED', payload = ''
+         WHERE j.completed_at IS NULL AND j.status = 'PENDING'
+           AND (j.lease_until IS NULL OR j.lease_until <= :now)
+           AND NOT EXISTS (
+               SELECT 1 FROM user_action_token a
+                WHERE a.token_hash = j.action_hash AND a.consumed_at IS NULL
+           )
+        """,
+      nativeQuery = true)
+  int cancelSuperseded(@Param("now") Instant now);
 
   @Modifying
   @Query(

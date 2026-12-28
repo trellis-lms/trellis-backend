@@ -6,7 +6,9 @@ trellis:
       key-version: v1
       lease: PT1M
       retry-delay: PT30S
-      max-attempts: 5
+      # Each wait is 30 s longer than the one before: the ninth attempt comes 26 minutes after the
+      # first, inside the verification link's 30, so a shorter outage loses no verification mail.
+      max-attempts: 9
       poll-interval: PT5S
     single-session:
       # Enforces one active login session per principal (docs/adr/0009-single-active-session.md);

@@ -27,6 +27,8 @@ dependencies {
   testImplementation(libs.testcontainers.postgresql)
   testImplementation(libs.testcontainers.junit.jupiter)
   testImplementation(libs.archunit.junit5)
+  // The SMTP delivery test drives the real sender.
+  testImplementation("org.springframework.boot:spring-boot-starter-mail")
 }
 
 // API contracts (decision T12): ApiContractsExport boots the app (test profile, Testcontainers Postgres) and

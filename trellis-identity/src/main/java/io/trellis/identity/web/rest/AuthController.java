@@ -15,6 +15,7 @@ import io.trellis.identity.application.usecase.password.ForgotPasswordUseCase;
 import io.trellis.identity.application.usecase.password.ResetPasswordUseCase;
 import io.trellis.identity.application.usecase.profile.GetCurrentUserUseCase;
 import io.trellis.identity.application.usecase.registration.RegisterUseCase;
+import io.trellis.identity.application.usecase.registration.ResendVerificationUseCase;
 import io.trellis.identity.application.usecase.registration.VerifyEmailUseCase;
 import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.application.view.AuthenticatedUser;
@@ -30,6 +31,7 @@ import io.trellis.identity.web.rest.dto.password.ForgotPasswordRequest;
 import io.trellis.identity.web.rest.dto.password.ResetPasswordRequest;
 import io.trellis.identity.web.rest.dto.registration.ActionTokenRequest;
 import io.trellis.identity.web.rest.dto.registration.RegisterRequest;
+import io.trellis.identity.web.rest.dto.registration.ResendVerificationRequest;
 import io.trellis.platform.security.jwt.ActorJwtAuthenticationToken;
 import io.trellis.platform.web.context.ClientUserAgent;
 import io.trellis.platform.web.security.ClientAddress;
@@ -65,6 +67,7 @@ class AuthController {
   private final LoginUseCase signIn;
   private final RegisterUseCase registerUser;
   private final VerifyEmailUseCase verifyEmail;
+  private final ResendVerificationUseCase resendVerificationLink;
   private final ForgotPasswordUseCase requestPasswordReset;
   private final ResetPasswordUseCase resetPassword;
   private final RefreshSessionUseCase refreshSession;
@@ -104,6 +107,18 @@ class AuthController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void verifyEmail(RequestContext ctx, @Valid @RequestBody ActionTokenRequest request) {
     verifyEmail.execute(ctx, request.token());
+  }
+
+  @PublicEndpoint
+  @PostMapping("/resend-verification")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @RateLimited(
+      policy = IdentityRateLimitPolicies.RESEND_VERIFICATION,
+      key = "#request.email",
+      onExceeded = RateLimited.OnExceeded.SKIP_VOID)
+  public void resendVerification(
+      RequestContext ctx, @Valid @RequestBody ResendVerificationRequest request) {
+    resendVerificationLink.execute(ctx, request.email());
   }
 
   @PublicEndpoint

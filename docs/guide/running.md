@@ -224,6 +224,7 @@ curl -s -X POST http://localhost:18080/api/auth/login \
 ```
 
 Access token native bắt đầu bằng `tr_at_`, refresh token bằng `tr_rt_`; DB chỉ lưu SHA-256 hash.
+Chưa nhận được link xác minh: `POST /api/auth/resend-verification` với `email` (luôn trả 202).
 Forgot Password ở `/api/auth/forgot-password` luôn trả 202. Lấy code trong Mailpit rồi gửi
 `email`, `code`, `newPassword` tới `/api/auth/reset-password`. Reset thành công revoke mọi session cũ.
 

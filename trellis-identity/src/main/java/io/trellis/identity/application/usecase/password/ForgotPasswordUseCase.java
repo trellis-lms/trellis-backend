@@ -16,7 +16,6 @@ import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
-import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,18 +50,19 @@ public class ForgotPasswordUseCase {
     final EmailAddress emailAddress = EmailAddress.of(email);
     final Optional<User> registeredUser = userRepository.userByEmail(emailAddress);
 
-    registeredUser.ifPresent(user -> sendResetCode(user, ctx.requestTime()));
+    registeredUser.ifPresent(user -> sendResetCode(ctx, user));
   }
 
-  private void sendResetCode(final User user, final Instant now) {
+  private void sendResetCode(final RequestContext ctx, final User user) {
     // A service account is not a person and has no password to reset, even when it keeps an email.
     if (user.status() == UserStatus.DISABLED || user.type() != UserType.USER) {
       return;
     }
 
     final String code =
-        passwordResetCodes.issue(user, identityProperties.resetPasswordCodeTtl(), now);
+        passwordResetCodes.issue(
+            user, identityProperties.resetPasswordCodeTtl(), ctx.requestTime());
 
-    userMailSender.sendPasswordResetCode(user.email(), user.displayName(), code);
+    userMailSender.sendPasswordResetCode(user.email(), user.displayName(), code, ctx.locale());
   }
 }

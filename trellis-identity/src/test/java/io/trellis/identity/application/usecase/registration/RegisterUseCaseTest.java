@@ -26,6 +26,7 @@ import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
+import java.util.Locale;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -115,7 +116,7 @@ class RegisterUseCaseTest {
     verify(actionTokens)
         .issue(persistedUser, UserActionType.VERIFY_EMAIL, PROPERTIES.verifyEmailTokenTtl(), NOW);
     verify(userMailSender)
-        .sendEmailVerification("new@example.test", "New User", "raw-verification");
+        .sendEmailVerification("new@example.test", "raw-verification", Locale.ENGLISH);
   }
 
   @Test

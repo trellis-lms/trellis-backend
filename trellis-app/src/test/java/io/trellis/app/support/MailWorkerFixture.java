@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.identity.application.port.IdentityMailDelivery;
 import io.trellis.identity.application.usecase.mail.ClaimIdentityMailUseCase;
 import io.trellis.identity.application.usecase.mail.CompleteIdentityMailUseCase;
+import io.trellis.identity.application.usecase.mail.FailUndeliveredIdentityMailUseCase;
 import io.trellis.identity.infrastructure.messaging.IdentityMailCipher;
 import io.trellis.identity.infrastructure.messaging.IdentityMailWorker;
 import java.time.Clock;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 public class MailWorkerFixture {
   private final ClaimIdentityMailUseCase claim;
   private final CompleteIdentityMailUseCase complete;
+  private final FailUndeliveredIdentityMailUseCase fail;
   private final IdentityMailDelivery delivery;
   private final IdentityMailCipher cipher;
   private final Clock clock;
@@ -26,7 +28,11 @@ public class MailWorkerFixture {
 
   // Claim and completion use RequestContext time, including their native SQL predicates.
   public IdentityMailWorker at(final Instant now) {
+    return at(now, delivery);
+  }
+
+  public IdentityMailWorker at(final Instant now, final IdentityMailDelivery through) {
     return new IdentityMailWorker(
-        claim, complete, delivery, cipher, Clock.fixed(now, ZoneOffset.UTC), meters);
+        claim, complete, fail, through, cipher, Clock.fixed(now, ZoneOffset.UTC), meters);
   }
 }

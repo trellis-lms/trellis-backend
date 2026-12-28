@@ -5,10 +5,15 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.identity.application.port.IdentityMailDelivery;
 import io.trellis.identity.application.usecase.mail.ClaimIdentityMailUseCase;
 import io.trellis.identity.application.usecase.mail.CompleteIdentityMailUseCase;
+import io.trellis.identity.application.usecase.mail.FailUndeliveredIdentityMailUseCase;
 import io.trellis.identity.application.view.IdentityMail;
+import io.trellis.identity.application.view.IdentityMailClaim;
 import io.trellis.platform.persistence.ConditionalOnServingApp;
 import java.time.Clock;
+import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -21,10 +26,17 @@ import org.springframework.stereotype.Component;
     matchIfMissing = true)
 @ConditionalOnServingApp
 @RequiredArgsConstructor
+@Slf4j
 public class IdentityMailWorker {
   private static final String COMPONENT = "identity-mail";
+  private static final String METRIC = "trellis.identity.mail";
+  private static final String OUTCOME = "outcome";
+  // A whole class registering at once must not wait a poll per mail; the bound keeps one tick short
+  // for the other jobs sharing the scheduler.
+  private static final int MAX_PER_TICK = 20;
   private final ClaimIdentityMailUseCase claimIdentityMailUseCase;
   private final CompleteIdentityMailUseCase completeIdentityMailUseCase;
+  private final FailUndeliveredIdentityMailUseCase failUndeliveredIdentityMailUseCase;
   private final IdentityMailDelivery identityMailDelivery;
   private final IdentityMailCipher identityMailCipher;
   private final Clock clock;
@@ -32,32 +44,59 @@ public class IdentityMailWorker {
 
   @Scheduled(fixedDelayString = "${trellis.identity.mail.poll-interval:PT5S}")
   public void tick() {
-    claimIdentityMailUseCase
-        .execute(RequestContext.system(COMPONENT, clock))
-        .ifPresent(
-            job -> {
-              try {
-                final IdentityMail mail =
-                    identityMailCipher.decrypt(job.keyVersion(), job.payload());
+    reportUndelivered();
 
-                switch (mail.type()) {
-                  case VERIFY_EMAIL ->
-                      identityMailDelivery.sendEmailVerification(
-                          mail.email(), mail.displayName(), mail.secret());
+    int sent = 0;
+    while (sent < MAX_PER_TICK && deliverNext()) {
+      sent++;
+    }
+  }
 
-                  case RESET_PASSWORD ->
-                      identityMailDelivery.sendPasswordResetCode(
-                          mail.email(), mail.displayName(), mail.secret());
-                }
+  private void reportUndelivered() {
+    final int failed =
+        failUndeliveredIdentityMailUseCase.execute(RequestContext.system(COMPONENT, clock));
+    // Incremented by zero too, so the series exists for an alert before the first failure.
+    meterRegistry.counter(METRIC, OUTCOME, "failed").increment(failed);
+    if (failed > 0) {
+      log.error("Gave up on {} account mails; see the Email section of the operator guide", failed);
+    }
+  }
 
-                completeIdentityMailUseCase.execute(RequestContext.system(COMPONENT, clock), job);
-                meterRegistry.counter("trellis.identity.mail", "outcome", "sent").increment();
+  /** False when there is nothing due, or the send failed and the server should be left alone. */
+  private boolean deliverNext() {
+    final Optional<IdentityMailClaim> claimed =
+        claimIdentityMailUseCase.execute(RequestContext.system(COMPONENT, clock));
+    if (claimed.isEmpty()) {
+      return false;
+    }
+    final IdentityMailClaim job = claimed.orElseThrow();
+    try {
+      send(identityMailCipher.decrypt(job.keyVersion(), job.payload()));
+      completeIdentityMailUseCase.execute(RequestContext.system(COMPONENT, clock), job);
+      meterRegistry.counter(METRIC, OUTCOME, "sent").increment();
+      return true;
+    } catch (RuntimeException failure) {
+      // Exception messages may include mail addresses or bodies. Only the class is safe to record.
+      meterRegistry.counter(METRIC, OUTCOME, "retry").increment();
+      log.warn(
+          "Account mail attempt failed: job={} attempt={} cause={}",
+          job.id(),
+          job.attempt(),
+          failure.getClass().getSimpleName());
+      return false;
+    }
+  }
 
-              } catch (RuntimeException failure) {
-                // Exception messages may include mail addresses or bodies. Only record bounded
-                // outcome metrics.
-                meterRegistry.counter("trellis.identity.mail", "outcome", "retry").increment();
-              }
-            });
+  private void send(final IdentityMail mail) {
+    final Locale locale =
+        mail.language() == null ? Locale.ENGLISH : Locale.forLanguageTag(mail.language());
+    switch (mail.type()) {
+      case VERIFY_EMAIL ->
+          identityMailDelivery.sendEmailVerification(mail.email(), mail.secret(), locale);
+
+      case RESET_PASSWORD ->
+          identityMailDelivery.sendPasswordResetCode(
+              mail.email(), mail.displayName(), mail.secret(), locale);
+    }
   }
 }

@@ -43,6 +43,7 @@ class AuthPaths:
     OAUTH_SIGN_IN: Final = "/api/auth/oauth/sign-in"
     REFRESH: Final = "/api/auth/refresh"
     REGISTER: Final = "/api/auth/register"
+    RESEND_VERIFICATION: Final = "/api/auth/resend-verification"
     RESET_PASSWORD: Final = "/api/auth/reset-password"
     VERIFY_EMAIL: Final = "/api/auth/verify-email"
 

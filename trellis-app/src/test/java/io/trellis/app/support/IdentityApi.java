@@ -41,6 +41,11 @@ public class IdentityApi {
     return post(port, "/forgot-password", new Email(email));
   }
 
+  public HttpResponse<String> resendVerification(final int port, final String email)
+      throws Exception {
+    return post(port, "/resend-verification", new Email(email));
+  }
+
   public HttpResponse<String> resetPassword(
       final int port, final String email, final String code, final String password)
       throws Exception {
