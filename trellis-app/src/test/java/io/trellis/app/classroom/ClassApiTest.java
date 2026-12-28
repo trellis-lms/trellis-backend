@@ -21,6 +21,7 @@ import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
 import io.trellis.platform.security.authz.GrantSubjectType;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -173,6 +174,46 @@ class ClassApiTest {
     assertEquals(403, refused.statusCode());
     assertEquals(201, grant.statusCode(), grant.body());
     assertEquals(201, accepted.statusCode());
+  }
+
+  @Test
+  void creatingAndJoiningAClassGrantsNothing() throws Exception {
+    // Given
+    val teacher = api.teacher();
+    val student = api.student();
+    val other = api.createClass(api.teacher(), "Somebody else's");
+    val teacherBefore = capabilities(teacher);
+    val studentBefore = capabilities(student);
+    val grantsBefore = grantsOf(teacher.id(), student.id());
+
+    // When
+    val created = api.createClass(teacher, "Mine");
+    api.json(api.accept(student, api.inviteCode(teacher, created)), 200);
+
+    // Then
+    assertEquals(teacherBefore, capabilities(teacher));
+    assertEquals(studentBefore, capabilities(student));
+    assertEquals(grantsBefore, grantsOf(teacher.id(), student.id()));
+    for (val person : List.of(teacher, student)) {
+      for (val path :
+          List.of("/api/admin/users", "/api/platform/role-grants", "/api/platform/audit-events")) {
+        assertEquals(403, api.get(person, path).statusCode(), path);
+      }
+    }
+    assertEquals(404, api.get(teacher, classPath(other)).statusCode());
+    assertEquals(403, api.get(student, classPath(created)).statusCode());
+  }
+
+  private String capabilities(final Person person) throws Exception {
+    return api.json(api.get(person, "/api/auth/me"), 200).path("permissions").toString();
+  }
+
+  private int grantsOf(final Long teacherId, final Long studentId) {
+    return jdbc.sql("SELECT count(*) FROM role_grant WHERE user_id IN (?, ?)")
+        .param(teacherId)
+        .param(studentId)
+        .query(Integer.class)
+        .single();
   }
 
   /** Invite codes have no endpoint in this step, so one is made through the module's port. */

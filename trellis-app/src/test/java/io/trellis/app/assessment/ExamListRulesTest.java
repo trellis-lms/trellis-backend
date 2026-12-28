@@ -7,6 +7,7 @@ import static io.trellis.app.assessment.RoundApi.path;
 import static io.trellis.app.assessment.RoundApi.settings;
 import static io.trellis.app.assessment.RoundApi.with;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
@@ -17,6 +18,7 @@ import io.trellis.assessment.api.AssignmentPlace;
 import io.trellis.assessment.api.ExamAssignmentDetail;
 import io.trellis.assessment.api.ExamAssignments;
 import io.trellis.assessment.api.dto.AssignmentGroup;
+import io.trellis.assessment.application.round.support.StudentRounds;
 import io.trellis.common.time.MutableClock;
 import java.time.Duration;
 import java.time.Instant;
@@ -51,6 +53,7 @@ class ExamListRulesTest {
   private final IdentityFixtures identities;
   private final MutableClock clock;
   private final ExamAssignments javaRules;
+  private final StudentRounds studentRounds;
   private RoundApi api;
   private AttemptApi attempts;
   private Person teacher;
@@ -97,9 +100,13 @@ class ExamListRulesTest {
       assertEquals(false, expected.isEmpty(), group.name());
     }
 
-    // Then: the results are the rounds Java says were handed in, newest first.
+    // Then: the results are the rounds Java says were handed in, newest first, the one of the
+    // class the student has left included.
+    final List<AssignmentItem> papers =
+        studentRounds.handedInItemsOf(student.id(), List.copyOf(rounds.keySet()));
+    assertTrue(papers.stream().anyMatch(item -> named(item).endsWith(" former class, handed in")));
     final List<String> handedIn =
-        lines.values().stream()
+        papers.stream()
             .filter(item -> item.lastHandedInAt() != null)
             .sorted(
                 Comparator.comparing(AssignmentItem::lastHandedInAt)

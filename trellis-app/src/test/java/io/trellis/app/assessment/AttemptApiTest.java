@@ -3,6 +3,7 @@ package io.trellis.app.assessment;
 import static io.trellis.app.assessment.AttemptApi.ACCEPTED_ANSWER;
 import static io.trellis.app.assessment.AttemptApi.EXPLANATION;
 import static io.trellis.app.assessment.AttemptApi.questionId;
+import static io.trellis.app.assessment.AttemptApi.rightAnswers;
 import static io.trellis.app.assessment.RoundApi.ROUNDS;
 import static io.trellis.app.assessment.RoundApi.path;
 import static io.trellis.app.assessment.RoundApi.settings;
@@ -12,6 +13,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.ThrowableProxyUtil;
+import ch.qos.logback.core.read.ListAppender;
 import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.media.MediaApi;
 import io.trellis.app.support.IdentityFixtures;
@@ -34,6 +40,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
@@ -188,6 +195,130 @@ class AttemptApiTest {
     api.json(attempts.read(api.teacherWhoAlsoLearns(), attempt), 404);
     api.json(attempts.read(teacher, attempt), 403);
     api.json(attempts.read(student, attempt), 200);
+  }
+
+  @Test
+  void nobodyElseSavesHandsInOrReportsForARunningPaper() throws Exception {
+    // Given
+    val attempt = attempts.started(student, assign(settings("Mine", classId)));
+    val mine = AttemptApi.to(attempt, "short", Map.of("text", "mine"));
+    api.json(attempts.save(student, attempt, mine), 200);
+    val theirs = AttemptApi.to(attempt, "essay", Map.of("text", "theirs"));
+    val leave = Map.of("clientEventId", "x", "kind", "LEFT");
+    val classmate = api.student();
+    api.join(teacher, classId, classmate);
+
+    // When & Then
+    for (val other : List.of(classmate, api.teacherWhoAlsoLearns())) {
+      api.json(attempts.save(other, attempt, theirs), 404);
+      api.json(attempts.handIn(other, attempt, List.of(theirs)), 404);
+      api.json(attempts.leave(other, attempt, leave), 404);
+      api.json(api.get(other, AttemptApi.path(attempt) + "/result"), 404);
+    }
+    api.json(attempts.save(teacher, attempt, theirs), 403);
+    api.json(attempts.handIn(teacher, attempt, List.of(theirs)), 403);
+    val anonymous =
+        http.request(port, "POST", AttemptApi.path(attempt) + "/hand-in", null, List.of(theirs));
+    assertEquals(401, anonymous.statusCode());
+    assertEquals(
+        1,
+        jdbc.sql("SELECT count(*) FROM exam_attempt_answer WHERE attempt_id = ?")
+            .param(Long.parseLong(attempt.path("id").asString()))
+            .query(Integer.class)
+            .single());
+    assertEquals(1, running(assignedRound(attempt)));
+  }
+
+  @Test
+  void aRemovedStudentCanNoLongerReadSaveOrHandInTheRunningPaper() throws Exception {
+    // Given
+    val round = assign(settings("Removed", classId));
+    val attempt = attempts.started(student, round);
+    val kept = AttemptApi.to(attempt, "short", Map.of("text", "kept"));
+    api.json(attempts.save(student, attempt, kept), 200);
+
+    // When
+    val path = RoundApi.CLASSES + "/" + classId + "/members/" + student.id();
+    assertEquals(204, http.request(port, "DELETE", path, teacher.token(), null).statusCode());
+
+    // Then
+    val late = AttemptApi.to(attempt, "essay", Map.of("text", "late"));
+    api.json(attempts.read(student, attempt), 404);
+    api.json(attempts.save(student, attempt, late), 404);
+    api.json(attempts.handIn(student, attempt, List.of(late)), 404);
+    assertEquals(1, running(round));
+    assertEquals(
+        1,
+        jdbc.sql("SELECT count(*) FROM exam_attempt_answer WHERE attempt_id = ?")
+            .param(Long.parseLong(attempt.path("id").asString()))
+            .query(Integer.class)
+            .single());
+  }
+
+  @Test
+  void noResponseWithAPaperIsKeptByACacheAndNoneInPracticeHoldsAKey() throws Exception {
+    // Given
+    val round = assign(with(settings("Practice", classId), "mode", "PRACTICE"));
+
+    // When
+    val started = attempts.start(student, round);
+    val attempt = api.json(started, 200);
+    val saved =
+        attempts.save(student, attempt, AttemptApi.to(attempt, "short", Map.of("text", "x")));
+    val read = attempts.read(student, attempt);
+    val list = api.get(student, AttemptApi.MINE);
+    val handedIn = attempts.handIn(student, attempt, null);
+    val after = attempts.read(student, attempt);
+    val result = api.get(student, AttemptApi.path(attempt) + "/result");
+    val exam = api.get(teacher, AssessmentApi.EXAMS + "/" + examId);
+
+    // Then
+    assertTrue(exam.body().contains(ACCEPTED_ANSWER));
+    for (val response : List.of(started, saved, read, list, handedIn, after, result, exam)) {
+      val cacheControl = response.headers().firstValue("Cache-Control").orElse("");
+      assertTrue(cacheControl.contains("no-store"), response.uri() + " " + cacheControl);
+    }
+    for (val response : List.of(started, saved, read, list, handedIn, after, result)) {
+      assertFalse(response.body().contains(EXPLANATION), response.uri().toString());
+      assertFalse(response.body().contains(ACCEPTED_ANSWER), response.uri().toString());
+    }
+  }
+
+  @Test
+  void theLogsOfAWholePaperHoldNoKeyAndNoExplanation() throws Exception {
+    // Given
+    val root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+    val own = (Logger) LoggerFactory.getLogger("io.trellis");
+    val level = own.getLevel();
+    val logs = new ListAppender<ILoggingEvent>();
+    logs.start();
+    root.addAppender(logs);
+    own.setLevel(Level.DEBUG);
+
+    // When: authoring, sitting, a refused save and reading what is not yet released
+    try {
+      examId = attempts.createFullExam(teacher);
+      val attempt = attempts.started(student, assign(settings("Logs", classId)));
+      api.json(attempts.save(student, attempt, Map.of("questionRevisionId", "nope")), 422);
+      api.json(attempts.handIn(student, attempt, List.of(rightAnswers(attempt))), 200);
+      api.json(api.get(student, AttemptApi.path(attempt) + "/result"), 200);
+      api.json(api.get(student, AssessmentApi.EXAMS + "/" + examId), 403);
+    } finally {
+      own.setLevel(level);
+      root.detachAppender(logs);
+    }
+
+    // Then
+    assertFalse(logs.list.isEmpty());
+    for (val event : List.copyOf(logs.list)) {
+      val line =
+          event.getFormattedMessage()
+              + event.getMDCPropertyMap()
+              + event.getKeyValuePairs()
+              + ThrowableProxyUtil.asString(event.getThrowableProxy());
+      assertFalse(line.contains(EXPLANATION), line);
+      assertFalse(line.contains(ACCEPTED_ANSWER), line);
+    }
   }
 
   @Test
@@ -415,6 +546,15 @@ class AttemptApiTest {
 
   private JsonNode mine() throws Exception {
     return api.json(api.get(student, AttemptApi.MINE), 200).path("items").path(0);
+  }
+
+  private JsonNode assignedRound(final JsonNode attempt) throws Exception {
+    val roundId =
+        jdbc.sql("SELECT round_id FROM exam_attempt WHERE id = ?")
+            .param(Long.parseLong(attempt.path("id").asString()))
+            .query(Long.class)
+            .single();
+    return api.json(api.get(teacher, ROUNDS + "/" + roundId), 200);
   }
 
   private static Map<String, Object> text(

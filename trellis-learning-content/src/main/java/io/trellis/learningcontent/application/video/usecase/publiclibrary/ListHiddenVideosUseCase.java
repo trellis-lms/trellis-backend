@@ -2,8 +2,10 @@ package io.trellis.learningcontent.application.video.usecase.publiclibrary;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.OffsetPage;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.learningcontent.api.security.PublicVideoPermissions;
 import io.trellis.learningcontent.application.video.port.PublicVideoQueries;
 import io.trellis.learningcontent.application.video.view.HiddenVideoPageView;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ListHiddenVideosUseCase {
   private final PublicVideoQueries queries;
 
+  @SecurityAudited(value = SecurityAction.VIDEO_MODERATION, recordSuccess = false)
   @RequiresPermission(anyOf = PublicVideoPermissions.MODERATE)
   @Transactional(readOnly = true)
   @Observed(name = "video.public.hidden.list")

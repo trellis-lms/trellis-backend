@@ -206,6 +206,53 @@ class ClassCardFiguresTest {
   }
 
   @Test
+  void removingAStudentBelowTheMinimumHidesEveryFigure() throws Exception {
+    // Given
+    val an = student();
+    val binh = student();
+    val chi = student();
+    for (val student : List.of(an, binh, chi)) {
+      start(student, lesson, "w1");
+    }
+    clock.set(today);
+    assertFigures(figures(), 3, 3, 0, null);
+
+    // When
+    api.remove(teacher, group, chi);
+    val small = figures();
+
+    // Then
+    assertTrue(small.path("groupTooSmall").asBoolean(), small.toString());
+    for (val figure : List.of("students", "cardsDue", "activeStudents", "retention")) {
+      assertTrue(small.path(figure).isMissingNode() || small.path(figure).isNull(), figure);
+    }
+  }
+
+  @Test
+  void aTeacherReadsNoReviewRatingOfAStudent() throws Exception {
+    // Given
+    val an = student();
+    start(an, lesson, "w1");
+    val cardId = card(an, lesson, "w1").path("id").asString();
+    val day = clock.instant().toString().substring(0, 10);
+    val paths =
+        List.of(
+            "/api/review/days/" + day + "/answers",
+            "/api/review/days?month=" + day.substring(0, 7),
+            "/api/review/progress",
+            CARDS,
+            "/api/review/queue");
+    assertTrue(api.get(an, paths.getFirst()).body().contains("EASY"));
+
+    // When & Then: each of these is about the caller, whoever else is named
+    for (val path : paths) {
+      val named = path + (path.contains("?") ? "&" : "?") + "learnerId=" + an.id();
+      val body = api.get(teacher, named).body();
+      assertTrue(!body.contains("EASY") && !body.contains("\"" + cardId + "\""), path + " " + body);
+    }
+  }
+
+  @Test
   void theFiguresHoldNoFieldAboutOneStudent() {
     // Given
     val allowed = Set.of(boolean.class, int.class, Integer.class, RetentionBucket.class);

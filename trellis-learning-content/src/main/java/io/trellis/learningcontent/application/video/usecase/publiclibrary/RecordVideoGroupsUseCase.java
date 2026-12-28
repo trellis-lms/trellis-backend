@@ -2,7 +2,9 @@ package io.trellis.learningcontent.application.video.usecase.publiclibrary;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.security.PublicVideoPermissions;
 import io.trellis.learningcontent.application.video.port.PublicVideoRepository;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecordVideoGroupsUseCase {
   private final PublicVideoRepository publicVideos;
 
+  @SecurityAudited(value = SecurityAction.WORKER_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = PublicVideoPermissions.CLASSIFY)
   @Transactional
   @Observed(name = "video.public.groups.record")

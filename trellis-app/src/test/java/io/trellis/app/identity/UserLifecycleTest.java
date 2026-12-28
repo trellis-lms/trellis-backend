@@ -2,8 +2,10 @@ package io.trellis.app.identity;
 
 import static io.trellis.app.support.TestJwtIssuer.jwt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+import io.trellis.app.support.AuditProbe;
 import io.trellis.app.support.IdentityApi;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
@@ -11,6 +13,7 @@ import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.UserAdminApi;
 import io.trellis.common.preview.PreviewAudience;
 import io.trellis.common.preview.PreviewContentVersion;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.api.security.IdentityPermissions;
@@ -43,6 +46,7 @@ class UserLifecycleTest {
   @LocalServerPort private int port;
 
   private final UserAdminApi api;
+  private final AuditProbe auditProbe;
   private final IdentityApi identityApi;
   private final IdentityFixtures identities;
   private final RoleFixtures roles;
@@ -343,6 +347,32 @@ class UserLifecycleTest {
         HttpStatus.UNAUTHORIZED.value(),
         api.suspend(port, null, user, key(), UserAdminApi.reason(REASON)).statusCode());
     assertEquals("ACTIVE", status(user));
+  }
+
+  @Test
+  void everyRefusedActionLeavesASecurityEventAndNoAuditRow() throws Exception {
+    // Given
+    val user = identities.nativeUser(UserStatus.ACTIVE);
+    val reader = jwt(UUID.randomUUID().toString(), RoleFixtures.READER_ROLE);
+
+    // When
+    val refused =
+        List.of(
+            api.suspend(port, reader, user, key(), UserAdminApi.reason(REASON)),
+            api.restore(port, reader, user, key(), UserAdminApi.reason(REASON)),
+            api.revokeSessions(port, reader, user, key(), UserAdminApi.reason(REASON)),
+            api.revokeSession(port, reader, user, "1", key(), UserAdminApi.reason(REASON)));
+
+    // Then
+    for (val response : refused) {
+      assertEquals(HttpStatus.FORBIDDEN.value(), response.statusCode(), response.body());
+      val event =
+          auditProbe.securityEvent(response.headers().firstValue("X-Correlation-Id").orElseThrow());
+      assertEquals(SecurityAction.USER_ADMIN.name(), event.get("action"));
+      assertEquals("REJECTED", event.get("outcome"));
+      assertFalse(event.values().stream().map(String::valueOf).anyMatch(REASON::equals));
+    }
+    assertEquals(List.of(), auditActions(USER_AGGREGATE, user.toString()));
   }
 
   @Test

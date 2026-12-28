@@ -23,7 +23,7 @@ public class StudentResultHomeReader implements StudentResultHome {
   @Override
   public StudentResultSummary summaryOf(final Long studentId, final int limit) {
     final List<AssignmentItem> handedIn =
-        rounds.itemsOf(studentId, rounds.handedInRoundIdsOf(studentId));
+        rounds.handedInItemsOf(studentId, rounds.handedInRoundIdsOf(studentId));
     final Map<String, AssignmentItem> byId =
         handedIn.stream().collect(Collectors.toMap(AssignmentItem::id, Function.identity()));
     final MyResultCountsView counts = MyResultMapper.toMyResultCountsView(handedIn);

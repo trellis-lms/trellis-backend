@@ -2,8 +2,10 @@ package io.trellis.identity.application.usecase.authorization;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.PlatformPermissions;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.application.port.PermissionQueries;
 import io.trellis.identity.application.view.PermissionView;
 import java.util.List;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ListPermissionsUseCase {
   private final PermissionQueries queries;
 
+  @SecurityAudited(value = SecurityAction.ROLE_GRANT_LIST, recordSuccess = false)
   @RequiresPermission(anyOf = PlatformPermissions.ROLE_GRANTS_MANAGE)
   @Transactional(readOnly = true)
   @Observed(name = "identity.permissions.list")

@@ -3,7 +3,9 @@ package io.trellis.identity.application.usecase.settings;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
@@ -32,6 +34,7 @@ public class UpdateAuthMethodSettingsUseCase {
   private final ValidationPipeline<UpdateAuthMethodSettingsCommand> validationPipeline;
   private final Clock clock;
 
+  @SecurityAudited(value = SecurityAction.PLATFORM_ADMIN, recordSuccess = false)
   @RequiresPermission(anyOf = IdentityPermissions.SETTINGS_WRITE)
   @Transactional
   @Audited(

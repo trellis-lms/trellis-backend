@@ -2,7 +2,9 @@ package io.trellis.learningcontent.application.video.usecase.captionsource;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.dto.CaptionReservationRefusal;
 import io.trellis.learningcontent.api.dto.CaptionReservationState;
@@ -32,6 +34,7 @@ public class ReserveCaptionCallUseCase {
   private final CaptionSourceRepository sources;
   private final ValidationPipeline<ReserveCaptionCallCommand> validationPipeline;
 
+  @SecurityAudited(value = SecurityAction.WORKER_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = {VideoPermissions.RECORD, PublicVideoPermissions.CLASSIFY})
   @Transactional
   @Observed(name = "video.caption.source.reserve")

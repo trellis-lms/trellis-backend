@@ -3,7 +3,9 @@ package io.trellis.learningcontent.application.video.usecase.captionsource;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.dto.CaptionCallOutcome;
 import io.trellis.learningcontent.api.dto.CaptionReservationState;
@@ -32,6 +34,7 @@ public class SettleCaptionCallUseCase {
   private final ValidationPipeline<SettleCaptionCallCommand> validationPipeline;
   private final MeterRegistry meters;
 
+  @SecurityAudited(value = SecurityAction.WORKER_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = {VideoPermissions.RECORD, PublicVideoPermissions.CLASSIFY})
   @Transactional
   @Observed(name = "video.caption.source.settle")

@@ -2,7 +2,9 @@ package io.trellis.identity.application.usecase.settings;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.security.IdentityPermissions;
 import io.trellis.identity.application.mapper.AuthMethodSettingsMapper;
 import io.trellis.identity.application.port.AuthMethodSettingsQueries;
@@ -22,6 +24,7 @@ public class GetAuthMethodSettingsUseCase {
   private final AuthProviderReadiness providerReadiness;
   private final AuthMethodSettingHistory history;
 
+  @SecurityAudited(value = SecurityAction.PLATFORM_ADMIN, recordSuccess = false)
   @RequiresPermission(anyOf = IdentityPermissions.SETTINGS_READ)
   @Transactional(readOnly = true)
   @Observed(name = "identity.settings.auth-methods.get")

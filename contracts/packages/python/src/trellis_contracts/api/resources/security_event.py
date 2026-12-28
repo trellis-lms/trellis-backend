@@ -42,6 +42,12 @@ class SecurityEventResource:
             "REFRESH_REPLAY",
             "PREVIEW_START",
             "USER_ADMIN",
+            "AUDIT_ACCESS",
+            "DATA_EXPORT",
+            "PLATFORM_ADMIN",
+            "CAPTION_SOURCE_ACCESS",
+            "VIDEO_MODERATION",
+            "WORKER_ACCESS",
         ]
         | None = None,
         outcome: Literal["SUCCESS", "REJECTED", "ERROR"] | None = None,

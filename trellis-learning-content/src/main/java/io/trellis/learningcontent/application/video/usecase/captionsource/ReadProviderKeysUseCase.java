@@ -2,7 +2,9 @@ package io.trellis.learningcontent.application.video.usecase.captionsource;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.learningcontent.api.dto.CaptionProvider;
 import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
@@ -27,6 +29,7 @@ public class ReadProviderKeysUseCase {
   private final ProviderKeyCipher cipher;
   private final CaptionCallAccess access;
 
+  @SecurityAudited(value = SecurityAction.CAPTION_SOURCE_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = CaptionSourcePermissions.READ_KEYS)
   @Transactional(readOnly = true)
   @Observed(name = "video.caption.source.key.read")

@@ -5,10 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.trellis.app.support.AuditProbe;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.RoleFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.application.port.RoleGrant;
 import io.trellis.identity.application.port.RoleGrantFilter;
 import io.trellis.identity.application.port.RoleGrantStore;
@@ -16,7 +18,9 @@ import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.web.rest.dto.authorization.RoleGrantRequest;
 import io.trellis.platform.audit.AuditEventFilter;
 import io.trellis.platform.audit.AuditEventStore;
+import io.trellis.platform.security.audit.SecurityEventRecorder.Outcome;
 import io.trellis.platform.security.authz.GrantSubjectType;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +42,7 @@ class RoleGrantManagementTest {
   private final RoleGrantStore grants;
   private final AuditEventStore auditEvents;
   private final JsonMapper jsonMapper;
+  private final AuditProbe auditProbe;
 
   @Test
   void readerCannotReusePrivilegedIdempotencyKey() throws Exception {
@@ -134,6 +139,34 @@ class RoleGrantManagementTest {
   }
 
   @Test
+  void revokingLeavesAnEntryWhetherItIsAllowedOrRefused() throws Exception {
+    // Given
+    val granted = fixtures.globalReader(identities.nativeUser(UserStatus.ACTIVE));
+
+    // When
+    val refused = api.revoke(port, reader(), granted.id());
+    val allowed = api.revoke(port, administrator(), granted.id());
+
+    // Then
+    assertEquals(HttpStatus.FORBIDDEN.value(), refused.statusCode());
+    assertEquals(HttpStatus.NO_CONTENT.value(), allowed.statusCode());
+    val rejection = auditProbe.securityEvent(correlationOf(refused));
+    assertEquals(SecurityAction.ROLE_REVOKE.name(), rejection.get("action"));
+    assertEquals(Outcome.REJECTED.name(), rejection.get("outcome"));
+    val success = auditProbe.securityEvent(correlationOf(allowed));
+    assertEquals(SecurityAction.ROLE_REVOKE.name(), success.get("action"));
+    assertEquals(Outcome.SUCCESS.name(), success.get("outcome"));
+    val audit =
+        auditEvents.page(
+            new AuditEventFilter("RoleGrant", Long.toString(granted.id()), null, null, null),
+            null,
+            50);
+    assertEquals(
+        List.of("platform.role-grant.revoked"),
+        audit.items().stream().map(event -> event.action()).toList());
+  }
+
+  @Test
   void repeatedRevocationReturnsNotFound() throws Exception {
     // Given
     val granted = fixtures.globalReader(identities.nativeUser(UserStatus.ACTIVE));
@@ -171,6 +204,10 @@ class RoleGrantManagementTest {
             .map(item -> GrantSubjectType.valueOf(item.path("subjectType").asString()))
             .toList());
     assertEquals(HttpStatus.BAD_REQUEST.value(), malformed.statusCode());
+  }
+
+  private static String correlationOf(final HttpResponse<String> response) {
+    return response.headers().firstValue("X-Correlation-Id").orElseThrow();
   }
 
   private RoleGrantRequest readerGrantRequest() {

@@ -2,7 +2,9 @@ package io.trellis.learningcontent.application.review.usecase.sorting;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.error.ReviewErrors;
 import io.trellis.learningcontent.api.security.ReviewPermissions;
@@ -25,6 +27,7 @@ public class RecordWordTopicUseCase {
   private final ReviewCardRepository cards;
   private final ValidationPipeline<RecordWordTopicCommand> validationPipeline;
 
+  @SecurityAudited(value = SecurityAction.WORKER_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = ReviewPermissions.RECORD_TOPIC)
   @Transactional
   @Observed(name = "review.word.topic.record")

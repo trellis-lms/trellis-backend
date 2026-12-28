@@ -1,5 +1,6 @@
 package io.trellis.app.assessment;
 
+import static io.trellis.app.assessment.AttemptApi.questionId;
 import static io.trellis.app.assessment.AttemptApi.rightAnswers;
 import static io.trellis.app.assessment.AttemptApi.to;
 import static io.trellis.app.assessment.RoundApi.ROUNDS;
@@ -93,6 +94,39 @@ class AttemptScoringTest {
     assertGrade(attempt, "7.00", "8.00", 1);
     assertEquals(8, items(attempt));
     assertEquals(1, notices(attempt));
+  }
+
+  @Test
+  void handInsWithDifferentAnswersGiveOneReceiptAndKeepOneSetOfAnswers() throws Exception {
+    // Given
+    val attempt = attempts.started(student, assign(settings("Two papers", classId)));
+    val right = List.of(to(attempt, "truth", Map.of("value", true)));
+    val wrong = List.of(to(attempt, "truth", Map.of("value", false)));
+    val calls = new ArrayList<Callable<HttpResponse<String>>>();
+    for (int i = 0; i < 20; i++) {
+      val sent = i % 2 == 0 ? right : wrong;
+      calls.add(() -> attempts.handIn(student, attempt, sent));
+    }
+
+    // When
+    val receipts =
+        race(calls).stream().map(response -> api.json(response, 200)).distinct().toList();
+    val stored = answerOf(attempt);
+    val score = scoreOf(attempt);
+    // A newer version than the stored one, so only the hand-in itself can keep it out.
+    val later =
+        List.of(
+            AttemptApi.answer(
+                questionId(attempt, "truth"), Map.of("value", !stored.contains("true")), 1));
+    val resent = api.json(attempts.handIn(student, attempt, later), 200);
+
+    // Then
+    assertEquals(1, receipts.size(), receipts.toString());
+    assertEquals(receipts.getFirst(), resent);
+    assertEquals(1, grades(attempt));
+    assertEquals(stored, answerOf(attempt));
+    assertEquals(score, scoreOf(attempt));
+    assertEquals(new BigDecimal(stored.contains("true") ? "1.00" : "0.00"), score);
   }
 
   @Test
@@ -435,6 +469,20 @@ class AttemptScoringTest {
         .param(id)
         .update();
     jdbc.sql("DELETE FROM exam_grade WHERE attempt_id = ?").param(id).update();
+  }
+
+  private String answerOf(final JsonNode attempt) {
+    return jdbc.sql("SELECT response::text FROM exam_attempt_answer WHERE attempt_id = ?")
+        .param(Long.parseLong(attempt.path("id").asString()))
+        .query(String.class)
+        .single();
+  }
+
+  private BigDecimal scoreOf(final JsonNode attempt) {
+    return jdbc.sql("SELECT score FROM exam_grade WHERE attempt_id = ?")
+        .param(Long.parseLong(attempt.path("id").asString()))
+        .query(BigDecimal.class)
+        .single();
   }
 
   private int grades(final JsonNode attempt) {

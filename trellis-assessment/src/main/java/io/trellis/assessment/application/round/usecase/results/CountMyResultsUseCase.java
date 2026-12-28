@@ -24,6 +24,6 @@ public class CountMyResultsUseCase {
   public MyResultCountsView execute(final RequestContext ctx) {
     final Long studentId = Caller.ownerId(ctx);
     return MyResultMapper.toMyResultCountsView(
-        rounds.itemsOf(studentId, rounds.handedInRoundIdsOf(studentId)));
+        rounds.handedInItemsOf(studentId, rounds.handedInRoundIdsOf(studentId)));
   }
 }

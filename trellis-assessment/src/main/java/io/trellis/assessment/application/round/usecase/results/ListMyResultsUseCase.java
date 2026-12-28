@@ -35,7 +35,9 @@ public class ListMyResultsUseCase {
     final List<Long> ids = page.items().stream().map(HandInPlace::roundId).toList();
 
     return new CursorPage<>(
-        rounds.itemsOf(studentId, ids).stream().map(MyResultMapper::toMyResultView).toList(),
+        rounds.handedInItemsOf(studentId, ids).stream()
+            .map(MyResultMapper::toMyResultView)
+            .toList(),
         page.nextCursor(),
         page.hasNext());
   }

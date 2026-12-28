@@ -25,6 +25,6 @@ public class GetAttemptUseCase {
   @Observed(name = "attempt.get")
   public AttemptView execute(
       final RequestContext ctx, final String id, @Sensitive final String deviceToken) {
-    return papers.read(ctx, paperAccess.requireOwn(ctx, id), deviceToken);
+    return papers.read(ctx, paperAccess.requireReadable(ctx, id), deviceToken);
   }
 }

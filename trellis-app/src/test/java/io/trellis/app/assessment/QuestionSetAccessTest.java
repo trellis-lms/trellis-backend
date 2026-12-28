@@ -361,6 +361,54 @@ class QuestionSetAccessTest {
     assertTrue(objectStorage.sizeOf(key.get()).isEmpty());
   }
 
+  @Test
+  void theShareAndTheClassOpenTheExamEachOnTheirOwn() throws Exception {
+    // Given: a colleague who also sits the exam as a student of two of the owner's classes
+    val both = api.teacherWhoAlsoLearns();
+    grantInstructor(both);
+    val first = api.createClass(teacher, "Class A");
+    val second = api.createClass(teacher, "Class B");
+    api.join(teacher, first, both);
+    api.join(teacher, second, both);
+    val settings = RoundApi.settings("Both ways", first, second);
+    val round =
+        api.json(
+            api.post(
+                teacher, RoundApi.ROUNDS, Map.of("questionSetId", examId, "settings", settings)),
+            201);
+    val attempts = new AttemptApi(api);
+    val share = share(address(both));
+    api.json(attempts.start(both, round), 200);
+    api.json(api.get(both, READ + examId), 200);
+
+    // When & Then: one class gone, the other and the share stay
+    removeFrom(first, both);
+    val attempt = api.json(attempts.start(both, round), 200);
+    api.json(api.get(both, READ + examId), 200);
+
+    // When & Then: the share gone, the class still opens the paper and only the paper
+    assertEquals(204, revoke(share.path("id").asString()));
+    api.json(attempts.read(both, attempt), 200);
+    api.json(api.get(both, READ + examId), 404);
+
+    // When & Then: shared again and out of every class, the share still opens the exam
+    share(address(both));
+    removeFrom(second, both);
+    api.json(api.get(both, READ + examId), 200);
+    api.json(attempts.read(both, attempt), 404);
+
+    // When & Then: no way left answers as for an exam that does not exist
+    jdbc.sql("DELETE FROM question_set_share WHERE user_id = ?").param(both.id()).update();
+    api.json(api.get(both, READ + examId), 404);
+    api.json(api.get(both, EXAMS + "/" + examId), 404);
+    api.json(attempts.read(both, attempt), 404);
+  }
+
+  private void removeFrom(final String classId, final Person person) throws Exception {
+    val path = RoundApi.CLASSES + "/" + classId + "/members/" + person.id();
+    assertEquals(204, http.request(port, "DELETE", path, teacher.token(), null).statusCode());
+  }
+
   private String address(final Person person) {
     val email = UUID.randomUUID() + "@example.test";
     jdbc.sql("UPDATE users SET email = ? WHERE id = ?").param(email).param(person.id()).update();

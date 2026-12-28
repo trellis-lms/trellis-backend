@@ -12,8 +12,10 @@ import io.trellis.assessment.application.gradebook.view.GradebookExportView;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.CursorPage;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.UserDisplayNames;
 import io.trellis.platform.aspect.audit.AuditEntry;
 import io.trellis.platform.aspect.audit.AuditRecorder;
@@ -42,6 +44,7 @@ public class ExportGradebookUseCase {
   private final AuditRecorder auditRecorder;
   private final RoundClock clock;
 
+  @SecurityAudited(value = SecurityAction.DATA_EXPORT, recordSuccess = false)
   @RequiresPermission(anyOf = AssessmentPermissions.EXAM_ROUND_READ)
   @Transactional
   @Observed(name = "gradebook.export")

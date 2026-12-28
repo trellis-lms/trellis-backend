@@ -149,6 +149,32 @@ class ReviewStudyTest {
   }
 
   @Test
+  void anotherLearnersReviewIdNeitherReadsNorChangesTheirAnswer() throws Exception {
+    // Given
+    val owner = Learner.create();
+    val other = Learner.create();
+    val cardId = insertCard(learnerIdOf(owner), WORD, "harbor", clock.instant());
+    val own = insertCard(learnerIdOf(other), WORD, "passion", clock.instant());
+    val reviewId = UUID.randomUUID().toString();
+    val request = answer(reviewId, cardId, GOOD, 0);
+    assertEquals(200, send("POST", ANSWERS, owner.bearer(), request).statusCode());
+
+    // When
+    val replay = send("POST", ANSWERS, other.bearer(), request);
+    val undo = send("POST", undoPath(reviewId), other.bearer(), null);
+    val reused = send("POST", ANSWERS, other.bearer(), answer(reviewId, own, GOOD, 0));
+
+    // Then: the id is the other learner's own, so it only ever reaches their own card
+    assertEquals(HttpStatus.NOT_FOUND.value(), replay.statusCode(), replay.body());
+    assertEquals(HttpStatus.NOT_FOUND.value(), undo.statusCode(), undo.body());
+    assertEquals(HttpStatus.OK.value(), reused.statusCode(), reused.body());
+    assertFalse(reused.body().contains("harbor"));
+    assertEquals(1, logCount(cardId));
+    assertEquals(1, cardVersion(cardId));
+    assertEquals(1, logCount(own));
+  }
+
+  @Test
   void anAnswerIdReusedForAnotherCardIsRefused() throws Exception {
     // Given
     val learner = Learner.create();

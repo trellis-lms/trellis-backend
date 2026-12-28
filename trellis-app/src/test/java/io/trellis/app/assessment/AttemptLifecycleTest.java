@@ -103,6 +103,32 @@ class AttemptLifecycleTest {
   }
 
   @Test
+  void aHandInAfterTheGraceTakesNoneOfTheAnswersItCarries() throws Exception {
+    // Given
+    val attempt = attempts.started(student, assign(settings("Too late", classId)));
+    val id = questionId(attempt, "short");
+    val deadline = Instant.parse(attempt.path("deadlineAt").asString());
+    api.json(attempts.save(student, attempt, text(id, "in time", 0)), 200);
+    clock.advance(Duration.ofMinutes(30).plusSeconds(31));
+
+    // When
+    val receipt =
+        api.json(attempts.handIn(student, attempt, List.of(text(id, "after the grace", 1))), 200);
+
+    // Then
+    assertEquals("CLOCK", receipt.path("kind").asString());
+    assertHandedIn(attempt, "CLOCK", deadline);
+    assertEquals(
+        "in time",
+        api.json(attempts.read(student, attempt), 200)
+            .path("answers")
+            .path(0)
+            .path("response")
+            .path("text")
+            .asString());
+  }
+
+  @Test
   void anOverduePaperNotYetStoredIsListedAsTheClocksAtItsDeadline() throws Exception {
     // Given
     val attempt = attempts.started(student, assign(settings("Unstored", classId)));
