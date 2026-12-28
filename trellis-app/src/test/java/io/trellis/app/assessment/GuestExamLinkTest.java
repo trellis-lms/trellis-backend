@@ -299,6 +299,61 @@ class GuestExamLinkTest {
   }
 
   @Test
+  void guestsSavingAndHandingInTwiceWhileTheRoundClosesGetOnePaperEach() throws Exception {
+    // Given
+    val round = assign("Guest bell", 1);
+    val code = linked(round);
+    val calls = new ArrayList<Callable<HttpResponse<String>>>();
+    val papers = new ArrayList<String>();
+    for (int i = 0; i < 6; i++) {
+      val key = guest(code, "G" + i);
+      val id = json(start(code, key), 200).path("id").asString();
+      val paper = json(read(code, key, id), 200);
+      papers.add(id);
+      calls.add(() -> save(code, key, id, right(paper)));
+      calls.add(() -> handIn(code, key, id));
+      calls.add(() -> handIn(code, key, id));
+    }
+    val version = api.json(api.get(teacher, path(round)), 200).path("version").asLong();
+    calls.add(
+        () ->
+            api.command(
+                teacher,
+                path(round) + "/close",
+                version,
+                Map.of("reason", "Bell", "confirmRunning", true)));
+
+    // When
+    final List<HttpResponse<String>> responses = new ArrayList<>();
+    try (val pool = Executors.newFixedThreadPool(calls.size())) {
+      for (val result : pool.invokeAll(calls)) {
+        responses.add(result.get());
+      }
+    }
+
+    // Then both hand-ins answer alike, and a save counts exactly when it was taken
+    json(responses.getLast(), 200);
+    for (int i = 0; i < papers.size(); i++) {
+      val id = Long.parseLong(papers.get(i));
+      val saved = responses.get(3 * i);
+      val receipt = json(responses.get(3 * i + 1), 200);
+      assertEquals(receipt, json(responses.get(3 * i + 2), 200));
+      if (saved.statusCode() != 200) {
+        assertCode(409, "ATTEMPT_OVER", saved);
+      }
+      assertEquals(saved.statusCode() == 200 ? 1 : 0, receipt.path("answeredCount").asInt());
+      for (val table : List.of("exam_grade", "exam_release")) {
+        assertEquals(
+            1,
+            jdbc.sql("SELECT count(*) FROM " + table + " WHERE attempt_id = ?")
+                .param(id)
+                .query(Integer.class)
+                .single());
+      }
+    }
+  }
+
+  @Test
   void theLinkDecidesWhoMayStillStart() throws Exception {
     // Given: one guest has started, one is only named.
     val round = assign("Open day", 3);
