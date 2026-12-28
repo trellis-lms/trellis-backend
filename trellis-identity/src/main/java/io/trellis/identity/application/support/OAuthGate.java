@@ -1,8 +1,6 @@
 package io.trellis.identity.application.support;
 
 import io.trellis.identity.api.error.IdentityErrors;
-import io.trellis.identity.application.port.AuthMethodSettingsRepository;
-import io.trellis.identity.application.port.AuthProviderReadiness;
 import io.trellis.identity.application.port.SignInProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -11,16 +9,14 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class OAuthGate {
-  private final AuthMethodSettingsRepository authMethodSettings;
-  private final AuthProviderReadiness providerReadiness;
+  private final SignInMethods signInMethods;
   private final SignInProvider signInProvider;
 
   public void requireAvailable() {
-    if (!authMethodSettings.currentMethods().google()) {
-      throw IdentityErrors.authMethodDisabled();
-    }
-    if (!providerReadiness.isGoogleConfigured()) {
-      throw IdentityErrors.authProviderNotConfigured();
+    switch (signInMethods.googleAvailability()) {
+      case SWITCHED_OFF -> throw IdentityErrors.authMethodDisabled();
+      case NOT_CONFIGURED -> throw IdentityErrors.authProviderNotConfigured();
+      case AVAILABLE -> {}
     }
   }
 
