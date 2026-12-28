@@ -1,8 +1,8 @@
 package io.trellis.identity.infrastructure.persistence.settings;
 
 import io.trellis.identity.api.error.IdentityMessages;
+import io.trellis.identity.application.port.AuthMethodSettingHistoryRecord;
 import io.trellis.identity.application.port.AuthMethodSettingsQueries;
-import io.trellis.identity.application.view.AuthMethodSettingHistoryView;
 import io.trellis.identity.application.view.AuthMethodSettingsCurrentView;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -26,9 +26,9 @@ class JpaAuthMethodSettingsQueries implements AuthMethodSettingsQueries {
   }
 
   @Override
-  public List<AuthMethodSettingHistoryView> recentHistory(final int limit) {
+  public List<AuthMethodSettingHistoryRecord> recentHistory(final int limit) {
     return history.findRecent(limit).stream()
-        .map(AuthMethodSettingEntityMapper::toHistoryView)
+        .map(AuthMethodSettingEntityMapper::toHistoryRecord)
         .toList();
   }
 }

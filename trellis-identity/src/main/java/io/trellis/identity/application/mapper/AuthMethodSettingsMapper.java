@@ -1,5 +1,6 @@
 package io.trellis.identity.application.mapper;
 
+import io.trellis.identity.application.port.AuthMethodSettingHistoryRecord;
 import io.trellis.identity.application.view.AdminAuthMethodSettingsView;
 import io.trellis.identity.application.view.AuthMethodSettingHistoryView;
 import io.trellis.identity.application.view.AuthMethodSettingsCurrentView;
@@ -10,6 +11,18 @@ import java.util.List;
 /** Composes the admin settings response from the domain state or the read-side current row. */
 public final class AuthMethodSettingsMapper {
   private AuthMethodSettingsMapper() {}
+
+  public static AuthMethodSettingHistoryView toAuthMethodSettingHistoryView(
+      final AuthMethodSettingHistoryRecord record, final String changedByName) {
+    return new AuthMethodSettingHistoryView(
+        record.revision(),
+        record.password(),
+        record.google(),
+        record.reason(),
+        record.changedBy(),
+        changedByName,
+        record.changedAt());
+  }
 
   public static AuthMethodsView toAuthMethodsView(final AuthMethodSettings settings) {
     return new AuthMethodsView(settings.passwordEnabled(), settings.googleEnabled());

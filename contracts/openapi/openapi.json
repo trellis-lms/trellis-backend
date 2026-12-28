@@ -1141,6 +1141,9 @@
           "changedBy": {
             "type": "string"
           },
+          "changedByName": {
+            "type": "string"
+          },
           "google": {
             "type": "boolean"
           },

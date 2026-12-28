@@ -1,6 +1,6 @@
 package io.trellis.identity.infrastructure.persistence.settings;
 
-import io.trellis.identity.application.view.AuthMethodSettingHistoryView;
+import io.trellis.identity.application.port.AuthMethodSettingHistoryRecord;
 import io.trellis.identity.application.view.AuthMethodSettingsCurrentView;
 import io.trellis.identity.application.view.AuthMethodsView;
 
@@ -17,8 +17,8 @@ final class AuthMethodSettingEntityMapper {
         toAuthMethodsView(row), row.getVersion(), row.getUpdatedAt(), row.getUpdatedBy());
   }
 
-  static AuthMethodSettingHistoryView toHistoryView(final AuthMethodSettingHistoryEntity row) {
-    return new AuthMethodSettingHistoryView(
+  static AuthMethodSettingHistoryRecord toHistoryRecord(final AuthMethodSettingHistoryEntity row) {
+    return new AuthMethodSettingHistoryRecord(
         row.getRevision(),
         row.isPasswordEnabled(),
         row.isGoogleEnabled(),

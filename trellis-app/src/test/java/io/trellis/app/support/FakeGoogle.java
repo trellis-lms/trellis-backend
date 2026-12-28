@@ -37,6 +37,7 @@ public final class FakeGoogle implements AutoCloseable {
   private final Map<String, Grant> grants = new ConcurrentHashMap<>();
   private final HttpServer server;
   private volatile boolean down;
+  private volatile boolean secretRejected;
 
   public FakeGoogle() throws IOException {
     server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -83,6 +84,11 @@ public final class FakeGoogle implements AutoCloseable {
     this.down = unavailable;
   }
 
+  /** Answers as it would if the configured client secret were wrong. */
+  public void secretRejected(final boolean rejected) {
+    this.secretRejected = rejected;
+  }
+
   @Override
   public void close() {
     server.stop(0);
@@ -99,7 +105,8 @@ public final class FakeGoogle implements AutoCloseable {
       respond(exchange, 503, "{\"error\":\"temporarily_unavailable\"}");
       return;
     }
-    if (!CLIENT_ID.equals(form.get("client_id"))
+    if (secretRejected
+        || !CLIENT_ID.equals(form.get("client_id"))
         || !CLIENT_SECRET.equals(form.get("client_secret"))) {
       respond(exchange, 401, "{\"error\":\"invalid_client\"}");
       return;
