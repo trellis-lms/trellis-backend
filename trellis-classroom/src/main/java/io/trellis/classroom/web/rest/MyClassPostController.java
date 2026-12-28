@@ -1,11 +1,13 @@
 package io.trellis.classroom.web.rest;
 
+import io.trellis.classroom.api.security.ClassroomFeatureFlags;
 import io.trellis.classroom.application.classpost.usecase.reading.ClassPostsQuery;
 import io.trellis.classroom.application.classpost.usecase.reading.GetMyClassPostUseCase;
 import io.trellis.classroom.application.classpost.usecase.reading.ListMyClassPostsUseCase;
 import io.trellis.classroom.application.classpost.view.MyClassPostView;
 import io.trellis.classroom.web.rest.dto.MyClassPostPage;
 import io.trellis.classroom.web.rest.mapper.ClassPostResponseMapper;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.context.RequestContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** The published posts of the signed-in student's classes; anything else answers 404. */
+@FeatureSwitched(ClassroomFeatureFlags.CLASSES)
 @RestController
 @RequiredArgsConstructor
 class MyClassPostController {

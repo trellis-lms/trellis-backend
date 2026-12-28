@@ -406,6 +406,21 @@ Trình duyệt nối thẳng WebSocket tới backend tại `/ws/live-challenges/
 Đặt `TRELLIS_LIVE_CHALLENGE_PUBLIC_URL` (địa chỉ `wss://` mà trình duyệt dùng) và
 `TRELLIS_LIVE_CHALLENGE_ORIGINS` (các origin của web). Danh sách origin trống thì mọi kết nối bị từ chối.
 
+### Tắt và bật lại một khu tính năng
+
+Ba khu có công tắc ở server: lớp học (`TRELLIS_FEATURE_CLASSES`), đề thi (`TRELLIS_FEATURE_EXAMS`) và
+phần tự học (`TRELLIS_FEATURE_MY_LEARNING`). Mặc định đều bật.
+
+1. Đặt biến bằng `false` trong môi trường của backend, trên mọi instance.
+2. Khởi động lại backend (cờ chỉ đọc lúc khởi động).
+3. Kiểm tra `GET /api/app-config`: cờ tương ứng (`classes`, `exams`, `myLearning`) là `false` (web có
+   thể giữ bản cũ tối đa 60 giây).
+4. Bật lại: bỏ biến hoặc đặt `true`, rồi khởi động lại. Dữ liệu còn nguyên.
+
+Trước khi tắt `exams`, kiểm tra còn ai đang làm bài: họ không lưu và không nộp được, đồng hồ vẫn chạy
+và hệ thống nộp bài lúc hết giờ bằng phần đã lưu. Chi tiết:
+[ADR 0026](../adr/0026-server-feature-switches.md).
+
 ---
 
 ## 8. Gặp sự cố

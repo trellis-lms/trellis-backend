@@ -1,11 +1,13 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.link.usecase.GetRoundLinkUseCase;
 import io.trellis.assessment.application.link.usecase.ReplaceRoundLinkUseCase;
 import io.trellis.assessment.application.link.usecase.SwitchRoundLinkUseCase;
 import io.trellis.assessment.application.link.view.RoundLinkView;
 import io.trellis.assessment.web.rest.dto.rounds.RoundLinkRequest;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** REST for the public link of a round, for its teacher. */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/exam-rounds/{id}/link")
 @RequiredArgsConstructor

@@ -1,5 +1,6 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.bank.usecase.authoring.ArchiveQuestionBankUseCase;
 import io.trellis.assessment.application.bank.usecase.authoring.CreateQuestionBankUseCase;
@@ -7,6 +8,7 @@ import io.trellis.assessment.application.bank.usecase.authoring.RenameQuestionBa
 import io.trellis.assessment.application.bank.usecase.reading.ListQuestionBanksUseCase;
 import io.trellis.assessment.application.bank.view.QuestionBankView;
 import io.trellis.assessment.web.rest.dto.authoring.QuestionBankRequest;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * REST for the question banks of their owner. Every change requires the ETag in {@code If-Match}.
  */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/question-banks")
 @RequiredArgsConstructor

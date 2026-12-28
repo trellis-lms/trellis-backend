@@ -1,5 +1,7 @@
 package io.trellis.learningcontent.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.ReviewRateLimitPolicies;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
  * The server schedules every answer (FSRS); the client only sends the rating and the card version
  * it saw, and a retried answer with the same {@code clientReviewId} is stored once.
  */
+@FeatureSwitched(AssessmentFeatureFlags.MY_LEARNING)
 @RestController
 @RequestMapping(ReviewStudyController.BASE_PATH)
 @RequiredArgsConstructor

@@ -8,6 +8,8 @@ import io.trellis.app.platform.dto.assignments.AssignmentPage;
 import io.trellis.assessment.api.AssignmentItem;
 import io.trellis.assessment.api.ExamAssignmentDetail;
 import io.trellis.assessment.api.dto.AssignmentGroup;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.CursorPage;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +43,7 @@ class MyAssignmentController {
     return countAssignments.execute(ctx);
   }
 
+  @FeatureSwitched(AssessmentFeatureFlags.EXAMS)
   @GetMapping("/{roundId}")
   public ExamAssignmentDetail getMyExamAssignment(
       final RequestContext ctx, @PathVariable final String roundId) {

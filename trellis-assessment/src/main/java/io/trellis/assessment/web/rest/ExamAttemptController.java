@@ -1,5 +1,6 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.attempt.usecase.RecoverAttemptUseCase;
 import io.trellis.assessment.application.grading.usecase.GetPaperUseCase;
@@ -9,6 +10,7 @@ import io.trellis.assessment.application.grading.view.GradeHistoryView;
 import io.trellis.assessment.application.grading.view.PaperView;
 import io.trellis.assessment.web.rest.dto.grading.GradeRequest;
 import io.trellis.assessment.web.rest.dto.rounds.RoundReasonRequest;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import jakarta.validation.Valid;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** REST for a teacher reading, scoring and recovering the papers of their rounds. */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/exam-attempts/{id}")
 @RequiredArgsConstructor

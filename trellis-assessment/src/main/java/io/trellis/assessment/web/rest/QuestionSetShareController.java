@@ -1,11 +1,13 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.questionset.usecase.sharing.ListQuestionSetSharesUseCase;
 import io.trellis.assessment.application.questionset.usecase.sharing.RevokeQuestionSetShareUseCase;
 import io.trellis.assessment.application.questionset.usecase.sharing.ShareQuestionSetUseCase;
 import io.trellis.assessment.application.questionset.view.QuestionSetShareView;
 import io.trellis.assessment.web.rest.dto.authoring.QuestionSetShareRequest;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import jakarta.validation.Valid;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Who an exam is shared with; only its owner reaches these. */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/question-sets/{id}/shares")
 @RequiredArgsConstructor

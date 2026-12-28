@@ -1,5 +1,6 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.attempt.usecase.GetAttemptUseCase;
 import io.trellis.assessment.application.attempt.usecase.HandInAttemptUseCase;
@@ -15,6 +16,7 @@ import io.trellis.assessment.application.grading.view.AttemptResultView;
 import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.assessment.web.rest.dto.attempts.AnswerRequest;
 import io.trellis.assessment.web.rest.dto.attempts.LeaveRequest;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -32,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** REST for a student taking their own exams. */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/me")
 @RequiredArgsConstructor

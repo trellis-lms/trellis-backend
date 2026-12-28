@@ -1,5 +1,7 @@
 package io.trellis.learningcontent.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.CursorPage;
 import io.trellis.learningcontent.application.review.usecase.overview.GetForecastUseCase;
@@ -31,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
  * The review home's figures: topics, decks, the coming days' due cards, the learner's streak and
  * the calendar with its day panel. Always the signed-in learner's own.
  */
+@FeatureSwitched(AssessmentFeatureFlags.MY_LEARNING)
 @RestController
 @RequestMapping(ReviewOverviewController.BASE_PATH)
 @RequiredArgsConstructor

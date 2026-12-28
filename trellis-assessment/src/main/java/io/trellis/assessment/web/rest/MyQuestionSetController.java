@@ -1,10 +1,12 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.application.questionset.usecase.reading.ListSharedQuestionSetsQuery;
 import io.trellis.assessment.application.questionset.usecase.reading.ListSharedQuestionSetsUseCase;
 import io.trellis.assessment.application.questionset.usecase.reading.ReadQuestionSetUseCase;
 import io.trellis.assessment.application.questionset.view.QuestionSetReadView;
 import io.trellis.assessment.application.questionset.view.SharedQuestionSetPageView;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.context.RequestContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Exams the caller reads without necessarily owning them. */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequiredArgsConstructor
 class MyQuestionSetController {

@@ -1,5 +1,6 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.selfstudy.usecase.authoring.CreatePracticeSetUseCase;
 import io.trellis.assessment.application.selfstudy.usecase.authoring.DeletePracticeSetUseCase;
@@ -18,6 +19,7 @@ import io.trellis.assessment.application.selfstudy.view.PracticeSummaryView;
 import io.trellis.assessment.web.rest.dto.selfstudy.PracticeRunRequest;
 import io.trellis.assessment.web.rest.dto.selfstudy.PracticeSetPage;
 import io.trellis.assessment.web.rest.dto.selfstudy.PracticeSetRequest;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -42,6 +44,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** A student's own practice sets and runs. The ETag of a set is the version of its content. */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/me/practice-sets")
 @RequiredArgsConstructor

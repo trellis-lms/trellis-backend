@@ -26,6 +26,8 @@ public final class PlatformMessages {
 
   public static final String FALLBACK_MISSING = "Fallback '%s' not found for %s";
 
+  public static final String FEATURE_SWITCHED_UNDECLARED_FLAG =
+      "@FeatureSwitched on %s names an undeclared flag: %s";
   public static final String FEATURE_NOT_AVAILABLE = "This feature is not available";
 
   public static final String HMAC_UNAVAILABLE = "HMAC unavailable";

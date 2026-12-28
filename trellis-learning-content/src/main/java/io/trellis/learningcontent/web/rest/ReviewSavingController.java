@@ -1,5 +1,7 @@
 package io.trellis.learningcontent.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.ReviewRateLimitPolicies;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Saving words and sentences from a video as review cards, and un-saving them. A save answers 201
  * when it made the card and 200 when the card existed (the word's sentence is added once).
  */
+@FeatureSwitched(AssessmentFeatureFlags.MY_LEARNING)
 @RestController
 @RequestMapping(ReviewSavingController.BASE_PATH)
 @RequiredArgsConstructor

@@ -219,6 +219,17 @@ java -jar /path/to/trellis-app.jar
 Đăng nhập Google chỉ chạy khi client đã cấu hình **và** quản trị viên bật công tắc `google`
 ([ADR 0025](../adr/0025-direct-google-sign-in.md)).
 
+### 6.3 Công tắc khu tính năng
+
+| Biến | Mặc định | Tắt thì |
+| --- | --- | --- |
+| `TRELLIS_FEATURE_CLASSES` | `true` | Mọi endpoint lớp học trả 404 `FEATURE_DISABLED` |
+| `TRELLIS_FEATURE_EXAMS` | `true` | Mọi endpoint đề, đợt thi, bài làm, bộ luyện tập, ngân hàng câu hỏi, thử thách trực tiếp trả 404 |
+| `TRELLIS_FEATURE_MY_LEARNING` | `true` | Mọi endpoint ôn thẻ, mục đã lưu, sổ lỗi, streak trả 404 |
+
+Danh sách endpoint và hành vi khi tắt: [ADR 0026](../adr/0026-server-feature-switches.md). Cách tắt và
+bật lại: [hướng dẫn vận hành](../guide/running.md#tắt-và-bật-lại-một-khu-tính-năng).
+
 ## 7. Job setup: một cờ, không phải profile
 
 `trellis.setup.enabled` (biến `TRELLIS_SETUP_ENABLED`, mặc định `false`) biến app thành job chạy một

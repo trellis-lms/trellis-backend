@@ -1,5 +1,6 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.attempt.view.AnswerResultsView;
 import io.trellis.assessment.application.attempt.view.AttemptReceiptView;
@@ -22,6 +23,7 @@ import io.trellis.assessment.domain.attempt.model.AttemptClient;
 import io.trellis.assessment.web.rest.dto.attempts.AnswerRequest;
 import io.trellis.assessment.web.rest.dto.attempts.LeaveRequest;
 import io.trellis.assessment.web.rest.dto.link.CreateGuestRequest;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -45,6 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
  * REST for a guest, who has no account: every route is public and reaches only what the code and
  * the guest's key open. The key travels in a header, never in an address.
  */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @PublicEndpoint
 @RequestMapping("/api/guest/exam-links/{code}")

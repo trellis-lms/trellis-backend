@@ -66,6 +66,21 @@ class ConfigurationProfilesTest {
   }
 
   @ParameterizedTest
+  @CsvSource({
+    "classes,TRELLIS_FEATURE_CLASSES",
+    "exams,TRELLIS_FEATURE_EXAMS",
+    "my-learning,TRELLIS_FEATURE_MY_LEARNING"
+  })
+  void areaSwitchesAreOnUntilTheEnvironmentClosesThem(final String area, final String variable) {
+    // Given
+    val key = "trellis.features." + area + ".enabled";
+
+    // When & Then
+    assertEquals("true", environment("prod").getProperty(key));
+    assertEquals("false", environment("prod", Map.of(variable, "false")).getProperty(key));
+  }
+
+  @ParameterizedTest
   @ValueSource(strings = {"true", "false"})
   void productionSchemaChangesOnlyInTheSetupJob(final String setup) {
     // Given

@@ -1,5 +1,6 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.application.attempt.usecase.DeviceMonitorQuery;
 import io.trellis.assessment.application.attempt.usecase.ListDeviceEventsUseCase;
 import io.trellis.assessment.application.attempt.usecase.ListExamLocksUseCase;
@@ -8,6 +9,7 @@ import io.trellis.assessment.application.attempt.view.ExamLockView;
 import io.trellis.assessment.domain.attempt.model.DeviceEventKind;
 import io.trellis.assessment.web.rest.dto.devices.DeviceEventPage;
 import io.trellis.assessment.web.rest.dto.devices.ExamLockPage;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.CursorPage;
 import java.time.Instant;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** REST for watching exam device locks and conflicts. Recovery is on the paper itself. */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/exam-devices")
 @RequiredArgsConstructor
