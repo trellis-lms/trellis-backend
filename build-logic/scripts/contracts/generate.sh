@@ -49,6 +49,10 @@ if [ -n "$WANT_PYTHON" ]; then
     "datamodel-code-generator==$DATAMODEL_CODE_GENERATOR" "ruff==$RUFF" \
     "mypy==$MYPY" "pydantic[email]==$PYDANTIC"
   "$VENV/bin/python" -m unittest discover -s "$ROOT/contracts/codegen/python" -p 'test_*.py'
+  # Fresh output says nothing about old clients: compare the contract with what main publishes.
+  if [ -n "$MODE" ]; then
+    "$VENV/bin/python" "$ROOT/contracts/codegen/python/check_breaking.py"
+  fi
   "$VENV/bin/python" "$ROOT/contracts/codegen/python/generate.py" $MODE
   "$VENV/bin/python" "$ROOT/contracts/codegen/python/generate_sdk.py" $MODE
   "$VENV/bin/python" "$ROOT/contracts/codegen/python/generate_resources.py" $MODE

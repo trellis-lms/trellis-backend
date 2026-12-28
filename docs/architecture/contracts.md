@@ -11,9 +11,27 @@ Testcontainers and compares the exported API with `contracts/openapi/openapi.jso
 
 `build-logic/scripts/contracts/generate.sh --check` verifies the generated package sources and the
 compiled npm `dist/` using pinned generators, and type-checks the Python package with `mypy --strict`. `./gradlew build` runs it as `checkContractPackages`,
-so it needs uv, node and pnpm. GitHub CI runs it in a job of its own and then compiles `contracts/packages/npm`, builds
+so it needs uv, node, pnpm and `origin/main`. GitHub CI runs it in a job of its own and then compiles `contracts/packages/npm`, builds
 `contracts/packages/python`, checks for changes to committed output, and uploads the resulting
 packages as workflow artifacts.
+
+| Drift | What fails | Where |
+| --- | --- | --- |
+| Code changed, `openapi.json` not exported | `checkApiContracts` | local build, CI on `main` |
+| Generated or packaged file stale or edited by hand | `generate.sh --check` | local build, CI on `main`, release |
+| Change that breaks a client of `main` | `contracts/codegen/python/check_breaking.py`, run by `generate.sh --check` | the same |
+| Web waits for a permission, problem code, flag or path the backend lacks | trellis-web `npm run contracts:check` | web local gate and CI |
+| Web pinned behind or ahead of the deployed backend | trellis-web `npm run contracts:deployed -- <sha>` | release checklist |
+
+CI does not run on pull requests, so the local gate is what stops a change before the merge.
+`check_breaking.py` compares the REST document and the event schemas with the commit where the branch
+left `origin/main` (`--base` or `TRELLIS_CONTRACTS_BASE` names another). An intended break passes
+once the same change adds its entry to [breaking changes](../how/breaking-changes.md).
+
+`openapi.json` also lists every permission name (`PermissionCode`) and problem code (`ProblemCode`)
+the server uses. No field refers to these schemas, so adding a name breaks no client.
+
+Nothing checks trellis-ai's `contracts-snapshot/` or its generated SDK against this repository.
 
 | Package | Contents | Consumer |
 | --- | --- | --- |
