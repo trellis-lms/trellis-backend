@@ -4,7 +4,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.trellis.common.retry.Backoff;
 import io.trellis.platform.events.EventsProperties;
-import io.trellis.platform.events.persistence.*;
+import io.trellis.platform.events.persistence.OutboxEventRepository;
 import io.trellis.platform.events.transport.EventTransport;
 import io.trellis.platform.events.transport.OutboundEvent;
 import io.trellis.platform.events.transport.SendOutcome;

@@ -78,6 +78,8 @@ spotless {
     target("src/**/*.java")
     googleJavaFormat(libs.findVersion("google-java-format").get().requiredVersion)
     removeUnusedImports()
+    // Every type is imported by name: `import x.*;` (static too) fails spotlessCheck.
+    forbidWildcardImports()
     trimTrailingWhitespace()
     endWithNewline()
   }

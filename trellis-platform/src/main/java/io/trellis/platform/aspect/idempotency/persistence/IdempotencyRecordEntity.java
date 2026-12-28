@@ -1,9 +1,15 @@
 package io.trellis.platform.aspect.idempotency.persistence;
 
 import io.trellis.platform.aspect.idempotency.IdempotencyStore;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
 import java.time.Instant;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "idempotency_record")

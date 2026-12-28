@@ -1,7 +1,7 @@
 package io.trellis.platform.events.consumer;
 
 import io.micrometer.core.instrument.MeterRegistry;
-import io.trellis.platform.events.persistence.*;
+import io.trellis.platform.events.persistence.ProcessedEventRepository;
 import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

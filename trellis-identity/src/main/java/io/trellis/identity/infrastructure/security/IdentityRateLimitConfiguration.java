@@ -3,7 +3,8 @@ package io.trellis.identity.infrastructure.security;
 import io.trellis.identity.api.security.IdentityRateLimitPolicies;
 import io.trellis.platform.aspect.ratelimit.RateLimitPolicy;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.*;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 public class IdentityRateLimitConfiguration {

@@ -1,6 +1,6 @@
 package io.trellis.platform.events.outbox;
 
-import io.trellis.platform.events.persistence.*;
+import io.trellis.platform.events.persistence.OutboxEventEntity;
 import java.time.Instant;
 import java.util.UUID;
 

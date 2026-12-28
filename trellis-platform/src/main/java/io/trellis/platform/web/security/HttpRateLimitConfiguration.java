@@ -1,6 +1,8 @@
 package io.trellis.platform.web.security;
 
-import io.trellis.platform.aspect.ratelimit.*;
+import io.trellis.platform.aspect.ratelimit.RateLimitEngine;
+import io.trellis.platform.aspect.ratelimit.RateLimitPolicies;
+import io.trellis.platform.aspect.ratelimit.RateLimitPolicy;
 import io.trellis.platform.web.WebFilterOrder;
 import io.trellis.platform.web.context.RequestContextFactory;
 import io.trellis.platform.web.error.ProblemResponseWriter;
@@ -9,7 +11,8 @@ import lombok.Getter;
 import lombok.experimental.Accessors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
-import org.springframework.context.annotation.*;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;

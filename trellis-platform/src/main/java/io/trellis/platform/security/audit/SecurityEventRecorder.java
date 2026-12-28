@@ -3,11 +3,13 @@ package io.trellis.platform.security.audit;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
-import io.trellis.platform.security.audit.persistence.*;
+import io.trellis.platform.security.audit.persistence.SecurityEventEntity;
+import io.trellis.platform.security.audit.persistence.SecurityEventRepository;
 import java.time.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.transaction.*;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Fixed allowlist schema. Failure records survive the rejected business transaction. */
