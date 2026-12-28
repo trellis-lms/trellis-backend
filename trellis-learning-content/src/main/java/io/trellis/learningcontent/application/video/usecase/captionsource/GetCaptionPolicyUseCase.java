@@ -2,7 +2,9 @@ package io.trellis.learningcontent.application.video.usecase.captionsource;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.port.CaptionSourceRepository;
 import io.trellis.learningcontent.application.video.view.CaptionPolicyView;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetCaptionPolicyUseCase {
   private final CaptionSourceRepository repository;
 
+  @SecurityAudited(value = SecurityAction.WORKER_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = VideoPermissions.RECORD)
   @Transactional(readOnly = true)
   @Observed(name = "video.caption.source.policy")

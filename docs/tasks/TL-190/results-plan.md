@@ -104,7 +104,7 @@ else as for the class's assignment list; archived classes stay readable):
 | `cardsDue` | Due now; new, suspended and buried cards are not due |
 | `activeStudents` | At least one answer, not undone, in the last 7 days |
 | `retention` | The learner statistic (`GOOD`/`EASY` share of answers on review cards, 30 study days) averaged over students: `LOW` under 70%, `FAIR` under 85%, else `GOOD` |
-| Minimum group | Under 3 students: no figure. `retention` also needs 3 students with such answers |
+| Minimum group | Under 3 students: no figure. `retention` also needs 3 students with such answers. Accepted limit (2026-12-28): two readings around a removal show that student's share ([TL-192](../TL-192/README.md)) |
 | Store | Computed on read in one statement over the existing indexes; no table, no changeset. About 0.6 s warm for 50 students with 2,000 lesson cards each |
 
 Accepted limits: `activeStudents` of 0 or of all students says of each whether they reviewed this week (no

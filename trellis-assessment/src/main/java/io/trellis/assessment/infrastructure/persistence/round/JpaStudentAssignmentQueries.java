@@ -113,7 +113,7 @@ class JpaStudentAssignmentQueries implements StudentAssignmentQueries {
   public CursorPage<HandInPlace> handIns(final Scope scope, final String after, final int limit) {
     final Cursor cursor = after == null ? null : cursors.decode(after);
     final FilteredSelect select =
-        bind(FilteredSelect.from(HAND_INS), scope).seek(NEWEST_HAND_IN_FIRST, cursor, limit);
+        bindHandIns(FilteredSelect.from(HAND_INS), scope).seek(NEWEST_HAND_IN_FIRST, cursor, limit);
     final NativeQuery<?> query =
         entityManager
             .createNativeQuery(select.sql())
@@ -133,7 +133,7 @@ class JpaStudentAssignmentQueries implements StudentAssignmentQueries {
 
   @Override
   public List<Long> handedInRoundIds(final Scope scope) {
-    final FilteredSelect select = bind(FilteredSelect.from(HANDED_IN_ROUNDS), scope);
+    final FilteredSelect select = bindHandIns(FilteredSelect.from(HANDED_IN_ROUNDS), scope);
     final NativeQuery<?> query =
         entityManager
             .createNativeQuery(select.sql())
@@ -148,16 +148,20 @@ class JpaStudentAssignmentQueries implements StudentAssignmentQueries {
     return ids;
   }
 
-  private static FilteredSelect bind(final FilteredSelect select, final Scope scope) {
-    final List<Map.Entry<Long, Instant>> classes = List.copyOf(scope.joinedAt().entrySet());
+  private static FilteredSelect bindHandIns(final FilteredSelect select, final Scope scope) {
     return select
         .bind("studentId", scope.studentId())
+        .bind("overdueBefore", scope.now().minus(ExamAttempt.GRACE));
+  }
+
+  private static FilteredSelect bind(final FilteredSelect select, final Scope scope) {
+    final List<Map.Entry<Long, Instant>> classes = List.copyOf(scope.joinedAt().entrySet());
+    return bindHandIns(select, scope)
         .bind("classIds", classes.stream().map(Map.Entry::getKey).toArray(Long[]::new))
         .bind(
             "joinedAt",
             classes.stream().map(entry -> entry.getValue().toString()).toArray(String[]::new))
         .bind("teacherIds", scope.teacherIds().toArray(Long[]::new))
-        .bind("now", scope.now())
-        .bind("overdueBefore", scope.now().minus(ExamAttempt.GRACE));
+        .bind("now", scope.now());
   }
 }

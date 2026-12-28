@@ -4,8 +4,10 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.Idempotent;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.NotFoundException;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.error.IdentityMessages;
 import io.trellis.identity.api.security.IdentityAuditActions;
@@ -34,6 +36,7 @@ public class RestoreUserUseCase {
   private final UserAdminActionRepository actions;
   private final UserAdminQueries queries;
 
+  @SecurityAudited(value = SecurityAction.USER_ADMIN, recordSuccess = false)
   @RequiresPermission(anyOf = IdentityPermissions.USER_MANAGE)
   @Idempotent(key = "#userId + ':' + #idempotencyKey")
   @Transactional

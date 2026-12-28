@@ -2,8 +2,10 @@ package io.trellis.learningcontent.application.video.usecase.captionsource;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.learningcontent.api.dto.CaptionChangeKind;
 import io.trellis.learningcontent.api.dto.CaptionProvider;
 import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
@@ -31,6 +33,7 @@ public class RemoveProviderKeyUseCase {
   private final CaptionSourcesReader reader;
   private final AuditRecorder auditRecorder;
 
+  @SecurityAudited(value = SecurityAction.CAPTION_SOURCE_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = CaptionSourcePermissions.MANAGE_KEYS)
   @Transactional
   @Observed(name = "video.caption.source.key.remove")

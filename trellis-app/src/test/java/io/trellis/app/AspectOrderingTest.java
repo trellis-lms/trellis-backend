@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
@@ -74,9 +75,21 @@ class AspectOrderingTest {
 
   private final Clock clock;
 
+  private final LockProvider locks;
+
   @BeforeEach
-  void clearJournal() {
-    journal.clear();
+  void watchThisThread() {
+    journal.watch();
+  }
+
+  @Test
+  void aJobUsingTheCollaboratorsOnItsOwnThreadStaysOutOfTheJournal() {
+    // When
+    CompletableFuture.runAsync(() -> locks.tryLock("a-job", Duration.ZERO).orElseThrow().close())
+        .join();
+
+    // Then
+    assertEquals(List.of(), journal);
   }
 
   @Test

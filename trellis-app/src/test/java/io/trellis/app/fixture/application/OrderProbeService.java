@@ -42,6 +42,23 @@ public class OrderProbeService {
   /** Must round-trip through JSON for @Idempotent replay. */
   public record ProbeResult(String key, int journalSize) {}
 
-  /** Shared mutable journal type, kept separate so tests can clear it. */
-  public static final class Journal extends CopyOnWriteArrayList<String> {}
+  /**
+   * What one thread did with the recorded collaborators. Scheduled jobs of the same context use
+   * them too, on their own threads, and a job that began before a test would otherwise finish in
+   * it.
+   */
+  public static final class Journal extends CopyOnWriteArrayList<String> {
+    private volatile Thread watched;
+
+    /** Starts afresh, recording the calling thread only. */
+    public void watch() {
+      watched = Thread.currentThread();
+      clear();
+    }
+
+    @Override
+    public boolean add(final String step) {
+      return Thread.currentThread() == watched && super.add(step);
+    }
+  }
 }

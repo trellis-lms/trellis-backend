@@ -9,6 +9,7 @@ import io.trellis.assessment.api.dto.AssignmentGroup;
 import io.trellis.assessment.api.dto.AssignmentKind;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundSeatEntry;
+import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.application.link.port.LinkRepository;
 import io.trellis.assessment.application.round.port.HandInPlace;
@@ -45,6 +46,9 @@ import org.springframework.stereotype.Service;
  * given to the active members of its classes, or to the chosen students still in one of the
  * teacher's classes; someone who joined after it closed does not see it, unless it already kept
  * something about them. Drafts and cancelled rounds are never shown.
+ *
+ * <p>Leaving or being removed from a class takes the round away but not the papers already handed
+ * in: the round is then there to read them and their results from, and for nothing else.
  */
 @Service
 @RequiredArgsConstructor
@@ -111,12 +115,40 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   @Override
   @RequiresFeature(flag = AssessmentFeatureFlags.EXAMS, fallback = "noItems")
   public List<AssignmentItem> itemsOf(final Long studentId, final List<Long> ids) {
-    final Seen seen = seenBy(studentId, joined -> roundRepository.findAllById(ids));
+    final Seen seen = seenBy(studentId, joined -> roundRepository.findAllById(ids), false);
     return lines.of(
         Taker.student(studentId),
         seen.rounds().stream().map(seen::of).toList(),
         seen::classOf,
         seen.now());
+  }
+
+  /**
+   * The lines behind the student's results, in the order given. Each of {@code ids} must hold a
+   * paper the student handed in, and only what a result says of a line may be read from them: a
+   * round the student no longer sees is among them.
+   */
+  @RequiresFeature(flag = AssessmentFeatureFlags.EXAMS, fallback = "noItems")
+  public List<AssignmentItem> handedInItemsOf(final Long studentId, final List<Long> ids) {
+    final Seen seen = seenBy(studentId, joined -> notCancelled(ids), true);
+    return lines.of(
+        Taker.student(studentId),
+        seen.rounds().stream().map(seen::of).toList(),
+        seen::classOf,
+        seen.now());
+  }
+
+  /** The round a paper the student handed in is read from. */
+  public Optional<SeenRound> findHandedIn(final Long studentId, final Long roundId) {
+    final Seen seen = seenBy(studentId, joined -> notCancelled(List.of(roundId)), true);
+    return seen.rounds().stream().findFirst().map(seen::of);
+  }
+
+  /** A cancelled round is nobody's to read, a member's included. */
+  private List<ExamRound> notCancelled(final List<Long> ids) {
+    return roundRepository.findAllById(ids).stream()
+        .filter(round -> round.state() != RoundState.CANCELLED)
+        .toList();
   }
 
   @Override
@@ -181,14 +213,19 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   }
 
   private Seen seenBy(final Long studentId) {
-    return seenBy(studentId, joined -> roundRepository.givenTo(studentId, joined));
+    return seenBy(studentId, joined -> roundRepository.givenTo(studentId, joined), false);
   }
 
   /**
    * @param candidates the rounds to look at, given the student's classes; those not shown to the
    *     student are left out
+   * @param handedIn the candidates hold a paper the student handed in: those no longer shown are
+   *     kept for that paper and its result to be read
    */
-  private Seen seenBy(final Long studentId, final Function<Set<Long>, List<ExamRound>> candidates) {
+  private Seen seenBy(
+      final Long studentId,
+      final Function<Set<Long>, List<ExamRound>> candidates,
+      final boolean handedIn) {
     final Map<Long, Instant> joinedAt = joinedAtOf(studentId);
     final Map<Long, ClassHead> heads = classRoster.classes(joinedAt.keySet());
     final Set<Long> teachers = ownersOf(heads);
@@ -208,7 +245,8 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
           round.settings().audience() == RoundAudience.STUDENTS
               || row != null
               || openedTo(round, joinedAt, now);
-      if (linked || (invited && shownToInvited)) {
+      final boolean shown = linked || (invited && shownToInvited);
+      if (shown || handedIn) {
         visible.add(round);
       }
       if (linked && !invited) {

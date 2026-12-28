@@ -25,6 +25,6 @@ public class GetAttemptResultUseCase {
   @Transactional
   @Observed(name = "attempt.result")
   public AttemptResultView execute(final RequestContext ctx, final String id) {
-    return papers.result(ctx, paperAccess.requireOwn(ctx, id));
+    return papers.result(ctx, paperAccess.requireReadable(ctx, id));
   }
 }

@@ -2,10 +2,12 @@ package io.trellis.app.platform.application.usecase.security;
 
 import io.trellis.app.platform.application.support.OccurredRange;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.CursorPage;
 import io.trellis.common.page.PageSize;
 import io.trellis.common.security.PlatformPermissions;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.platform.security.audit.SecurityEventFilter;
 import io.trellis.platform.security.audit.SecurityEventRecord;
 import io.trellis.platform.security.audit.SecurityEventStore;
@@ -23,6 +25,7 @@ public class SearchSecurityEventsUseCase {
 
   private final SecurityEventStore securityEventStore;
 
+  @SecurityAudited(value = SecurityAction.AUDIT_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = PlatformPermissions.AUDIT_READ)
   @Transactional(readOnly = true)
   public CursorPage<SecurityEventRecord> execute(

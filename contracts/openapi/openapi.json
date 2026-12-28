@@ -22023,7 +22023,13 @@
                 "AUTHENTICATE",
                 "REFRESH_REPLAY",
                 "PREVIEW_START",
-                "USER_ADMIN"
+                "USER_ADMIN",
+                "AUDIT_ACCESS",
+                "DATA_EXPORT",
+                "PLATFORM_ADMIN",
+                "CAPTION_SOURCE_ACCESS",
+                "VIDEO_MODERATION",
+                "WORKER_ACCESS"
               ],
               "type": "string"
             }

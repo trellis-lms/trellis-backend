@@ -3,6 +3,9 @@
 Jira: [TL-116](https://tama-nguyen.atlassian.net/browse/TL-116)
 Observed 2026-11-28: Jira **To Do**; repository evidence records implemented validation and checks.
 
+2026-12-28: scope, revocation and database-change behaviour verified for the release; evidence in
+[TL-192](../TL-192/README.md), rules F and G.
+
 ## Impact index
 
 | Document | Purpose and status | Affected areas | Relevant commits |

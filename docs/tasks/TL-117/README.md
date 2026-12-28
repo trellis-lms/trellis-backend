@@ -3,6 +3,9 @@
 Jira: [TL-117](https://tama-nguyen.atlassian.net/browse/TL-117)
 Observed 2026-11-28: Jira **To Do**; several repository remediation phases are already implemented.
 
+2026-12-28: permission reads and security audit verified for the release; refused restores, exports
+and administrative calls are now recorded. Evidence in [TL-192](../TL-192/README.md), rules G and H.
+
 ## Impact index
 
 | Document | Purpose and status | Affected areas | Relevant commits |

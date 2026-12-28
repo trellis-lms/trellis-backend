@@ -19,5 +19,15 @@ public enum SecurityAction {
   AUTHENTICATE,
   REFRESH_REPLAY,
   PREVIEW_START,
-  USER_ADMIN
+  USER_ADMIN,
+  /** Reading the audit log, the security events or their settings. */
+  AUDIT_ACCESS,
+  /** Taking records out as a file. */
+  DATA_EXPORT,
+  /** Platform settings and operations: sign-in methods, maintenance, replay and rebuild. */
+  PLATFORM_ADMIN,
+  CAPTION_SOURCE_ACCESS,
+  VIDEO_MODERATION,
+  /** A call only a background worker may make. */
+  WORKER_ACCESS
 }

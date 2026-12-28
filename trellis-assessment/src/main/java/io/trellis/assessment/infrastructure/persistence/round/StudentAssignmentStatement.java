@@ -100,26 +100,28 @@ final class StudentAssignmentStatement {
       """;
 
   /**
-   * Each visible round with its last handed-in paper: an overdue one was handed in by the clock.
+   * Each round the student handed a paper in to, with the last one: an overdue one was handed in by
+   * the clock. Cancelled rounds are left out; having left the class since does not matter, so this
+   * does not start from VISIBLE.
    *
-   * <p>Java twin: ExamAttempt.asOf and the last handed-in paper in AssignmentLines.lineOf.
-   * ExamListRulesTest compares the two.
+   * <p>Java twin: StudentRounds.handedInItemsOf, ExamAttempt.asOf and the last handed-in paper in
+   * AssignmentLines.lineOf. ExamListRulesTest compares the two.
    */
   static final String HAND_INS =
-      VISIBLE
-          + """
-            ,
-      hand_ins AS (
-        SELECT v.id, paper.handed_in_at
-          FROM visible v
+      """
+      WITH hand_ins AS (
+        SELECT r.id, paper.handed_in_at
+          FROM exam_round r
          CROSS JOIN LATERAL (
            SELECT CASE WHEN a.state = 'RUNNING' THEN a.deadline_at
                        ELSE a.handed_in_at END AS handed_in_at
              FROM exam_attempt a
-            WHERE a.round_id = v.id AND a.student_id = :studentId
+            WHERE a.round_id = r.id AND a.student_id = :studentId
               AND (a.state <> 'RUNNING' OR a.deadline_at < :overdueBefore)
             ORDER BY a.id DESC
-            LIMIT 1) paper)
+            LIMIT 1) paper
+         WHERE r.state NOT IN ('DRAFT', 'CANCELLED')
+           AND r.id IN (SELECT t.round_id FROM exam_attempt t WHERE t.student_id = :studentId))
       """;
 
   private StudentAssignmentStatement() {}

@@ -7,9 +7,11 @@ import io.trellis.app.platform.application.support.MaintenanceStateCache;
 import io.trellis.app.platform.application.view.MaintenanceStatus;
 import io.trellis.app.platform.domain.maintenance.MaintenanceSetting;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.ActorIds;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.PlatformPermissions;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.platform.aspect.audit.AuditEntry;
 import io.trellis.platform.aspect.audit.AuditRecorder;
 import java.time.Clock;
@@ -37,6 +39,7 @@ public class UpdateMaintenanceUseCase {
   private final AuditRecorder auditRecorder;
   private final Clock clock;
 
+  @SecurityAudited(value = SecurityAction.PLATFORM_ADMIN, recordSuccess = false)
   @RequiresPermission(anyOf = PlatformPermissions.MAINTENANCE_MANAGE)
   @Transactional
   @Observed(name = "platform.maintenance.update")

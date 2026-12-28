@@ -37,9 +37,9 @@ public class OpsController {
   }
 
   @GetMapping("/read-models")
-  List<String> readModels() {
+  List<String> readModels(final RequestContext ctx) {
     gate.check();
-    return operations.readModelNames();
+    return operations.readModelNames(ctx);
   }
 
   @PostMapping("/read-models/{name}/rebuild")

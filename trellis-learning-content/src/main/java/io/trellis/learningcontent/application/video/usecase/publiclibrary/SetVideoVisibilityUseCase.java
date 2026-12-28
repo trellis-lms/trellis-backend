@@ -3,7 +3,9 @@ package io.trellis.learningcontent.application.video.usecase.publiclibrary;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.RequiresPermission;
+import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
+import io.trellis.common.security.SecurityAction;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.security.PublicVideoPermissions;
@@ -31,6 +33,7 @@ public class SetVideoVisibilityUseCase {
   private final ValidationPipeline<SetVideoVisibilityCommand> validationPipeline;
   private final Clock clock;
 
+  @SecurityAudited(value = SecurityAction.VIDEO_MODERATION, recordSuccess = false)
   @RequiresPermission(anyOf = PublicVideoPermissions.MODERATE)
   @Transactional
   @Audited(action = AUDIT_ACTION, aggregateType = "PublicVideo", aggregateId = "#videoIdText")
