@@ -192,12 +192,17 @@ java -jar /path/to/trellis-app.jar
 
 **Không dùng chuỗi `'<...>'` làm cấu hình thật.** Việc set secret trực tiếp bằng shell export chỉ để minh họa tên biến; production nên dùng secret store/Kubernetes Secret/CI secret injection với kiểm soát truy cập phù hợp.
 
+Profile `prod` dừng ngay khi khởi động và liệt kê mọi biến bắt buộc còn thiếu hoặc để trống
+(`ProductionSettingsCheck`; tài khoản SMTP, link và người gửi do `ProductionMailGuard` kiểm, mục 6.4). Khi `TRELLIS_FEATURE_VIDEO_TRANSCRIPTS` bật thì `TRELLIS_EVENTS_TRANSPORT` phải là
+`kafka` (transcript do worker đọc broker tạo ra), nếu không cũng dừng ngay. Danh sách đầy đủ kèm giải thích: `build-logic/deploy/.env.example`; cách
+triển khai: [delivery](delivery.md#production-on-one-server).
+
 ### 6.1 Những giá trị phải quyết định trước khi deploy
 
 | Property | Hành vi bản YAML `prod` hiện tại | Việc cần xác nhận |
 | --- | --- | --- |
 | `trellis.events.transport` | `${TRELLIS_EVENTS_TRANSPORT}`, bắt buộc | Nếu nhiều instance/cần event streaming, phải cấu hình Kafka có chủ đích |
-| `trellis.rate-limit.store` | `${TRELLIS_RATE_LIMIT_STORE:memory}` | Nếu cần rate limit toàn cluster, cấu hình Redis |
+| `trellis.rate-limit.store` | `${TRELLIS_RATE_LIMIT_STORE:redis}` | `prod` chỉ chạy với Redis (ADR 0005) |
 | `spring.kafka.bootstrap-servers` | `${TRELLIS_KAFKA_BOOTSTRAP:}` | Cấp endpoint khi transport Kafka |
 | `trellis.rate-limit.redis.uri` | `${TRELLIS_REDIS_URI:}` | Cấp Redis URI khi store Redis |
 | `trellis.security.issuer-uri` | Có fallback đến Spring OAuth2 issuer property, sau đó có thể rỗng | Bảo đảm issuer hợp lệ / authentication được cấu hình đúng |

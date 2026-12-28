@@ -1,0 +1,158 @@
+#!/bin/sh
+# After a deploy: health, version, sign-in methods, feature switches, migrations, and the event path
+# (broker, the workers behind video study, dead letters).
+# Run on the server, from anywhere; needs docker compose and curl. Exit 0 = every check passed.
+#
+#   build-logic/deploy/smoke.sh
+#
+# TRELLIS_ENV_FILE (default: .env beside this script), TRELLIS_SMOKE_URL (default:
+# https://$TRELLIS_API_DOMAIN), TRELLIS_SMOKE_CURL_OPTS (extra curl options, for a rehearsal).
+set -u
+
+DIR=$(cd "$(dirname "$0")" && pwd)
+ENV_FILE="${TRELLIS_ENV_FILE:-$DIR/.env}"
+[ -r "$ENV_FILE" ] || { echo "cannot read $ENV_FILE" >&2; exit 2; }
+
+setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
+compose() { docker compose --env-file "$ENV_FILE" -f "$DIR/compose.prod.yml" "$@"; }
+
+URL="${TRELLIS_SMOKE_URL:-https://$(setting TRELLIS_API_DOMAIN)}"
+failures=0
+
+ok() { echo "ok    $1"; }
+bad() { echo "FAIL  $1"; failures=$((failures + 1)); }
+
+# shellcheck disable=SC2086
+public() { curl --silent --show-error --max-time 8 ${TRELLIS_SMOKE_CURL_OPTS:-} "$@"; }
+inside() { compose exec -T backend curl --silent --fail --max-time 8 "http://127.0.0.1:8081$1"; }
+sql() { compose exec -T postgres psql -X -At -U trellis -d trellis -c "$1" | tr -d '\r'; }
+
+if inside /actuator/health/readiness | grep -q '"UP"'; then
+  ok "backend ready (database reachable)"
+else
+  bad "backend is not ready"
+fi
+
+version=$(inside /actuator/info | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')
+container=$(compose ps -q backend)
+image=$(docker inspect --format '{{.Config.Image}}' "$container" 2>/dev/null)
+if [ -n "$version" ] && [ "${image##*:}" = "$(setting TRELLIS_VERSION)" ]; then
+  ok "version $version, image $image"
+else
+  bad "version '$version', image '$image', expected tag '$(setting TRELLIS_VERSION)'"
+fi
+
+config=$(public --fail "$URL/api/app-config")
+if [ -z "$config" ]; then
+  bad "no answer from $URL/api/app-config through the proxy"
+else
+  methods=$(printf '%s' "$config" | sed -n 's/.*"authMethods":{\([^}]*\)}.*/\1/p')
+  case "$methods" in
+    *true*) ok "sign-in methods: $methods" ;;
+    *) bad "no usable sign-in method: $methods" ;;
+  esac
+  for pair in videoTranscripts:TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:false \
+    classes:TRELLIS_FEATURE_CLASSES:true exams:TRELLIS_FEATURE_EXAMS:true \
+    myLearning:TRELLIS_FEATURE_MY_LEARNING:true; do
+    flag=${pair%%:*}
+    rest=${pair#*:}
+    want=$(setting "${rest%:*}")
+    want=${want:-${rest##*:}}
+    if printf '%s' "$config" | grep -q "\"$flag\":$want"; then
+      ok "switch $flag=$want"
+    else
+      bad "switch $flag is not $want"
+    fi
+  done
+fi
+
+code=$(public -o /dev/null -w '%{http_code}' "$URL/actuator/health")
+case "$code" in
+  200) bad "management endpoints are public" ;;
+  000) bad "the proxy does not answer" ;;
+  *) ok "management endpoints are not public ($code)" ;;
+esac
+
+# Applied changesets against the changesets inside the running image.
+expected=$(compose exec -T backend sh -c \
+  'cat $(find /app/BOOT-INF/classes/db/changelog/schema -name "*.sql") | grep -c "^--changeset "' \
+  | tr -d '\r')
+applied=$(sql "select count(*) from databasechangelog")
+locked=$(sql "select count(*) from databasechangeloglock where locked")
+if [ -n "$expected" ] && [ "${applied:-0}" -ge "$expected" ] && [ "$locked" = 0 ]; then
+  ok "migrations: $applied applied, $expected in this image, not locked"
+else
+  bad "migrations: ${applied:-?} applied, ${expected:-?} in this image, locks ${locked:-?}"
+fi
+
+# The event path. Kafka's tools start a JVM inside the broker's memory limit, so give them little.
+kafka() {
+  tool=$1
+  shift
+  compose exec -T -e KAFKA_HEAP_OPTS=-Xmx96m kafka "/opt/kafka/bin/$tool" \
+    --bootstrap-server kafka:29092 "$@" 2>/dev/null
+}
+
+groups=$(kafka kafka-consumer-groups.sh --describe --all-groups --state)
+# group, then what users lose while it has no member.
+member() {
+  count=$(printf '%s\n' "$groups" | awk -v g="$1" '$1 == g { print $NF }')
+  if [ "${count:-0}" -gt 0 ] 2>/dev/null; then
+    ok "consumer $1"
+  else
+    bad "consumer $1 has no member: $2"
+  fi
+}
+# A worker too big for the server may be left out, but only by name.
+model_member() {
+  case " $(setting TRELLIS_SMOKE_WORKERS_OFF) " in
+    *" $1 "*) echo "warn  $1 is off on purpose: $2" ;;
+    *) member "$1" "$2 (add it to COMPOSE_PROFILES)" ;;
+  esac
+}
+if [ -z "$groups" ]; then
+  bad "the broker does not answer, or nothing consumes from it: no event is delivered"
+else
+  ok "broker reachable"
+  member trellis.notification-inbox-delivery "notifications never reach an inbox"
+  member trellis.learning-content-practice-study-day "practice does not count towards study days"
+  if [ "$(setting TRELLIS_FEATURE_VIDEO_TRANSCRIPTS)" = true ]; then
+    member video-transcript "every new video waits for its transcript forever"
+    member video-translation "translations are never answered"
+    member transcript-readings "furigana and pinyin never appear"
+    model_member video-public-sort "no video is ever listed publicly"
+    model_member word-topics "saved words get no topic"
+  fi
+fi
+
+# Records waiting in a dead-letter topic: end offset less start offset of each partition.
+offsets() { kafka kafka-get-offsets.sh --topic '.*\.dlq' --time "$1" | tr -d '\r'; }
+latest=$(offsets -1)
+earliest=$(offsets -2)
+if [ -n "$latest" ] && [ -n "$earliest" ]; then
+  dead=$({ printf '%s\n' "$earliest"; echo --; printf '%s\n' "$latest"; } | awk -F: '
+    $0 == "--" { later = 1; next }
+    !later { start[$1 ":" $2] = $3; next }
+    $3 > start[$1 ":" $2] { n[$1] += $3 - start[$1 ":" $2] }
+    END { for (t in n) printf "%s=%d ", t, n[t] }')
+  if [ -z "$dead" ]; then
+    ok "no dead letters"
+  else
+    bad "dead letters: $dead"
+  fi
+else
+  bad "cannot read the dead-letter topics"
+fi
+failed=$(sql "select count(*) from outbox_event where status = 'FAILED'")
+if [ "$failed" = 0 ]; then
+  ok "no outbox row given up on"
+else
+  bad "outbox rows the broker refused: ${failed:-?}"
+fi
+
+if [ "$failures" -eq 0 ]; then
+  echo "smoke: passed"
+else
+  echo "smoke: $failures check(s) FAILED"
+  exit 1
+fi

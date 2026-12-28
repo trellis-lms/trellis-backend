@@ -1,0 +1,48 @@
+# TLS proxy of the backend. No access log: a WebSocket ticket travels in a request header.
+{
+	email {$TRELLIS_ACME_EMAIL}
+	servers {
+		# The web app calls from its host's addresses and names the real client in X-Forwarded-For.
+		# That name is believed from these ranges only.
+		trusted_proxies static {$TRELLIS_WEB_PROXY_CIDRS}
+		trusted_proxies_strict
+		# No write timeout: live streams and WebSockets stay open for hours.
+		timeouts {
+			read_header 10s
+			read_body 60s
+			idle 2m
+		}
+	}
+}
+
+{$TRELLIS_API_DOMAIN} {
+	# The backend sees plain HTTP from here, so it cannot add this itself.
+	header Strict-Transport-Security "max-age=31536000"
+
+	# The largest body the backend accepts; pictures go straight to object storage.
+	request_body {
+		max_size 8MB
+	}
+
+	# Not compressed: the live stream (every event must leave at once) and token responses.
+	@compressible not path /api/notification-inbox/stream /api/auth/* /ws/*
+	encode @compressible zstd gzip
+
+	reverse_proxy backend:8080 {
+		header_up X-Forwarded-For {client_ip}
+		# The workers' trusted-service headers are for the internal network only.
+		header_up -X-Internal-Key
+		header_up -X-User-Id
+		# Holds a request while the backend restarts; only a failed connect is retried for writes.
+		lb_try_duration 20s
+		lb_try_interval 500ms
+		# A proxy reload keeps open WebSockets for this long.
+		stream_close_delay 5m
+		transport http {
+			dial_timeout 3s
+			# Below Tomcat's 20 s, so a connection Tomcat is closing is never reused.
+			keepalive 15s
+			response_header_timeout 60s
+		}
+	}
+}

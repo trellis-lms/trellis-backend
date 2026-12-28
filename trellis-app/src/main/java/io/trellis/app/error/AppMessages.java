@@ -34,6 +34,13 @@ public final class AppMessages {
   public static final String SETUP_ENABLED_NOT_BOOLEAN =
       "TRELLIS_SETUP_ENABLED must be true or false";
 
+  public static final String PRODUCTION_SETTINGS_MISSING =
+      "Production settings are missing or blank: %s";
+
+  public static final String PRODUCTION_VIDEO_NEEDS_KAFKA =
+      "TRELLIS_FEATURE_VIDEO_TRANSCRIPTS is on but TRELLIS_EVENTS_TRANSPORT is not kafka: transcripts "
+          + "are made by workers that read the broker, so no video would ever get one";
+
   public static final class Fields {
     public static final String CLOCK = "clock";
     public static final String HTTP = "http";

@@ -1,0 +1,403 @@
+# Production on one server: TLS proxy, backend, PostgreSQL, the Redis the prod profile requires for
+# rate limiting (ADR 0005), a single-node Kafka and the trellis-ai workers behind video study. Exactly
+# one backend instance runs. Settings come from `.env` beside this file (see .env.example); server
+# size, limits and tuning are explained in docs/architecture/delivery.md.
+#
+# The two workers that load an embedding model (about 3.5 GB of memory each at the peak) are in the
+# profiles `public-sort` and `word-topics`; COMPOSE_PROFILES=models in .env turns both on.
+#
+#   docker compose -f build-logic/deploy/compose.prod.yml up -d --wait
+
+name: ${TRELLIS_COMPOSE_PROJECT:-trellis-prod}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-hardening: &hardening
+  logging: *logging
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+
+x-backend-env: &backend-env
+  TRELLIS_PROFILE: prod
+  TZ: UTC
+  TRELLIS_DB_URL: jdbc:postgresql://postgres:5432/trellis
+  TRELLIS_DB_USER: trellis
+  TRELLIS_DB_PASSWORD: ${TRELLIS_DB_PASSWORD:?set TRELLIS_DB_PASSWORD in .env}
+  TRELLIS_DB_POOL_SIZE: ${TRELLIS_DB_POOL_SIZE:-16}
+  # The workers only receive events through the broker, so neither is a setting of .env.
+  TRELLIS_EVENTS_TRANSPORT: kafka
+  TRELLIS_KAFKA_BOOTSTRAP: kafka:29092
+  # Lets a caller act as any user; only the workers hold it and Caddy drops it from outside.
+  TRELLIS_INTERNAL_KEY: ${TRELLIS_INTERNAL_KEY:?set TRELLIS_INTERNAL_KEY in .env}
+  TRELLIS_RATE_LIMIT_STORE: redis
+  TRELLIS_REDIS_URI: redis://redis:6379/0
+  TRELLIS_RATE_LIMIT_NAMESPACE: ${TRELLIS_RATE_LIMIT_NAMESPACE:?set TRELLIS_RATE_LIMIT_NAMESPACE in .env}
+  TRELLIS_RATE_LIMIT_KEY_SECRET: ${TRELLIS_RATE_LIMIT_KEY_SECRET:?set TRELLIS_RATE_LIMIT_KEY_SECRET in .env}
+  # Only Caddy reaches the backend, and Caddy overwrites X-Forwarded-For with the client it resolved.
+  TRELLIS_RATE_LIMIT_TRUSTED_PROXIES: ${TRELLIS_EDGE_SUBNET:-172.31.250.0/24}
+  TRELLIS_CURSOR_SECRET: ${TRELLIS_CURSOR_SECRET:?set TRELLIS_CURSOR_SECRET in .env}
+  TRELLIS_ASSESSMENT_ANSWER_KEYS: ${TRELLIS_ASSESSMENT_ANSWER_KEYS:?set TRELLIS_ASSESSMENT_ANSWER_KEYS in .env}
+  TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID: ${TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID:-v1}
+  TRELLIS_ASSESSMENT_DEVICE_PEPPER: ${TRELLIS_ASSESSMENT_DEVICE_PEPPER:?set TRELLIS_ASSESSMENT_DEVICE_PEPPER in .env}
+  TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS: ${TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS:?set TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS in .env}
+  TRELLIS_PROVIDER_KEY_ACTIVE_ID: ${TRELLIS_PROVIDER_KEY_ACTIVE_ID:-v1}
+  TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY: ${TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY:?set TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY in .env}
+  TRELLIS_IDENTITY_MAIL_FROM: ${TRELLIS_IDENTITY_MAIL_FROM:?set TRELLIS_IDENTITY_MAIL_FROM in .env}
+  TRELLIS_IDENTITY_VERIFY_EMAIL_URI: ${TRELLIS_IDENTITY_VERIFY_EMAIL_URI:?set TRELLIS_IDENTITY_VERIFY_EMAIL_URI in .env}
+  TRELLIS_IDENTITY_BREAK_GLASS_EMAILS: ${TRELLIS_IDENTITY_BREAK_GLASS_EMAILS:-}
+  TRELLIS_SMTP_HOST: ${TRELLIS_SMTP_HOST:?set TRELLIS_SMTP_HOST in .env}
+  TRELLIS_SMTP_PORT: ${TRELLIS_SMTP_PORT:-587}
+  TRELLIS_SMTP_USERNAME: ${TRELLIS_SMTP_USERNAME:?set TRELLIS_SMTP_USERNAME in .env}
+  TRELLIS_SMTP_PASSWORD: ${TRELLIS_SMTP_PASSWORD:?set TRELLIS_SMTP_PASSWORD in .env}
+  # No Keycloak: native accounts and Google only.
+  TRELLIS_EXTERNAL_JWT_ENABLED: "false"
+  # Google sign-in: client id, secret and redirect URIs together, or all blank to leave it off.
+  TRELLIS_GOOGLE_CLIENT_ID: ${TRELLIS_GOOGLE_CLIENT_ID:-}
+  TRELLIS_GOOGLE_CLIENT_SECRET: ${TRELLIS_GOOGLE_CLIENT_SECRET:-}
+  TRELLIS_GOOGLE_REDIRECT_URIS: ${TRELLIS_GOOGLE_REDIRECT_URIS:-}
+  TRELLIS_S3_ENDPOINT: ${TRELLIS_S3_ENDPOINT:?set TRELLIS_S3_ENDPOINT in .env}
+  TRELLIS_S3_PUBLIC_ENDPOINT: ${TRELLIS_S3_PUBLIC_ENDPOINT:-}
+  TRELLIS_S3_REGION: ${TRELLIS_S3_REGION:-auto}
+  TRELLIS_S3_BUCKET: ${TRELLIS_S3_BUCKET:?set TRELLIS_S3_BUCKET in .env}
+  TRELLIS_S3_ACCESS_KEY: ${TRELLIS_S3_ACCESS_KEY:?set TRELLIS_S3_ACCESS_KEY in .env}
+  TRELLIS_S3_SECRET_KEY: ${TRELLIS_S3_SECRET_KEY:?set TRELLIS_S3_SECRET_KEY in .env}
+  TRELLIS_S3_CORS_ORIGINS: ${TRELLIS_APP_ORIGIN:?set TRELLIS_APP_ORIGIN in .env}
+  # Browsers connect to the backend itself for live challenges, from the web app's origin.
+  TRELLIS_LIVE_CHALLENGE_ORIGINS: ${TRELLIS_APP_ORIGIN:?set TRELLIS_APP_ORIGIN in .env}
+  TRELLIS_LIVE_CHALLENGE_PUBLIC_URL: wss://${TRELLIS_API_DOMAIN:?set TRELLIS_API_DOMAIN in .env}
+  TRELLIS_FEATURE_VIDEO_TRANSCRIPTS: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:?set TRELLIS_FEATURE_VIDEO_TRANSCRIPTS in .env}
+  TRELLIS_FEATURE_CLASSES: ${TRELLIS_FEATURE_CLASSES:-true}
+  TRELLIS_FEATURE_EXAMS: ${TRELLIS_FEATURE_EXAMS:-true}
+  TRELLIS_FEATURE_MY_LEARNING: ${TRELLIS_FEATURE_MY_LEARNING:-true}
+
+x-worker: &worker
+  <<: *hardening
+  pull_policy: never
+  user: "10001:10001"
+  read_only: true
+  tmpfs: ["/tmp:size=64m"]
+  cap_drop: [ALL]
+  # Kafka and the backend on `data`; captions, models and translation providers through `egress`.
+  networks: [data, egress]
+  # Reads the id of the worker's service account, then runs the image's command.
+  entrypoint:
+    - /bin/sh
+    - -c
+    - >-
+      TRELLIS_API_DELEGATED_USER_ID="$$(cat "/ids/$$TRELLIS_WORKER_ACCOUNT")" &&
+      export TRELLIS_API_DELEGATED_USER_ID && exec trellis worker run "$$TRELLIS_WORKER_NAME"
+  healthcheck:
+    test: ["CMD-SHELL", 'trellis worker health "$$TRELLIS_WORKER_NAME"']
+    interval: 30s
+    timeout: 10s
+    retries: 4
+    start_period: 30s
+  stop_grace_period: 30s
+  depends_on:
+    kafka:
+      condition: service_healthy
+    worker-accounts:
+      condition: service_completed_successfully
+    backend:
+      condition: service_healthy
+
+x-worker-env: &worker-env
+  TZ: UTC
+  TRELLIS_ENV: prod
+  TRELLIS_EVENTS_TRANSPORT: kafka
+  TRELLIS_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  TRELLIS_API_URL: http://backend:8080
+  TRELLIS_API_INTERNAL_KEY: ${TRELLIS_INTERNAL_KEY:?set TRELLIS_INTERNAL_KEY in .env}
+  MALLOC_ARENA_MAX: "2"
+
+x-backend-image: &backend-image
+  image: ${TRELLIS_BACKEND_IMAGE:-trellis/backend}:${TRELLIS_VERSION:?set TRELLIS_VERSION in .env}
+  pull_policy: never
+
+services:
+  caddy:
+    <<: *hardening
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      TRELLIS_API_DOMAIN: ${TRELLIS_API_DOMAIN:?set TRELLIS_API_DOMAIN in .env}
+      TRELLIS_ACME_EMAIL: ${TRELLIS_ACME_EMAIL:?set TRELLIS_ACME_EMAIL in .env}
+      TRELLIS_WEB_PROXY_CIDRS: ${TRELLIS_WEB_PROXY_CIDRS:?set TRELLIS_WEB_PROXY_CIDRS in .env}
+    ports:
+      - "${TRELLIS_HTTP_PORT:-80}:80"
+      - "${TRELLIS_HTTPS_PORT:-443}:443"
+      - "${TRELLIS_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+    mem_limit: 128m
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  backend:
+    <<: [*hardening, *backend-image]
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/app/tmp:size=64m,uid=10001,gid=10001"]
+    cap_drop: [ALL]
+    environment:
+      <<: *backend-env
+      JAVA_TOOL_OPTIONS: >-
+        -Xms256m -Xmx${TRELLIS_BACKEND_HEAP:-640m} -XX:MaxDirectMemorySize=96m -XX:ReservedCodeCacheSize=128m -XX:+UseG1GC
+        -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/app/tmp -Dfile.encoding=UTF-8
+    networks: [edge, data]
+    mem_limit: ${TRELLIS_BACKEND_MEMORY:-1152m}
+    # Longer than the 30 s the application waits for running requests.
+    stop_grace_period: 45s
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  setup:
+    <<: *backend-image
+    logging: *logging
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/app/tmp:size=64m,uid=10001,gid=10001"]
+    cap_drop: [ALL]
+    environment:
+      <<: *backend-env
+      TRELLIS_SETUP_ENABLED: "true"
+      TRELLIS_SETUP_KAFKA_TOPICS: "true"
+      TRELLIS_SETUP_S3_BUCKET: ${TRELLIS_SETUP_S3_BUCKET:-false}
+      SPRING_MAIN_WEB_APPLICATION_TYPE: none
+      JAVA_TOOL_OPTIONS: >-
+        -Xmx384m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/app/tmp
+        -Dfile.encoding=UTF-8
+    healthcheck:
+      disable: true
+    networks: [data, egress]
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  postgres:
+    <<: *hardening
+    image: postgres:17.12-alpine3.24@sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f
+    environment:
+      POSTGRES_DB: trellis
+      POSTGRES_USER: trellis
+      POSTGRES_PASSWORD: ${TRELLIS_DB_PASSWORD:?set TRELLIS_DB_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    command:
+      - postgres
+      - -c
+      - max_connections=40
+      - -c
+      - shared_buffers=${TRELLIS_DB_SHARED_BUFFERS:-256MB}
+      - -c
+      - effective_cache_size=${TRELLIS_DB_EFFECTIVE_CACHE_SIZE:-768MB}
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_wal_size=1GB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=100
+      - -c
+      - max_parallel_workers_per_gather=1
+      - -c
+      - jit=off
+      - -c
+      - idle_in_transaction_session_timeout=60s
+      - -c
+      - log_min_duration_statement=1000
+    shm_size: 256m
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [data]
+    mem_limit: ${TRELLIS_DB_MEMORY:-640m}
+    stop_grace_period: 60s
+    healthcheck:
+      # Over TCP: the temporary server of the first initialisation listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U trellis -d trellis"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  redis:
+    <<: *hardening
+    image: redis:8.8.4-alpine3.23@sha256:1273af45b299d2b8b60d0e400d90aa6c2c5b1794f01d6a7ca60ff3ba6e65efb5
+    user: "999:1000"
+    cap_drop: [ALL]
+    # Holds rate-limit buckets only: losing them resets quotas, so nothing is persisted.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "48mb",
+              "--maxmemory-policy", "allkeys-lru"]
+    networks: [data]
+    mem_limit: 96m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # One broker, no replicas: events also stay in the database outbox until it has taken them.
+  kafka:
+    <<: *hardening
+    image: apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
+    cap_drop: [ALL]
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:29092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:29093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: "3"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      # A week or 32 MB per partition, whichever comes first: about 2 GB of disk at the very most.
+      KAFKA_LOG_RETENTION_HOURS: "168"
+      KAFKA_LOG_RETENTION_BYTES: "33554432"
+      KAFKA_LOG_SEGMENT_BYTES: "16777216"
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx${TRELLIS_KAFKA_HEAP:-384m}
+    volumes: [kafka-data:/var/lib/kafka/data]
+    networks: [data]
+    mem_limit: ${TRELLIS_KAFKA_MEMORY:-768m}
+    stop_grace_period: 60s
+    healthcheck:
+      # A port probe: Kafka's own tools start a JVM, too dear to repeat on a small server.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/29092"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  worker-accounts:
+    image: postgres:17.12-alpine3.24@sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f
+    logging: *logging
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    entrypoint: ["/bin/sh", "/worker-accounts.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: trellis
+      PGDATABASE: trellis
+      PGPASSWORD: ${TRELLIS_DB_PASSWORD:?set TRELLIS_DB_PASSWORD in .env}
+    volumes:
+      - ./worker-accounts.sh:/worker-accounts.sh:ro
+      - worker-ids:/ids
+    networks: [data]
+    mem_limit: 64m
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+  worker-video-transcript:
+    <<: *worker
+    image: trellis/worker-video-transcript:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
+    environment:
+      <<: *worker-env
+      TRELLIS_WORKER_NAME: video-transcript
+      TRELLIS_WORKER_ACCOUNT: transcript
+    volumes: ["worker-ids:/ids:ro", "transcript-state:/app/state"]
+    # Peaks near 0.7 GB while punctuating a long automatic track.
+    mem_limit: 1024m
+
+  worker-video-translation:
+    <<: *worker
+    image: trellis/worker-video-transcript:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
+    environment:
+      <<: *worker-env
+      TRELLIS_WORKER_NAME: video-translation
+      TRELLIS_WORKER_ACCOUNT: transcript
+      TRELLIS_GEMINI_API_KEY: ${TRELLIS_GEMINI_API_KEY:-}
+      TRELLIS_ANTHROPIC_API_KEY: ${TRELLIS_ANTHROPIC_API_KEY:-}
+      TRELLIS_OPENAI_API_KEY: ${TRELLIS_OPENAI_API_KEY:-}
+    volumes: ["worker-ids:/ids:ro"]
+    mem_limit: 384m
+
+  worker-transcript-readings:
+    <<: *worker
+    image: trellis/worker-transcript-readings:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
+    environment:
+      <<: *worker-env
+      TRELLIS_WORKER_NAME: transcript-readings
+      TRELLIS_WORKER_ACCOUNT: transcript
+    volumes: ["worker-ids:/ids:ro"]
+    mem_limit: 512m
+
+  worker-video-public-sort:
+    <<: *worker
+    profiles: [models, public-sort]
+    image: trellis/worker-video-public-sort:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
+    environment:
+      <<: *worker-env
+      TRELLIS_WORKER_NAME: video-public-sort
+      TRELLIS_WORKER_ACCOUNT: public-sort
+      # Its language model is unpacked into a temporary file larger than the tmpfs.
+      TMPDIR: /app/state
+    volumes: ["worker-ids:/ids:ro", "model-state:/app/state"]
+    mem_limit: ${TRELLIS_MODEL_WORKER_MEMORY:-4096m}
+
+  worker-word-topics:
+    <<: *worker
+    profiles: [models, word-topics]
+    image: trellis/worker-word-topics:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
+    environment:
+      <<: *worker-env
+      TRELLIS_WORKER_NAME: word-topics
+      TRELLIS_WORKER_ACCOUNT: word-topics
+    volumes: ["worker-ids:/ids:ro", "model-state:/app/state"]
+    mem_limit: ${TRELLIS_MODEL_WORKER_MEMORY:-4096m}
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: ${TRELLIS_EDGE_SUBNET:-172.31.250.0/24}
+  data:
+    internal: true
+  egress:
+
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:
+  kafka-data:
+  worker-ids:
+  transcript-state:
+  # The downloaded embedding model, shared by the two workers that use it.
+  model-state:

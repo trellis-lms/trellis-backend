@@ -2,7 +2,8 @@
 
 GitHub Actions builds and verifies this repository under
 [ADR 0007](../adr/0007-github-build-verification.md). Contract packages are released from tags under
-[ADR 0008](../adr/0008-publish-contract-packages.md); deployment stays deferred.
+[ADR 0008](../adr/0008-publish-contract-packages.md). No workflow deploys; production is deployed by hand,
+see [Production on one server](#production-on-one-server).
 
 ## GitHub Actions
 
@@ -90,6 +91,198 @@ npm view @trellis-lms/contracts@0.1.0-rc.1 --registry https://npm.pkg.github.com
 ```
 
 A broken release is not deleted: mark the GitHub Release with a warning and publish the next patch.
+
+## Production on one server
+
+`build-logic/deploy/` runs everything on one server: `compose.prod.yml` (Caddy, backend, PostgreSQL 17,
+Redis, Kafka, the trellis-ai workers, one-shot `setup` and `worker-accounts`), `Caddyfile`,
+`.env.example` (every setting), `smoke.sh` and `build-workers.sh`. The web app runs elsewhere. Database
+backup is not part of this yet.
+
+- Redis is there because the `prod` profile refuses any other rate-limit store (ADR 0005).
+- One backend instance. Events go through a single-node Kafka (KRaft, no replicas, internal network
+  only). While the broker is down they wait in the database outbox and are sent when it is back.
+- Only Caddy publishes ports (80, 443). Management port 8081 stays inside the container, and Caddy
+  drops `X-Internal-Key` and `X-User-Id` from outside.
+- The `prod` profile stops at once and names every required setting that is missing, and refuses video
+  study without Kafka.
+
+### Workers
+
+| Worker | Consumes | Acts as role | Needs | Without it |
+| --- | --- | --- | --- | --- |
+| `video-transcript` | `video.transcript.requested` | `transcript-worker` | Caption source keys, entered in the admin screens (YouTube alone needs none, and often refuses a server) | Every new video stays pending |
+| `video-translation` | `...translation.requested` | `transcript-worker` | `TRELLIS_GEMINI_API_KEY`, `..._ANTHROPIC_...` or `..._OPENAI_...` | Translation requests stay pending; with no key they answer that translation is not set up |
+| `transcript-readings` | `...readings.requested` | `transcript-worker` | nothing | No furigana or pinyin |
+| `video-public-sort` | `video.public.sort-requested`, `...availability-requested` | `video-sort-worker` | Apify key in the admin screens for availability; model download | No video is ever listed in the public library |
+| `word-topics` | `review.word-saved` | `word-topic-worker` | model download | Saved words have no topic |
+
+`notification-stats` is a sample and is left out. One process runs one worker, so there are five.
+`worker-accounts` creates the three service accounts (no password) and hands their ids to the
+workers. They call `http://backend:8080` with `TRELLIS_INTERNAL_KEY`; caption provider keys are read
+from the backend, never from the workers' environment. The last two workers download
+`Qwen/Qwen3-Embedding-0.6B` (about 1.2 GB, from huggingface.co) once, into the volume `model-state`;
+`video-transcript` downloads a punctuation model (about 235 MB) at the first automatic track without
+punctuation. Those two are in compose profiles; `COMPOSE_PROFILES=models`, the default, runs both
+([Server size](#server-size)).
+
+### Server size
+
+Memory measured on the rehearsal (arm64, almost no traffic):
+
+| Part | Idle | Peak seen |
+| --- | --- | --- |
+| Backend | 765 MiB | 772 MiB |
+| Kafka | 410 MiB | 420 MiB |
+| PostgreSQL, Redis, Caddy | 100 MiB | 100 MiB |
+| `transcript-readings`, `video-translation` | 390 MiB | 450 MiB |
+| `video-transcript` | 60 MiB | 550 MiB punctuating an automatic track; stays near 510 after |
+| `video-public-sort` | 3.1 GiB | 3.5 GiB while loading |
+| `word-topics` | 2.9 GiB | 3.5 GiB while loading |
+
+| Server | `COMPOSE_PROFILES` | Memory used | What is missing |
+| --- | --- | --- | --- |
+| 4 GB, the smallest | blank | about 2.2 GiB | No video reaches the public library; saved words have no topic |
+| 8 GB | `public-sort` | about 5.5 GiB | Saved words have no topic |
+| 12 GB or more | `models` (default) | about 8.5 GiB | nothing |
+
+A worker left out is named in `TRELLIS_SMOKE_WORKERS_OFF`, or `smoke.sh` fails. 2 GB is not enough for
+video study. Images take about 6 GB of disk and the embedding model 1.1 GB.
+
+### Tuning
+
+Starting values, not yet measured under load. The sizes that depend on RAM are settings of `.env`.
+
+| Setting | 4 GB and 8 GB (defaults) | 16 GB | Why |
+| --- | --- | --- | --- |
+| `TRELLIS_BACKEND_HEAP` / `..._MEMORY` | 640m / 1152m | 1g / 1792m | The rest of the limit is metaspace, threads, direct and native memory |
+| `TRELLIS_DB_SHARED_BUFFERS` / `..._EFFECTIVE_CACHE_SIZE` / `..._MEMORY` | 256MB / 768MB / 640m | 512MB / 2GB / 1g | A quarter of what the database may count on |
+| `TRELLIS_DB_POOL_SIZE` | 16 | 16 | Cores, not memory, decide it |
+| `TRELLIS_KAFKA_HEAP` / `..._MEMORY` | 384m / 768m | 384m / 768m | 60 partitions and a few events a second need no more |
+| `TRELLIS_MODEL_WORKER_MEMORY` | 4096m | 4096m | The model is loaded as 32-bit floats |
+
+At 8 GB the memory beyond the defaults goes to the model worker, not to the backend or the database.
+Other limits are fixed: Caddy 128 MB, Redis 96, `video-transcript` 1024, `video-translation` 384,
+`transcript-readings` 512. `setup` (768) runs while the backend is stopped. Add 2 GB of swap.
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| GC | G1 | Shorter pauses than the serial GC the JVM would pick at this size. `ExitOnOutOfMemoryError` lets Docker restart |
+| Virtual threads | on | Waiting requests cost no platform thread; `TRELLIS_WEB_MAX_IN_FLIGHT` (200) sheds the surplus with 503. Open streams do not count |
+| Hikari wait | 2 s | A full pool fails fast |
+| `max_connections` | 40 | Pool 16, the listen connection, `pg_dump`, `psql` and reserved slots |
+| PostgreSQL | `work_mem` 4 MB, `maintenance_work_mem` 64 MB, `jit` off, `random_page_cost` 1.1 | SSD; short queries do not repay JIT |
+| Kafka retention | 7 days or 32 MB a partition | About 2 GB of disk at the very most; the outbox is the record |
+| Password hashing | default (1 at a time on 2 cores) | Keeps a core free; raise `TRELLIS_IDENTITY_PASSWORD_HASH_MAX_CONCURRENT` only after measuring a sign-in burst |
+| Compression | Caddy, gzip or zstd | Not on the live stream or `/api/auth/*` |
+| Request size | 8 MB in Caddy | The backend's largest body; pictures go straight to object storage |
+| Streams and WebSocket | no write timeout; upstream keep-alive 15 s; `stream_close_delay` 5 m | SSE is flushed at once (heartbeat 25 s); keep-alive stays below Tomcat's 20 s |
+| Shutdown | graceful 30 s, `stop_grace_period` 45 s | Running requests finish, streams are closed |
+| Logs | JSON files, 5 of 10 MB each | Bounded disk. Caddy writes no access log: a WebSocket ticket is in a header |
+
+Sign-in limits are per client address (`TRELLIS_RATE_LIMIT_HTTP_AUTH`, 60 a minute): a whole school
+behind one address shares that.
+
+### First deploy
+
+1. Server: see [Server size](#server-size); Docker with Compose 2.24+, 2 GB swap, firewall open on 22, 80, 443 (TCP) and 443 (UDP).
+   Point the DNS record of the API host name at it.
+2. On the build machine (compile there, not on the server), with a checkout of `trellis-ai` beside this repository:
+
+   ```sh
+   TAG=$(git rev-parse --short HEAD)
+   ./gradlew :trellis-app:bootJar
+   docker build --platform linux/amd64 -f build-logic/docker/backend.Dockerfile -t trellis/backend:$TAG .
+   AI_TAG=$(git -C ../trellis-ai rev-parse --short HEAD)
+   build-logic/deploy/build-workers.sh ../trellis-ai $AI_TAG
+   docker save trellis/backend:$TAG trellis/worker-{video-transcript,transcript-readings,video-public-sort,word-topics}:$AI_TAG \
+     | gzip | ssh server 'gunzip | docker load'
+   ```
+
+3. Copy `build-logic/deploy/` to the server, copy `.env.example` to `.env`, `chmod 600 .env`, fill it,
+   set `TRELLIS_VERSION=$TAG` and `TRELLIS_AI_VERSION=$AI_TAG`. Store the encryption keys and peppers outside the server.
+4. Object storage: create the bucket and its CORS rule for the web origin (`PUT`, `GET`), or set
+   `TRELLIS_SETUP_S3_BUCKET=true` for one run with a token allowed to.
+5. `docker compose -f compose.prod.yml up -d --wait`, then `./smoke.sh`.
+6. First administrator: register in the web app, verify the email, then
+
+   ```sh
+   docker compose -f compose.prod.yml exec postgres psql -U trellis -d trellis -c "
+     insert into role_grant (user_id, role_id, scope_type, scope_id, granted_at, granted_by)
+     select u.id, r.id, '*', '*', now(), 'first-deploy' from users u
+     join role r on r.tenant_id is null and r.name = 'platform-admin'
+     where u.email = 'owner@example.test'"
+   ```
+
+   with the registered address. Later grants go through the admin screens. Turn Google sign-in on
+   there, and enter the caption provider keys.
+
+The web app, at run time: `TRELLIS_BACKEND_URL=https://<api host>` and
+`TRELLIS_CLIENT_IP_HEADER=cf-connecting-ip`. At **build** time, since they are written into its content
+security policy: `TRELLIS_LIVE_ORIGINS=wss://<api host>` and `TRELLIS_MEDIA_ORIGINS=<origin of the
+object storage the browser uploads to and reads from>`. Changing either means building the web app
+again. `TRELLIS_WEB_PROXY_CIDRS` lists the ranges it calls from; `0.0.0.0/0` does not work.
+
+### What to watch
+
+`http://backend:8081/actuator/prometheus`, reachable only inside the compose network. Alert rules are
+not part of this deployment yet; `smoke.sh` is the only check that runs, and it alone sees dead letters
+and workers that stopped.
+
+| Metric | Watch for |
+| --- | --- |
+| `assessment_attempt_hand_in_failed_total` | Any increase: a paper whose time ran out could not be handed in |
+| `trellis_identity_mail_total{outcome="failed"}` | Any increase: somebody did not get an account mail. `outcome="retry"` rising: the mail server is refusing |
+| `outbox_rows{status="FAILED"}` | Above 0: the broker refused an event for good |
+| `outbox_oldest_new_age_seconds` | Above 60 for minutes: events are not leaving, the broker is down |
+
+### Upgrade
+
+Short downtime, about one minute. Load the new images, set `TRELLIS_VERSION` and `TRELLIS_AI_VERSION`, then
+
+```sh
+docker compose -f compose.prod.yml exec -T postgres pg_dump -U trellis -Fc trellis > before-upgrade.dump
+docker compose -f compose.prod.yml stop backend
+docker compose -f compose.prod.yml up -d --wait   # runs the migrations, then starts the backend
+./smoke.sh
+```
+
+The old backend is stopped first so it never serves a schema it was not built for. Keep the previous
+image on the server.
+
+### Rollback
+
+Set `TRELLIS_VERSION` (and `TRELLIS_AI_VERSION`) back and repeat `stop backend` and `up -d --wait`.
+
+- No migration ran: nothing else to do.
+- A migration only added things: the old image still starts (it ignores extra changelog rows and
+  validates only what it maps). Its `setup` job does not undo anything.
+- A migration renamed, removed or changed a column: the old image fails validation. Either fix forward,
+  or stop the backend, recreate the database from `before-upgrade.dump`
+  (`dropdb`, `createdb`, `pg_restore --no-owner`) and start the old image. Writes made since are lost.
+
+`smoke.sh` reports more applied than shipped changesets after an image rollback; that is expected.
+
+### Rotating a secret
+
+Edit `.env`, then `docker compose -f compose.prod.yml up -d --wait`.
+
+| Secret | What else |
+| --- | --- |
+| `TRELLIS_DB_PASSWORD` | First `ALTER ROLE trellis PASSWORD '...'` in `psql`, then edit `.env` |
+| Answer keys, provider keys | Add `v2:<key>`, set the active id to `v2`, keep `v1` listed: stored values still need it |
+| `TRELLIS_INTERNAL_KEY` | Nothing: backend and workers restart together |
+| `TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY` | One key only: change when no mail is waiting to be sent |
+| `TRELLIS_ASSESSMENT_DEVICE_PEPPER` | Only with no timed exam running: their browsers become unknown |
+| `TRELLIS_CURSOR_SECRET` | Lists being paged restart from the first page |
+| `TRELLIS_RATE_LIMIT_KEY_SECRET` | Quotas start again |
+| SMTP, S3, Google | Create the new credential at the provider, deploy, then revoke the old one |
+
+### Load scenarios
+
+Run against a rehearsal of this compose file (project name ending `-rehearsal`), never a server with
+real data: `python3 build-logic/scripts/load/http_load.py --help` (browse, exam burst, sign-in burst,
+open streams) and `build-logic/scripts/load/live_challenge.py`.
 
 ## Local image
 
