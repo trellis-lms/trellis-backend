@@ -1,6 +1,7 @@
 package io.trellis.assessment.web.rest;
 
 import io.trellis.assessment.api.dto.GradebookStatus;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.gradebook.usecase.ExportGradebookUseCase;
 import io.trellis.assessment.application.gradebook.usecase.GetGradebookFiguresUseCase;
@@ -11,6 +12,7 @@ import io.trellis.assessment.application.gradebook.view.GradebookFiguresView;
 import io.trellis.assessment.web.rest.dto.gradebook.GradebookExportRequest;
 import io.trellis.assessment.web.rest.dto.gradebook.GradebookPage;
 import io.trellis.assessment.web.rest.mapper.GradebookResponseMapper;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import java.math.BigDecimal;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** REST for every score of a teacher's students. */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/gradebook")
 @RequiredArgsConstructor

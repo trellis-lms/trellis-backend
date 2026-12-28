@@ -3,6 +3,7 @@ package io.trellis.platform.web;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.context.Actor;
 import io.trellis.common.context.TraceContextAccessor;
+import io.trellis.platform.aspect.feature.FeatureFlagSource;
 import io.trellis.platform.security.ActorResolver;
 import io.trellis.platform.security.authz.PreviewLensResolver;
 import io.trellis.platform.web.context.ClientUserAgentArgumentResolver;
@@ -15,6 +16,7 @@ import io.trellis.platform.web.error.ProblemFactory;
 import io.trellis.platform.web.error.ProblemMapper;
 import io.trellis.platform.web.error.ProblemResponseWriter;
 import io.trellis.platform.web.error.TrellisProblemMapper;
+import io.trellis.platform.web.feature.FeatureSwitchInterceptor;
 import io.trellis.platform.web.filter.AmbientRequestContextFilter;
 import io.trellis.platform.web.filter.ConcurrencyLimitFilter;
 import io.trellis.platform.web.filter.CorrelationIdFilter;
@@ -40,6 +42,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -152,6 +155,16 @@ public class WebAutoConfiguration {
       @Override
       public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(new RequestContextArgumentResolver(factory));
+      }
+    };
+  }
+
+  @Bean
+  WebMvcConfigurer featureSwitchConfigurer(final ObjectProvider<FeatureFlagSource> flags) {
+    return new WebMvcConfigurer() {
+      @Override
+      public void addInterceptors(final InterceptorRegistry registry) {
+        registry.addInterceptor(new FeatureSwitchInterceptor(flags));
       }
     };
   }

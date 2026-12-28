@@ -189,6 +189,7 @@ a "GENERATED ... DO NOT EDIT" header (`info.x-generated` in the OpenAPI JSON) an
 | Config-property classification | `SensitiveProperties`, `ConfigClassificationTest`, sanitizing function | every new property is a conscious secret/non-secret decision (08 top 1) |
 | Named conditions | `@ConditionalOnKafkaTransport`, `@ConditionalOnInMemoryTransport`, `@ConditionalOnOutboxRelay` | no repeated property strings (04 top 6) |
 | Typed flags with owner + sunset | `app.config.FeatureFlags`, `FeatureFlagSunsetCheck`, `@RequiresFeature` | flags do not live forever (04 top 8) |
+| Server switch of a product area | `@FeatureSwitched`, `FeatureSwitchInterceptor` ([ADR 0026](../adr/0026-server-feature-switches.md)) | a closed area answers no request |
 | Context-propagating executor | `observability.ContextPropagation` (TaskDecorator) | async keeps trace, MDC, RequestContext (04 top 10) |
 | Transactional outbox, MANDATORY | `OutboxWriter`, `JdbcOutboxWriter` | event and data commit together (07 top 1, 09 #1) |
 | Head-of-key sharded relay | `OutboxRelay`, `Shards` | per-key order across instances (09 #2) |

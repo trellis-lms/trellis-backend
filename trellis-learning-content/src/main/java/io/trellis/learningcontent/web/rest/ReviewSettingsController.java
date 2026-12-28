@@ -1,5 +1,7 @@
 package io.trellis.learningcontent.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.error.ReviewErrorCode;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  * daily limits are shown, not set. The settings carry the learner version as {@code ETag}, and a
  * save requires it back in {@code If-Match}.
  */
+@FeatureSwitched(AssessmentFeatureFlags.MY_LEARNING)
 @RestController
 @RequestMapping(ReviewSettingsController.BASE_PATH)
 @RequiredArgsConstructor

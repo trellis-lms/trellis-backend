@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import io.trellis.assessment.application.livechallenge.support.LiveChallengeProperties;
 import io.trellis.assessment.application.livechallenge.usecase.connecting.ConsumeLiveTicketUseCase;
 import io.trellis.common.http.HttpHeaderNames;
+import io.trellis.platform.aspect.feature.FeatureFlagSource;
 import io.trellis.platform.aspect.ratelimit.RateLimitEngine;
 import java.time.Clock;
 import java.time.Duration;
@@ -33,9 +34,16 @@ class LiveHandshakeInterceptorTest {
     when(properties.allowedOrigins()).thenReturn(List.of(ORIGIN));
     val rateLimits = mock(RateLimitEngine.class);
     when(rateLimits.consumeFailOpen(anyString(), anyString())).thenReturn(Duration.ofMillis(2500));
+    val flags = mock(FeatureFlagSource.class);
+    when(flags.isEnabled(anyString())).thenReturn(true);
     val interceptor =
         new LiveHandshakeInterceptor(
-            mock(ConsumeLiveTicketUseCase.class), properties, rateLimits, "", Clock.systemUTC());
+            mock(ConsumeLiveTicketUseCase.class),
+            properties,
+            rateLimits,
+            "",
+            Clock.systemUTC(),
+            flags);
     val request = new MockHttpServletRequest("GET", "/api/live/1");
     request.addHeader(HttpHeaders.ORIGIN, ORIGIN);
     val servletResponse = new MockHttpServletResponse();

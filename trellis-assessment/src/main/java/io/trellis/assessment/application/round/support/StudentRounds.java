@@ -9,6 +9,7 @@ import io.trellis.assessment.api.dto.AssignmentGroup;
 import io.trellis.assessment.api.dto.AssignmentKind;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundSeatEntry;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.application.link.port.LinkRepository;
 import io.trellis.assessment.application.round.port.HandInPlace;
 import io.trellis.assessment.application.round.port.RoundQueries;
@@ -24,6 +25,7 @@ import io.trellis.assessment.domain.round.model.Taker;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
+import io.trellis.common.aop.RequiresFeature;
 import io.trellis.common.page.CursorPage;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -61,6 +63,7 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   }
 
   @Override
+  @RequiresFeature(flag = AssessmentFeatureFlags.EXAMS, fallback = "noPlaces")
   public List<AssignmentPlace> placesOf(
       final Long studentId,
       final AssignmentGroup group,
@@ -70,8 +73,29 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   }
 
   @Override
+  @RequiresFeature(flag = AssessmentFeatureFlags.EXAMS, fallback = "noCounts")
   public Map<AssignmentGroup, Long> countsOf(final Long studentId) {
     return assignmentQueries.counts(scopeOf(studentId));
+  }
+
+  // With exams switched off the merged to-do list and home page carry the other modules' work only.
+  @SuppressWarnings("unused")
+  private List<AssignmentPlace> noPlaces(
+      final Long studentId,
+      final AssignmentGroup group,
+      final AssignmentPlace after,
+      final int limit) {
+    return List.of();
+  }
+
+  @SuppressWarnings("unused")
+  private Map<AssignmentGroup, Long> noCounts(final Long studentId) {
+    return Map.of();
+  }
+
+  @SuppressWarnings("unused")
+  private List<AssignmentItem> noItems(final Long studentId, final List<Long> ids) {
+    return List.of();
   }
 
   /** The rounds the student has handed a paper in to, newest hand-in first. */
@@ -85,6 +109,7 @@ public class StudentRounds implements AssignmentFeed, ExamAssignments {
   }
 
   @Override
+  @RequiresFeature(flag = AssessmentFeatureFlags.EXAMS, fallback = "noItems")
   public List<AssignmentItem> itemsOf(final Long studentId, final List<Long> ids) {
     final Seen seen = seenBy(studentId, joined -> roundRepository.findAllById(ids));
     return lines.of(

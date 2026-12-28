@@ -1,5 +1,7 @@
 package io.trellis.learningcontent.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
@@ -60,6 +62,7 @@ class MyVideoAssignmentController {
     return answerSentence.execute(ctx, id, cueIndex, request.toCommand());
   }
 
+  @FeatureSwitched(AssessmentFeatureFlags.MY_LEARNING)
   @PutMapping(WORD)
   @RateLimited(policy = VideoRateLimitPolicies.ASSIGNMENT_PROGRESS)
   public MyLessonProgressView saveLessonWord(
@@ -67,6 +70,7 @@ class MyVideoAssignmentController {
     return saveWord.execute(ctx, id, wordId);
   }
 
+  @FeatureSwitched(AssessmentFeatureFlags.MY_LEARNING)
   @DeleteMapping(WORD)
   @RateLimited(policy = VideoRateLimitPolicies.ASSIGNMENT_PROGRESS)
   public MyLessonProgressView removeLessonWord(

@@ -1,5 +1,6 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.attempt.usecase.GetAttemptUseCase;
 import io.trellis.assessment.application.attempt.view.AttemptView;
@@ -7,6 +8,7 @@ import io.trellis.assessment.application.link.usecase.GetExamLinkUseCase;
 import io.trellis.assessment.application.link.usecase.StartLinkAttemptUseCase;
 import io.trellis.assessment.application.link.view.ExamLinkView;
 import io.trellis.assessment.domain.attempt.model.AttemptClient;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** REST for a signed-in person who opened a round's link. */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/me/exam-links/{code}")
 @RequiredArgsConstructor

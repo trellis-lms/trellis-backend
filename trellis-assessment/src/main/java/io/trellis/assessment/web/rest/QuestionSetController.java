@@ -1,5 +1,6 @@
 package io.trellis.assessment.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.questionset.usecase.authoring.CopyQuestionsUseCase;
 import io.trellis.assessment.application.questionset.usecase.authoring.CreateQuestionSetUseCase;
@@ -14,6 +15,7 @@ import io.trellis.assessment.web.rest.dto.authoring.QuestionCopyRequest;
 import io.trellis.assessment.web.rest.dto.authoring.QuestionSetRequest;
 import io.trellis.assessment.web.rest.dto.reading.QuestionSetPage;
 import io.trellis.assessment.web.rest.mapper.QuestionSetResponseMapper;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -38,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
  * REST for the exams of their owner. The ETag of an exam is its latest revision number; saving
  * requires it back in {@code If-Match} and appends the next revision.
  */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/question-sets")
 @RequiredArgsConstructor

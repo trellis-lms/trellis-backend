@@ -55,3 +55,16 @@ trellis:
       enabled: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:false}
       owner: learning
       sunset: 2027-06-30
+    # Server switches of the product areas (ADR 0026): on unless a deployment closes one. No sunset.
+    classes:
+      enabled: ${TRELLIS_FEATURE_CLASSES:true}
+      owner: classroom
+      client-visible: true
+    exams:
+      enabled: ${TRELLIS_FEATURE_EXAMS:true}
+      owner: assessment
+      client-visible: true
+    my-learning:
+      enabled: ${TRELLIS_FEATURE_MY_LEARNING:true}
+      owner: learning
+      client-visible: true

@@ -1,5 +1,6 @@
 package io.trellis.classroom.web.rest;
 
+import io.trellis.classroom.api.security.ClassroomFeatureFlags;
 import io.trellis.classroom.api.security.ClassroomRateLimitPolicies;
 import io.trellis.classroom.application.teachingclass.usecase.authoring.ArchiveClassUseCase;
 import io.trellis.classroom.application.teachingclass.usecase.authoring.CreateClassUseCase;
@@ -22,6 +23,7 @@ import io.trellis.classroom.web.rest.dto.ClassMemberPage;
 import io.trellis.classroom.web.rest.dto.ClassPage;
 import io.trellis.classroom.web.rest.dto.ClassRequest;
 import io.trellis.classroom.web.rest.mapper.ClassResponseMapper;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -45,6 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * REST for the classes of their teacher. Edit, archive and restore require the ETag in If-Match.
  */
+@FeatureSwitched(ClassroomFeatureFlags.CLASSES)
 @RestController
 @RequestMapping("/api/classes")
 @RequiredArgsConstructor

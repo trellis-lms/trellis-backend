@@ -1,6 +1,7 @@
 package io.trellis.assessment.web.rest;
 
 import io.trellis.assessment.api.dto.LiveChallengeState;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.livechallenge.usecase.authoring.CreateLiveChallengeCommand;
 import io.trellis.assessment.application.livechallenge.usecase.authoring.CreateLiveChallengeUseCase;
@@ -14,6 +15,7 @@ import io.trellis.assessment.application.livechallenge.view.LiveTicketView;
 import io.trellis.assessment.web.rest.dto.live.CreateLiveChallengeRequest;
 import io.trellis.assessment.web.rest.dto.live.LiveChallengePage;
 import io.trellis.assessment.web.rest.mapper.LiveChallengeResponseMapper;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -34,6 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
  * The stored side of live challenges. A running room is driven over its WebSocket (ADR 0023); the
  * ticket here is how a person gets on it.
  */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/live-challenges")
 @RequiredArgsConstructor

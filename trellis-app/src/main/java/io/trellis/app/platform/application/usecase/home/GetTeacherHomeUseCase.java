@@ -11,10 +11,12 @@ import io.trellis.app.platform.dto.home.TeacherLessonsBlock;
 import io.trellis.app.platform.dto.home.TeacherRoundsBlock;
 import io.trellis.assessment.api.TeacherExamHome;
 import io.trellis.assessment.api.TeacherExamSummary;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
+import io.trellis.classroom.api.security.ClassroomFeatureFlags;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.TeacherLessonHome;
@@ -48,6 +50,7 @@ public class GetTeacherHomeUseCase {
     final AtomicReference<Map<Long, Long>> toGradeByClass = new AtomicReference<>();
     final HomeBlock<TeacherRoundsBlock> rounds =
         blocks.read(
+            AssessmentFeatureFlags.EXAMS,
             "teacher.rounds",
             () -> {
               final TeacherExamSummary summary = examHome.summaryOf(teacherId, ROUNDS_LIMIT);
@@ -59,7 +62,10 @@ public class GetTeacherHomeUseCase {
             "teacher.lessons",
             () -> HomeMapper.toTeacherLessonsBlock(lessonHome.summaryOf(teacherId, LESSONS_LIMIT)));
     final HomeBlock<TeacherClassesBlock> classes =
-        blocks.read("teacher.classes", () -> classesOf(teacherId, toGradeByClass.get()));
+        blocks.read(
+            ClassroomFeatureFlags.CLASSES,
+            "teacher.classes",
+            () -> classesOf(teacherId, toGradeByClass.get()));
 
     return new TeacherHomeView(rounds, lessons, classes);
   }

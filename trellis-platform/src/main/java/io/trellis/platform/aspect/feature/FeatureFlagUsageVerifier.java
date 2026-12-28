@@ -1,7 +1,9 @@
 package io.trellis.platform.aspect.feature;
 
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RequiresFeature;
 import io.trellis.platform.error.PlatformMessages;
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Method;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ListableBeanFactory;
@@ -10,7 +12,10 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.util.ClassUtils;
 import org.springframework.util.ReflectionUtils;
 
-/** Fails startup when a {@link RequiresFeature} names an undeclared flag or a missing fallback. */
+/**
+ * Fails startup when a {@link RequiresFeature} or {@link FeatureSwitched} names an undeclared flag,
+ * or a fallback is missing.
+ */
 @RequiredArgsConstructor
 public final class FeatureFlagUsageVerifier implements SmartInitializingSingleton {
   private final ListableBeanFactory beans;
@@ -22,10 +27,29 @@ public final class FeatureFlagUsageVerifier implements SmartInitializingSingleto
       Class<?> type = beans.getType(name, false);
       if (type != null) {
         Class<?> userClass = ClassUtils.getUserClass(type);
+        verifySwitch(userClass);
+        ReflectionUtils.doWithMethods(
+            userClass,
+            this::verifySwitch,
+            method -> AnnotatedElementUtils.hasAnnotation(method, FeatureSwitched.class));
         ReflectionUtils.doWithMethods(
             userClass,
             method -> verify(userClass, method),
             method -> AnnotatedElementUtils.hasAnnotation(method, RequiresFeature.class));
+      }
+    }
+  }
+
+  private void verifySwitch(final AnnotatedElement element) {
+    final FeatureSwitched switched =
+        AnnotatedElementUtils.findMergedAnnotation(element, FeatureSwitched.class);
+    if (switched == null) {
+      return;
+    }
+    for (final String flag : switched.value()) {
+      if (!flags.flagNames().contains(flag)) {
+        throw new IllegalStateException(
+            PlatformMessages.FEATURE_SWITCHED_UNDECLARED_FLAG.formatted(element, flag));
       }
     }
   }

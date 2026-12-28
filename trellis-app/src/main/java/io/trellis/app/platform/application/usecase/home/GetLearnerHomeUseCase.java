@@ -15,10 +15,12 @@ import io.trellis.assessment.api.AssignmentPlace;
 import io.trellis.assessment.api.StudentResultHome;
 import io.trellis.assessment.api.dto.AssignmentGroup;
 import io.trellis.assessment.api.dto.AssignmentKind;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.classroom.api.ClassHead;
 import io.trellis.classroom.api.ClassMembership;
 import io.trellis.classroom.api.ClassRoster;
+import io.trellis.classroom.api.security.ClassroomFeatureFlags;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.identity.api.UserDisplayNames;
@@ -70,15 +72,23 @@ public class GetLearnerHomeUseCase {
         blocks.read("learner.assignments", () -> assignmentsOf(studentId, toDoByClass));
     final HomeBlock<LearnerResultsBlock> results =
         blocks.read(
+            AssessmentFeatureFlags.EXAMS,
             "learner.results",
             () -> HomeMapper.toLearnerResultsBlock(resultHome.summaryOf(studentId, RESULTS_LIMIT)));
 
     return new LearnerHomeView(
         assignments,
         results,
-        blocks.read("learner.classes", () -> classesOf(studentId, toDoByClass.get())),
-        blocks.read("learner.review", () -> studyHome.reviewOf(ctx, DUE_CARDS_LIMIT)),
-        blocks.read("learner.streak", () -> studyHome.streakOf(ctx)),
+        blocks.read(
+            ClassroomFeatureFlags.CLASSES,
+            "learner.classes",
+            () -> classesOf(studentId, toDoByClass.get())),
+        blocks.read(
+            AssessmentFeatureFlags.MY_LEARNING,
+            "learner.review",
+            () -> studyHome.reviewOf(ctx, DUE_CARDS_LIMIT)),
+        blocks.read(
+            AssessmentFeatureFlags.MY_LEARNING, "learner.streak", () -> studyHome.streakOf(ctx)),
         blocks.read("learner.videos", () -> studyHome.videosOf(ctx, RECENT_VIDEOS_LIMIT)),
         blocks.read("learner.study-time", () -> studyHome.studyTimeOf(ctx)));
   }

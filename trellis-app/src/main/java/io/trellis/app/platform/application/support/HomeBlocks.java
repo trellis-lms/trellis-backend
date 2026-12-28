@@ -1,6 +1,7 @@
 package io.trellis.app.platform.application.support;
 
 import io.trellis.app.platform.dto.home.HomeBlock;
+import io.trellis.platform.aspect.feature.FeatureFlagSource;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -16,8 +17,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class HomeBlocks {
   private final TransactionTemplate transaction;
 
-  public HomeBlocks(final PlatformTransactionManager transactionManager) {
+  private final FeatureFlagSource flags;
+
+  public HomeBlocks(
+      final PlatformTransactionManager transactionManager, final FeatureFlagSource flags) {
+    this.flags = flags;
     this.transaction = new TransactionTemplate(transactionManager);
+  }
+
+  /** As {@link #read(String, Supplier)}; a switched-off feature is unavailable and not read. */
+  public <T> HomeBlock<T> read(final String feature, final String name, final Supplier<T> block) {
+    return flags.isEnabled(feature) ? read(name, block) : HomeBlock.unavailable();
   }
 
   public <T> HomeBlock<T> read(final String name, final Supplier<T> block) {

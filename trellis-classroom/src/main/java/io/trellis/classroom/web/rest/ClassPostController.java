@@ -1,6 +1,7 @@
 package io.trellis.classroom.web.rest;
 
 import io.trellis.classroom.api.dto.ClassPostState;
+import io.trellis.classroom.api.security.ClassroomFeatureFlags;
 import io.trellis.classroom.api.security.ClassroomRateLimitPolicies;
 import io.trellis.classroom.application.classpost.usecase.authoring.CreateClassPostsUseCase;
 import io.trellis.classroom.application.classpost.usecase.authoring.DeleteClassPostUseCase;
@@ -16,6 +17,7 @@ import io.trellis.classroom.web.rest.dto.ClassPostPage;
 import io.trellis.classroom.web.rest.dto.ClassPostRequest;
 import io.trellis.classroom.web.rest.dto.ClassPostsRequest;
 import io.trellis.classroom.web.rest.mapper.ClassPostResponseMapper;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -37,6 +39,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** REST for the posts of a teacher's classes. Every change to a post requires its ETag. */
+@FeatureSwitched(ClassroomFeatureFlags.CLASSES)
 @RestController
 @RequiredArgsConstructor
 class ClassPostController {

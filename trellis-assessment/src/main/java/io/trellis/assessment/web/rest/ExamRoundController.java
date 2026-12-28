@@ -1,6 +1,7 @@
 package io.trellis.assessment.web.rest;
 
 import io.trellis.assessment.api.dto.RoundState;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.round.usecase.authoring.CreateRoundUseCase;
 import io.trellis.assessment.application.round.usecase.authoring.UpdateRoundUseCase;
@@ -18,6 +19,7 @@ import io.trellis.assessment.web.rest.dto.rounds.RoundPage;
 import io.trellis.assessment.web.rest.dto.rounds.RoundReasonRequest;
 import io.trellis.assessment.web.rest.dto.rounds.UpdateRoundRequest;
 import io.trellis.assessment.web.rest.mapper.RoundResponseMapper;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -41,6 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
  * REST for the rounds a teacher gives. The ETag of a round is its version; every change of an
  * existing round requires it back in {@code If-Match}.
  */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/exam-rounds")
 @RequiredArgsConstructor

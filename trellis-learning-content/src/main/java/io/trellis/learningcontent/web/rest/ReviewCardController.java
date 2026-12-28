@@ -1,5 +1,7 @@
 package io.trellis.learningcontent.web.rest;
 
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.page.CursorPage;
@@ -47,6 +49,7 @@ import org.springframework.web.bind.annotation.RestController;
  * learner's own text of a card ({@code If-Match}, 412 when stale), and the bulk actions and topics.
  * Another learner's card answers 404, like an unknown one.
  */
+@FeatureSwitched(AssessmentFeatureFlags.MY_LEARNING)
 @RestController
 @RequestMapping(ReviewCardController.BASE_PATH)
 @RequiredArgsConstructor

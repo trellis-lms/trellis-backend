@@ -3,6 +3,7 @@ package io.trellis.assessment.web.rest;
 import io.trellis.assessment.api.dto.MistakeSort;
 import io.trellis.assessment.api.dto.MistakeSource;
 import io.trellis.assessment.api.dto.MistakeState;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.mistake.support.MistakeFilters;
 import io.trellis.assessment.application.mistake.usecase.practising.RetryMistakeUseCase;
@@ -17,6 +18,7 @@ import io.trellis.assessment.application.mistake.view.MistakeRetryView;
 import io.trellis.assessment.application.mistake.view.MistakeSummaryView;
 import io.trellis.assessment.application.mistake.view.MistakeView;
 import io.trellis.assessment.web.rest.dto.mistake.RetryMistakeRequest;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import jakarta.validation.Valid;
@@ -31,6 +33,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** A student's mistakes notebook. */
+@FeatureSwitched({AssessmentFeatureFlags.MY_LEARNING, AssessmentFeatureFlags.EXAMS})
 @RestController
 @RequestMapping("/api/me/mistakes")
 @RequiredArgsConstructor

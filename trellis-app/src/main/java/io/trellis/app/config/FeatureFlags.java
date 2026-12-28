@@ -1,6 +1,7 @@
 package io.trellis.app.config;
 
 import io.trellis.assessment.api.security.AssessmentFeatureFlags;
+import io.trellis.classroom.api.security.ClassroomFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.platform.aspect.feature.FeatureFlagSource;
 import java.time.LocalDate;
@@ -26,6 +27,9 @@ import org.springframework.beans.factory.annotation.Value;
  * <p>notificationSearch: sample flag: search box on the notification list (client visible) opsApi:
  * operator endpoints for DLQ replay and read-model rebuild videoTranscripts: release flag of the
  * signed-in video study and transcript endpoints, kept until general availability (TL-7)
+ *
+ * <p>classes, exams, myLearning: server switches of the product areas. Unlike the release flags
+ * they are on by default and have no sunset: a deployment keeps them to close an area (ADR 0026).
  */
 @Getter
 @Accessors(fluent = true)
@@ -79,8 +83,62 @@ public final class FeatureFlags implements FeatureFlagSource {
   @Value("${trellis.features.guest-exam-links.client-visible:false}")
   private boolean guestExamLinksClientVisible;
 
+  @Value("${trellis.features.classes.enabled:true}")
+  private boolean classesEnabled;
+
+  @Value("${trellis.features.classes.owner:unowned}")
+  private String classesOwner;
+
+  @Value("${trellis.features.classes.sunset:}")
+  private LocalDate classesSunset;
+
+  @Value("${trellis.features.classes.client-visible:false}")
+  private boolean classesClientVisible;
+
+  @Value("${trellis.features.exams.enabled:true}")
+  private boolean examsEnabled;
+
+  @Value("${trellis.features.exams.owner:unowned}")
+  private String examsOwner;
+
+  @Value("${trellis.features.exams.sunset:}")
+  private LocalDate examsSunset;
+
+  @Value("${trellis.features.exams.client-visible:false}")
+  private boolean examsClientVisible;
+
+  @Value("${trellis.features.my-learning.enabled:true}")
+  private boolean myLearningEnabled;
+
+  @Value("${trellis.features.my-learning.owner:unowned}")
+  private String myLearningOwner;
+
+  @Value("${trellis.features.my-learning.sunset:}")
+  private LocalDate myLearningSunset;
+
+  @Value("${trellis.features.my-learning.client-visible:false}")
+  private boolean myLearningClientVisible;
+
   public FeatureFlags(
-      Flag notificationSearch, Flag opsApi, Flag videoTranscripts, Flag guestExamLinks) {
+      Flag notificationSearch,
+      Flag opsApi,
+      Flag videoTranscripts,
+      Flag guestExamLinks,
+      Flag classes,
+      Flag exams,
+      Flag myLearning) {
+    this.classesEnabled = classes.enabled();
+    this.classesOwner = classes.owner();
+    this.classesSunset = classes.sunset();
+    this.classesClientVisible = classes.clientVisible();
+    this.examsEnabled = exams.enabled();
+    this.examsOwner = exams.owner();
+    this.examsSunset = exams.sunset();
+    this.examsClientVisible = exams.clientVisible();
+    this.myLearningEnabled = myLearning.enabled();
+    this.myLearningOwner = myLearning.owner();
+    this.myLearningSunset = myLearning.sunset();
+    this.myLearningClientVisible = myLearning.clientVisible();
     this.guestExamLinksEnabled = guestExamLinks.enabled();
     this.guestExamLinksOwner = guestExamLinks.owner();
     this.guestExamLinksSunset = guestExamLinks.sunset();
@@ -127,10 +185,25 @@ public final class FeatureFlags implements FeatureFlagSource {
         guestExamLinksClientVisible);
   }
 
+  public Flag classes() {
+    return new Flag(classesEnabled, classesOwner, classesSunset, classesClientVisible);
+  }
+
+  public Flag exams() {
+    return new Flag(examsEnabled, examsOwner, examsSunset, examsClientVisible);
+  }
+
+  public Flag myLearning() {
+    return new Flag(myLearningEnabled, myLearningOwner, myLearningSunset, myLearningClientVisible);
+  }
+
   public static final String NOTIFICATION_SEARCH = "notificationSearch";
   public static final String OPS_API = "opsApi";
   public static final String VIDEO_TRANSCRIPTS = VideoFeatureFlags.TRANSCRIPTS;
   public static final String GUEST_EXAM_LINKS = AssessmentFeatureFlags.GUEST_EXAM_LINKS;
+  public static final String CLASSES = ClassroomFeatureFlags.CLASSES;
+  public static final String EXAMS = AssessmentFeatureFlags.EXAMS;
+  public static final String MY_LEARNING = AssessmentFeatureFlags.MY_LEARNING;
 
   /**
    * enabled: current state; the default must be the safe value owner: team or person who removes
@@ -154,6 +227,9 @@ public final class FeatureFlags implements FeatureFlagSource {
     flags.put(OPS_API, opsApi());
     flags.put(VIDEO_TRANSCRIPTS, videoTranscripts());
     flags.put(GUEST_EXAM_LINKS, guestExamLinks());
+    flags.put(CLASSES, classes());
+    flags.put(EXAMS, exams());
+    flags.put(MY_LEARNING, myLearning());
     return flags;
   }
 

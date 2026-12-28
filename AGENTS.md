@@ -409,6 +409,7 @@ flag, with every edit point: [how to add](docs/guide/new-module.md#12-how-to-add
 first. Rules that always apply:
 
 - A feature is a package in the module that owns that lifecycle, not a new module.
+- A controller of classes, exams or My learning carries `@FeatureSwitched` (ADR 0026).
 - Endpoints are unauthenticated only with `@PublicEndpoint` (rare). Role to permission is data in
   `role_permission`, never a configuration property.
 - Event consumers have a unique, stable `consumerName()`. A breaking payload change is a new version,

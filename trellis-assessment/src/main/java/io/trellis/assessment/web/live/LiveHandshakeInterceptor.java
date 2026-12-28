@@ -1,6 +1,7 @@
 package io.trellis.assessment.web.live;
 
 import io.trellis.assessment.api.live.LiveProtocol;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.livechallenge.port.LiveTicketStore;
 import io.trellis.assessment.application.livechallenge.support.LiveChallengeProperties;
@@ -8,6 +9,7 @@ import io.trellis.assessment.application.livechallenge.usecase.connecting.Consum
 import io.trellis.assessment.application.support.Caller;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
+import io.trellis.platform.aspect.feature.FeatureFlagSource;
 import io.trellis.platform.aspect.ratelimit.RateLimitEngine;
 import io.trellis.platform.web.error.TrellisProblemMapper;
 import io.trellis.platform.web.security.ClientAddressResolver;
@@ -46,13 +48,16 @@ class LiveHandshakeInterceptor implements HandshakeInterceptor {
   private final RateLimitEngine rateLimits;
   private final ClientAddressResolver addresses;
   private final Clock clock;
+  private final FeatureFlagSource flags;
 
   LiveHandshakeInterceptor(
       final ConsumeLiveTicketUseCase consumeTicket,
       final LiveChallengeProperties properties,
       final RateLimitEngine rateLimits,
       @Value("${trellis.rate-limit.http.trusted-proxies:}") final String trustedProxies,
-      final Clock clock) {
+      final Clock clock,
+      final FeatureFlagSource flags) {
+    this.flags = flags;
     this.consumeTicket = consumeTicket;
     this.properties = properties;
     this.rateLimits = rateLimits;
@@ -66,6 +71,9 @@ class LiveHandshakeInterceptor implements HandshakeInterceptor {
       final ServerHttpResponse response,
       final WebSocketHandler handler,
       final Map<String, Object> attributes) {
+    if (!flags.isEnabled(AssessmentFeatureFlags.EXAMS)) {
+      return refuse(response, HttpStatus.NOT_FOUND);
+    }
     final String origin = request.getHeaders().getOrigin();
     if (origin == null || !properties.allowedOrigins().contains(origin)) {
       return refuse(response, HttpStatus.FORBIDDEN);

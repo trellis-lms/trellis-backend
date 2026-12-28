@@ -2,6 +2,7 @@ package io.trellis.assessment.web.rest;
 
 import io.trellis.assessment.api.dto.QuestionDifficulty;
 import io.trellis.assessment.api.dto.QuestionType;
+import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.question.usecase.authoring.CreateQuestionUseCase;
 import io.trellis.assessment.application.question.usecase.authoring.UpdateQuestionUseCase;
@@ -14,6 +15,7 @@ import io.trellis.assessment.application.question.view.QuestionView;
 import io.trellis.assessment.web.rest.dto.authoring.QuestionRequest;
 import io.trellis.assessment.web.rest.dto.reading.QuestionPage;
 import io.trellis.assessment.web.rest.mapper.QuestionResponseMapper;
+import io.trellis.common.aop.FeatureSwitched;
 import io.trellis.common.aop.RateLimited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
@@ -38,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
  * REST for the questions of their owner. The ETag of a question is its current revision number; an
  * edit requires it back in {@code If-Match} and makes the next revision.
  */
+@FeatureSwitched(AssessmentFeatureFlags.EXAMS)
 @RestController
 @RequestMapping("/api/questions")
 @RequiredArgsConstructor
