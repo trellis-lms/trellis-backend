@@ -38,6 +38,13 @@ val apiContractsTag = "api-contracts"
 
 tasks.named<Test>("test") {
   useJUnitPlatform { excludeTags(apiContractsTag) }
+  // PersonalDataErasureTest runs the operator scripts and reads the table map.
+  inputs
+    .dir(rootProject.file("build-logic/scripts/ops"))
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs
+    .file(rootProject.file("docs/guide/personal-data.md"))
+    .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 fun registerApiContractsTask(
