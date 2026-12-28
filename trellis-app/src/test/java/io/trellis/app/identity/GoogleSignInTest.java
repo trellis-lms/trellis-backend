@@ -89,6 +89,7 @@ class GoogleSignInTest {
   void restore() {
     oauth.enabled(false);
     google.down(false);
+    google.secretRejected(false);
   }
 
   @Test
@@ -236,6 +237,31 @@ class GoogleSignInTest {
     // Then
     assertProblem(response, HttpStatus.SERVICE_UNAVAILABLE, "OAUTH_PROVIDER_UNAVAILABLE");
     assertNoAccount(person.email());
+  }
+
+  @Test
+  void aRejectedClientSecretIsUnavailableAndLoggedByItsName() throws Exception {
+    // Given
+    google.secretRejected(true);
+    val logger = (Logger) LoggerFactory.getLogger("io.trellis.identity");
+    val appender = new ListAppender<ILoggingEvent>();
+    appender.start();
+    logger.addAppender(appender);
+    final HttpResponse<String> response;
+
+    // When
+    try {
+      response = oauth.signIn(port, FakeGoogle.Person.random());
+    } finally {
+      logger.detachAppender(appender);
+    }
+
+    // Then
+    assertProblem(response, HttpStatus.SERVICE_UNAVAILABLE, "OAUTH_PROVIDER_UNAVAILABLE");
+    assertTrue(
+        appender.list.stream()
+            .anyMatch(event -> event.getFormattedMessage().endsWith(": invalid_client")),
+        appender.list.toString());
   }
 
   @Test

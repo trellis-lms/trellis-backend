@@ -4088,6 +4088,7 @@ export interface components {
             /** Format: date-time */
             changedAt: string;
             changedBy: string;
+            changedByName?: string;
             google: boolean;
             password: boolean;
             reason: string;

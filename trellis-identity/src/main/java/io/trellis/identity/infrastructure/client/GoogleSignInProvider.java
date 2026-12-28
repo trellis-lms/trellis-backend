@@ -18,7 +18,6 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
 import org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient;
-import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -47,7 +46,6 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 /**
@@ -185,7 +183,9 @@ class GoogleSignInProvider implements SignInProvider {
 
   private RuntimeException exchangeFailure(final OAuth2AuthorizationException failure) {
     final String error = failure.getError().getErrorCode();
-    if (!(failure.getCause() instanceof RestClientException) && REFUSED_GRANT.contains(error)) {
+    if (failure instanceof TokenEndpointFailure answer
+        && answer.grantRefusal()
+        && REFUSED_GRANT.contains(error)) {
       log.info("Google refused the authorization code: {}", error);
       return IdentityErrors.oauthSignInRejected();
     }
@@ -284,7 +284,7 @@ class GoogleSignInProvider implements SignInProvider {
                     converters
                         .addCustomConverter(new FormHttpMessageConverter())
                         .addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter()))
-            .defaultStatusHandler(new OAuth2ErrorResponseErrorHandler())
+            .defaultStatusHandler(new TokenEndpointErrorHandler())
             .build();
     final RestClientAuthorizationCodeTokenResponseClient client =
         new RestClientAuthorizationCodeTokenResponseClient();

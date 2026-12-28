@@ -7,6 +7,7 @@ import io.trellis.identity.api.security.IdentityPermissions;
 import io.trellis.identity.application.mapper.AuthMethodSettingsMapper;
 import io.trellis.identity.application.port.AuthMethodSettingsQueries;
 import io.trellis.identity.application.port.AuthProviderReadiness;
+import io.trellis.identity.application.support.AuthMethodSettingHistory;
 import io.trellis.identity.application.view.AdminAuthMethodSettingsView;
 import io.trellis.identity.application.view.AuthMethodSettingsCurrentView;
 import lombok.RequiredArgsConstructor;
@@ -17,10 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class GetAuthMethodSettingsUseCase {
-  static final int HISTORY_LIMIT = 50;
-
   private final AuthMethodSettingsQueries queries;
   private final AuthProviderReadiness providerReadiness;
+  private final AuthMethodSettingHistory history;
 
   @RequiresPermission(anyOf = IdentityPermissions.SETTINGS_READ)
   @Transactional(readOnly = true)
@@ -28,6 +28,6 @@ public class GetAuthMethodSettingsUseCase {
   public AdminAuthMethodSettingsView execute(final RequestContext ctx) {
     final AuthMethodSettingsCurrentView current = queries.current();
     return AuthMethodSettingsMapper.toAdminAuthMethodSettingsView(
-        current, providerReadiness.isGoogleConfigured(), queries.recentHistory(HISTORY_LIMIT));
+        current, providerReadiness.isGoogleConfigured(), history.recent());
   }
 }

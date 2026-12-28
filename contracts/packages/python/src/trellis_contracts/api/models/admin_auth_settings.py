@@ -16,6 +16,7 @@ class AuthMethodSettingHistoryView(BaseModel):
     )
     changed_at: Annotated[AwareDatetime, Field(alias="changedAt")]
     changed_by: Annotated[str, Field(alias="changedBy")]
+    changed_by_name: Annotated[str | None, Field(alias="changedByName")] = None
     google: bool
     password: bool
     reason: str
