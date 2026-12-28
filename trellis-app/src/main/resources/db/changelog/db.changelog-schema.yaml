@@ -211,6 +211,8 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/028-exam-device-read-permission.sql
   - include:
       file: db/changelog/schema/assessment/029-exam-device-monitor-indexes.sql
+  - include:
+      file: db/changelog/schema/assessment/030-mistake-video-titles.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

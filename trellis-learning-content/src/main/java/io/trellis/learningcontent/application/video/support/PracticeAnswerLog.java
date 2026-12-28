@@ -3,9 +3,11 @@ package io.trellis.learningcontent.application.video.support;
 import io.trellis.assessment.api.MistakeLog;
 import io.trellis.assessment.api.dto.MistakeKind;
 import io.trellis.assessment.api.dto.VideoAnswer;
+import io.trellis.learningcontent.api.dto.PracticeContext;
 import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
 import io.trellis.learningcontent.application.review.support.SentenceCards;
 import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
+import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import io.trellis.learningcontent.domain.review.model.CardSentence;
 import io.trellis.learningcontent.domain.review.policy.SentenceCardRule;
@@ -35,6 +37,7 @@ public class PracticeAnswerLog {
   private final PracticeAnswerRepository answerRepository;
   private final SentenceCards sentenceCards;
   private final MistakeLog mistakes;
+  private final VideoTranscriptRepository videos;
 
   /**
    * @param card null when no card was called for
@@ -103,7 +106,7 @@ public class PracticeAnswerLog {
             learner.userId(),
             answer.id(),
             command.videoId(),
-            command.videoTitle(),
+            ownTitleOf(answer, command),
             command.language(),
             answer.transcriptId(),
             command.segmentStartMs(),
@@ -115,6 +118,18 @@ public class PracticeAnswerLog {
             answer.outcome() == PracticeOutcome.FINE,
             typed ? String.join(" ", answer.answers()) : null,
             answer.answeredAt()));
+  }
+
+  /**
+   * The notebook names a video by its own title. A lesson and the cards it leaves report the
+   * lesson's title, which one video can have several of, so only self-study's report stands in.
+   */
+  private String ownTitleOf(
+      final PracticeAnswer answer, final RecordPracticeAnswerCommand command) {
+    final boolean lessonNamed =
+        answer.context() == PracticeContext.LESSON || answer.context() == PracticeContext.REVIEW;
+
+    return videos.titleOf(answer.videoId()).orElse(lessonNamed ? null : command.videoTitle());
   }
 
   private static MistakeKind mistakeKindOf(final PracticeExerciseKind kind) {

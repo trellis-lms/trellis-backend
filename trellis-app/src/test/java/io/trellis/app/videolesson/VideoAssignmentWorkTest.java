@@ -370,6 +370,72 @@ class VideoAssignmentWorkTest {
     assertEquals(0, one.path("student").path("stepsDone").asInt());
   }
 
+  @Test
+  void aMistakeIsNamedByTheVideoAndNeverByAnotherLesson() throws Exception {
+    // Given two lessons over one video that has a title of its own
+    val student = student();
+    val video = videoId();
+    titleVideo(video, "The video itself");
+    val first = assignedOver(video, "First lesson", "Good morning");
+    val second = assignedOver(video, "Second lesson", "Good night");
+
+    // When
+    dictate(student, first, 0, 30);
+    dictate(student, second, 0, 30);
+
+    // Then
+    val entries = api.json(api.get(student, "/api/me/mistakes"), 200).path("items");
+    assertEquals(2, entries.size(), entries.toString());
+    for (int index = 0; index < entries.size(); index++) {
+      val entry = entries.get(index);
+      assertEquals(
+          "The video itself", entry.path("origins").get(0).path("title").asString(), "origin");
+      assertEquals("The video itself", entry.path("sentence").path("videoTitle").asString());
+    }
+    val origins = api.json(api.get(student, "/api/me/mistakes/origins"), 200).path("items");
+    assertEquals("The video itself", origins.get(0).path("title").asString());
+  }
+
+  @Test
+  void aVideoWithoutATitleIsNotNamedAfterALesson() throws Exception {
+    // Given
+    val student = student();
+    val id = assignedOver(videoId(), "Only lesson", "Good morning");
+
+    // When
+    dictate(student, id, 0, 30);
+
+    // Then
+    val entry = api.json(api.get(student, "/api/me/mistakes"), 200).path("items").get(0);
+    assertEquals("", entry.path("origins").get(0).path("title").asString(), entry.toString());
+    assertEquals("", entry.path("sentence").path("videoTitle").asString(), entry.toString());
+  }
+
+  private static String videoId() {
+    return UUID.randomUUID().toString().replace("-", "").substring(0, 11);
+  }
+
+  private void titleVideo(final String videoId, final String title) {
+    jdbc.sql(
+            "INSERT INTO video_source (youtube_video_id, title, created_at, updated_at)"
+                + " VALUES (:video, :title, now(), now())")
+        .param("video", videoId)
+        .param("title", title)
+        .update();
+  }
+
+  private String assignedOver(final String videoId, final String title, final String sentence)
+      throws Exception {
+    val content = LessonApi.content(title);
+    content.put("videoId", videoId);
+    content.put("cues", List.of(cue(0, sentence), cue(1, "See you")));
+    val lesson = api.created(teacher, content).path("id").asString();
+    api.json(api.save(teacher, lesson, 1, content), 201);
+    val terms = terms(clock.instant(), in(2), group);
+    terms.put("steps", List.of("DICTATION"));
+    return api.json(api.assign(teacher, lesson, terms), 201).path("id").asString();
+  }
+
   private LessonApi.Person student() throws Exception {
     val student = api.person(LEARNER_ROLE);
     api.join(teacher, group, student);

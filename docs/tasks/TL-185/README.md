@@ -17,3 +17,5 @@ Jira: TL-185. Observed 2026-12-27, in progress.
   are counted only. Guests have no entries.
 - Own sets and video answers are backfilled in SQL; released exam papers by the round worker, because
   answer keys are encrypted.
+- A video mistake is grouped by video (`video:<id>`), wherever it was made, and named by the video's
+  own title, never by a lesson's; empty while the video has no title yet.

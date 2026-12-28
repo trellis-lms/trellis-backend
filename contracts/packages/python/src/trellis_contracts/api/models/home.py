@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import AssignmentItem, Mode, ResultStatus
+from trellis_contracts.api.models.common import AssignmentItem, CardType, Mode, ResultStatus
 
 
 class HomeDueCard(BaseModel):
@@ -17,7 +17,7 @@ class HomeDueCard(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    card_type: Annotated[str, Field(alias="cardType")]
+    card_type: Annotated[CardType, Field(alias="cardType")]
     id: str
     text: str
 

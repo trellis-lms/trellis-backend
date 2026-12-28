@@ -12,6 +12,7 @@ dependencies {
   implementation(project(":trellis-notification"))
   implementation(project(":trellis-platform"))
   implementation(libs.spring.boot.starter.data.jpa)
+  implementation(libs.swagger.annotations)
   implementation("tools.jackson.core:jackson-databind")
   implementation("io.micrometer:micrometer-observation")
   implementation("org.springframework:spring-tx")

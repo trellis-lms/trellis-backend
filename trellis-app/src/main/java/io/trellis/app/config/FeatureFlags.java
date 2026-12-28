@@ -7,7 +7,6 @@ import io.trellis.platform.aspect.feature.FeatureFlagSource;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -17,16 +16,16 @@ import org.springframework.beans.factory.annotation.Value;
 
 /**
  * Every feature flag, typed. Adding a flag means adding a component here, a default in {@code
- * application.yml} with owner and sunset, and (if the browser needs it) {@code clientVisible: true}
- * plus the same key in {@code web/src/shared/lib/featureFlags.ts}. Flag names are the component
- * names (camelCase), shared with web.
+ * application.yml} with owner and sunset, and either a component in {@link ClientFeatureFlags} (the
+ * browser is told) or a server-only reason in {@code FeatureFlagContractTest}. Flag names are the
+ * component names (camelCase), shared with web.
  *
  * <p>A flag past its sunset date is logged as a warning at startup: remove it or extend it
  * deliberately.
  *
- * <p>notificationSearch: sample flag: search box on the notification list (client visible) opsApi:
- * operator endpoints for DLQ replay and read-model rebuild videoTranscripts: release flag of the
- * signed-in video study and transcript endpoints, kept until general availability (TL-7)
+ * <p>notificationSearch: sample flag: search box on the notification list opsApi: operator
+ * endpoints for DLQ replay and read-model rebuild videoTranscripts: release flag of the signed-in
+ * video study and transcript endpoints, kept until general availability (TL-7)
  *
  * <p>classes, exams, myLearning: server switches of the product areas. Unlike the release flags
  * they are on by default and have no sunset: a deployment keeps them to close an area (ADR 0026).
@@ -44,9 +43,6 @@ public final class FeatureFlags implements FeatureFlagSource {
   @Value("${trellis.features.notification-search.sunset:}")
   private LocalDate notificationSearchSunset;
 
-  @Value("${trellis.features.notification-search.client-visible:false}")
-  private boolean notificationSearchClientVisible;
-
   @Value("${trellis.features.ops-api.enabled:false}")
   private boolean opsApiEnabled;
 
@@ -55,9 +51,6 @@ public final class FeatureFlags implements FeatureFlagSource {
 
   @Value("${trellis.features.ops-api.sunset:}")
   private LocalDate opsApiSunset;
-
-  @Value("${trellis.features.ops-api.client-visible:false}")
-  private boolean opsApiClientVisible;
 
   @Value("${trellis.features.video-transcripts.enabled:false}")
   private boolean videoTranscriptsEnabled;
@@ -68,9 +61,6 @@ public final class FeatureFlags implements FeatureFlagSource {
   @Value("${trellis.features.video-transcripts.sunset:}")
   private LocalDate videoTranscriptsSunset;
 
-  @Value("${trellis.features.video-transcripts.client-visible:false}")
-  private boolean videoTranscriptsClientVisible;
-
   @Value("${trellis.features.guest-exam-links.enabled:false}")
   private boolean guestExamLinksEnabled;
 
@@ -79,9 +69,6 @@ public final class FeatureFlags implements FeatureFlagSource {
 
   @Value("${trellis.features.guest-exam-links.sunset:}")
   private LocalDate guestExamLinksSunset;
-
-  @Value("${trellis.features.guest-exam-links.client-visible:false}")
-  private boolean guestExamLinksClientVisible;
 
   @Value("${trellis.features.classes.enabled:true}")
   private boolean classesEnabled;
@@ -92,9 +79,6 @@ public final class FeatureFlags implements FeatureFlagSource {
   @Value("${trellis.features.classes.sunset:}")
   private LocalDate classesSunset;
 
-  @Value("${trellis.features.classes.client-visible:false}")
-  private boolean classesClientVisible;
-
   @Value("${trellis.features.exams.enabled:true}")
   private boolean examsEnabled;
 
@@ -104,9 +88,6 @@ public final class FeatureFlags implements FeatureFlagSource {
   @Value("${trellis.features.exams.sunset:}")
   private LocalDate examsSunset;
 
-  @Value("${trellis.features.exams.client-visible:false}")
-  private boolean examsClientVisible;
-
   @Value("${trellis.features.my-learning.enabled:true}")
   private boolean myLearningEnabled;
 
@@ -115,9 +96,6 @@ public final class FeatureFlags implements FeatureFlagSource {
 
   @Value("${trellis.features.my-learning.sunset:}")
   private LocalDate myLearningSunset;
-
-  @Value("${trellis.features.my-learning.client-visible:false}")
-  private boolean myLearningClientVisible;
 
   public FeatureFlags(
       Flag notificationSearch,
@@ -130,71 +108,52 @@ public final class FeatureFlags implements FeatureFlagSource {
     this.classesEnabled = classes.enabled();
     this.classesOwner = classes.owner();
     this.classesSunset = classes.sunset();
-    this.classesClientVisible = classes.clientVisible();
     this.examsEnabled = exams.enabled();
     this.examsOwner = exams.owner();
     this.examsSunset = exams.sunset();
-    this.examsClientVisible = exams.clientVisible();
     this.myLearningEnabled = myLearning.enabled();
     this.myLearningOwner = myLearning.owner();
     this.myLearningSunset = myLearning.sunset();
-    this.myLearningClientVisible = myLearning.clientVisible();
     this.guestExamLinksEnabled = guestExamLinks.enabled();
     this.guestExamLinksOwner = guestExamLinks.owner();
     this.guestExamLinksSunset = guestExamLinks.sunset();
-    this.guestExamLinksClientVisible = guestExamLinks.clientVisible();
     this.notificationSearchEnabled = notificationSearch.enabled();
     this.notificationSearchOwner = notificationSearch.owner();
     this.notificationSearchSunset = notificationSearch.sunset();
-    this.notificationSearchClientVisible = notificationSearch.clientVisible();
     this.opsApiEnabled = opsApi.enabled();
     this.opsApiOwner = opsApi.owner();
     this.opsApiSunset = opsApi.sunset();
-    this.opsApiClientVisible = opsApi.clientVisible();
     this.videoTranscriptsEnabled = videoTranscripts.enabled();
     this.videoTranscriptsOwner = videoTranscripts.owner();
     this.videoTranscriptsSunset = videoTranscripts.sunset();
-    this.videoTranscriptsClientVisible = videoTranscripts.clientVisible();
   }
 
   public Flag notificationSearch() {
-    return new Flag(
-        notificationSearchEnabled,
-        notificationSearchOwner,
-        notificationSearchSunset,
-        notificationSearchClientVisible);
+    return new Flag(notificationSearchEnabled, notificationSearchOwner, notificationSearchSunset);
   }
 
   public Flag opsApi() {
-    return new Flag(opsApiEnabled, opsApiOwner, opsApiSunset, opsApiClientVisible);
+    return new Flag(opsApiEnabled, opsApiOwner, opsApiSunset);
   }
 
   public Flag videoTranscripts() {
-    return new Flag(
-        videoTranscriptsEnabled,
-        videoTranscriptsOwner,
-        videoTranscriptsSunset,
-        videoTranscriptsClientVisible);
+    return new Flag(videoTranscriptsEnabled, videoTranscriptsOwner, videoTranscriptsSunset);
   }
 
   public Flag guestExamLinks() {
-    return new Flag(
-        guestExamLinksEnabled,
-        guestExamLinksOwner,
-        guestExamLinksSunset,
-        guestExamLinksClientVisible);
+    return new Flag(guestExamLinksEnabled, guestExamLinksOwner, guestExamLinksSunset);
   }
 
   public Flag classes() {
-    return new Flag(classesEnabled, classesOwner, classesSunset, classesClientVisible);
+    return new Flag(classesEnabled, classesOwner, classesSunset);
   }
 
   public Flag exams() {
-    return new Flag(examsEnabled, examsOwner, examsSunset, examsClientVisible);
+    return new Flag(examsEnabled, examsOwner, examsSunset);
   }
 
   public Flag myLearning() {
-    return new Flag(myLearningEnabled, myLearningOwner, myLearningSunset, myLearningClientVisible);
+    return new Flag(myLearningEnabled, myLearningOwner, myLearningSunset);
   }
 
   public static final String NOTIFICATION_SEARCH = "notificationSearch";
@@ -207,8 +166,7 @@ public final class FeatureFlags implements FeatureFlagSource {
 
   /**
    * enabled: current state; the default must be the safe value owner: team or person who removes
-   * the flag sunset: date after which the flag should be gone clientVisible: whether {@code GET
-   * /api/app-config} exposes it to browsers
+   * the flag sunset: date after which the flag should be gone
    */
   @Getter
   @Accessors(fluent = true)
@@ -217,7 +175,6 @@ public final class FeatureFlags implements FeatureFlagSource {
     private final boolean enabled;
     private final String owner;
     private final LocalDate sunset;
-    private final boolean clientVisible;
   }
 
   /** Flags by name, in declaration order. */
@@ -244,16 +201,14 @@ public final class FeatureFlags implements FeatureFlagSource {
     return byName().keySet();
   }
 
-  /** Only client-visible flags, name to enabled. */
-  public Map<String, Boolean> clientFlags() {
-    Map<String, Boolean> visible = new LinkedHashMap<>();
-    byName()
-        .forEach(
-            (name, flag) -> {
-              if (Objects.requireNonNull(flag, name).clientVisible()) {
-                visible.put(name, flag.enabled());
-              }
-            });
-    return visible;
+  /** What {@code GET /api/app-config} tells the browser. */
+  public ClientFeatureFlags clientFlags() {
+    return new ClientFeatureFlags(
+        notificationSearch().enabled(),
+        guestExamLinks().enabled(),
+        classes().enabled(),
+        exams().enabled(),
+        myLearning().enabled(),
+        videoTranscripts().enabled());
   }
 }

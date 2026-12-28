@@ -14,7 +14,8 @@ public interface MistakeEventJpaRepository extends JpaRepository<MistakeEventEnt
           + """
           , origin AS (
             SELECT o.context_type, o.context_id, max(o.occurred_at) AS at,
-                   (array_agg(o.context_title ORDER BY o.occurred_at DESC))[1] AS title
+                   (array_agg(o.context_title ORDER BY o.occurred_at DESC)
+                       FILTER (WHERE o.context_title IS NOT NULL))[1] AS title
               FROM seen o
              WHERE NOT o.correct AND o.context_type IS NOT NULL
                AND o.item_id IN (SELECT l.item_id FROM listed l)

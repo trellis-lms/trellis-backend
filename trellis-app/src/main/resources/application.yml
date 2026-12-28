@@ -37,20 +37,19 @@ trellis:
       enabled: false
       owner: platform
       sunset: 2027-06-30
-      client-visible: true
     ops-api:
       enabled: ${TRELLIS_FEATURE_OPS_API:true}
       owner: platform
       sunset: 2027-12-31
-    # Release flag for the signed-in video study and transcript endpoints (docs/tasks/TL-7): off by
-    # default until general availability, so every environment but local development opts in.
     # Taking an exam through its link without an account: off until guests are marked and their
     # details are cleared on time (docs/tasks/TL-213).
     guest-exam-links:
       enabled: ${TRELLIS_FEATURE_GUEST_EXAM_LINKS:false}
       owner: assessment
       sunset: 2027-06-30
-      client-visible: true
+    # Release flag for the signed-in video study, transcript and flashcard review endpoints
+    # (docs/tasks/TL-7): off by default until general availability, so every environment but local
+    # development opts in.
     video-transcripts:
       enabled: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:false}
       owner: learning
@@ -59,12 +58,9 @@ trellis:
     classes:
       enabled: ${TRELLIS_FEATURE_CLASSES:true}
       owner: classroom
-      client-visible: true
     exams:
       enabled: ${TRELLIS_FEATURE_EXAMS:true}
       owner: assessment
-      client-visible: true
     my-learning:
       enabled: ${TRELLIS_FEATURE_MY_LEARNING:true}
       owner: learning
-      client-visible: true

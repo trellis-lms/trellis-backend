@@ -499,10 +499,7 @@
             "$ref": "#/components/schemas/AuthMethods"
           },
           "featureFlags": {
-            "additionalProperties": {
-              "type": "boolean"
-            },
-            "type": "object"
+            "$ref": "#/components/schemas/ClientFeatureFlags"
           }
         },
         "required": [
@@ -2174,6 +2171,43 @@
         ],
         "type": "object"
       },
+      "ClientFeatureFlags": {
+        "properties": {
+          "classes": {
+            "description": "Whether classes are open.",
+            "type": "boolean"
+          },
+          "exams": {
+            "description": "Whether exams and everything made of exam questions are open.",
+            "type": "boolean"
+          },
+          "guestExamLinks": {
+            "description": "Whether an exam can be taken through its link without an account.",
+            "type": "boolean"
+          },
+          "myLearning": {
+            "description": "Whether review cards, saved items and streaks are open.",
+            "type": "boolean"
+          },
+          "notificationSearch": {
+            "description": "Whether the notification list has a search box.",
+            "type": "boolean"
+          },
+          "videoTranscripts": {
+            "description": "Whether self-study video and flashcard review are released.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "classes",
+          "exams",
+          "guestExamLinks",
+          "myLearning",
+          "notificationSearch",
+          "videoTranscripts"
+        ],
+        "type": "object"
+      },
       "CloseRoundRequest": {
         "properties": {
           "confirmRunning": {
@@ -3398,6 +3432,10 @@
       "HomeDueCard": {
         "properties": {
           "cardType": {
+            "enum": [
+              "WORD",
+              "SENTENCE"
+            ],
             "type": "string"
           },
           "id": {

@@ -32,6 +32,11 @@ class JpaVideoTranscriptRepository implements VideoTranscriptRepository {
   private final JsonMapper json;
 
   @Override
+  public Optional<String> titleOf(final YoutubeVideoId videoId) {
+    return sources.findByYoutubeVideoId(videoId.value()).map(VideoSourceEntity::getTitle);
+  }
+
+  @Override
   public Optional<VideoTranscript> findById(final long id) {
     return transcripts.findById(id).map(this::toDomain);
   }

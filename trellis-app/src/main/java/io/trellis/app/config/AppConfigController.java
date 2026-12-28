@@ -6,7 +6,6 @@ import io.trellis.identity.api.dto.AuthMethods;
 import io.trellis.platform.web.security.PublicEndpoint;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
-import java.util.Map;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -36,5 +35,5 @@ public class AppConfigController {
   }
 
   public record AppConfig(
-      @NotNull Map<String, Boolean> featureFlags, @NotNull AuthMethods authMethods) {}
+      @NotNull ClientFeatureFlags featureFlags, @NotNull AuthMethods authMethods) {}
 }

@@ -227,6 +227,9 @@ java -jar /path/to/trellis-app.jar
 | `TRELLIS_FEATURE_EXAMS` | `true` | Mọi endpoint đề, đợt thi, bài làm, bộ luyện tập, ngân hàng câu hỏi, thử thách trực tiếp trả 404 |
 | `TRELLIS_FEATURE_MY_LEARNING` | `true` | Mọi endpoint ôn thẻ, mục đã lưu, sổ lỗi, streak trả 404 |
 
+Video tự học và ôn thẻ còn cần cờ phát hành `TRELLIS_FEATURE_VIDEO_TRANSCRIPTS=true` (mặc định `false`,
+chỉ profile `dev` bật sẵn). `GET /api/app-config` báo cờ này dưới tên `videoTranscripts`.
+
 Danh sách endpoint và hành vi khi tắt: [ADR 0026](../adr/0026-server-feature-switches.md). Cách tắt và
 bật lại: [hướng dẫn vận hành](../guide/running.md#tắt-và-bật-lại-một-khu-tính-năng).
 
