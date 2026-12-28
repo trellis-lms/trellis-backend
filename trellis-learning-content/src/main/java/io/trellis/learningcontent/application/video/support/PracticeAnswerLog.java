@@ -86,7 +86,7 @@ public class PracticeAnswerLog {
     return saved.map(
         answer -> {
           noteMistake(learner, answer, command);
-          return new Logged(answer, sentenceCardIfDue(learner, command, transcriptId, now));
+          return new Logged(answer, sentenceCardIfDue(learner, answer, command, now));
         });
   }
 
@@ -121,8 +121,9 @@ public class PracticeAnswerLog {
   }
 
   /**
-   * The notebook names a video by its own title. A lesson and the cards it leaves report the
-   * lesson's title, which one video can have several of, so only self-study's report stands in.
+   * The notebook and the sentence card name a video by its own title. A lesson and the cards it
+   * leaves report the lesson's title, which one video can have several of, so only self-study's
+   * report stands in.
    */
   private String ownTitleOf(
       final PracticeAnswer answer, final RecordPracticeAnswerCommand command) {
@@ -144,8 +145,8 @@ public class PracticeAnswerLog {
   /** Read after the append, so the answer just stored is the newest. */
   private SentenceCards.Saved sentenceCardIfDue(
       final VideoLearner learner,
+      final PracticeAnswer answer,
       final RecordPracticeAnswerCommand command,
-      final Long transcriptId,
       final Instant now) {
     if (!learner.sentenceCardsAutomatic()) {
       return null;
@@ -166,10 +167,10 @@ public class PracticeAnswerLog {
         command.translation(),
         new CardSentence(
             new YoutubeVideoId(command.videoId()),
-            transcriptId,
+            answer.transcriptId(),
             command.segmentStartMs(),
             command.segmentEndMs(),
-            command.videoTitle(),
+            ownTitleOf(answer, command),
             true,
             null),
         now);

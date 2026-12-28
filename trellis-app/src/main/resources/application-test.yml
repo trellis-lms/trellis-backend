@@ -29,6 +29,9 @@ trellis:
       allowed-origins: http://localhost:3000
       # Tests end abandoned rooms by hand, at the time their clock says.
       sweep-enabled: false
+      # A pong comes in real time while a test moves the clock by hours: silence measured on that
+      # clock would close a connection that is well.
+      pong-timeout: P1D
     exam-device:
       # Local only: a published value that protects nothing outside this profile.
       pepper: ${TRELLIS_ASSESSMENT_DEVICE_PEPPER:dev-only-exam-device-pepper-0123456789}

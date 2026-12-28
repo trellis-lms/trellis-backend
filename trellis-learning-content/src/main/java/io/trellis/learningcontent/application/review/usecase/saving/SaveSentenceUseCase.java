@@ -11,6 +11,7 @@ import io.trellis.learningcontent.application.review.support.ReviewCardViews;
 import io.trellis.learningcontent.application.review.support.SentenceCards;
 import io.trellis.learningcontent.application.review.support.TranscriptRefs;
 import io.trellis.learningcontent.application.review.view.SavedReviewCardView;
+import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.domain.review.model.CardSentence;
@@ -33,6 +34,7 @@ public class SaveSentenceUseCase {
   private final VideoLearners learners;
   private final SentenceCards sentenceCards;
   private final TranscriptRefs transcripts;
+  private final VideoTranscriptRepository videos;
   private final ReviewCardViews views;
   private final ValidationPipeline<SaveSentenceCommand> validationPipeline;
   private final Clock clock;
@@ -45,6 +47,7 @@ public class SaveSentenceUseCase {
     validationPipeline.validate(ctx, command);
     final Long transcriptId = transcripts.idOf(command.transcriptId(), command.videoId());
     final VideoLearner learner = learners.resolve(ctx);
+    final YoutubeVideoId videoId = new YoutubeVideoId(command.videoId());
     final SentenceCards.Saved saved =
         sentenceCards.saveIfAbsent(
             learner.id(),
@@ -52,11 +55,11 @@ public class SaveSentenceUseCase {
             command.sentence(),
             command.translation(),
             new CardSentence(
-                new YoutubeVideoId(command.videoId()),
+                videoId,
                 transcriptId,
                 command.startMs(),
                 command.endMs(),
-                command.videoTitle(),
+                videos.titleOf(videoId).orElse(command.videoTitle()),
                 !Boolean.FALSE.equals(command.spokenInVideo()),
                 null),
             DatabaseInstants.now(clock));

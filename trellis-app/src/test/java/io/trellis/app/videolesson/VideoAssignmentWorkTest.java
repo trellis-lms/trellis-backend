@@ -394,6 +394,7 @@ class VideoAssignmentWorkTest {
     }
     val origins = api.json(api.get(student, "/api/me/mistakes/origins"), 200).path("items");
     assertEquals("The video itself", origins.get(0).path("title").asString());
+    assertEquals(List.of("The video itself", "The video itself"), cardTitles(student));
   }
 
   @Test
@@ -409,6 +410,15 @@ class VideoAssignmentWorkTest {
     val entry = api.json(api.get(student, "/api/me/mistakes"), 200).path("items").get(0);
     assertEquals("", entry.path("origins").get(0).path("title").asString(), entry.toString());
     assertEquals("", entry.path("sentence").path("videoTitle").asString(), entry.toString());
+    assertEquals(List.of(""), cardTitles(student));
+  }
+
+  private List<String> cardTitles(final LessonApi.Person student) throws Exception {
+    val cards = api.json(api.get(student, "/api/review/cards"), 200).path("items");
+    return cards
+        .valueStream()
+        .map(card -> card.path("sentence").path("videoTitle").asString())
+        .toList();
   }
 
   private static String videoId() {

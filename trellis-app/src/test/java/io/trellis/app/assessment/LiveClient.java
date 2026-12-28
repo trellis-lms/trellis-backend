@@ -82,7 +82,8 @@ final class LiveClient implements WebSocket.Listener, AutoCloseable {
         return message.path("data");
       }
     }
-    return fail("No " + type + " arrived; saw " + seen);
+    val end = closed.isDone() ? "; the connection closed with " + closed.join() : "";
+    return fail("No " + type + " arrived; saw " + seen + end);
   }
 
   int closeCode() throws Exception {
