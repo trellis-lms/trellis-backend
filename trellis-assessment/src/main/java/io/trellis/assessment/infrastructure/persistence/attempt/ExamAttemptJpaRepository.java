@@ -68,14 +68,34 @@ public interface ExamAttemptJpaRepository extends JpaRepository<ExamAttemptEntit
   @Query(
       value =
           """
-          SELECT a.* FROM exam_attempt a
-           WHERE a.state = 'RUNNING' AND a.deadline_at < :cutoff
-           ORDER BY a.deadline_at, a.id
+          SELECT a.id FROM exam_attempt a
+            JOIN exam_round r ON r.id = a.round_id
+           WHERE a.state = 'RUNNING' AND a.id > :afterId
+             AND (a.deadline_at < :cutoff
+                  OR r.state = 'CANCELLED'
+                  OR (r.closed_at IS NOT NULL
+                      AND (r.closes_at IS NULL OR r.closed_at < r.closes_at)))
+           ORDER BY a.id
            LIMIT :limit
-             FOR UPDATE SKIP LOCKED
           """,
       nativeQuery = true)
-  List<ExamAttemptEntity> lockOverdue(@Param("cutoff") Instant cutoff, @Param("limit") int limit);
+  List<Long> dueAfter(
+      @Param("cutoff") Instant cutoff, @Param("afterId") long afterId, @Param("limit") int limit);
+
+  @Query(
+      value = "SELECT a.* FROM exam_attempt a WHERE a.id = :id FOR UPDATE SKIP LOCKED",
+      nativeQuery = true)
+  Optional<ExamAttemptEntity> lockByIdIfFree(@Param("id") Long id);
+
+  @Query(
+      value =
+          """
+          SELECT a.id FROM exam_attempt a
+           WHERE a.round_id = :roundId AND a.state = 'RUNNING'
+           ORDER BY a.id
+          """,
+      nativeQuery = true)
+  List<Long> runningIdsOf(@Param("roundId") Long roundId);
 
   @Query(
       value =

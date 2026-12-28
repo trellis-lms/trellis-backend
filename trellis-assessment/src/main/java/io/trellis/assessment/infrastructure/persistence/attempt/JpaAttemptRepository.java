@@ -117,8 +117,18 @@ class JpaAttemptRepository implements AttemptRepository {
   }
 
   @Override
-  public List<ExamAttempt> lockOverdue(final Instant cutoff, final int limit) {
-    return attempts.lockOverdue(cutoff, limit).stream().map(mapper::toDomain).toList();
+  public List<Long> dueAfter(final Instant cutoff, final long afterId, final int limit) {
+    return attempts.dueAfter(cutoff, afterId, limit);
+  }
+
+  @Override
+  public Optional<ExamAttempt> lockByIdIfFree(final Long id) {
+    return attempts.lockByIdIfFree(id).map(mapper::toDomain);
+  }
+
+  @Override
+  public List<Long> runningIdsOf(final Long roundId) {
+    return attempts.runningIdsOf(roundId);
   }
 
   @Override

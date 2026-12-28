@@ -4,7 +4,6 @@ import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
-import io.trellis.assessment.application.attempt.support.AttemptClosing;
 import io.trellis.assessment.application.round.port.RoundRepository;
 import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.application.round.support.RoundCommands;
@@ -35,7 +34,6 @@ public class CloseRoundUseCase {
   private final RoundTransitions transitions;
   private final RoundViews views;
   private final RoundRepository roundRepository;
-  private final AttemptClosing attemptClosing;
   private final RoundClock clock;
 
   @SecurityAudited(value = SecurityAction.QUESTION_SET_ACCESS, recordSuccess = false)
@@ -60,7 +58,6 @@ public class CloseRoundUseCase {
       throw AssessmentErrors.roundAttemptsRunning(id, taking);
     }
     final ExamRound closed = transitions.close(ctx, round, why);
-    attemptClosing.handInRunning(ctx, closed, closed.closedAt());
     return views.viewOf(closed);
   }
 }

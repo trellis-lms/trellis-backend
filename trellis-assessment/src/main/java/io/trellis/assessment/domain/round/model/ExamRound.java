@@ -88,6 +88,19 @@ public record ExamRound(
     return moved(RoundState.OPEN, early ? settings.openingAt(now) : settings, now, closedAt, now);
   }
 
+  /**
+   * When its teacher ended it under the running papers, by cancelling it or closing it ahead of its
+   * closing time; null when nobody did.
+   */
+  public Instant stoppedAt() {
+    if (state == RoundState.CANCELLED) {
+      return updatedAt;
+    }
+    final boolean early =
+        closedAt != null && (settings.closesAt() == null || closedAt.isBefore(settings.closesAt()));
+    return early ? closedAt : null;
+  }
+
   public ExamRound closed(final Instant at, final Instant now) {
     final Instant published = publishedAt == null ? settings.opensAt() : publishedAt;
     return moved(RoundState.CLOSED, settings, published, at, now);

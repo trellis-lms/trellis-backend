@@ -39,7 +39,12 @@ public class RoundScheduleWorker {
   @Scheduled(fixedDelayString = "${trellis.assessment.rounds.interval:PT30S}")
   public void tick() {
     drain(settleDueRounds::execute);
-    drain(settleDueAttempts::execute);
+    // Goes through every due paper itself.
+    drain(
+        ctx -> {
+          settleDueAttempts.execute(ctx);
+          return false;
+        });
     drain(scoreOlderAttempts::execute);
     drain(recordReleasedPapers::execute);
   }

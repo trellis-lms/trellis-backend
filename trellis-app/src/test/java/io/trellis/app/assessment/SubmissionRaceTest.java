@@ -10,9 +10,9 @@ import static io.trellis.app.assessment.RoundApi.path;
 import static io.trellis.app.assessment.RoundApi.settings;
 import static io.trellis.app.assessment.RoundApi.with;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
@@ -74,6 +74,7 @@ class SubmissionRaceTest {
   private final EventDispatcher dispatcher;
   private final List<EventHandler<?>> handlers;
   private final JsonMapper json;
+  private final MeterRegistry meters;
   private RoundApi api;
   private AttemptApi attempts;
   private Person teacher;
@@ -395,32 +396,71 @@ class SubmissionRaceTest {
   }
 
   @Test
-  void onePaperFailingKeepsTheWholeCloseAndClockRunUndoneUntilTheRetry() throws Exception {
+  void aPaperThatCannotBeHandedInDoesNotHoldBackTheCloseOrTheOthers() throws Exception {
     // Given
-    val round = assign(settings("Half done", classId));
-    val closing = sittings(round, 2);
-    val close = command(round, "close", Map.of("reason", "Bell", "confirmRunning", true));
+    val round = assign(settings("One bad paper", classId));
+    val sittings = sittings(round, 3);
+    val bad = sittings.getFirst();
+    val failures = failedHandIns();
 
     // When
-    val failed = refusing("exam_grade", closing.getLast(), close);
+    val closed =
+        refusing(
+            "exam_grade",
+            bad,
+            command(round, "close", Map.of("reason", "Bell", "confirmRunning", true)));
 
-    // Then
-    assertTrue(failed.statusCode() >= 500, failed.body());
-    for (val sitting : closing) {
-      assertEquals("RUNNING", state(sitting));
-      assertEquals(0, count("exam_grade", sitting));
-      assertEquals(0, notices(sitting));
-    }
+    // Then the round is closed, the others are in and the bad paper still shows as being taken
+    assertEquals("CLOSED", api.json(closed, 200).path("state").asString());
+    assertEquals(1, api.json(closed, 200).path("takingCount").asInt());
+    sittings.subList(1, 3).forEach(sitting -> assertHandedInOnce(sitting, null));
+    assertEquals("RUNNING", state(bad));
+    assertEquals(0, count("exam_grade", bad));
+    assertEquals(0, notices(bad));
+    assertEquals(failures + 1, failedHandIns());
 
-    // When the clock job meets the same failure
-    clock.advance(Duration.ofMinutes(31));
-    assertThrows(
-        RuntimeException.class, () -> refusing("exam_grade", closing.getLast(), this::runClockJob));
+    // And nothing more is written into it
+    val save =
+        refusing(
+            "exam_grade",
+            bad,
+            () -> attempts.save(bad.student(), bad.paper(), rightAnswers(bad.paper())[0]));
+    assertTrue(save.statusCode() >= 500, save.body());
+    assertEquals(0, count("exam_attempt_answer", bad));
 
-    // Then
-    closing.forEach(sitting -> assertEquals("RUNNING", state(sitting)));
+    // When the clock job can hand it in
     runClockJob();
-    closing.forEach(sitting -> assertHandedInOnce(sitting, null));
+
+    // Then it goes in as the teacher closed it
+    assertHandedInOnce(bad, null);
+    assertEquals(
+        "TEACHER_CLOSED",
+        api.json(attempts.handIn(bad.student(), bad.paper(), null), 200).path("kind").asString());
+  }
+
+  @Test
+  void aPaperTheClockJobCannotHandInDoesNotHoldBackTheOthers() throws Exception {
+    // Given the failing paper ahead of the others
+    val sittings = sittings(assign(settings("Bad first", classId)), 3);
+    val bad = sittings.getFirst();
+    clock.advance(Duration.ofMinutes(31));
+    val failures = failedHandIns();
+
+    // When
+    refusing("exam_grade", bad, this::runClockJob);
+    refusing("exam_grade", bad, this::runClockJob);
+
+    // Then each run tries it once more and the others went in the first time
+    assertEquals("RUNNING", state(bad));
+    assertEquals(0, notices(bad));
+    sittings.subList(1, 3).forEach(sitting -> assertHandedInOnce(sitting, null));
+    assertEquals(failures + 2, failedHandIns());
+    runClockJob();
+    assertHandedInOnce(bad, null);
+  }
+
+  private double failedHandIns() {
+    return meters.get("assessment.attempt.hand-in.failed").counter().count();
   }
 
   @Test

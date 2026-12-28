@@ -36,13 +36,20 @@ public class AttemptSettling {
     }
   }
 
-  /** Hands in, by the clock, a paper whose deadline and grace have passed. */
+  /**
+   * Hands in a paper that may no longer be written: by the clock once its deadline and grace have
+   * passed, else for its teacher who stopped the round.
+   */
   public ExamAttempt settle(
       final RequestContext ctx, final ExamRound round, final ExamAttempt attempt) {
-    if (!attempt.overdue(clock.now())) {
-      return attempt;
+    if (attempt.overdue(clock.now())) {
+      return handInAll(ctx, List.of(HandIn.byClock(round, attempt))).getFirst();
     }
-    return handInAll(ctx, List.of(HandIn.byClock(round, attempt))).getFirst();
+    final Instant stopped = round.stoppedAt();
+    if (attempt.running() && stopped != null) {
+      return handIn(ctx, round, attempt, HandInKind.TEACHER_CLOSED, stopped, AttemptClient.NONE);
+    }
+    return attempt;
   }
 
   public ExamAttempt handIn(

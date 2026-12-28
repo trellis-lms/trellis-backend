@@ -49,10 +49,15 @@ public interface AttemptRepository {
   void saveAnswer(Long attemptId, AttemptAnswer answer);
 
   /**
-   * Locks up to {@code limit} running attempts whose deadline is before {@code cutoff}, skipping
-   * those another transaction holds.
+   * Running papers that may no longer be written, past their deadline or left by a round ended
+   * early, in id order after the given one.
    */
-  List<ExamAttempt> lockOverdue(Instant cutoff, int limit);
+  List<Long> dueAfter(Instant cutoff, long afterId, int limit);
+
+  /** Empty when the paper is unknown or another transaction holds it. */
+  Optional<ExamAttempt> lockByIdIfFree(Long id);
+
+  List<Long> runningIdsOf(Long roundId);
 
   List<ExamAttempt> lockRunningOfRound(Long roundId);
 
