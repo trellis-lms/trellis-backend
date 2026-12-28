@@ -2,9 +2,15 @@ package io.trellis.platform.audit.persistence;
 
 import io.trellis.platform.aspect.audit.AuditEntry;
 import io.trellis.platform.audit.AuditEventRecord;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.Instant;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "audit_event")

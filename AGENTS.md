@@ -285,7 +285,8 @@ list that needs a value per row gets it from one batched query. Before writing a
 
 - **Style and naming.** Follow [Java and JUnit conventions](docs/guide/java-testing-conventions.md).
   For requested cleanup, use the [Java refactor skill](.agent-skills/java-refactor/SKILL.md).
-  Use explicit imports, braces and `final` method/constructor parameters. Production locals use
+  Use explicit imports (never `import x.*;`, static included; `spotlessCheck` fails on one), braces
+  and `final` method/constructor parameters. Production locals use
   explicit types; immutable test/fixture locals use Lombok `val`. Never use Java `var`.
   Name private dependencies by responsibility and expose meaningful workflow steps. Preserve
   public contracts, bean names, reflection identifiers and SpEL parameter names during cleanup.
