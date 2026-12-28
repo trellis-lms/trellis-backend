@@ -7,10 +7,14 @@ from trellis_contracts.api.endpoints.paths import AuthPaths
 from trellis_contracts.api.models.auth import (
     ActionTokenRequest,
     AuthenticatedUser,
+    AuthorizationRedirect,
     AuthTokens,
     ForgotPasswordRequest,
     LoginRequest,
     LogoutRequest,
+    OAuthAuthorizationRequest,
+    OAuthLinkRequest,
+    OAuthSignInRequest,
     RefreshRequest,
     RegisterRequest,
     ResetPasswordRequest,
@@ -53,6 +57,33 @@ class AuthResource:
         """``GET /api/auth/me``."""
         response = self._http.request(HttpMethod.GET, AuthPaths.ME)
         return AuthenticatedUser.model_validate_json(response.content)
+
+    def oauth_authorization(self, body: OAuthAuthorizationRequest) -> AuthorizationRedirect:
+        """``POST /api/auth/oauth/authorization``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            AuthPaths.OAUTH_AUTHORIZATION,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AuthorizationRedirect.model_validate_json(response.content)
+
+    def oauth_link(self, body: OAuthLinkRequest) -> AuthTokens:
+        """``POST /api/auth/oauth/link``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            AuthPaths.OAUTH_LINK,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AuthTokens.model_validate_json(response.content)
+
+    def oauth_sign_in(self, body: OAuthSignInRequest) -> AuthTokens:
+        """``POST /api/auth/oauth/sign-in``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            AuthPaths.OAUTH_SIGN_IN,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AuthTokens.model_validate_json(response.content)
 
     def refresh(self, body: RefreshRequest) -> AuthTokens:
         """``POST /api/auth/refresh``."""

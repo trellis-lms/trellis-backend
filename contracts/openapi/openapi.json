@@ -1239,6 +1239,17 @@
         ],
         "type": "object"
       },
+      "AuthorizationRedirect": {
+        "properties": {
+          "authorizationUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorizationUrl"
+        ],
+        "type": "object"
+      },
       "AvailabilityRequest": {
         "properties": {
           "ageRestricted": {
@@ -6738,6 +6749,84 @@
           "title",
           "updatedAt",
           "version"
+        ],
+        "type": "object"
+      },
+      "OAuthAuthorizationRequest": {
+        "properties": {
+          "codeChallenge": {
+            "pattern": "[A-Za-z0-9_-]{43}",
+            "type": "string"
+          },
+          "nonce": {
+            "pattern": "[A-Za-z0-9._~-]{16,512}",
+            "type": "string"
+          },
+          "redirectUri": {
+            "maxLength": 2048,
+            "minLength": 0,
+            "type": "string"
+          },
+          "state": {
+            "pattern": "[A-Za-z0-9._~-]{16,512}",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codeChallenge",
+          "nonce",
+          "redirectUri",
+          "state"
+        ],
+        "type": "object"
+      },
+      "OAuthLinkRequest": {
+        "properties": {
+          "linkToken": {
+            "maxLength": 128,
+            "minLength": 0,
+            "pattern": "[A-Za-z0-9_-]+",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "linkToken",
+          "password"
+        ],
+        "type": "object"
+      },
+      "OAuthSignInRequest": {
+        "properties": {
+          "code": {
+            "maxLength": 2048,
+            "minLength": 0,
+            "pattern": "[\\x21-\\x7E]+",
+            "type": "string"
+          },
+          "codeVerifier": {
+            "pattern": "[A-Za-z0-9._~-]{43,128}",
+            "type": "string"
+          },
+          "nonce": {
+            "pattern": "[A-Za-z0-9._~-]{16,512}",
+            "type": "string"
+          },
+          "redirectUri": {
+            "maxLength": 2048,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "codeVerifier",
+          "nonce",
+          "redirectUri"
         ],
         "type": "object"
       },
@@ -13934,6 +14023,126 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthenticatedUser"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oauth/authorization": {
+      "post": {
+        "operationId": "oauthAuthorization",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthAuthorizationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationRedirect"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oauth/link": {
+      "post": {
+        "operationId": "oauthLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oauth/sign-in": {
+      "post": {
+        "operationId": "oauthSignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
                 }
               }
             },

@@ -20,6 +20,17 @@ public interface UserRepository {
 
   Optional<User> userById(Long id);
 
+  /** Loads no user row, so the caller can lock it afresh. */
+  Optional<Long> userIdByEmail(EmailAddress email);
+
+  /** Removes the password, if any; the account can get a new one through password reset. */
+  void deleteCredential(Long userId);
+
+  /** Makes every outstanding email link and code of the account useless. */
+  void consumeActionTokens(Long userId, Instant consumedAt);
+
+  void changeDisplayName(Long userId, String displayName, Instant changedAt);
+
   /**
    * Locks the {@code users} row ({@code FOR UPDATE}) and returns its current state. Sign-in takes
    * this lock before touching {@code user_session}, never the other way round.
@@ -45,6 +56,7 @@ public interface UserRepository {
 
   void verifyEmail(Long userId, Instant verifiedAt);
 
+  /** Sets the password, creating the credential of an account that has none. */
   void changePassword(Long userId, String passwordHash, Instant changedAt);
 
   /**

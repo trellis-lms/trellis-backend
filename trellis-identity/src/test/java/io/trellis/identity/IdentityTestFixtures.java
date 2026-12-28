@@ -23,7 +23,6 @@ public final class IdentityTestFixtures {
           List.of("learner", "instructor"),
           URI.create("http://localhost/verify-email"),
           "no-reply@example.test",
-          false,
           java.util.List.of());
   public static final Duration REFRESH_GRACE = Duration.ofSeconds(30);
 

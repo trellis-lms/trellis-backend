@@ -67,6 +67,12 @@ x-backend-env: &backend-env
   # network, because `localhost` inside this container is the container itself.
   TRELLIS_OIDC_ISSUER_URI: ${TRELLIS_OIDC_ISSUER_URI:-http://localhost:${TRELLIS_KEYCLOAK_PORT:-18180}/realms/trellis}
   TRELLIS_OIDC_JWK_SET_URI: http://keycloak:8080/realms/trellis/protocol/openid-connect/certs
+  # False refuses every Keycloak bearer token and then needs no issuer or audience.
+  TRELLIS_EXTERNAL_JWT_ENABLED: ${TRELLIS_EXTERNAL_JWT_ENABLED:-true}
+  # Direct Google sign-in (ADR 0025): set all three or none.
+  TRELLIS_GOOGLE_CLIENT_ID: ${TRELLIS_GOOGLE_CLIENT_ID:-}
+  TRELLIS_GOOGLE_CLIENT_SECRET: ${TRELLIS_GOOGLE_CLIENT_SECRET:-}
+  TRELLIS_GOOGLE_REDIRECT_URIS: ${TRELLIS_GOOGLE_REDIRECT_URIS:-}
   # Live challenges: browsers connect to the backend itself, on its host port, from these origins.
   TRELLIS_LIVE_CHALLENGE_ORIGINS: ${TRELLIS_APP_ORIGINS:-http://localhost:${TRELLIS_WEB_PORT:-13000},http://localhost:3000}
   TRELLIS_LIVE_CHALLENGE_PUBLIC_URL: ${TRELLIS_LIVE_CHALLENGE_PUBLIC_URL:-ws://localhost:${TRELLIS_BACKEND_PORT:-18080}}

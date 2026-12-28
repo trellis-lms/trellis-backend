@@ -53,6 +53,8 @@ trellis:
       allowed-origins: http://localhost:3000
     public-paths: /error,/v3/api-docs,/v3/api-docs/**,/graphiql
   identity:
+    google:
+      redirect-uris: ${TRELLIS_GOOGLE_REDIRECT_URIS:http://localhost:3000/api/auth/oauth}
     verify-email-uri: ${TRELLIS_IDENTITY_VERIFY_EMAIL_URI:http://localhost:13000/verify-email}
     mail-from: ${TRELLIS_IDENTITY_MAIL_FROM:no-reply@example.test}
     mail:

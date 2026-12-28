@@ -32,6 +32,7 @@ import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.application.support.MultiSessionPolicy;
 import io.trellis.identity.application.support.NativeActors;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
+import io.trellis.identity.application.support.SessionOpener;
 import io.trellis.identity.application.support.SingleSessionPolicy;
 import io.trellis.identity.application.view.AuthTokens;
 import io.trellis.identity.domain.session.NewUserSession;
@@ -408,13 +409,14 @@ class LoginUseCaseTest {
         new BreakGlassAccounts(List.of(" Admin@Example.Test ")),
         new OpenPasswordSessionUseCase(
             userRepository,
-            userSessionRepository,
-            tokenCodec,
-            PROPERTIES,
-            policy,
-            new NativeActors(PROPERTIES),
-            auditRecorder,
-            outboxWriter,
-            Clock.fixed(NOW, ZoneOffset.UTC)));
+            new SessionOpener(
+                userSessionRepository,
+                tokenCodec,
+                PROPERTIES,
+                policy,
+                new NativeActors(PROPERTIES),
+                auditRecorder,
+                outboxWriter,
+                Clock.fixed(NOW, ZoneOffset.UTC))));
   }
 }

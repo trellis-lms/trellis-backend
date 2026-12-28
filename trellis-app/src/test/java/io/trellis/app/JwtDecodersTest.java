@@ -19,6 +19,8 @@ import lombok.val;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.BadJwtException;
@@ -64,6 +66,22 @@ class JwtDecodersTest {
   @AfterEach
   void stopJwksServer() {
     server.stop(0);
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void switchedOffExternalJwtsNeedNoIssuerAndRefuseEveryToken(final boolean lenient) {
+    // Given
+    val switchedOff = new SecurityProperties();
+    ReflectionTestUtils.setField(switchedOff, "externalJwtEnabled", false);
+    ReflectionTestUtils.setField(switchedOff, "issuerUri", "");
+    ReflectionTestUtils.setField(switchedOff, "audiences", List.of());
+
+    // When
+    val decoder = JwtDecoders.create(switchedOff, lenient);
+
+    // Then
+    assertThrows(BadJwtException.class, () -> decoder.decode("any.token.value"));
   }
 
   @Test

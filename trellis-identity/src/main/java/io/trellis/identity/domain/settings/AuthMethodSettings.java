@@ -29,8 +29,8 @@ public record AuthMethodSettings(
     if (!passwordEnabled && !googleEnabled) {
       throw IdentityErrors.authLastMethodRequired();
     }
-    // No client can complete a Google sign-in yet, so without passwords nobody could sign in,
-    // break-glass accounts included: the sign-in screen offers no other form.
+    // Passwords stay on: break-glass accounts recover a lockout through the password form, so an
+    // outage or misconfiguration of the provider must not be able to shut everyone out.
     if (!passwordEnabled) {
       throw IdentityErrors.authPasswordRequired();
     }

@@ -41,7 +41,11 @@ final class InternalUserResolver implements DelegatedUserResolver {
       throw invalidUser();
     }
 
-    final Optional<UserType> externalKind = externalIdentities.externalIdentityKind(id);
+    // A login email marks a first-party account, including one that signs in with Google (ADR
+    // 0025).
+    // A principal provisioned from an external token keeps its email on user_identity only.
+    final Optional<UserType> externalKind =
+        user.email() == null ? externalIdentities.externalIdentityKind(id) : Optional.empty();
     if (externalKind.isEmpty()) {
       return nativeActors.of(user);
     }

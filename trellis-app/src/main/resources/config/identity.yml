@@ -40,9 +40,20 @@ trellis:
     # Comma-separated baseline roles for every active native account; resource grants stay scoped.
     # Teaching (instructor) is a stored grant an administrator gives, not a default (ADR 0012).
     default-roles: ${TRELLIS_IDENTITY_DEFAULT_ROLES:learner}
-    # Set true only once the Google identity provider exists in the OIDC provider; Google sign-in
-    # cannot be enabled until then. Password sign-in cannot be turned off yet in either case.
-    google-idp-configured: ${TRELLIS_IDENTITY_GOOGLE_IDP_CONFIGURED:false}
+    # Direct "Sign in with Google" (ADR 0025). Client id, secret and redirect URIs are set together
+    # or not at all; the administrator switch must also be on.
+    google:
+      client-id: ${TRELLIS_GOOGLE_CLIENT_ID:}
+      client-secret: ${TRELLIS_GOOGLE_CLIENT_SECRET:}
+      # Comma-separated; a request must name one of them exactly.
+      redirect-uris: ${TRELLIS_GOOGLE_REDIRECT_URIS:}
+      # Google's published endpoints.
+      issuer-uri: https://accounts.google.com
+      authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+      token-uri: https://oauth2.googleapis.com/token
+      jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+      connect-timeout: PT5S
+      read-timeout: PT10S
     # Comma-separated administrator emails that may still use a password while password sign-in is
     # disabled (recovery path against lockout). Leave empty unless that situation needs it.
     break-glass-emails: ${TRELLIS_IDENTITY_BREAK_GLASS_EMAILS:}

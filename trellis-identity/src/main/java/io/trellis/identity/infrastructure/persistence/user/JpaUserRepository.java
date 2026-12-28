@@ -70,6 +70,29 @@ public class JpaUserRepository implements UserRepository {
   }
 
   @Override
+  public Optional<Long> userIdByEmail(final EmailAddress email) {
+    return users.findIdByEmail(email.value());
+  }
+
+  @Override
+  public void deleteCredential(final Long userId) {
+    credentials.deleteByUser(userId);
+  }
+
+  @Override
+  public void consumeActionTokens(final Long userId, final Instant consumedAt) {
+    for (final UserActionType type : UserActionType.values()) {
+      actionTokens.consumeOutstanding(userId, type.name(), consumedAt);
+    }
+  }
+
+  @Override
+  public void changeDisplayName(
+      final Long userId, final String displayName, final Instant changedAt) {
+    users.changeDisplayName(userId, displayName, changedAt);
+  }
+
+  @Override
   public User lockUserById(final Long id) {
     return UserEntities.toDomain(lockUser(id));
   }

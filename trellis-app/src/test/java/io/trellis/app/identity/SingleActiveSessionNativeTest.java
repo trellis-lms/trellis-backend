@@ -17,6 +17,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import io.trellis.app.support.AuditProbe;
+import io.trellis.app.support.FakeGoogle;
+import io.trellis.app.support.GoogleApi;
 import io.trellis.app.support.IdentityApi;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.MailWorkerFixture;
@@ -101,6 +103,7 @@ class SingleActiveSessionNativeTest {
   private final MutableClock mutableClock;
   private final IdentityMailDelivery delivery;
   private final MailWorkerFixture workers;
+  private final GoogleApi oauth;
 
   @BeforeEach
   void stopTime() {
@@ -190,6 +193,29 @@ class SingleActiveSessionNativeTest {
     assertEquals(
         secondSession.getSessionId().toString(), outboxPayloads.get(1).replacedSessionKey());
     assertEquals(thirdSession.getSessionId().toString(), outboxPayloads.get(1).newSessionKey());
+  }
+
+  @Test
+  void googleSignInReplacesThePreviousSessionAsPasswordSignInDoes() throws Exception {
+    // Given
+    val person = FakeGoogle.Person.random();
+    oauth.enabled(true);
+    try {
+      val first = api.tokens(assertStatus(oauth.signIn(port, person), HttpStatus.OK));
+
+      // When
+      val second = api.tokens(assertStatus(oauth.signIn(port, person), HttpStatus.OK));
+
+      // Then
+      assertTrue(second.previousSessionReplaced());
+      assertProblemCode(
+          api.profile(port, first.accessToken()),
+          HttpStatus.UNAUTHORIZED,
+          IdentityErrorCode.SESSION_REPLACED);
+      assertEquals(HttpStatus.OK.value(), api.profile(port, second.accessToken()).statusCode());
+    } finally {
+      oauth.enabled(false);
+    }
   }
 
   @Test

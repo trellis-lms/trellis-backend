@@ -92,6 +92,20 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Sign in with Google works directly, and its old setting is gone
+
+- **What changed:** the server now signs people in with Google itself, without Keycloak. The setting
+  `TRELLIS_IDENTITY_GOOGLE_IDP_CONFIGURED` no longer exists. "Google is configured" now means the
+  server has a Google client id, client secret and allowed redirect addresses. A new setting can
+  refuse Keycloak tokens altogether; it is on by default, so nothing changes there unless you turn
+  it off.
+- **Who is affected:** operators who set the removed variable, and anyone who had switched Google
+  sign-in on in the administration settings on the strength of it.
+- **What to do:** delete the variable. To offer Google sign-in, set `TRELLIS_GOOGLE_CLIENT_ID`,
+  `TRELLIS_GOOGLE_CLIENT_SECRET` and `TRELLIS_GOOGLE_REDIRECT_URIS` together (the server does not
+  start with only some of them) and switch Google on in the administration settings. Without a
+  Keycloak, set `TRELLIS_EXTERNAL_JWT_ENABLED=false`. Run the setup job first: there is one new table.
+
 ### The emergency recovery account can no longer be signed out or suspended by an administrator
 
 - **What changed:** ending one or all sessions of an account listed in

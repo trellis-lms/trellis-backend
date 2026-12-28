@@ -23,7 +23,10 @@ public final class HttpRateLimitFilter extends OncePerRequestFilter {
           "/api/auth/reset-password", HttpRateLimitConfiguration.RECOVERY,
           "/api/auth/verify-email", HttpRateLimitConfiguration.ACTION,
           "/api/auth/refresh", HttpRateLimitConfiguration.SESSION,
-          "/api/auth/logout", HttpRateLimitConfiguration.SESSION);
+          "/api/auth/logout", HttpRateLimitConfiguration.SESSION,
+          "/api/auth/oauth/authorization", HttpRateLimitConfiguration.AUTH,
+          "/api/auth/oauth/sign-in", HttpRateLimitConfiguration.AUTH,
+          "/api/auth/oauth/link", HttpRateLimitConfiguration.AUTH);
   private final RateLimitEngine engine;
   private final ClientAddressResolver addresses;
   private final ProblemResponseWriter problems;

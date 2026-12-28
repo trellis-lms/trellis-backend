@@ -1,12 +1,18 @@
 package io.trellis.identity.api.error;
 
 import io.trellis.common.error.TrellisException;
+import java.time.Instant;
+import java.util.Map;
 
 /**
  * Factories for this module's failures. Messages stay deliberately vague about whether an user
  * exists: sign-in and password-reset responses must not become an user-enumeration oracle.
  */
 public final class IdentityErrors {
+
+  private static final String LINK_TOKEN_PROPERTY = "linkToken";
+  private static final String EMAIL_PROPERTY = "email";
+  private static final String EXPIRES_AT_PROPERTY = "expiresAt";
 
   private IdentityErrors() {}
 
@@ -65,13 +71,60 @@ public final class IdentityErrors {
   public static TrellisException authPasswordRequired() {
     return new TrellisException(
         IdentityErrorCode.AUTH_PASSWORD_REQUIRED,
-        "Password sign-in cannot be turned off until Google sign-in works end to end");
+        "Password sign-in cannot be turned off: emergency recovery accounts sign in with it");
   }
 
   public static TrellisException authProviderNotConfigured() {
     return new TrellisException(
         IdentityErrorCode.AUTH_PROVIDER_NOT_CONFIGURED,
-        "Google sign-in requires an OIDC issuer or JWK set URI to be configured");
+        "Google sign-in is not configured on this server");
+  }
+
+  public static TrellisException oauthLinkRequired(
+      final String linkToken, final String email, final Instant expiresAt) {
+    return new TrellisException(
+        IdentityErrorCode.OAUTH_LINK_REQUIRED,
+        "Enter the password of this account to connect it to Google",
+        Map.of(
+            LINK_TOKEN_PROPERTY,
+            linkToken,
+            EMAIL_PROPERTY,
+            email,
+            EXPIRES_AT_PROPERTY,
+            expiresAt.toString()),
+        null);
+  }
+
+  public static TrellisException oauthSignInRejected() {
+    return new TrellisException(
+        IdentityErrorCode.OAUTH_SIGN_IN_REJECTED, "Google sign-in failed; start it again");
+  }
+
+  public static TrellisException oauthEmailNotVerified() {
+    return new TrellisException(
+        IdentityErrorCode.OAUTH_EMAIL_NOT_VERIFIED, "Google has not verified this email address");
+  }
+
+  public static TrellisException oauthAccountConflict() {
+    return new TrellisException(
+        IdentityErrorCode.OAUTH_ACCOUNT_CONFLICT,
+        "An account with this email cannot be signed in with this Google account");
+  }
+
+  public static TrellisException oauthRedirectUriNotAllowed() {
+    return new TrellisException(
+        IdentityErrorCode.OAUTH_REDIRECT_URI_NOT_ALLOWED, "This redirect URI is not allowed");
+  }
+
+  public static TrellisException oauthLinkTokenInvalid() {
+    return new TrellisException(
+        IdentityErrorCode.OAUTH_LINK_TOKEN_INVALID,
+        "The link request is invalid or expired; sign in with Google again");
+  }
+
+  public static TrellisException oauthProviderUnavailable() {
+    return new TrellisException(
+        IdentityErrorCode.OAUTH_PROVIDER_UNAVAILABLE, "Google sign-in is temporarily unavailable");
   }
 
   public static TrellisException previewNotActive() {

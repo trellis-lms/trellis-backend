@@ -26,6 +26,10 @@ public final class SecurityProperties {
   @Value("${trellis.security.internal-key:}")
   private String internalKey;
 
+  /** False refuses every external bearer JWT, so no issuer or audience is needed. */
+  @Value("${trellis.security.external-jwt.enabled:true}")
+  private boolean externalJwtEnabled = true;
+
   @Value("${trellis.security.issuer-uri:}")
   private String issuerUri;
 

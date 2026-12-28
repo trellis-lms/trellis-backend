@@ -214,6 +214,31 @@ INDEX ix_user_identity_user: (user_id)
 '''
 }
 
+Table oauth_link_request {
+  id bigint [pk, not null, default: `nextval('oauth_link_request_id_seq')`]
+  user_id bigint [not null]
+  issuer varchar(512) [not null]
+  external_id varchar(255) [not null]
+  email varchar(320) [not null]
+  token_hash varchar(64) [not null]
+  attempts integer [not null]
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null]
+  consumed_at timestamptz [null]
+  indexes {
+    (token_hash) [unique, name: 'uq_oauth_link_request_token']
+    (user_id) [name: 'ix_oauth_link_request_outstanding']
+    (expires_at) [name: 'ix_oauth_link_request_expires']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/022-oauth-link-request.sql
+A verified external identity waiting for the password of the account that has its email (ADR 0025). Only the hash of the single-use link token is stored; attempts bounds password guesses per token and consumed_at makes a replay a no-op. Expired rows are purged. user_id is the id of a users row (no foreign key, ADR 0004).
+CONSTRAINT uq_oauth_link_request_token UNIQUE (token_hash)
+INDEX ix_oauth_link_request_outstanding: (user_id) WHERE consumed_at IS NULL
+INDEX ix_oauth_link_request_expires: (expires_at)
+'''
+}
+
 Table user_credential {
   user_id bigint [pk, not null]
   password_hash varchar(100) [not null]
@@ -2184,6 +2209,7 @@ TableGroup identity {
   permission
   role_grant
   user_guide_preference
+  oauth_link_request
 }
 
 TableGroup notification {
@@ -2233,6 +2259,7 @@ TableGroup classroom {
 // never deleted, so history keeps its user. A nullable owner/author id means the system actor, which has no users row.
 Ref logical_1: user_identity.user_id > users.id
 Ref logical_2: user_credential.user_id - users.id
+Ref logical_122: oauth_link_request.user_id > users.id
 Ref logical_3: user_session.user_id > users.id
 Ref logical_4: user_session_history.user_id > users.id
 Ref logical_5: user_action_token.user_id > users.id

@@ -227,6 +227,31 @@ Access token native bắt đầu bằng `tr_at_`, refresh token bằng `tr_rt_`;
 Forgot Password ở `/api/auth/forgot-password` luôn trả 202. Lấy code trong Mailpit rồi gửi
 `email`, `code`, `newPassword` tới `/api/auth/reset-password`. Reset thành công revoke mọi session cũ.
 
+### Đăng nhập Google trực tiếp
+
+Backend tự xác thực với Google ([ADR 0025](../adr/0025-direct-google-sign-in.md)), không cần Keycloak.
+
+1. Trong Google Cloud Console, tạo OAuth client loại **Web application** và thêm *Authorized redirect URI*
+   `http://localhost:3000/api/auth/oauth` (route của web, không phải của backend). Web phải chạy ở cổng 3000.
+2. Đặt biến môi trường trước khi chạy backend; không ghi secret vào file được commit:
+
+```bash
+export TRELLIS_GOOGLE_CLIENT_ID='<client-id>'
+export TRELLIS_GOOGLE_CLIENT_SECRET='<client-secret>'
+# Chỉ cần khi dùng URI khác mặc định của profile dev; nhiều giá trị cách nhau bằng dấu phẩy.
+export TRELLIS_GOOGLE_REDIRECT_URIS='http://localhost:3000/api/auth/oauth'
+# Tuỳ chọn: không dùng Keycloak.
+export TRELLIS_EXTERNAL_JWT_ENABLED=false
+./gradlew :trellis-app:bootRun
+```
+
+   Chạy bằng container thì đặt các biến này trong `build-logic/docker/.env`; compose không có giá trị mặc
+   định cho redirect URI.
+3. Quản trị viên bật công tắc: `GET /api/admin/settings/auth-methods` để lấy `revision`, rồi `PUT` cùng
+   đường dẫn với `{"password": true, "google": true, "expectedRevision": <revision>, "reason": "..."}`.
+
+Thiếu một trong client id / secret, hoặc thiếu redirect URI, thì ứng dụng không khởi động.
+
 ## 3. Chạy backend
 
 Profile `app` và `full` đã chạy sẵn backend trong container. Khi sửa code thì chạy từ source:

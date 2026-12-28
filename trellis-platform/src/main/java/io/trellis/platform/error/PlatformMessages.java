@@ -22,6 +22,8 @@ public final class PlatformMessages {
   public static final String CURSOR_SECRET_REQUIRED_IN_PRODUCTION =
       "Production requires trellis.pagination.cursor-secret";
 
+  public static final String EXTERNAL_JWT_DISABLED = "External JWTs are switched off";
+
   public static final String FALLBACK_MISSING = "Fallback '%s' not found for %s";
 
   public static final String FEATURE_NOT_AVAILABLE = "This feature is not available";

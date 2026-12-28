@@ -23,6 +23,7 @@ import org.springframework.security.oauth2.jwt.SupplierJwtDecoder;
  * issuer-uri}; discovery is deferred to the first request so a slow identity provider never blocks
  * startup. Without either setting the application refuses to start, except under the {@code
  * dev}/{@code test} profiles where every token is rejected instead (public endpoints still work).
+ * An operator may also switch external JWTs off explicitly, in any profile.
  */
 public final class JwtDecoders {
   private static final Logger log = LoggerFactory.getLogger(JwtDecoders.class);
@@ -30,14 +31,16 @@ public final class JwtDecoders {
   private JwtDecoders() {}
 
   public static JwtDecoder create(SecurityProperties properties, boolean lenientProfile) {
+    if (!properties.externalJwtEnabled()) {
+      log.info("External JWTs are switched off: every external bearer token will be rejected");
+      return rejecting(PlatformMessages.EXTERNAL_JWT_DISABLED);
+    }
     if (!properties.hasKeySource()) {
       if (!lenientProfile) {
         throw new IllegalStateException(PlatformMessages.JWT_SOURCE_REQUIRED_OUTSIDE_DEV);
       }
       log.warn("No JWT issuer configured: every bearer token will be rejected (dev/test only)");
-      return token -> {
-        throw new BadJwtException(PlatformMessages.JWT_ISSUER_NOT_CONFIGURED);
-      };
+      return rejecting(PlatformMessages.JWT_ISSUER_NOT_CONFIGURED);
     }
     if (properties.issuerUri() == null || properties.issuerUri().isBlank()) {
       throw new IllegalStateException(PlatformMessages.OIDC_ISSUER_URI_REQUIRED);
@@ -49,6 +52,12 @@ public final class JwtDecoders {
       log.warn("No JWT audience configured: audience validation is disabled (dev/test only)");
     }
     return new IdpFailureTranslatingDecoder(new SupplierJwtDecoder(() -> build(properties)));
+  }
+
+  private static JwtDecoder rejecting(final String reason) {
+    return token -> {
+      throw new BadJwtException(reason);
+    };
   }
 
   /**
