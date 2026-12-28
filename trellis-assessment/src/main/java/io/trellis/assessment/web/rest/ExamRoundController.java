@@ -3,6 +3,7 @@ package io.trellis.assessment.web.rest;
 import io.trellis.assessment.api.dto.RoundState;
 import io.trellis.assessment.api.security.AssessmentFeatureFlags;
 import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
+import io.trellis.assessment.application.attempt.usecase.HandInStoppedAttemptsUseCase;
 import io.trellis.assessment.application.round.usecase.authoring.CreateRoundUseCase;
 import io.trellis.assessment.application.round.usecase.authoring.UpdateRoundUseCase;
 import io.trellis.assessment.application.round.usecase.commands.ArchiveRoundUseCase;
@@ -56,6 +57,7 @@ class ExamRoundController {
   private final OpenRoundUseCase openRound;
   private final CloseRoundUseCase closeRound;
   private final CancelRoundUseCase cancelRound;
+  private final HandInStoppedAttemptsUseCase handInStopped;
   private final ArchiveRoundUseCase archiveRound;
 
   @GetMapping
@@ -132,13 +134,13 @@ class ExamRoundController {
       @PathVariable final String id,
       @RequestHeader(HttpHeaders.IF_MATCH) final String ifMatch,
       @Valid @RequestBody final CloseRoundRequest request) {
-    return withETag(
-        closeRound.execute(
-            ctx,
-            id,
-            AssessmentETags.expectedVersion(ifMatch),
-            request.reason(),
-            Boolean.TRUE.equals(request.confirmRunning())));
+    closeRound.execute(
+        ctx,
+        id,
+        AssessmentETags.expectedVersion(ifMatch),
+        request.reason(),
+        Boolean.TRUE.equals(request.confirmRunning()));
+    return handedIn(ctx, id);
   }
 
   @PostMapping("/{id}/cancel")
@@ -148,8 +150,14 @@ class ExamRoundController {
       @PathVariable final String id,
       @RequestHeader(HttpHeaders.IF_MATCH) final String ifMatch,
       @Valid @RequestBody final RoundReasonRequest request) {
-    return withETag(
-        cancelRound.execute(ctx, id, AssessmentETags.expectedVersion(ifMatch), request.reason()));
+    cancelRound.execute(ctx, id, AssessmentETags.expectedVersion(ifMatch), request.reason());
+    return handedIn(ctx, id);
+  }
+
+  /** The round as it stands once its running papers are in; one that could not be stays counted. */
+  private ResponseEntity<RoundView> handedIn(final RequestContext ctx, final String id) {
+    handInStopped.execute(ctx, id);
+    return withETag(getRound.execute(ctx, id));
   }
 
   @PostMapping("/{id}/archive")

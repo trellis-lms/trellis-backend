@@ -152,6 +152,8 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/034-video-transcript-track-kind-known.sql
   - include:
       file: db/changelog/schema/learning-content/035-transcript-request-limit.sql
+  - include:
+      file: db/changelog/schema/learning-content/036-review-card-video-titles.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

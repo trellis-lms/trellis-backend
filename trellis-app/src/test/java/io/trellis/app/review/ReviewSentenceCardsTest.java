@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -39,6 +40,7 @@ class ReviewSentenceCardsTest {
 
   private final TestApiClient http;
   private final JsonMapper json;
+  private final JdbcClient jdbc;
 
   @Test
   void aMissMakesOneSentenceCardHoweverOftenItIsMissed() throws Exception {
@@ -59,6 +61,31 @@ class ReviewSentenceCardsTest {
     val saved = body(send("GET", SAVED, learner, null)).path("sentences");
     assertEquals(1, saved.size());
     assertEquals("Bến cảng.", saved.get(0).path("translation").asString());
+  }
+
+  @Test
+  void aSavedSentenceTakesTheVideosOwnTitleCutToWhatACardKeeps() throws Exception {
+    // Given a video whose own title is longer than a card keeps
+    val learner = learner();
+    val video = UUID.randomUUID().toString().replace("-", "").substring(0, 11);
+    jdbc.sql(
+            "INSERT INTO video_source (youtube_video_id, title, created_at, updated_at)"
+                + " VALUES (:video, :title, now(), now())")
+        .param("video", video)
+        .param("title", "t".repeat(400))
+        .update();
+    val request = sentence();
+    request.put("videoId", video);
+    request.put("videoTitle", "A lesson");
+
+    // When
+    val response = send("POST", SENTENCES, learner, request);
+
+    // Then
+    assertEquals(
+        "t".repeat(300),
+        body(response).path("sentence").path("videoTitle").asString(),
+        response.body());
   }
 
   @Test

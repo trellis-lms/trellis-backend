@@ -2,6 +2,7 @@ package io.trellis.app.assessment;
 
 import static io.trellis.app.assessment.AssessmentApi.LEARNER_ROLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
@@ -159,6 +160,39 @@ class PracticeSetApiTest {
             .query(Integer.class)
             .single());
     assertEquals(10, read(author, SETS + "/" + id).path("bestScore").asInt());
+  }
+
+  @Test
+  void aRunThatCannotBeAnnouncedIsNotStoredAndTheSameRunSentAgainIs() throws Exception {
+    // Given
+    val author = api.person(LEARNER_ROLE);
+    val created = create(author, "All or nothing", "q1");
+    val id = created.path("id").asString();
+    val outcomes = List.of(outcome(ids(created).getFirst(), true));
+    jdbc.sql(
+            "CREATE FUNCTION refuse_run_notice() RETURNS trigger LANGUAGE plpgsql AS"
+                + " $$ BEGIN RAISE EXCEPTION 'refused'; END $$")
+        .update();
+
+    // When
+    final HttpResponse<String> failed;
+    try {
+      jdbc.sql(
+              "CREATE TRIGGER refuse_run_notice BEFORE INSERT ON outbox_event FOR EACH ROW"
+                  + " WHEN (NEW.payload ->> 'practiceSetId' = '%s')".formatted(Long.parseLong(id))
+                  + " EXECUTE FUNCTION refuse_run_notice()")
+          .update();
+      failed = run(author, id, "once", 10, outcomes, null);
+    } finally {
+      jdbc.sql("DROP FUNCTION refuse_run_notice() CASCADE").update();
+    }
+
+    // Then
+    assertTrue(failed.statusCode() >= 500, failed.body());
+    assertEquals(0, count("self_study_run", "set_id", id));
+    assertTrue(read(author, SETS + "/" + id).path("bestScore").isNull());
+    assertEquals(200, run(author, id, "once", 10, outcomes, null).statusCode());
+    assertEquals(1, count("self_study_run", "set_id", id));
   }
 
   @Test
