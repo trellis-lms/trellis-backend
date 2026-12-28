@@ -28,6 +28,14 @@ public class JpaOAuthLinkRequestRepository implements OAuthLinkRequestRepository
   }
 
   @Override
+  public Optional<LinkRequest> findLive(
+      final String tokenHash, final int maxAttempts, final Instant now) {
+    return requests
+        .findLive(tokenHash, maxAttempts, now)
+        .map(JpaOAuthLinkRequestRepository::toRequest);
+  }
+
+  @Override
   public Optional<LinkRequest> claimAttempt(
       final String tokenHash, final int maxAttempts, final Instant now) {
     final Optional<LinkRequest> live =

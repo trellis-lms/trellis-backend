@@ -21,7 +21,10 @@ opens an ordinary native session. The provider sits behind an application port; 
   The provider must report the email as verified.
 - A new person gets a `users` row with a login email and no password, plus a `user_identity` row.
 - **An existing password account is linked only after its password is entered**, through a single-use
-  link token that lasts ten minutes. An email match alone never links.
+  link token that lasts ten minutes and allows five password checks. A submit refused by the sign-in
+  quota checks nothing and counts as none. An email match alone never links.
+- The sign-in screen is offered Google only when the administrator's switch is on and the client is
+  configured. The administrator's settings show the two separately.
 - A registration that never verified its email is activated for the proven owner of the address; its
   password, emailed links and sessions are removed.
 - A login email marks a first-party account: it keeps the native default roles. A principal

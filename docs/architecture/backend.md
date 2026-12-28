@@ -226,7 +226,8 @@ Problem body (all errors, `Content-Type: application/problem+json`):
   503, never 401.
 - `GET /api/app-config` (public, `Cache-Control: public, max-age=60`) returns
   `{"featureFlags": {"notificationSearch": false}}`: only flags with `client-visible: true`, names are the
-  `FeatureFlags` component names (camelCase).
+  `FeatureFlags` component names (camelCase). `authMethods` lists what can be used now: an external
+  provider is `true` only when switched on and configured.
 
 ## 9. Cross-language alignment (Java = Python)
 

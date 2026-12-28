@@ -10,6 +10,22 @@ import org.springframework.data.repository.query.Param;
 /** Native SQL over {@code oauth_link_request} (ADR 0004). */
 public interface OAuthLinkRequestJpaRepository extends JpaRepository<OAuthLinkRequestEntity, Long> {
 
+  @Query(
+      value =
+          """
+          SELECT r.*
+            FROM oauth_link_request r
+           WHERE r.token_hash = :tokenHash
+             AND r.consumed_at IS NULL
+             AND r.expires_at > :now
+             AND r.attempts < :maxAttempts
+          """,
+      nativeQuery = true)
+  Optional<OAuthLinkRequestEntity> findLive(
+      @Param("tokenHash") String tokenHash,
+      @Param("maxAttempts") int maxAttempts,
+      @Param("now") Instant now);
+
   /** Locked so concurrent guesses are counted one by one. */
   @Query(
       value =

@@ -10,6 +10,12 @@ public interface OAuthLinkRequestRepository {
   void create(NewLinkRequest request);
 
   /**
+   * The live request with this token hash, without locking or counting; only {@link #claimAttempt}
+   * decides whether an attempt may be made.
+   */
+  Optional<LinkRequest> findLive(String tokenHash, int maxAttempts, Instant now);
+
+  /**
    * Counts one attempt against the live request with this token hash, locking it first; empty when
    * it is unknown, expired, consumed or out of attempts.
    */

@@ -345,18 +345,49 @@ class GoogleSignInTest {
   }
 
   @Test
-  void linkGuessesShareTheSignInQuotaOfTheAccount() throws Exception {
+  void throttledLinkSubmitsShareTheSignInQuotaAndUseNoAttempt() throws Exception {
     // Given
     val userId = fixtures.nativeUser(UserStatus.ACTIVE);
     for (int attempt = 0; attempt < 5; attempt++) {
       api.login(port, fixtures.email(userId), WRONG_PASSWORD);
     }
+    val linkToken = linkTokenFor(userId);
 
     // When
-    val response = oauth.link(port, linkTokenFor(userId), PASSWORD);
+    final List<HttpResponse<String>> responses = new ArrayList<>();
+    for (int submit = 0; submit < 6; submit++) {
+      responses.add(oauth.link(port, linkToken, PASSWORD));
+    }
 
     // Then
-    assertEquals(HttpStatus.TOO_MANY_REQUESTS.value(), response.statusCode(), response.body());
+    responses.forEach(
+        response ->
+            assertEquals(
+                HttpStatus.TOO_MANY_REQUESTS.value(), response.statusCode(), response.body()));
+    assertEquals(
+        0,
+        column(
+            "SELECT attempts FROM oauth_link_request WHERE user_id = :id", userId, Integer.class));
+  }
+
+  @Test
+  void appConfigOffersGoogleOnlyWhenSwitchedOnAndConfigured() throws Exception {
+    // Then
+    assertTrue(offeredMethods().path("google").asBoolean());
+
+    // Given
+    doReturn(false).when(readiness).isGoogleConfigured();
+
+    // Then
+    assertFalse(offeredMethods().path("google").asBoolean());
+    assertTrue(offeredMethods().path("password").asBoolean());
+
+    // Given
+    doReturn(true).when(readiness).isGoogleConfigured();
+    oauth.enabled(false);
+
+    // Then
+    assertFalse(offeredMethods().path("google").asBoolean());
   }
 
   @Test
@@ -589,6 +620,11 @@ class GoogleSignInTest {
             .collect(Collectors.joining("\n"));
     assertFalse(log.isEmpty());
     secrets.forEach(secret -> assertFalse(log.contains(secret), "logged: " + secret));
+  }
+
+  private JsonNode offeredMethods() throws Exception {
+    return body(http.request(port, "GET", "/api/app-config", null, null), HttpStatus.OK)
+        .path("authMethods");
   }
 
   private void assertEveryEndpoint(final HttpStatus status, final String code) throws Exception {
