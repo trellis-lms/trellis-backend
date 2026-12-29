@@ -496,6 +496,25 @@ class GoogleSignInTest {
   }
 
   @Test
+  void anAddressRegisteredTwiceAndNeverProvenIsStillOpenToItsGoogleOwner() throws Exception {
+    // Given: two registrations, so the pending account has no password left
+    val email = UUID.randomUUID() + "@example.test";
+    api.register(port, new IdentityApi.Registration(email, PASSWORD, "Somebody else"));
+    api.register(port, new IdentityApi.Registration(email, WRONG_PASSWORD, "Another one"));
+    val userId = userIdOf(email);
+
+    // When
+    val response = oauth.signIn(port, FakeGoogle.Person.withEmail(email));
+
+    // Then
+    val access = body(response, HttpStatus.OK).path("accessToken").asString();
+    val profile = body(api.profile(port, access), HttpStatus.OK);
+    assertEquals(userId.toString(), profile.path("id").asString());
+    assertEquals("Google person", profile.path("displayName").asString());
+    assertEquals("ACTIVE", column("SELECT status FROM users WHERE id = :id", userId, String.class));
+  }
+
+  @Test
   void disabledAccountIsRefusedAndLeftAlone() throws Exception {
     // Given
     val userId = fixtures.nativeUser(UserStatus.DISABLED);

@@ -265,7 +265,8 @@ lại link hoặc quên mật khẩu.
 **Gửi lại.** Lỗi gửi được thử lại, mỗi lần chờ lâu hơn 30 giây (tối đa 9 lần trong khoảng 26 phút).
 Link xác minh sống 30 phút, mã đặt lại 15 phút; hết hạn thì thư không gửi nữa và người dùng yêu cầu
 lại: `POST /api/auth/resend-verification` hoặc `/api/auth/forgot-password` (mỗi địa chỉ 1 lần/phút,
-3 lần/giờ; yêu cầu mới hủy link, mã cũ). Nếu worker chết ngay sau khi máy chủ mail nhận thư, thư có
+3 lần/giờ; yêu cầu mới hủy link, mã cũ). Địa chỉ chưa xác minh mà bị đăng ký lần thứ hai
+thì mất mật khẩu; từ đó `resend-verification` gửi mã đặt lại mật khẩu thay cho link. Nếu worker chết ngay sau khi máy chủ mail nhận thư, thư có
 thể được gửi hai lần.
 
 **Theo dõi và cảnh báo.**

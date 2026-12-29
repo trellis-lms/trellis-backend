@@ -9,7 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.atMost;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -21,9 +23,15 @@ import io.trellis.app.support.IdentityRegistrationFixtures;
 import io.trellis.app.support.MailWorkerFixture;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
+import io.trellis.common.error.TrellisException;
+import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.application.port.IdentityMailDelivery;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.usecase.password.ResetPasswordUseCase;
+import io.trellis.identity.application.usecase.registration.ContestPendingRegistrationUseCase;
 import io.trellis.identity.application.usecase.registration.RegisterUseCase;
+import io.trellis.identity.application.usecase.registration.ResendVerificationUseCase;
+import io.trellis.identity.application.usecase.registration.VerifyEmailUseCase;
 import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.infrastructure.persistence.mail.IdentityMailJobEntity;
@@ -49,6 +57,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -67,6 +76,10 @@ class IdentityRegistrationTest {
   private final IdentityFixtures transactions;
   private final IdentityApi api;
   private final RegisterUseCase register;
+  private final ContestPendingRegistrationUseCase contest;
+  private final VerifyEmailUseCase verifyEmail;
+  private final ResendVerificationUseCase resend;
+  private final ResetPasswordUseCase resetPassword;
   private final UserRepository users;
   private final IdentityMailJobRepository mailJobs;
   private final IdentityMailDelivery delivery;
@@ -205,6 +218,129 @@ class IdentityRegistrationTest {
         HttpStatus.OK.value(), api.login(port, email, IdentityFixtures.PASSWORD).statusCode());
     assertEquals(
         HttpStatus.BAD_REQUEST.value(), api.verifyEmail(port, link.getValue()).statusCode());
+  }
+
+  @Test
+  void aSecondRegistrationTakesThePasswordEvenWithTheMailBudgetSpent() throws Exception {
+    // Given: a pending account whose mail budget is already used up. The later steps call the use
+    // cases, so this file stays inside the one-address recovery quota it shares.
+    val pending = fixtures.pendingAccount();
+    ownedJobs.add(pending.mailJobId());
+    val email = pending.registration().email();
+    workers.worker().tick();
+    val link = ArgumentCaptor.forClass(String.class);
+    verify(delivery).sendEmailVerification(eq(email), link.capture(), any());
+    val existingCodeJobs = jobIds();
+    // Over HTTP: that is where the mail budget is drawn on.
+    api.forgotPassword(port, email);
+    own(existingCodeJobs);
+    workers.worker().tick();
+    val code = ArgumentCaptor.forClass(String.class);
+    verify(delivery).sendPasswordResetCode(eq(email), any(), code.capture(), any());
+    val existingJobs = jobIds();
+
+    // When
+    val response = api.register(port, attempt(email));
+
+    // Then: nothing mailed, yet neither password nor the link works any more
+    assertEquals(HttpStatus.ACCEPTED.value(), response.statusCode());
+    assertEquals(existingJobs, jobIds());
+    assertThrows(
+        TrellisException.class, () -> verifyEmail.execute(fixtures.context(), link.getValue()));
+    assertTrue(users.credentialsByEmail(EmailAddress.of(email)).isEmpty());
+    for (val password : List.of(pending.registration().password(), OTHER_PASSWORD)) {
+      assertEquals(HttpStatus.UNAUTHORIZED.value(), api.login(port, email, password).statusCode());
+    }
+    val user = users.userById(pending.userId()).orElseThrow();
+    assertEquals(EmailAddress.of(email).localPart(), user.displayName());
+    assertEquals(UserStatus.PENDING_VERIFICATION, user.status());
+    assertEquals(
+        1,
+        auditRecords(
+                new AuditEventFilter("Identity", pending.userId().toString(), null, null, null))
+            .stream()
+            .filter(record -> record.action().equals("identity.registration-contested"))
+            .count());
+
+    // And: the code mailed before still lets the owner in
+    resetPassword.execute(fixtures.context(), email, code.getValue(), IdentityFixtures.PASSWORD);
+    assertEquals(
+        HttpStatus.OK.value(), api.login(port, email, IdentityFixtures.PASSWORD).statusCode());
+  }
+
+  @Test
+  void resendForAContestedAddressMailsACodeAndNoLink() throws Exception {
+    // Given
+    val pending = fixtures.pendingAccount();
+    ownedJobs.add(pending.mailJobId());
+    val email = pending.registration().email();
+    contest.execute(fixtures.context(), EmailAddress.of(email));
+    workers.worker().tick();
+    val existingJobs = jobIds();
+
+    // When
+    resend.execute(fixtures.context(), email);
+    own(existingJobs);
+    workers.worker().tick();
+
+    // Then
+    val code = ArgumentCaptor.forClass(String.class);
+    verify(delivery).sendPasswordResetCode(eq(email), isNull(), code.capture(), any());
+    // Only the link of the first registration, queued before the second one.
+    verify(delivery, atMost(1)).sendEmailVerification(eq(email), anyString(), any());
+    resetPassword.execute(fixtures.context(), email, code.getValue(), IdentityFixtures.PASSWORD);
+    assertEquals(
+        HttpStatus.OK.value(), api.login(port, email, IdentityFixtures.PASSWORD).statusCode());
+  }
+
+  @RepeatedTest(8)
+  void verificationRacingASecondRegistrationLeavesOneCleanOutcome() throws Exception {
+    // Given
+    val pending = fixtures.pendingAccount();
+    ownedJobs.add(pending.mailJobId());
+    val email = pending.registration().email();
+    workers.worker().tick();
+    val link = ArgumentCaptor.forClass(String.class);
+    verify(delivery).sendEmailVerification(eq(email), link.capture(), any());
+    val start = new CountDownLatch(1);
+
+    // When: the use cases directly, so repeating this spends no request quota
+    final boolean verified;
+    try (val executor = Executors.newFixedThreadPool(2)) {
+      final Future<Boolean> verifying =
+          executor.submit(
+              () -> {
+                start.await();
+                try {
+                  verifyEmail.execute(fixtures.context(), link.getValue());
+                  return true;
+                } catch (final TrellisException deadLink) {
+                  assertEquals(IdentityErrorCode.ACTION_TOKEN_INVALID, deadLink.errorCode());
+                  return false;
+                }
+              });
+      final Future<?> contesting =
+          executor.submit(
+              () -> {
+                start.await();
+                contest.execute(fixtures.context(), EmailAddress.of(email));
+                return null;
+              });
+      start.countDown();
+      verified = verifying.get(30, TimeUnit.SECONDS);
+      contesting.get(30, TimeUnit.SECONDS);
+    }
+
+    // Then: active with its password, or pending without one and the link dead
+    val user = users.userById(pending.userId()).orElseThrow();
+    val hasPassword = users.credentialsByEmail(EmailAddress.of(email)).isPresent();
+    if (verified) {
+      assertEquals(UserStatus.ACTIVE, user.status());
+      assertTrue(hasPassword);
+    } else {
+      assertEquals(UserStatus.PENDING_VERIFICATION, user.status());
+      assertFalse(hasPassword);
+    }
   }
 
   @ParameterizedTest

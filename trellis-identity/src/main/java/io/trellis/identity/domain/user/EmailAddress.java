@@ -22,6 +22,12 @@ public record EmailAddress(String value) {
     return new EmailAddress(raw.trim().toLowerCase(Locale.ROOT));
   }
 
+  /** What stands before the {@code @}; the whole value when there is none. */
+  public String localPart() {
+    final int at = value.lastIndexOf('@');
+    return at > 0 ? value.substring(0, at) : value;
+  }
+
   @Override
   public String toString() {
     return value;
