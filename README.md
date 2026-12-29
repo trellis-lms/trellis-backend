@@ -123,3 +123,5 @@ Use `trellis-common` (annotation, utils, for new things): [docs/guide/trellis-co
 How 3 repos interact: [docs/architecture/cross-repo.md](docs/architecture/cross-repo.md).
 
 For more detail, including web and trellis-ai: [docs/guide/running.md](docs/guide/running.md).
+
+Answering a request for a copy or deletion of personal data: [docs/guide/personal-data.md](docs/guide/personal-data.md).

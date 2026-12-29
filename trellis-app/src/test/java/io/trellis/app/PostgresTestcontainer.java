@@ -1,13 +1,20 @@
 package io.trellis.app;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.val;
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
 
 /**
  * Real PostgreSQL 17 for tests that need the platform tables (advisory locks, JSONB, ON CONFLICT).
@@ -49,6 +56,25 @@ public class PostgresTestcontainer {
         return server.getPassword();
       }
     };
+  }
+
+  /** Runs a script file with the real {@code psql} of the server, as an operator would. */
+  public static ExecResult psql(
+      final String database, final Path script, final Map<String, ?> variables)
+      throws IOException, InterruptedException {
+    val server = Server.INSTANCE;
+    val target = "/tmp/" + script.getFileName();
+    server.copyFileToContainer(MountableFile.forHostPath(script), target);
+    final List<String> command =
+        new ArrayList<>(List.of("psql", "-X", "-U", server.getUsername(), "-d", database));
+    variables.forEach(
+        (name, value) -> {
+          command.add("-v");
+          command.add(name + "=" + value);
+        });
+    command.add("-f");
+    command.add(target);
+    return server.execInContainer(command.toArray(String[]::new));
   }
 
   /** Started on first use and left to Testcontainers to remove when the JVM ends. */
