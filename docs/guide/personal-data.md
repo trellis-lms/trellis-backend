@@ -25,6 +25,7 @@ disposable database and fails when a table or a user column is missing from the 
 | Cards, reviews, notes, video library, practice answers, streak days, mistakes, own question sets | self study | **for ever** | the person |
 | Lesson progress, live challenge points | teaching | **for ever** | the student, the teacher |
 | Classes, posts, question banks, exams, lessons, courses | teaching | **for ever** | owner, their students, people a set is shared with |
+| Feedback sent from the app (kind, text, page path without query, UI language) | fix problems | **for ever** | administrators |
 | Notifications (may hold a student's name) | inbox | **for ever** | the recipient |
 | Pictures (object storage, S3 or Cloudflare R2) | questions and answers | unused ones deleted after 1 day, unfinished uploads after 1 hour | whoever can see the content, by short signed link |
 | Outbox events (ids; a student's name in two notices; a saved word and its sentence) | delivery | published rows 7 days; `FAILED` rows until an operator acts | database, Kafka consumers |
@@ -77,6 +78,7 @@ No analytics or error-reporting service is in the code.
 | Free-text reasons about the person (suspension, grading, voiding) | **OWNER.** Erase the text, keep who did what and when | may name them; keep instead if a dispute is open |
 | Sign-in history | **OWNER.** Clear IP and browser, keep times | |
 | Mistake notebook and cards | Delete | only the person's |
+| Feedback the person sent | Delete | only the person's words |
 | Uploaded pictures | **OWNER.** Delete those only the person's own sets use; keep those in teaching content | others may use them |
 | Free text written by others (post, reminder, class name) | Read by hand: the script lists where the name or address still appears | cannot be edited safely by a rule |
 | Time limit | **OWNER.** Confirm receipt within 3 days, finish within 30; shorten if the law that applies says so (not checked) | |
@@ -248,6 +250,7 @@ video, review and study-day tables are `video_learner` ids.
 | user_action_token | user_id | DELETE | |
 | user_admin_action | user_id, actor_id | ANONYMISE | reason |
 | user_credential | user_id | DELETE | |
+| user_feedback | user_id | DELETE | |
 | user_guide_preference | user_id | DELETE | |
 | user_identity | user_id, email | DELETE | unlinks Google |
 | user_session | user_id | DELETE | |

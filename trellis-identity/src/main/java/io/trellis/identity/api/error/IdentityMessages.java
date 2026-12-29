@@ -25,6 +25,13 @@ public final class IdentityMessages {
   public static final String EXTERNAL_PRINCIPAL_INACTIVE = "External principal is not active";
   public static final String EXTERNAL_PRINCIPAL_REJECTED = "External principal was rejected";
 
+  public static final String FEEDBACK_MESSAGE_NOT_PLAIN_TEXT =
+      "message must be plain text without control characters";
+  public static final String FEEDBACK_NOT_FOUND = "Feedback does not exist";
+  public static final String FEEDBACK_PAGE_PATH_INVALID = "pagePath must be a path of the app";
+  public static final String FEEDBACK_PAGE_PATH_TOO_LONG = "pagePath must be at most %s characters";
+  public static final String FEEDBACK_SEARCH_TOO_LONG = "q must be at most %s characters";
+
   public static final String GOOGLE_CLIENT_INCOMPLETE =
       "TRELLIS_GOOGLE_CLIENT_ID and TRELLIS_GOOGLE_CLIENT_SECRET must be set together";
   public static final String GOOGLE_REDIRECT_URIS_MISSING =

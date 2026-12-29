@@ -11,7 +11,7 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
-class Kind3(StrEnum):
+class Kind4(StrEnum):
     ENABLED = "ENABLED"
     DISABLED = "DISABLED"
     MOVED = "MOVED"
@@ -40,7 +40,7 @@ class CaptionChangeView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind3
+    kind: Kind4
     provider: Provider | None = None
     source: Source | None = None
 

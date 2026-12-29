@@ -28,6 +28,11 @@ public enum IdentityErrorCode implements ErrorCode {
   OAUTH_REDIRECT_URI_NOT_ALLOWED(ErrorCategory.VALIDATION, "Redirect URI not allowed"),
   OAUTH_LINK_TOKEN_INVALID(ErrorCategory.VALIDATION, "Link token invalid or expired"),
   OAUTH_PROVIDER_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "Sign-in provider unavailable"),
+  FEEDBACK_VERSION_MISMATCH(
+      ErrorCategory.PRECONDITION_FAILED, "Feedback was changed by someone else"),
+  /** If-Match is not a version ETag of this API. */
+  FEEDBACK_INVALID_PRECONDITION(
+      ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
   GUIDE_KEY_INVALID(ErrorCategory.VALIDATION, "Invalid guide key"),
   GUIDE_LIMIT_REACHED(ErrorCategory.CONFLICT, "Too many stored guides"),
   INVALID_EXPIRY(ErrorCategory.VALIDATION, "Invalid expiry"),

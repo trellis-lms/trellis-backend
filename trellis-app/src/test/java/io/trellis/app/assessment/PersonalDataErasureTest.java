@@ -332,6 +332,7 @@ class PersonalDataErasureTest {
     assertEquals(studentMarks.email(), copy.path("account").path("email").asString());
     assertTrue(text.contains("I am " + studentMarks.name()), text);
     assertTrue(text.contains("note of " + studentMarks.name()), text);
+    assertTrue(text.contains("from " + studentMarks.name()), text);
     assertFalse(copy.path("examPapers").path(0).path("score").isNull());
     assertTrue(copy.path("examPapers").path(1).path("score").isNull(), text);
     for (val secret :

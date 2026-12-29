@@ -11,4 +11,5 @@ public final class IdentityRateLimitPolicies {
   public static final String PREVIEW_START = "identity.preview-start";
   public static final String USER_ADMIN = "identity.user-admin";
   public static final String GUIDE_WRITE = "identity.guide-write";
+  public static final String FEEDBACK_SEND = "identity.feedback-send";
 }

@@ -83,6 +83,15 @@ public class IdentityRateLimitConfiguration {
         IdentityRateLimitPolicies.GUIDE_WRITE, "actor", value -> value, guideWrite);
   }
 
+  @Value("${trellis.rate-limit.policies.identity-feedback-send:10/PT1H}")
+  private String feedbackSend;
+
+  @Bean
+  RateLimitPolicy identityFeedbackSendPolicy() {
+    return io.trellis.platform.aspect.ratelimit.RateLimitPolicies.parse(
+        IdentityRateLimitPolicies.FEEDBACK_SEND, "actor", value -> value, feedbackSend);
+  }
+
   @Value("${trellis.rate-limit.policies.identity-reset:5/PT15M}")
   private String reset;
 

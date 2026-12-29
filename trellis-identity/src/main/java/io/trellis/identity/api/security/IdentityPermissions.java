@@ -5,7 +5,8 @@ import io.trellis.identity.IdentityModule;
 
 /**
  * Permissions of the identity module. Granted to {@code platform-admin} by {@code
- * db/changelog/schema/identity/009-identity-roles.sql} and {@code 014-user-admin-roles.sql}.
+ * db/changelog/schema/identity/009-identity-roles.sql}, {@code 014-user-admin-roles.sql} and {@code
+ * 024-feedback-permission.sql}.
  */
 @PermissionCatalog(module = IdentityModule.NAME)
 public final class IdentityPermissions {
@@ -20,6 +21,9 @@ public final class IdentityPermissions {
 
   /** Suspend and restore accounts and end their sessions. */
   public static final String USER_MANAGE = "user:manage";
+
+  /** Read what people sent as feedback, with who sent it, and mark its state. */
+  public static final String FEEDBACK_MANAGE = "feedback:manage";
 
   private IdentityPermissions() {}
 }
