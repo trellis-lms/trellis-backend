@@ -40,6 +40,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -126,6 +127,13 @@ public class SecurityFilterChains {
     final AuthenticationManager bearerAuthenticationManager =
         new ProviderManager(bearerAuthenticationProviders);
 
+    final RequestMatcher publicEndpoints =
+        new PublicEndpointRequestMatcher(
+            requestMappingHandlerMapping, securityProperties.publicPaths());
+
+    final AuthenticationManager publicAuthenticationManager =
+        new PublicRequestAuthentication(bearerAuthenticationManager);
+
     final HttpSecurity secured =
         http.securityMatcher(ALL_PATHS)
 
@@ -155,16 +163,18 @@ public class SecurityFilterChains {
         .authorizeHttpRequests(
             authorization ->
                 authorization
-                    .requestMatchers(
-                        new PublicEndpointRequestMatcher(
-                            requestMappingHandlerMapping, securityProperties.publicPaths()))
+                    .requestMatchers(publicEndpoints)
                     .permitAll()
                     .anyRequest()
                     .authenticated())
         .oauth2ResourceServer(
             resourceServer ->
                 resourceServer
-                    .authenticationManagerResolver(request -> bearerAuthenticationManager)
+                    .authenticationManagerResolver(
+                        request ->
+                            publicEndpoints.matches(request)
+                                ? publicAuthenticationManager
+                                : bearerAuthenticationManager)
                     .authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler))
         .exceptionHandling(

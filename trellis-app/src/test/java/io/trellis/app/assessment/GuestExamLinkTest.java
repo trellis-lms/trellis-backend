@@ -1464,8 +1464,14 @@ class GuestExamLinkTest {
     for (val key : keys) {
       assertFalse(body.contains(key), body);
     }
-    for (val hash :
-        jdbc.sql("SELECT token_hash FROM exam_round_guest").query(String.class).list()) {
+    // The database is shared, and another test may leave guests whose details, key included, are
+    // already cleared.
+    val hashes =
+        jdbc.sql("SELECT token_hash FROM exam_round_guest WHERE token_hash IS NOT NULL")
+            .query(String.class)
+            .list();
+    assertFalse(hashes.isEmpty());
+    for (val hash : hashes) {
       assertFalse(body.contains(hash), body);
     }
   }
