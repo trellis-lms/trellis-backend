@@ -49,7 +49,7 @@ class CaptionKind(StrEnum):
     GENERATED = "GENERATED"
 
 
-class Kind14(StrEnum):
+class Kind15(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -83,7 +83,7 @@ class PublicVideoView(BaseModel):
     caption_kind_known: Annotated[bool, Field(alias="captionKindKnown")]
     channel_name: Annotated[str | None, Field(alias="channelName")] = None
     duration_seconds: Annotated[int | None, Field(alias="durationSeconds")] = None
-    kind: Kind14 | None = None
+    kind: Kind15 | None = None
     language: str
     learners: int
     length_band: Annotated[LengthBand | None, Field(alias="lengthBand")] = None
@@ -96,7 +96,7 @@ class PublicVideoView(BaseModel):
     video_id: Annotated[str, Field(alias="videoId")]
 
 
-class Kind16(StrEnum):
+class Kind17(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -112,7 +112,7 @@ class RecordVideoGroupsRequest(BaseModel):
         populate_by_name=True,
     )
     availability: AvailabilityRequest | None = None
-    kind: Kind16 | None = None
+    kind: Kind17 | None = None
     level: Level | None = None
     spoken_language: Annotated[
         str | None,
@@ -126,7 +126,7 @@ class RecordVideoGroupsRequest(BaseModel):
     topic: Topic | None = None
 
 
-class Kind20(StrEnum):
+class Kind22(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -141,7 +141,7 @@ class VideoGroupsView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind20 | None = None
+    kind: Kind22 | None = None
     level: Level | None = None
     topic: Topic | None = None
     video_id: Annotated[str, Field(alias="videoId")]

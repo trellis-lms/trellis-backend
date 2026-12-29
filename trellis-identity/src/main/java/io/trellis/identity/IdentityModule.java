@@ -20,6 +20,7 @@ import io.trellis.identity.application.support.PreviewScopes;
 import io.trellis.identity.application.support.ResourceRoleRegistry;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SingleSessionPolicy;
+import io.trellis.identity.application.usecase.feedback.SendFeedbackCommand;
 import io.trellis.identity.application.usecase.settings.UpdateAuthMethodSettingsCommand;
 import io.trellis.identity.infrastructure.persistence.authorization.PermissionRepository;
 import io.trellis.identity.infrastructure.persistence.authorization.RolePermissionRepository;
@@ -111,6 +112,12 @@ public class IdentityModule {
   @Bean
   ValidationPipeline<UpdateAuthMethodSettingsCommand> updateAuthMethodSettingsValidationPipeline(
       final List<CommandValidator<UpdateAuthMethodSettingsCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SendFeedbackCommand> sendFeedbackValidationPipeline(
+      final List<CommandValidator<SendFeedbackCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 

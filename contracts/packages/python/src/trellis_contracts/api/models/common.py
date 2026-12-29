@@ -39,7 +39,7 @@ class AssignmentClassView(BaseModel):
     name: str
 
 
-class Kind1(StrEnum):
+class Kind2(StrEnum):
     EXAM = "EXAM"
     VIDEO = "VIDEO"
 
@@ -77,7 +77,7 @@ class AssignmentItem(BaseModel):
     closes_at: Annotated[AwareDatetime | None, Field(alias="closesAt")] = None
     due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None
     id: str
-    kind: Kind1
+    kind: Kind2
     last_hand_in_kind: Annotated[LastHandInKind | None, Field(alias="lastHandInKind")] = None
     last_handed_in_at: Annotated[AwareDatetime | None, Field(alias="lastHandedInAt")] = None
     last_handed_in_attempt_id: Annotated[str | None, Field(alias="lastHandedInAttemptId")] = None
@@ -106,7 +106,7 @@ class Type2(StrEnum):
     ESSAY = "ESSAY"
 
 
-class Kind2(StrEnum):
+class Kind3(StrEnum):
     STUDENT = "STUDENT"
     CLOCK = "CLOCK"
     LEAVE_LIMIT = "LEAVE_LIMIT"
@@ -121,7 +121,7 @@ class AttemptReceiptView(BaseModel):
     answered_count: Annotated[int | None, Field(alias="answeredCount")] = None
     attempt_id: Annotated[str, Field(alias="attemptId")]
     handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
-    kind: Kind2
+    kind: Kind3
 
 
 class HandInKind(StrEnum):
@@ -136,7 +136,7 @@ class Status3(StrEnum):
     RELEASED = "RELEASED"
 
 
-class State(StrEnum):
+class State1(StrEnum):
     RUNNING = "RUNNING"
     HANDED_IN = "HANDED_IN"
 
@@ -170,7 +170,7 @@ class ContentEntry(BaseModel):
     text: str | None = None
 
 
-class Kind4(StrEnum):
+class Kind5(StrEnum):
     OWN = "OWN"
     VIDEO = "VIDEO"
     LESSON = "LESSON"
@@ -182,7 +182,7 @@ class DeckRefView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    kind: Kind4
+    kind: Kind5
     title: str | None = None
 
 
@@ -197,7 +197,7 @@ class Mode(StrEnum):
     HOMEWORK = "HOMEWORK"
 
 
-class State2(StrEnum):
+class State4(StrEnum):
     NOT_YET = "NOT_YET"
     OPEN = "OPEN"
     CLOSED = "CLOSED"
@@ -225,7 +225,7 @@ class ExamLinkView(BaseModel):
     release_at_hand_in: Annotated[bool | None, Field(alias="releaseAtHandIn")] = None
     require_full_screen: Annotated[bool | None, Field(alias="requireFullScreen")] = None
     round_id: Annotated[str | None, Field(alias="roundId")] = None
-    state: State2
+    state: State4
     teacher_name: Annotated[str, Field(alias="teacherName")]
     title: str
     viewer: Viewer
@@ -241,7 +241,7 @@ class CardType(StrEnum):
     SENTENCE = "SENTENCE"
 
 
-class Kind9(StrEnum):
+class Kind10(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
 
@@ -252,12 +252,12 @@ class LeaveRequest(BaseModel):
         populate_by_name=True,
     )
     client_event_id: Annotated[str | None, Field(alias="clientEventId")] = None
-    kind: Kind9 | None = None
+    kind: Kind10 | None = None
     left_at: Annotated[AwareDatetime | None, Field(alias="leftAt")] = None
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 
 
-class State5(StrEnum):
+class State7(StrEnum):
     RUNNING = "RUNNING"
     HANDED_IN = "HANDED_IN"
 
@@ -271,7 +271,7 @@ class LeaveStateView(BaseModel):
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
     leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
     leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
-    state: State5
+    state: State7
 
 
 class ReadingStyle(StrEnum):
@@ -351,7 +351,7 @@ class Phase(StrEnum):
     CANCELLED = "CANCELLED"
 
 
-class State6(StrEnum):
+class State8(StrEnum):
     OPEN = "OPEN"
     FINISHED = "FINISHED"
     CANCELLED = "CANCELLED"
@@ -649,6 +649,7 @@ class PermissionCode(StrEnum):
     EXAM_DEVICE_READ = "exam-device:read"
     EXAM_ROUND_MANAGE = "exam-round:manage"
     EXAM_ROUND_READ = "exam-round:read"
+    FEEDBACK_MANAGE = "feedback:manage"
     LIVE_CHALLENGE_MANAGE = "live-challenge:manage"
     LIVE_CHALLENGE_PLAY = "live-challenge:play"
     LIVE_CHALLENGE_READ = "live-challenge:read"
@@ -763,6 +764,8 @@ class ProblemCode(StrEnum):
     EXAM_ROUND_WINDOW_INVALID = "EXAM_ROUND_WINDOW_INVALID"
     EXAM_TOO_MANY_PICTURES = "EXAM_TOO_MANY_PICTURES"
     FEATURE_DISABLED = "FEATURE_DISABLED"
+    FEEDBACK_INVALID_PRECONDITION = "FEEDBACK_INVALID_PRECONDITION"
+    FEEDBACK_VERSION_MISMATCH = "FEEDBACK_VERSION_MISMATCH"
     GRADEBOOK_EXPORT_TOO_LARGE = "GRADEBOOK_EXPORT_TOO_LARGE"
     GRADEBOOK_FILTER_INVALID = "GRADEBOOK_FILTER_INVALID"
     GRANT_RESOURCE_NOT_FOUND = "GRANT_RESOURCE_NOT_FOUND"
@@ -980,7 +983,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State10(StrEnum):
+class State12(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -1159,7 +1162,7 @@ class LiveChallengeHeadView(BaseModel):
     settings: LiveSettings
     skipped_count: Annotated[int, Field(alias="skippedCount")]
     started_at: Annotated[AwareDatetime | None, Field(alias="startedAt")] = None
-    state: State6
+    state: State8
     teacher_name: Annotated[str, Field(alias="teacherName")]
 
 
@@ -1415,7 +1418,7 @@ class AttemptView(BaseModel):
     sections: list[AttemptSectionView]
     server_now: Annotated[AwareDatetime, Field(alias="serverNow")]
     started_at: Annotated[AwareDatetime, Field(alias="startedAt")]
-    state: State
+    state: State1
 
 
 class CardSentenceView(BaseModel):
@@ -1482,7 +1485,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State10
+    state: State12
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]

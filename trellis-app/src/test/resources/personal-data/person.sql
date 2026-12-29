@@ -28,6 +28,9 @@ INSERT INTO preview_session (user_id, audience, resource_type, resource_id, cont
 VALUES (:person, 'LEARNER', 'course', '1', 'PUBLISHED', now(), now() + interval '1 hour');
 INSERT INTO user_guide_preference (user_id, role, guide_key, enabled, updated_at)
 VALUES (:person, 'STUDENT', 'welcome', FALSE, now());
+INSERT INTO user_feedback (user_id, kind, message, page_path, ui_language, state, version,
+                           created_at, updated_at)
+VALUES (:person, 'IDEA', 'from ' || :'name', '/learn', 'en', 'NEW', 1, now(), now());
 INSERT INTO role_grant (user_id, role_id, scope_type, scope_id, granted_at, granted_by)
 SELECT :person, id, '*', '*', now(), 'fixture' FROM role
  WHERE tenant_id IS NULL AND name = 'learner';

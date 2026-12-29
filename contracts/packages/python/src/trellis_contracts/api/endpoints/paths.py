@@ -12,6 +12,13 @@ class AdminAuthSettingsPaths:
     UPDATE_AUTH_METHODS: Final = "/api/admin/settings/auth-methods"
 
 
+class AdminFeedbackPaths:
+    """Paths of the ``admin-feedback`` operations."""
+
+    LIST_FEEDBACK: Final = "/api/admin/feedback"
+    CHANGE_FEEDBACK_STATE: Final = "/api/admin/feedback/{id}/state"
+
+
 class AppConfigPaths:
     """Paths of the ``app-config`` operations."""
 
@@ -160,6 +167,12 @@ class ExamRoundParticipantPaths:
     SET_EXAM_ROUND_ALIAS: Final = "/api/exam-rounds/{id}/participants/{studentId}/alias"
     RELEASE_EXAM_ROUND_RESULTS: Final = "/api/exam-rounds/{id}/releases"
     SEND_EXAM_ROUND_REMINDER: Final = "/api/exam-rounds/{id}/reminders"
+
+
+class FeedbackPaths:
+    """Paths of the ``feedback`` operations."""
+
+    SEND_FEEDBACK: Final = "/api/feedback"
 
 
 class GradebookPaths:

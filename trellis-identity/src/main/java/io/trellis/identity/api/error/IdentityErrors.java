@@ -182,6 +182,12 @@ public final class IdentityErrors {
         IdentityErrorCode.USER_NOT_DISABLED, "This account is not suspended");
   }
 
+  public static TrellisException feedbackVersionMismatch() {
+    return new TrellisException(
+        IdentityErrorCode.FEEDBACK_VERSION_MISMATCH,
+        "This feedback changed since it was read; reload it");
+  }
+
   public static TrellisException guideKeyInvalid() {
     return new TrellisException(
         IdentityErrorCode.GUIDE_KEY_INVALID,

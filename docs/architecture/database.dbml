@@ -390,6 +390,32 @@ CONSTRAINT ck_user_guide_preference_role CHECK (role IN ('TEACHER', 'STUDENT'))
 '''
 }
 
+Table user_feedback {
+  id bigint [pk, not null, default: `nextval('user_feedback_id_seq')`]
+  user_id bigint [not null]
+  kind varchar(16) [not null]
+  message varchar(2000) [not null]
+  page_path varchar(500) [null]
+  ui_language varchar(16) [not null]
+  state varchar(8) [not null]
+  version bigint [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (created_at, id) [name: 'ix_user_feedback_created']
+    (state, created_at, id) [name: 'ix_user_feedback_state']
+    (user_id) [name: 'ix_user_feedback_user']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/023-user-feedback.sql, 024-feedback-permission.sql
+What signed-in people send from inside the app, read by administrators with feedback:manage. page_path is stored without query or fragment and shown as text only. Deleted when the account's personal data is erased.
+CONSTRAINT ck_user_feedback_kind CHECK (kind IN ('PROBLEM', 'IDEA', 'OTHER'))
+CONSTRAINT ck_user_feedback_state CHECK (state IN ('NEW', 'SEEN', 'DONE'))
+CONSTRAINT ck_user_feedback_message CHECK (length(btrim(message)) > 0)
+CONSTRAINT ck_user_feedback_version CHECK (version >= 1)
+'''
+}
+
 Table identity_mail_job {
   id bigint [pk, not null, default: `nextval('identity_mail_job_id_seq')`]
   status varchar(16) [not null, default: `'PENDING'`]
@@ -2210,6 +2236,7 @@ TableGroup identity {
   role_grant
   user_guide_preference
   oauth_link_request
+  user_feedback
 }
 
 TableGroup notification {
@@ -2390,3 +2417,4 @@ Ref logical_109: self_study_run.set_id > self_study_set.id
 Ref logical_110: self_study_run.learner_id > users.id
 Ref logical_111: practice_study_day.learner_id > video_learner.id
 Ref logical_119: user_guide_preference.user_id > users.id
+Ref logical_123: user_feedback.user_id > users.id

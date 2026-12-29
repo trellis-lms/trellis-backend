@@ -5,6 +5,7 @@
 from functools import cached_property
 
 from trellis_contracts.api.resources.admin_auth_settings import AdminAuthSettingsResource
+from trellis_contracts.api.resources.admin_feedback import AdminFeedbackResource
 from trellis_contracts.api.resources.app_config import AppConfigResource
 from trellis_contracts.api.resources.audit_event import AuditEventResource
 from trellis_contracts.api.resources.audit_settings import AuditSettingsResource
@@ -19,6 +20,7 @@ from trellis_contracts.api.resources.exam_device import ExamDeviceResource
 from trellis_contracts.api.resources.exam_round import ExamRoundResource
 from trellis_contracts.api.resources.exam_round_link import ExamRoundLinkResource
 from trellis_contracts.api.resources.exam_round_participant import ExamRoundParticipantResource
+from trellis_contracts.api.resources.feedback import FeedbackResource
 from trellis_contracts.api.resources.gradebook import GradebookResource
 from trellis_contracts.api.resources.guest_exam_link import GuestExamLinkResource
 from trellis_contracts.api.resources.home import HomeResource
@@ -79,6 +81,10 @@ class GeneratedResources:
         return AdminAuthSettingsResource(self.http)
 
     @cached_property
+    def admin_feedback(self) -> AdminFeedbackResource:
+        return AdminFeedbackResource(self.http)
+
+    @cached_property
     def app_config(self) -> AppConfigResource:
         return AppConfigResource(self.http)
 
@@ -133,6 +139,10 @@ class GeneratedResources:
     @cached_property
     def exam_round_participant(self) -> ExamRoundParticipantResource:
         return ExamRoundParticipantResource(self.http)
+
+    @cached_property
+    def feedback(self) -> FeedbackResource:
+        return FeedbackResource(self.http)
 
     @cached_property
     def gradebook(self) -> GradebookResource:

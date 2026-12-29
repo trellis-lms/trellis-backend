@@ -129,6 +129,8 @@ WITH x AS (DELETE FROM role_grant WHERE user_id = (SELECT uid FROM subject) RETU
 INSERT INTO changed SELECT 'role_grant deleted', count(*) FROM x;
 WITH x AS (DELETE FROM user_guide_preference WHERE user_id = (SELECT uid FROM subject) RETURNING 1)
 INSERT INTO changed SELECT 'user_guide_preference deleted', count(*) FROM x;
+WITH x AS (DELETE FROM user_feedback WHERE user_id = (SELECT uid FROM subject) RETURNING 1)
+INSERT INTO changed SELECT 'user_feedback deleted', count(*) FROM x;
 WITH x AS (UPDATE user_admin_action SET reason = '[erased]'
     WHERE user_id = (SELECT uid FROM subject) AND reason <> '[erased]' RETURNING 1)
 INSERT INTO changed SELECT 'user_admin_action reason erased', count(*) FROM x;

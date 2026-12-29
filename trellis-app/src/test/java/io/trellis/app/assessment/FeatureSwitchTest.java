@@ -59,12 +59,14 @@ class FeatureSwitchTest {
   private static final Set<String> UNSWITCHED =
       Set.of(
           "AdminAuthSettingsController",
+          "AdminFeedbackController",
           "AppConfigController",
           "AuditEventController",
           "AuditSettingsController",
           "AuthController",
           "CaptionSourceController",
           "CourseController",
+          "FeedbackController",
           "HomeController",
           "InboxController",
           "LearnerCourseController",

@@ -69,6 +69,9 @@ SELECT jsonb_pretty(jsonb_build_object(
   'guidePreferences', (SELECT jsonb_agg(to_jsonb(t)) FROM (
       SELECT p.role, p.guide_key, p.enabled FROM user_guide_preference p, me
        WHERE p.user_id = me.uid) t),
+  'feedback', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.created_at) FROM (
+      SELECT f.kind, f.message, f.page_path, f.ui_language, f.state, f.created_at
+        FROM user_feedback f, me WHERE f.user_id = me.uid) t),
   'classesJoined', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.joined_at) FROM (
       SELECT c.name, m.joined_at, m.removed_at FROM teaching_class_member m
         JOIN teaching_class c ON c.id = m.class_id, me WHERE m.student_id = me.uid) t),
