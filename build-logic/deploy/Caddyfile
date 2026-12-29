@@ -1,6 +1,18 @@
 # TLS proxy of the backend. No access log: a WebSocket ticket travels in a request header.
 {
 	email {$TRELLIS_ACME_EMAIL}
+	# An upstream error is still logged with its request, so drop what can hold a secret: the headers
+	# (guest key, device token, WebSocket ticket) and the path (an exam link code). The backend logs
+	# the path itself, masked.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>uri delete
+			}
+		}
+	}
 	servers {
 		# The web app calls from its host's addresses and names the real client in X-Forwarded-For.
 		# That name is believed from these ranges only.

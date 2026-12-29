@@ -21,6 +21,7 @@ import io.trellis.platform.web.context.RequestContextFactory;
 import io.trellis.platform.web.error.ProblemFactory;
 import io.trellis.platform.web.error.ProblemResponseWriter;
 import io.trellis.platform.web.error.TrellisProblemMapper;
+import io.trellis.platform.web.path.LoggablePath;
 import io.trellis.platform.web.security.ActorQuotaFilter;
 import io.trellis.platform.web.security.ClientAddressResolver;
 import io.trellis.platform.web.security.ClientQuotaFilter;
@@ -45,7 +46,10 @@ class BaselineQuotaTest {
   private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
   private final ProblemResponseWriter problems =
       new ProblemResponseWriter(
-          new ProblemFactory(List.of(new TrellisProblemMapper()), TraceContextAccessor.NOOP),
+          new ProblemFactory(
+              List.of(new TrellisProblemMapper()),
+              TraceContextAccessor.NOOP,
+              new LoggablePath(List::of)),
           JsonMapper.builder().build());
   private final AtomicReference<Actor> caller = new AtomicReference<>(Actor.anonymous());
 

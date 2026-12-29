@@ -38,7 +38,7 @@ class FeedbackController {
         new SendFeedbackCommand(
             request.kind(),
             request.message(),
-            PagePath.withoutQueryAndFragment(request.pagePath()),
+            PagePath.withoutSecrets(request.pagePath()),
             request.uiLanguage());
     return FeedbackResponseMapper.toFeedbackReceiptView(
         sendFeedback.execute(ctx, command, idempotencyKey));

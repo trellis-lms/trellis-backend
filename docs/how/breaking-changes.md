@@ -92,6 +92,16 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Secrets in web addresses are no longer written down
+
+- **What changed:** the request log, traces and the `instance` field of an error answer no longer
+  repeat an address as it was sent. Record numbers stay; every other variable part shows its name
+  (`/api/guest/exam-links/:code`), and an address the server does not know ends in `***`. The
+  production proxy no longer records the address or headers of a request in its error log.
+- **Who is affected:** anyone who searches logs or traces by a course or notification code, and
+  programs that read `instance`.
+- **What to do:** search by the correlation id or the record number instead.
+
 ### Production refuses mail settings that cannot work
 
 - **What changed:** the server no longer starts in production when the mail server, its user or its

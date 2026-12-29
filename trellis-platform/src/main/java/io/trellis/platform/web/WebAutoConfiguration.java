@@ -23,9 +23,13 @@ import io.trellis.platform.web.filter.CorrelationIdFilter;
 import io.trellis.platform.web.filter.RequestBodyLimitFilter;
 import io.trellis.platform.web.filter.RequestLoggingFilter;
 import io.trellis.platform.web.json.NulRefusingModule;
+import io.trellis.platform.web.path.LoggablePath;
+import io.trellis.platform.web.path.RouteTemplates;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -41,9 +45,12 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.http.server.observation.ServerRequestObservationConvention;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -88,10 +95,35 @@ public class WebAutoConfiguration {
     return new FrameworkProblemMapper();
   }
 
+  /** Reads the route table at the first request, when every mapping is registered. */
+  @Bean
+  LoggablePath loggablePath(
+      final ObjectProvider<RequestMappingHandlerMapping> mappings,
+      final ObjectProvider<RouteTemplates> others) {
+    return new LoggablePath(
+        () ->
+            Stream.concat(
+                    mappings.stream()
+                        .flatMap(mapping -> mapping.getHandlerMethods().keySet().stream())
+                        .map(RequestMappingInfo::getPatternValues)
+                        .flatMap(Collection::stream),
+                    others.stream().map(RouteTemplates::templates).flatMap(Collection::stream))
+                .toList());
+  }
+
+  /** The server span records the request URL, so it gets the same masked path as the log. */
+  @Bean
+  ServerRequestObservationConvention serverRequestObservationConvention(final LoggablePath paths) {
+    return new MaskedPathObservationConvention(paths);
+  }
+
   @Bean
   ProblemFactory problemFactory(
-      List<ProblemMapper> mappers, ObjectProvider<TraceContextAccessor> trace) {
-    return new ProblemFactory(mappers, trace.getIfAvailable(() -> TraceContextAccessor.NOOP));
+      final List<ProblemMapper> mappers,
+      final ObjectProvider<TraceContextAccessor> trace,
+      final LoggablePath paths) {
+    return new ProblemFactory(
+        mappers, trace.getIfAvailable(() -> TraceContextAccessor.NOOP), paths);
   }
 
   @Bean
@@ -195,8 +227,8 @@ public class WebAutoConfiguration {
       name = "request-log",
       havingValue = "true",
       matchIfMissing = true)
-  FilterRegistrationBean<RequestLoggingFilter> requestLoggingFilter() {
-    var registration = new FilterRegistrationBean<>(new RequestLoggingFilter());
+  FilterRegistrationBean<RequestLoggingFilter> requestLoggingFilter(final LoggablePath paths) {
+    var registration = new FilterRegistrationBean<>(new RequestLoggingFilter(paths));
     registration.setOrder(WebFilterOrder.REQUEST_LOG);
     return registration;
   }

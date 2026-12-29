@@ -9,6 +9,7 @@ import io.trellis.platform.web.error.ProblemFactory;
 import io.trellis.platform.web.error.ProblemResponseWriter;
 import io.trellis.platform.web.error.TrellisProblemMapper;
 import io.trellis.platform.web.filter.ConcurrencyLimitFilter;
+import io.trellis.platform.web.path.LoggablePath;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Clock;
@@ -30,7 +31,10 @@ class ConcurrencyLimitFilterTest {
           1,
           Duration.ofSeconds(3),
           new ProblemResponseWriter(
-              new ProblemFactory(List.of(new TrellisProblemMapper()), TraceContextAccessor.NOOP),
+              new ProblemFactory(
+                  List.of(new TrellisProblemMapper()),
+                  TraceContextAccessor.NOOP,
+                  new LoggablePath(List::of)),
               JsonMapper.builder().build()),
           meters,
           Clock.systemUTC());

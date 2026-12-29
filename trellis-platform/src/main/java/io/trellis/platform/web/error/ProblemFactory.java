@@ -5,6 +5,7 @@ import io.trellis.common.error.ErrorCode;
 import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.common.error.ProblemFields;
 import io.trellis.platform.web.filter.CorrelationIdFilter;
+import io.trellis.platform.web.path.LoggablePath;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -33,7 +34,13 @@ public final class ProblemFactory {
   private final List<ProblemMapper> mappers;
   private final TraceContextAccessor trace;
 
-  public ProblemFactory(List<ProblemMapper> mappers, TraceContextAccessor trace) {
+  private final LoggablePath paths;
+
+  public ProblemFactory(
+      final List<ProblemMapper> mappers,
+      final TraceContextAccessor trace,
+      final LoggablePath paths) {
+    this.paths = paths;
     this.mappers = List.copyOf(mappers);
     this.trace = trace;
   }
@@ -59,7 +66,7 @@ public final class ProblemFactory {
     detail.setType(URI.create(code.category().problemType()));
     detail.setTitle(code.title());
     detail.setDetail(serverError ? GENERIC_SERVER_ERROR : problem.detail());
-    detail.setInstance(URI.create(originalUri(request)));
+    detail.setInstance(URI.create(paths.of(originalUri(request))));
     detail.setProperty(ProblemFields.CODE, code.code());
     detail.setProperty(ProblemFields.CORRELATION_ID, correlationId);
     trace.traceId().ifPresent(id -> detail.setProperty(ProblemFields.TRACE_ID, id));

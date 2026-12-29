@@ -1,5 +1,7 @@
 package io.trellis.identity.domain.feedback;
 
+import java.util.regex.Pattern;
+
 /**
  * The page a piece of feedback was sent from: a path inside the web app and nothing else. It is
  * stored as text for a person to read and is never followed.
@@ -12,10 +14,19 @@ public final class PagePath {
   private static final String PROTOCOL_RELATIVE = "//";
   private static final char BACKSLASH = '\\';
 
+  // The web app's exam link pages, /t/{code} with or without a language prefix: knowing the code is
+  // enough to enter the exam, and administrators read this text.
+  private static final Pattern EXAM_LINK_CODE =
+      Pattern.compile("^((?:/[a-z]{2}(?:-[A-Z]{2})?)?/t/)[^/]+");
+  private static final String MASKED_CODE = "$1:code";
+
   private PagePath() {}
 
-  /** Drops the query and the fragment, where tokens and search text travel; blank is null. */
-  public static String withoutQueryAndFragment(final String raw) {
+  /**
+   * What of a page address is kept: no query or fragment, where tokens and search text travel, and
+   * no exam link code; blank is null.
+   */
+  public static String withoutSecrets(final String raw) {
     if (raw == null || raw.isBlank()) {
       return null;
     }
@@ -24,7 +35,7 @@ public final class PagePath {
       end++;
     }
     final String path = raw.substring(0, end);
-    return path.isBlank() ? null : path;
+    return path.isBlank() ? null : EXAM_LINK_CODE.matcher(path).replaceFirst(MASKED_CODE);
   }
 
   public static boolean isLocalPath(final String path) {

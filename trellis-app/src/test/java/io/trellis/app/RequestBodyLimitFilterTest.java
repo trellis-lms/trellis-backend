@@ -9,6 +9,7 @@ import io.trellis.platform.web.error.ProblemResponseWriter;
 import io.trellis.platform.web.error.TrellisProblemMapper;
 import io.trellis.platform.web.filter.RequestBodyLimitFilter;
 import io.trellis.platform.web.filter.RequestBodyTooLargeException;
+import io.trellis.platform.web.path.LoggablePath;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -28,7 +29,10 @@ class RequestBodyLimitFilterTest {
           DataSize.ofBytes(LARGE),
           List.of("/api/video-transcripts/**"),
           new ProblemResponseWriter(
-              new ProblemFactory(List.of(new TrellisProblemMapper()), TraceContextAccessor.NOOP),
+              new ProblemFactory(
+                  List.of(new TrellisProblemMapper()),
+                  TraceContextAccessor.NOOP,
+                  new LoggablePath(List::of)),
               JsonMapper.builder().build()));
 
   @Test
