@@ -30,6 +30,15 @@ public class AccountAudit {
         user.id().toString());
   }
 
+  /** The setup job created the account, so the actor is the deployment, not the account. */
+  public void firstAccountCreated(final RequestContext ctx, final User user) {
+    record(
+        ctx,
+        IdentityAuditActions.FIRST_ACCOUNT_CREATED,
+        IdentityAuditActions.USER_AGGREGATE_TYPE,
+        user.id().toString());
+  }
+
   public void identityLinked(final RequestContext ctx, final User user) {
     record(
         ctx.withActor(nativeActors.of(user)),
@@ -53,6 +62,15 @@ public class AccountAudit {
         ctx,
         IdentityAuditActions.REGISTRATION_CONTESTED,
         IdentityAuditActions.AGGREGATE_TYPE,
+        userId.toString());
+  }
+
+  /** The owner replaced a password that somebody else had set. */
+  public void passwordReplaced(final RequestContext ctx, final Long userId) {
+    record(
+        ctx,
+        IdentityAuditActions.PASSWORD_REPLACED,
+        IdentityAuditActions.USER_AGGREGATE_TYPE,
         userId.toString());
   }
 

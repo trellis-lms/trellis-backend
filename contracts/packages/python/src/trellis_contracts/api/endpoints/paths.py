@@ -52,6 +52,7 @@ class AuthPaths:
     REGISTER: Final = "/api/auth/register"
     RESEND_VERIFICATION: Final = "/api/auth/resend-verification"
     RESET_PASSWORD: Final = "/api/auth/reset-password"
+    TEMPORARY_PASSWORD: Final = "/api/auth/temporary-password"
     VERIFY_EMAIL: Final = "/api/auth/verify-email"
 
 
@@ -513,6 +514,7 @@ class UserAdminPaths:
 
     LIST_1: Final = "/api/admin/users"
     GET_1: Final = "/api/admin/users/{id}"
+    SET_PASSWORD: Final = "/api/admin/users/{id}/password"
     RESTORE: Final = "/api/admin/users/{id}/restore"
     SESSIONS: Final = "/api/admin/users/{id}/sessions"
     REVOKE_SESSIONS: Final = "/api/admin/users/{id}/sessions/revoke"

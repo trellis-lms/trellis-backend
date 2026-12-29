@@ -19,6 +19,7 @@ from trellis_contracts.api.models.auth import (
     RegisterRequest,
     ResendVerificationRequest,
     ResetPasswordRequest,
+    TemporaryPasswordRequest,
 )
 from trellis_contracts.transport import HttpTransport
 
@@ -118,6 +119,15 @@ class AuthResource:
             AuthPaths.RESET_PASSWORD,
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
+
+    def temporary_password(self, body: TemporaryPasswordRequest) -> AuthTokens:
+        """``POST /api/auth/temporary-password``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            AuthPaths.TEMPORARY_PASSWORD,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AuthTokens.model_validate_json(response.content)
 
     def verify_email(self, body: ActionTokenRequest) -> None:
         """``POST /api/auth/verify-email``."""

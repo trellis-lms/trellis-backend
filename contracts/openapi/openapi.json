@@ -150,6 +150,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "emergencyAccount": {
+            "type": "boolean"
+          },
           "globalRoles": {
             "items": {
               "type": "string"
@@ -187,6 +190,7 @@
           "activeSessionCount",
           "createdAt",
           "displayName",
+          "emergencyAccount",
           "globalRoles",
           "id",
           "status",
@@ -7404,6 +7408,7 @@
           "settings:write",
           "user:manage",
           "user:read",
+          "user:set-password",
           "video-lesson:manage",
           "video-lesson:read",
           "video-study:use",
@@ -8148,6 +8153,9 @@
           "OAUTH_PROVIDER_UNAVAILABLE",
           "OAUTH_REDIRECT_URI_NOT_ALLOWED",
           "OAUTH_SIGN_IN_REJECTED",
+          "PASSWORD_CHANGE_REQUIRED",
+          "PASSWORD_NOT_SUPPORTED",
+          "PASSWORD_UNCHANGED",
           "PAYLOAD_TOO_LARGE",
           "PRACTICE_RUN_CONFLICT",
           "PRACTICE_SET_NOT_FOUND",
@@ -8183,6 +8191,7 @@
           "REVIEW_UNDO_REFUSED",
           "ROLE_GRANT_NOT_FOUND",
           "ROUTE_NOT_FOUND",
+          "SELF_PASSWORD_SET",
           "SELF_SUSPEND",
           "SERVER_OVERLOADED",
           "SERVICE_UNAVAILABLE",
@@ -12206,6 +12215,25 @@
         ],
         "type": "object"
       },
+      "SetUserPasswordRequest": {
+        "properties": {
+          "newPassword": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPassword",
+          "reason"
+        ],
+        "type": "object"
+      },
       "SetVideoVisibilityRequest": {
         "properties": {
           "hidden": {
@@ -12550,6 +12578,32 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "TemporaryPasswordRequest": {
+        "properties": {
+          "currentPassword": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "minLength": 0,
+            "type": "string"
+          },
+          "newPassword": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "email",
+          "newPassword"
         ],
         "type": "object"
       },
@@ -14114,6 +14168,65 @@
         ]
       }
     },
+    "/api/admin/users/{id}/password": {
+      "post": {
+        "operationId": "setPassword",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUserPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "user-admin"
+        ]
+      }
+    },
     "/api/admin/users/{id}/restore": {
       "post": {
         "operationId": "restore",
@@ -14921,6 +15034,46 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/temporary-password": {
+      "post": {
+        "operationId": "temporaryPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            },
+            "description": "OK"
           },
           "default": {
             "content": {

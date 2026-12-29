@@ -8,6 +8,7 @@ import io.trellis.identity.application.port.SignInProvider.CodeExchange;
 import io.trellis.identity.application.usecase.authentication.LoginUseCase;
 import io.trellis.identity.application.usecase.authentication.LogoutUseCase;
 import io.trellis.identity.application.usecase.authentication.RefreshSessionUseCase;
+import io.trellis.identity.application.usecase.authentication.ReplaceTemporaryPasswordUseCase;
 import io.trellis.identity.application.usecase.oauth.LinkOAuthIdentityUseCase;
 import io.trellis.identity.application.usecase.oauth.OAuthSignInUseCase;
 import io.trellis.identity.application.usecase.oauth.StartOAuthSignInUseCase;
@@ -29,6 +30,7 @@ import io.trellis.identity.web.rest.dto.oauth.OAuthLinkRequest;
 import io.trellis.identity.web.rest.dto.oauth.OAuthSignInRequest;
 import io.trellis.identity.web.rest.dto.password.ForgotPasswordRequest;
 import io.trellis.identity.web.rest.dto.password.ResetPasswordRequest;
+import io.trellis.identity.web.rest.dto.password.TemporaryPasswordRequest;
 import io.trellis.identity.web.rest.dto.registration.ActionTokenRequest;
 import io.trellis.identity.web.rest.dto.registration.RegisterRequest;
 import io.trellis.identity.web.rest.dto.registration.ResendVerificationRequest;
@@ -65,6 +67,7 @@ class AuthController {
   private static final String NAME_CLAIM = "name";
 
   private final LoginUseCase signIn;
+  private final ReplaceTemporaryPasswordUseCase replaceTemporaryPassword;
   private final RegisterUseCase registerUser;
   private final VerifyEmailUseCase verifyEmail;
   private final ResendVerificationUseCase resendVerificationLink;
@@ -90,6 +93,24 @@ class AuthController {
             ctx,
             request.email(),
             request.password(),
+            SessionClientMetadata.of(clientAddress.value(), userAgent.value()))
+        .tokens();
+  }
+
+  @PublicEndpoint
+  @PostMapping("/temporary-password")
+  @RateLimited(policy = IdentityRateLimitPolicies.LOGIN, key = "#request.email")
+  public AuthTokens temporaryPassword(
+      final RequestContext ctx,
+      final ClientAddress clientAddress,
+      final ClientUserAgent userAgent,
+      @Valid @RequestBody final TemporaryPasswordRequest request) {
+    return replaceTemporaryPassword
+        .execute(
+            ctx,
+            request.email(),
+            request.currentPassword(),
+            request.newPassword(),
             SessionClientMetadata.of(clientAddress.value(), userAgent.value()))
         .tokens();
   }

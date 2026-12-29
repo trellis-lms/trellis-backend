@@ -6,6 +6,7 @@ import io.trellis.common.page.CursorPage;
 import io.trellis.common.security.ResourceScope;
 import io.trellis.identity.application.port.UserAdminQueries;
 import io.trellis.identity.application.port.UserDirectoryFilter;
+import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.application.view.AdminUserDetail;
 import io.trellis.identity.application.view.AdminUserSession;
 import io.trellis.identity.application.view.AdminUserSummary;
@@ -123,6 +124,7 @@ public class JpaUserAdminQueries implements UserAdminQueries {
                         AND h.user_id = :userId)
       """;
 
+  private final BreakGlassAccounts breakGlassAccounts;
   @PersistenceContext private EntityManager entities;
   private final CursorCodec cursors;
   private final RoleRepository roles;
@@ -152,7 +154,7 @@ public class JpaUserAdminQueries implements UserAdminQueries {
             .setParameter("now", now)
             .setParameter("global", ResourceScope.GLOBAL);
     final List<?> rows = query.getResultList();
-    return rows.stream().map(Object[].class::cast).findFirst().map(JpaUserAdminQueries::toDetail);
+    return rows.stream().map(Object[].class::cast).findFirst().map(this::toDetail);
   }
 
   @Override
@@ -256,7 +258,7 @@ public class JpaUserAdminQueries implements UserAdminQueries {
         user.getCreatedAt());
   }
 
-  private static AdminUserDetail toDetail(final Object[] row) {
+  private AdminUserDetail toDetail(final Object[] row) {
     final UserEntity user = (UserEntity) row[0];
     final String roleNames = (String) row[3];
     return new AdminUserDetail(
@@ -270,7 +272,8 @@ public class JpaUserAdminQueries implements UserAdminQueries {
         user.getUpdatedAt(),
         (Instant) row[1],
         (Long) row[2],
-        roleNames == null ? List.of() : List.of(roleNames.split(ROLE_SEPARATOR)));
+        roleNames == null ? List.of() : List.of(roleNames.split(ROLE_SEPARATOR)),
+        breakGlassAccounts.protects(UserEntities.toDomain(user)));
   }
 
   private static AdminUserSession toSession(final Object[] row) {

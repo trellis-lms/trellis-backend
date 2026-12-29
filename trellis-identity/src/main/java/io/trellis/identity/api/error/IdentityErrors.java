@@ -159,12 +159,41 @@ public final class IdentityErrors {
   public static TrellisException accountProtected() {
     return new TrellisException(
         IdentityErrorCode.ACCOUNT_PROTECTED,
-        "This is an emergency recovery account; an administrator cannot end its sessions or suspend it");
+        "This is an emergency recovery account; an administrator cannot end its sessions, suspend it or set its password");
   }
 
   public static TrellisException selfSuspend() {
     return new TrellisException(
         IdentityErrorCode.SELF_SUSPEND, "You cannot suspend your own account");
+  }
+
+  public static TrellisException selfPasswordSet() {
+    return new TrellisException(
+        IdentityErrorCode.SELF_PASSWORD_SET,
+        "You cannot set your own password here; use \"Forgot password\"");
+  }
+
+  public static TrellisException lastAdminPassword() {
+    return new TrellisException(
+        IdentityErrorCode.LAST_ADMIN_ACCOUNT,
+        "This is the last active account that can manage users, so its password cannot be set");
+  }
+
+  public static TrellisException passwordNotSupported() {
+    return new TrellisException(
+        IdentityErrorCode.PASSWORD_NOT_SUPPORTED,
+        "This account does not sign in with an email and password");
+  }
+
+  public static TrellisException passwordChangeRequired() {
+    return new TrellisException(
+        IdentityErrorCode.PASSWORD_CHANGE_REQUIRED,
+        "This password was set for you; choose your own to sign in");
+  }
+
+  public static TrellisException passwordUnchanged() {
+    return new TrellisException(
+        IdentityErrorCode.PASSWORD_UNCHANGED, "Choose a password different from the temporary one");
   }
 
   public static TrellisException userAlreadyDisabled() {

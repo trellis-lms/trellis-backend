@@ -31,6 +31,7 @@ import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.application.support.BreakGlassAccounts;
 import io.trellis.identity.application.support.MultiSessionPolicy;
 import io.trellis.identity.application.support.NativeActors;
+import io.trellis.identity.application.support.PasswordSignInCheck;
 import io.trellis.identity.application.support.SessionConcurrencyPolicy;
 import io.trellis.identity.application.support.SessionOpener;
 import io.trellis.identity.application.support.SingleSessionPolicy;
@@ -116,7 +117,7 @@ class LoginUseCaseTest {
     lenient().when(authMethodSettings.currentMethods()).thenReturn(PASSWORD_DISABLED);
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW, false)));
 
     // When
     val failure =
@@ -159,7 +160,7 @@ class LoginUseCaseTest {
     when(authMethodSettings.currentMethods()).thenReturn(PASSWORD_DISABLED);
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW, false)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
 
     // When
@@ -254,7 +255,7 @@ class LoginUseCaseTest {
                 REFRESH_GRACE));
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW, false)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
     when(userRepository.lockUserById(user.id())).thenReturn(user(UserStatus.DISABLED));
 
@@ -276,9 +277,10 @@ class LoginUseCaseTest {
     // Given
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)))
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW, false)))
         .thenReturn(
-            Optional.of(new UserCredentials(user, "reset-password-hash", NOW.plusSeconds(1))));
+            Optional.of(
+                new UserCredentials(user, "reset-password-hash", NOW.plusSeconds(1), false)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
     when(userRepository.lockUserById(user.id())).thenReturn(user);
 
@@ -320,7 +322,7 @@ class LoginUseCaseTest {
     // Given
     val user = user(UserStatus.ACTIVE);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW, false)));
 
     // When
     val failure =
@@ -340,7 +342,7 @@ class LoginUseCaseTest {
     // Given
     val user = user(UserStatus.PENDING_VERIFICATION);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW, false)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
 
     // When
@@ -361,7 +363,7 @@ class LoginUseCaseTest {
     // Given
     val user = user(UserStatus.DISABLED);
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW, false)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
 
     // When
@@ -392,7 +394,7 @@ class LoginUseCaseTest {
 
   private void givenValidCredentials(final User user) {
     when(userRepository.credentialsByEmail(new EmailAddress(user.email())))
-        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW)));
+        .thenReturn(Optional.of(new UserCredentials(user, "stored-password-hash", NOW, false)));
     when(passwordHasher.matches("correct-password", "stored-password-hash")).thenReturn(true);
     lenient().when(userRepository.lockUserById(user.id())).thenReturn(user);
     when(tokenCodec.issue(TokenType.ACCESS))
@@ -403,10 +405,12 @@ class LoginUseCaseTest {
 
   private LoginUseCase newLoginUseCase(final SessionConcurrencyPolicy policy) {
     return new LoginUseCase(
-        userRepository,
+        new PasswordSignInCheck(
+            userRepository,
+            passwordHasher,
+            authMethodSettings,
+            new BreakGlassAccounts(List.of(" Admin@Example.Test "))),
         passwordHasher,
-        authMethodSettings,
-        new BreakGlassAccounts(List.of(" Admin@Example.Test ")),
         new OpenPasswordSessionUseCase(
             userRepository,
             new SessionOpener(

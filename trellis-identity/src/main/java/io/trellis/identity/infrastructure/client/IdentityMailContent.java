@@ -89,6 +89,19 @@ record IdentityMailContent(String subject, String text, String html) {
             Paragraph.words(words.getString("ignore"))));
   }
 
+  static IdentityMailContent passwordSet(
+      final Locale locale, final String displayName, final URI signInPage) {
+    final ResourceBundle words = words(locale);
+    return compose(
+        words,
+        "password-set.subject",
+        List.of(
+            greeting(words, displayName),
+            Paragraph.words(words.getString("password-set.intro")),
+            Paragraph.link(words.getString("password-set.button"), signInPage),
+            Paragraph.words(words.getString("password-set.unexpected"))));
+  }
+
   private static ResourceBundle words(final Locale locale) {
     // Without the no-fallback control an unknown language would get the server's own.
     return ResourceBundle.getBundle(

@@ -229,8 +229,8 @@ after sending it.
 | --- | --- |
 | Google sign-in fails for everyone | Password sign-in stays on. Fix the client id, secret and redirect URI, or switch Google off in the administration screens |
 | Password sign-in was switched off in the database | `sql "update auth_method_setting set password_enabled=true, version=version+1 where id=1"` |
-| An administrator forgot the password | The reset page, which needs mail. With no mail, another administrator cannot set it either: restore mail first |
-| No administrator is left | The grant in [first deploy](../architecture/delivery.md#first-deploy), step 6 |
+| An administrator forgot the password | The reset page, which needs mail. With no mail, another administrator sets a temporary one (Users, the account, "Set a new password") |
+| No administrator is left | Set `TRELLIS_FIRST_ADMIN_EMAIL` to an address with no account and a temporary password, then `docker compose up -d`; or insert the `platform-admin` grant for an existing account |
 | "Too many attempts" | The limit expires within minutes; a school behind one address shares it (`TRELLIS_RATE_LIMIT_HTTP_AUTH`) |
 
 The application never lets an administrator switch password sign-in off.

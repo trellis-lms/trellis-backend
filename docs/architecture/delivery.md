@@ -213,18 +213,13 @@ behind one address shares that.
 5. `docker compose up -d --wait`, then
    `docker compose exec backup trellis-backup init` once,
    `... exec backup trellis-backup run`, then `./smoke.sh`.
-6. First administrator: register in the web app, verify the email, then
-
-   ```sh
-   docker compose exec postgres psql -U trellis -d trellis -c "
-     insert into role_grant (user_id, role_id, scope_type, scope_id, granted_at, granted_by)
-     select u.id, r.id, '*', '*', now(), 'first-deploy' from users u
-     join role r on r.tenant_id is null and r.name = 'platform-admin'
-     where u.email = 'owner@example.test'"
-   ```
-
-   with the registered address. Later grants go through the admin screens. Turn Google sign-in on
-   there, and enter the caption provider keys.
+6. First accounts: before step 5, set `TRELLIS_FIRST_ADMIN_EMAIL` and `TRELLIS_FIRST_ADMIN_PASSWORD`
+   in `.env` (and, if wanted, the `TEACHER` and `STUDENT` pairs). The `setup` job creates the missing
+   accounts and logs each address with its outcome (`docker compose logs setup`). The administrator
+   gets `platform-admin` and `notification-admin`, the teacher `instructor`, the student nothing
+   beyond what sign-up gives. Each password is temporary: the first sign-in asks for a new one.
+   Then sign in as the administrator, turn Google sign-in on, and enter the caption provider keys.
+   Later grants go through the admin screens.
 7. Set the `TRELLIS_ALERT_*` values before step 5 and go through the
    [go-live list](../guide/operations.md#go-live) before inviting anybody.
 

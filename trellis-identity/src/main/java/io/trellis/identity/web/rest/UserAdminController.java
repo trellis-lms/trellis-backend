@@ -14,6 +14,7 @@ import io.trellis.identity.application.usecase.useradmin.ListUsersUseCase;
 import io.trellis.identity.application.usecase.useradmin.RestoreUserUseCase;
 import io.trellis.identity.application.usecase.useradmin.RevokeUserSessionUseCase;
 import io.trellis.identity.application.usecase.useradmin.RevokeUserSessionsUseCase;
+import io.trellis.identity.application.usecase.useradmin.SetUserPasswordUseCase;
 import io.trellis.identity.application.usecase.useradmin.SuspendUserUseCase;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
@@ -21,6 +22,7 @@ import io.trellis.identity.web.rest.dto.useradmin.AdminUserDetailView;
 import io.trellis.identity.web.rest.dto.useradmin.AdminUserPage;
 import io.trellis.identity.web.rest.dto.useradmin.AdminUserSessionPage;
 import io.trellis.identity.web.rest.dto.useradmin.RevokedSessionsView;
+import io.trellis.identity.web.rest.dto.useradmin.SetUserPasswordRequest;
 import io.trellis.identity.web.rest.dto.useradmin.UserAdminReasonRequest;
 import io.trellis.identity.web.rest.mapper.UserAdminResponseMapper;
 import jakarta.validation.Valid;
@@ -48,6 +50,7 @@ class UserAdminController {
   private final RestoreUserUseCase restoreUser;
   private final RevokeUserSessionUseCase revokeUserSession;
   private final RevokeUserSessionsUseCase revokeUserSessions;
+  private final SetUserPasswordUseCase setUserPassword;
 
   @GetMapping
   AdminUserPage list(
@@ -113,6 +116,17 @@ class UserAdminController {
       @Valid @RequestBody final UserAdminReasonRequest request) {
     return UserAdminResponseMapper.toAdminUserDetailView(
         suspendUser.execute(ctx, id, request.reason(), idempotencyKey));
+  }
+
+  @PostMapping("/{id}/password")
+  @RateLimited(policy = IdentityRateLimitPolicies.USER_ADMIN)
+  public AdminUserDetailView setPassword(
+      final RequestContext ctx,
+      @RequestHeader(HttpHeaderNames.IDEMPOTENCY_KEY) final String idempotencyKey,
+      @PathVariable final long id,
+      @Valid @RequestBody final SetUserPasswordRequest request) {
+    return UserAdminResponseMapper.toAdminUserDetailView(
+        setUserPassword.execute(ctx, id, request.newPassword(), request.reason(), idempotencyKey));
   }
 
   @PostMapping("/{id}/restore")

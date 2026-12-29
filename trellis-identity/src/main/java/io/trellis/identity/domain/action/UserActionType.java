@@ -8,5 +8,6 @@ public enum UserActionType {
    * The mail telling an account's owner that someone tried to register its address. Its token opens
    * nothing: a queued mail lives exactly as long as its row, and a newer notice replaces it.
    */
-  ACCOUNT_EXISTS_NOTICE
+  ACCOUNT_EXISTS_NOTICE,
+  PASSWORD_SET_NOTICE
 }

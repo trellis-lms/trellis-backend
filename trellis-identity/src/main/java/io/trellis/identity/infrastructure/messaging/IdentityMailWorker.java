@@ -107,6 +107,10 @@ public class IdentityMailWorker {
       case FINISH_SIGN_UP ->
           identityMailDelivery.sendFinishSignUpCode(mail.email(), mail.secret(), locale);
 
+      case PASSWORD_SET ->
+          identityMailDelivery.sendPasswordSetNotice(
+              mail.email(), mail.displayName(), mail.secret(), locale);
+
       case ACCOUNT_EXISTS, ACCOUNT_EXISTS_GOOGLE ->
           identityMailDelivery.sendAccountExistsNotice(
               mail.email(),

@@ -67,6 +67,10 @@ public class LinkOAuthIdentityUseCase {
       throw IdentityErrors.invalidCredentials();
     }
     SignInGuard.require(verified.user());
+    // A temporary password opens no session by any way.
+    if (verified.mustChange()) {
+      throw IdentityErrors.passwordChangeRequired();
+    }
 
     final Optional<String> upgradedHash =
         passwordHasher.needsRehash(verified.passwordHash())

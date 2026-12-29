@@ -138,3 +138,13 @@ class ResetPasswordRequest(BaseModel):
     code: Annotated[str, Field(max_length=64, min_length=0)]
     email: Annotated[EmailStr, Field(max_length=320, min_length=0)]
     new_password: Annotated[str, Field(alias="newPassword", max_length=128, min_length=8)]
+
+
+class TemporaryPasswordRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    current_password: Annotated[str, Field(alias="currentPassword", max_length=128, min_length=0)]
+    email: Annotated[EmailStr, Field(max_length=320, min_length=0)]
+    new_password: Annotated[str, Field(alias="newPassword", max_length=128, min_length=8)]
