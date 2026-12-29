@@ -13,9 +13,9 @@ Native-only dev/test can omit both issuer and JWKS; JWTs are then rejected.
 Provide TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY as a Base64-encoded, randomly generated 32-byte AES key.
 The committed dev/test key is a development fixture. Store production key material in the deployment
 secret manager and classify/redact it. trellis.identity.mail.key-version selects its version.
-Deploy the same key/version to all mail workers. Worker defaults use a one-minute lease, five
-attempts and a 30-second retry-delay multiplier after the lease. SMTP timeouts are configured
-below the normal lease duration. Monitor trellis.identity.mail outcomes and due/exhausted jobs.
+Deploy the same key/version to all mail workers. Worker defaults, retry timing, what to monitor and
+what to do when mail stops are in the "Email" section of
+[the configuration guide](../architecture/configuration.md).
 
 The test profile and the setup job disable delivery. When rotating the key, stop new issuance and drain
 jobs under the current version before swapping the key/version on all replicas. A job encrypted
@@ -74,7 +74,7 @@ Queue payload is encrypted at rest. SENT/CANCELLED jobs clear their payload. FAI
 ciphertext while their action remains valid, allowing reviewed requeue after repairing delivery/key
 configuration. When that action expires or is consumed, polling clears the failed payload too.
 To requeue a specific valid FAILED job, transactionally set status=PENDING, attempts=0,
-completed_at=NULL, lease_id=NULL, lease_until=NULL and next_attempt_at to current time, conditioned
+completed_at=NULL, lease_until=NULL and next_attempt_at to current time, conditioned
 on the action still being active and ciphertext being nonempty. Do not issue a new secret for a retry.
 Worker cleanup deletes
 completed rows older than one day. If workers remain disabled, schedule equivalent maintenance

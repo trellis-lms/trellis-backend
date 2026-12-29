@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -139,7 +141,7 @@ class IdentityRegistrationTest {
     workers.worker().tick();
     val token = ArgumentCaptor.forClass(String.class);
     verify(delivery)
-        .sendEmailVerification(eq(pending.registration().email()), anyString(), token.capture());
+        .sendEmailVerification(eq(pending.registration().email()), token.capture(), any());
 
     // When
     val response = api.verifyEmail(port, token.getValue());
@@ -150,6 +152,77 @@ class IdentityRegistrationTest {
         HttpStatus.OK.value(),
         api.login(port, pending.registration().email(), pending.registration().password())
             .statusCode());
+  }
+
+  @Test
+  void resentLinkReplacesTheOlderOneInTheRequestersLanguage() throws Exception {
+    // Given
+    val pending = fixtures.pendingAccount();
+    ownedJobs.add(pending.mailJobId());
+    val email = pending.registration().email();
+    workers.worker().tick();
+    val existingJobs = jobIds();
+
+    // When
+    val response = api.resendVerification(port, email);
+    val added = jobIds();
+    added.removeAll(existingJobs);
+    ownedJobs.addAll(added);
+    workers.worker().tick();
+
+    // Then
+    assertEquals(HttpStatus.ACCEPTED.value(), response.statusCode());
+    val token = ArgumentCaptor.forClass(String.class);
+    verify(delivery, times(2)).sendEmailVerification(eq(email), token.capture(), any());
+    assertEquals(
+        HttpStatus.BAD_REQUEST.value(),
+        api.verifyEmail(port, token.getAllValues().getFirst()).statusCode());
+    assertEquals(
+        HttpStatus.NO_CONTENT.value(),
+        api.verifyEmail(port, token.getAllValues().getLast()).statusCode());
+  }
+
+  @Test
+  void resendForAVerifiedOrUnknownAddressAnswersTheSameAndMailsNothing() throws Exception {
+    // Given
+    val pending = fixtures.pendingAccount();
+    ownedJobs.add(pending.mailJobId());
+    workers.worker().tick();
+    val token = ArgumentCaptor.forClass(String.class);
+    verify(delivery).sendEmailVerification(anyString(), token.capture(), any());
+    api.verifyEmail(port, token.getValue());
+    val existingJobs = jobIds();
+
+    // When
+    val verified = api.resendVerification(port, pending.registration().email());
+    val unknown = api.resendVerification(port, fixtures.registration().email());
+
+    // Then
+    assertEquals(HttpStatus.ACCEPTED.value(), verified.statusCode());
+    assertEquals(HttpStatus.ACCEPTED.value(), unknown.statusCode());
+    assertEquals(existingJobs, jobIds());
+  }
+
+  @Test
+  void secondResendWithinAMinuteAnswersTheSameAndMailsNothing() throws Exception {
+    // Given
+    val pending = fixtures.pendingAccount();
+    ownedJobs.add(pending.mailJobId());
+    val email = pending.registration().email();
+    val before = jobIds();
+    api.resendVerification(port, email);
+    val afterFirst = jobIds();
+    val resent = new HashSet<>(afterFirst);
+    resent.removeAll(before);
+    assertEquals(1, resent.size());
+    ownedJobs.addAll(resent);
+
+    // When
+    val response = api.resendVerification(port, email);
+
+    // Then
+    assertEquals(HttpStatus.ACCEPTED.value(), response.statusCode());
+    assertEquals(afterFirst, jobIds());
   }
 
   private void registerAndRollback(

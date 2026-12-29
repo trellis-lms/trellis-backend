@@ -58,7 +58,11 @@ class SealedValueCompatibilityTest {
     // Then
     assertEquals(
         new IdentityMail(
-            UserActionType.VERIFY_EMAIL, "user@example.test", "Display name", "secret-link-token"),
+            UserActionType.VERIFY_EMAIL,
+            "user@example.test",
+            "Display name",
+            "secret-link-token",
+            null),
         mail);
   }
 }

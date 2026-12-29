@@ -55,7 +55,7 @@ public class CreatePendingAccountUseCase {
             requestTime);
 
     userMailSender.sendEmailVerification(
-        pendingUser.email(), pendingUser.displayName(), verificationToken.raw());
+        pendingUser.email(), verificationToken.raw(), ctx.locale());
 
     return pendingUser.id();
   }

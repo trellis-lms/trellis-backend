@@ -16,7 +16,7 @@ public class JpaIdentityMailQueue implements IdentityMailQueue {
   private final IdentityMailProperties properties;
 
   public Optional<IdentityMailClaim> claim(Instant now) {
-    jobs.retireInvalid(now, properties.maxAttempts());
+    jobs.cancelSuperseded(now);
     jobs.clearInvalidTerminalPayloads(now);
     jobs.deleteCompleted(now.minus(Duration.ofDays(1)));
 
@@ -32,6 +32,10 @@ public class JpaIdentityMailQueue implements IdentityMailQueue {
               return new IdentityMailClaim(
                   job.getId(), job.getAttempts(), job.getKeyVersion(), job.getPayload());
             });
+  }
+
+  public int failUndelivered(Instant now) {
+    return jobs.failUndelivered(now, properties.maxAttempts());
   }
 
   public void complete(IdentityMailClaim claim, Instant now) {

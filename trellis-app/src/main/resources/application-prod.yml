@@ -18,6 +18,9 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+      # Without this a server that offers no TLS gets the password, links and codes in clear text.
+      mail.smtp.starttls.required: true
+      mail.smtp.ssl.checkserveridentity: true
 springdoc:
   api-docs:
     enabled: ${TRELLIS_OPENAPI_ENABLED:false}

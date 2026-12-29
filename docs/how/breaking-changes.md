@@ -92,6 +92,15 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Production refuses mail settings that cannot work
+
+- **What changed:** the server no longer starts in production when the mail server, its user or its
+  password is missing, when the address put into verification links is not a public `https` address,
+  or when the sender is not an email address. Mail is now sent only over an encrypted connection.
+- **Who is affected:** whoever deploys the server.
+- **What to do:** set the variables listed in the "Email" section of
+  `docs/architecture/configuration.md`, and use a mail server that offers STARTTLS.
+
 ### Sign in with Google works directly, and its old setting is gone
 
 - **What changed:** the server now signs people in with Google itself, without Keycloak. The setting

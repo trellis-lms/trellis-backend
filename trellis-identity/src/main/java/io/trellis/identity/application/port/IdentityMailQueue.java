@@ -7,5 +7,8 @@ import java.util.Optional;
 public interface IdentityMailQueue {
   Optional<IdentityMailClaim> claim(Instant now);
 
+  /** Gives up on mail that can no longer be sent and returns how many that was. */
+  int failUndelivered(Instant now);
+
   void complete(IdentityMailClaim claim, Instant now);
 }

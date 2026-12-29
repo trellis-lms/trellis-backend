@@ -9,6 +9,7 @@ import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.infrastructure.persistence.mail.IdentityMailJobEntity;
 import io.trellis.identity.infrastructure.persistence.mail.IdentityMailJobRepository;
 import java.time.Clock;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
@@ -25,16 +26,17 @@ public class QueuedUserMailSender implements UserMailSender {
   private final Clock clock;
 
   @Override
-  public void sendEmailVerification(String email, String displayName, String token) {
+  public void sendEmailVerification(String email, String token, Locale locale) {
     enqueue(
-        new IdentityMail(UserActionType.VERIFY_EMAIL, email, displayName, token),
+        new IdentityMail(UserActionType.VERIFY_EMAIL, email, null, token, locale.toLanguageTag()),
         tokens.hash(token));
   }
 
   @Override
-  public void sendPasswordResetCode(String email, String displayName, String code) {
+  public void sendPasswordResetCode(String email, String displayName, String code, Locale locale) {
     enqueue(
-        new IdentityMail(UserActionType.RESET_PASSWORD, email, displayName, code),
+        new IdentityMail(
+            UserActionType.RESET_PASSWORD, email, displayName, code, locale.toLanguageTag()),
         tokens.hash(EmailAddress.of(email).value() + SCOPE_SEPARATOR + code));
   }
 

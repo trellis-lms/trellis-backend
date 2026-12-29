@@ -20,6 +20,7 @@ import io.trellis.common.time.MutableClock;
 import jakarta.persistence.EntityManagerFactory;
 import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -177,7 +178,8 @@ class LearnerHomeTest {
 
   @Test
   void watchingAndAnsweringAddUpTodaysMinutesAndANewGoalCountsAtOnce() throws Exception {
-    // Given
+    // Given: midday, so that the half hour this moves the clock stays within one study day.
+    clock.set(Instant.parse("2026-12-21T12:00:00Z"));
     saveVideo(student, SECOND);
     clock.advance(Duration.ofMinutes(1));
     saveVideo(student, FIRST);

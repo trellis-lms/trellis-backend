@@ -18,17 +18,18 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public final class HttpRateLimitFilter extends OncePerRequestFilter {
   private static final String POST = "POST";
   private static final Map<String, String> ROUTES =
-      Map.of(
-          "/api/auth/login", HttpRateLimitConfiguration.AUTH,
-          "/api/auth/register", HttpRateLimitConfiguration.AUTH,
-          "/api/auth/forgot-password", HttpRateLimitConfiguration.RECOVERY,
-          "/api/auth/reset-password", HttpRateLimitConfiguration.RECOVERY,
-          "/api/auth/verify-email", HttpRateLimitConfiguration.ACTION,
-          "/api/auth/refresh", HttpRateLimitConfiguration.SESSION,
-          "/api/auth/logout", HttpRateLimitConfiguration.SESSION,
-          "/api/auth/oauth/authorization", HttpRateLimitConfiguration.AUTH,
-          "/api/auth/oauth/sign-in", HttpRateLimitConfiguration.AUTH,
-          "/api/auth/oauth/link", HttpRateLimitConfiguration.AUTH);
+      Map.ofEntries(
+          Map.entry("/api/auth/login", HttpRateLimitConfiguration.AUTH),
+          Map.entry("/api/auth/register", HttpRateLimitConfiguration.AUTH),
+          Map.entry("/api/auth/forgot-password", HttpRateLimitConfiguration.RECOVERY),
+          Map.entry("/api/auth/resend-verification", HttpRateLimitConfiguration.RECOVERY),
+          Map.entry("/api/auth/reset-password", HttpRateLimitConfiguration.RECOVERY),
+          Map.entry("/api/auth/verify-email", HttpRateLimitConfiguration.ACTION),
+          Map.entry("/api/auth/refresh", HttpRateLimitConfiguration.SESSION),
+          Map.entry("/api/auth/logout", HttpRateLimitConfiguration.SESSION),
+          Map.entry("/api/auth/oauth/authorization", HttpRateLimitConfiguration.AUTH),
+          Map.entry("/api/auth/oauth/sign-in", HttpRateLimitConfiguration.AUTH),
+          Map.entry("/api/auth/oauth/link", HttpRateLimitConfiguration.AUTH));
   private final RateLimitEngine engine;
   private final ClientAddressResolver addresses;
   private final ProblemResponseWriter problems;

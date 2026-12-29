@@ -10,10 +10,12 @@ import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.common.time.MutableClock;
 import io.trellis.learningcontent.application.videolesson.view.ClassCardFiguresView;
+import io.trellis.learningcontent.domain.video.value.StudyDay;
 import io.trellis.learningcontent.domain.videolesson.value.RetentionBucket;
 import java.lang.reflect.RecordComponent;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -234,7 +236,7 @@ class ClassCardFiguresTest {
     val an = student();
     start(an, lesson, "w1");
     val cardId = card(an, lesson, "w1").path("id").asString();
-    val day = clock.instant().toString().substring(0, 10);
+    val day = StudyDay.of(clock.instant(), ZoneOffset.UTC).toString();
     val paths =
         List.of(
             "/api/review/days/" + day + "/answers",

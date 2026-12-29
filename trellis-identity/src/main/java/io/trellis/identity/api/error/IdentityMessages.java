@@ -48,7 +48,8 @@ public final class IdentityMessages {
   public static final String MAIL_DECRYPT_FAILED = "Cannot decrypt identity mail";
   public static final String MAIL_ENCRYPT_FAILED = "Cannot encrypt identity mail";
   public static final String MAIL_KEY_VERSION_UNKNOWN = "Identity mail key version unavailable";
-  public static final String MAIL_KEY_WRONG_SIZE = "Identity mail requires a 256-bit key";
+  public static final String MAIL_KEY_WRONG_SIZE =
+      "TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY must be 32 random bytes in Base64";
   public static final String MAIL_NONCE_INVALID = "Invalid identity mail nonce";
 
   public static final String PERMISSION_CATALOG_MISMATCH =
@@ -83,4 +84,10 @@ public final class IdentityMessages {
 
     private Fields() {}
   }
+
+  public static final String MAIL_SETTING_MISSING = "Production needs %s to be set";
+  public static final String MAIL_LINK_NOT_PUBLIC =
+      "TRELLIS_IDENTITY_VERIFY_EMAIL_URI must be the public https address of the web app";
+  public static final String MAIL_SENDER_INVALID =
+      "TRELLIS_IDENTITY_MAIL_FROM must be an email address of a real domain";
 }

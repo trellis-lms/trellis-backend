@@ -17,6 +17,7 @@ from trellis_contracts.api.models.auth import (
     OAuthSignInRequest,
     RefreshRequest,
     RegisterRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
 )
 from trellis_contracts.transport import HttpTransport
@@ -99,6 +100,14 @@ class AuthResource:
         self._http.request(
             HttpMethod.POST,
             AuthPaths.REGISTER,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+
+    def resend_verification(self, body: ResendVerificationRequest) -> None:
+        """``POST /api/auth/resend-verification``."""
+        self._http.request(
+            HttpMethod.POST,
+            AuthPaths.RESEND_VERIFICATION,
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
 

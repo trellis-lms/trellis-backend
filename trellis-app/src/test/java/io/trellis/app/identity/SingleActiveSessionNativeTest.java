@@ -665,7 +665,7 @@ class SingleActiveSessionNativeTest {
     assertEquals(HttpStatus.ACCEPTED.value(), response.statusCode());
     workers.worker().tick();
     val code = ArgumentCaptor.forClass(String.class);
-    verify(delivery).sendPasswordResetCode(eq(email), anyString(), code.capture());
+    verify(delivery).sendPasswordResetCode(eq(email), anyString(), code.capture(), any());
     return code.getValue();
   }
 

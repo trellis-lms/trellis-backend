@@ -20,6 +20,6 @@ public class IdentityMailProperties {
   @Value("${trellis.identity.mail.retry-delay:PT30S}")
   private Duration retryDelay;
 
-  @Value("${trellis.identity.mail.max-attempts:5}")
+  @Value("${trellis.identity.mail.max-attempts:9}")
   private int maxAttempts;
 }
