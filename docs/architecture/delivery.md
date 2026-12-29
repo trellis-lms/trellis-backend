@@ -243,7 +243,7 @@ other service are the same. Nothing needs root except nginx and certbot.
 | Published | Service | For |
 | --- | --- | --- |
 | `127.0.0.1:4100` | Caddy, plain HTTP | nginx, API host name |
-| `127.0.0.1:3100` | web app, profile `web` | nginx, app host name |
+| `127.0.0.1:3100` | web app, profile `web` | nginx, app host name (`www.` of it redirects there) |
 
 Not published, inside Docker only: backend 8080 and management 8081, PostgreSQL 5432, Redis 6379,
 Kafka 29092/29093, Caddy admin 2019, Prometheus 9090, Alertmanager 9093, the exporters (9100, 9115,
@@ -288,8 +288,16 @@ measure the whole host, so a neighbour can fire them.
 3. In `.env` set `COMPOSE_FILE=compose.prod.yml:compose.shared-host.yml`, uncomment the shared-host
    block and set `TRELLIS_WEB_VERSION=$WEB_TAG` and `TRELLIS_SESSION_SECRET`. `TRELLIS_ACME_EMAIL` and
    `TRELLIS_WEB_PROXY_CIDRS` stay blank.
-4. Certificate and nginx, as root: see the head of `nginx/trellis.conf.example`. Get the certificate
-   before enabling the file, and run `nginx -t` before every reload.
+4. Certificate and nginx, as root. Point the app name, `www.` of it and the API name at the host, then
+   get one certificate for the three, before enabling the file made from `nginx/trellis.conf.example`,
+   and run `nginx -t` before every reload:
+
+   ```sh
+   sudo certbot certonly --nginx --cert-name trellis \
+     -d app.example.test -d www.app.example.test -d api.example.test
+   ```
+
+   nginx redirects `http://` to `https://` and `www.` to the bare name, keeping path and query.
 5. `docker compose up -d --wait`, the backup commands of step 5 above, then `./smoke.sh`.
 6. Check the client address once: send 61 sign-ins with a wrong password from one network (the last
    answers 429), then one from another network, which must answer 401. A 429 there means Caddy does
