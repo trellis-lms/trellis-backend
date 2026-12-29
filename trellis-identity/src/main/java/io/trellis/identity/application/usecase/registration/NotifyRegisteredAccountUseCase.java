@@ -23,12 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * For {@link RegisterUseCase} only: someone registered an address that already has an account, and
  * only its mailbox hears of it. An active account gets a notice with the way to sign in; a
- * suspended account or a service account gets nothing. The stored password and name are never
- * touched.
+ * suspended account or a service account gets nothing. Nothing of the account changes here.
  *
- * <p>A pending account's password may be a stranger's, chosen before the owner of the address came
- * along. So no link that would activate it is mailed, and the earlier ones stop working: the
- * mailbox gets a password reset code instead, and whoever owns it decides the password.
+ * <p>A pending account has been contested by then ({@link ContestPendingRegistrationUseCase}), so
+ * the mailbox gets a password reset code, and whoever owns it decides the password.
  */
 @Service
 @RequiredArgsConstructor
@@ -82,8 +80,6 @@ public class NotifyRegisteredAccountUseCase {
     final String code =
         passwordResetCodes.issue(
             user, identityProperties.resetPasswordCodeTtl(), ctx.requestTime());
-    userRepository.consumeActionTokens(user.id(), UserActionType.VERIFY_EMAIL, ctx.requestTime());
-
     userMailSender.sendFinishSignUpCode(user.email(), code, ctx.locale());
   }
 }

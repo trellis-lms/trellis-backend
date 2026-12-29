@@ -23,7 +23,8 @@ import org.springframework.stereotype.Service;
 /**
  * Creates a pending user, and answers the same whether or not the address already has an account:
  * anyone can call this, and the answer must not say who is registered. A known address is told by
- * mail instead, within the per-address budget all such account mail shares.
+ * mail instead, within the per-address budget all such account mail shares; a still unproven one
+ * also loses its password, budget or not.
  *
  * <p>The password is hashed here, for a known address too, with no transaction open, so both take
  * about as long and a caller waiting for a hashing slot holds no pooled connection.
@@ -36,6 +37,7 @@ public class RegisterUseCase {
   private final AuthMethodSettingsRepository authMethodSettings;
   private final UserRepository userRepository;
   private final CreatePendingAccountUseCase createPendingAccount;
+  private final ContestPendingRegistrationUseCase contestPendingRegistration;
   private final NotifyRegisteredAccountUseCase notifyRegisteredAccount;
   private final RateLimitEngine rateLimits;
 
@@ -65,8 +67,11 @@ public class RegisterUseCase {
     final String passwordHash = passwordHasher.hash(password);
 
     final Optional<Long> created = createIfFree(ctx, address, newUser, passwordHash);
-    if (created.isEmpty() && mayMail(address)) {
-      notifyRegisteredAccount.execute(ctx, address);
+    if (created.isEmpty()) {
+      contestPendingRegistration.execute(ctx, address);
+      if (mayMail(address)) {
+        notifyRegisteredAccount.execute(ctx, address);
+      }
     }
     return created;
   }

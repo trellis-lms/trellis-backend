@@ -56,6 +56,8 @@ class RegisterUseCaseTest {
 
   @Mock private AuthMethodSettingsRepository authMethodSettings;
 
+  @Mock private ContestPendingRegistrationUseCase contestPendingRegistration;
+
   @Mock private NotifyRegisteredAccountUseCase notifyRegisteredAccount;
 
   @Mock private RateLimitEngine rateLimits;
@@ -72,6 +74,7 @@ class RegisterUseCaseTest {
             userRepository,
             new CreatePendingAccountUseCase(
                 userRepository, new VerificationLinks(actionTokens, userMailSender, PROPERTIES)),
+            contestPendingRegistration,
             notifyRegisteredAccount,
             rateLimits);
   }
@@ -160,12 +163,13 @@ class RegisterUseCaseTest {
     // Then
     assertEquals(Optional.empty(), userId);
     verify(passwordHasher).hash("password");
+    verify(contestPendingRegistration).execute(any(), eq(EmailAddress.of("existing@example.test")));
     verify(notifyRegisteredAccount).execute(any(), eq(EmailAddress.of("existing@example.test")));
     verifyNoInteractions(actionTokens, userMailSender);
   }
 
   @Test
-  void knownAddressPastItsMailBudgetIsAnsweredAndNotMailed() {
+  void knownAddressPastItsMailBudgetIsContestedButNotMailed() {
     // Given
     when(passwordHasher.hash("password")).thenReturn("password-hash");
     when(userRepository.userIdByEmail(any())).thenReturn(Optional.of(7L));
@@ -178,6 +182,7 @@ class RegisterUseCaseTest {
 
     // Then
     assertEquals(Optional.empty(), userId);
+    verify(contestPendingRegistration).execute(any(), eq(EmailAddress.of("existing@example.test")));
     verifyNoInteractions(notifyRegisteredAccount, actionTokens, userMailSender);
   }
 }

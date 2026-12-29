@@ -47,6 +47,15 @@ public class AccountAudit {
         userId.toString());
   }
 
+  /** A second registration of an unproven address removed its password. */
+  public void registrationContested(final RequestContext ctx, final Long userId) {
+    record(
+        ctx,
+        IdentityAuditActions.REGISTRATION_CONTESTED,
+        IdentityAuditActions.AGGREGATE_TYPE,
+        userId.toString());
+  }
+
   public void signedIn(final RequestContext ctx, final IssuedSession session) {
     record(
         ctx.withActor(session.actor()),

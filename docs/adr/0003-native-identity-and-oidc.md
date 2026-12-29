@@ -45,11 +45,15 @@ SMTP is the production adapter and Mailpit provides the local end-to-end path.
   password for both. No user id is returned. A known address is told by mail: an active account gets a
   notice naming the way in (password, or Google for an account that has no password), a suspended or
   service account nothing. The stored password and name never change.
-- A pending account's password may have been chosen by a stranger who registered the address first.
-  Registering it again therefore mails no verification link and retires the earlier ones: the mailbox
-  gets a password reset code, and whoever owns it chooses the password. The code is typed on the web's
-  reset page and is never part of a link. The explicit resend request still mails the link, whose
-  text tells a person who did not create the account not to open it.
+- A pending account's password may have been chosen by a stranger who registered the address first,
+  and after a second registration nobody can say which of the two chose it. So the second one, in one
+  transaction with the user row locked, removes the password, retires the verification links and
+  replaces the stored name with the part of the address before the `@`, whether or not the mail budget
+  still allows a mail. The mailbox gets a password reset code, and whoever owns it chooses the
+  password. The code is typed on the web's reset page and is never part of a link.
+- The explicit resend request mails a link while the account still has its password, with text that
+  tells a person who did not create the account not to open it. An account without one gets a reset
+  code instead. The missing password is the only record of the second registration.
 - One per-address budget covers the account mail anyone can cause to an existing account (forgot
   password, resend verification, registering the address again), so switching between them buys
   nothing; past it the answer is the same and nothing is sent. The first mail of a new account is

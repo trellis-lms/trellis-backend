@@ -19,6 +19,7 @@ public final class IdentityAuditActions {
   public static final String FORGOT_PASSWORD = "identity.forgot-password";
   public static final String RESEND_VERIFICATION = "identity.resend-verification";
   public static final String REGISTER_EXISTING_ACCOUNT = "identity.register-existing";
+  public static final String REGISTRATION_CONTESTED = "identity.registration-contested";
   public static final String RESET_PASSWORD = "identity.reset-password";
   public static final String PREVIEW_AGGREGATE_TYPE = "PreviewSession";
   public static final String PREVIEW_STARTED = PreviewLens.LIFECYCLE_AUDIT_PREFIX + "started";

@@ -19,6 +19,7 @@ import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.UserMailSender;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.PasswordResetCodes;
+import io.trellis.identity.application.support.PasswordResetMails;
 import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.UserStatus;
 import java.util.Locale;
@@ -48,7 +49,9 @@ class ForgotPasswordUseCaseTest {
     when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
     forgotPasswordUseCase =
         new ForgotPasswordUseCase(
-            userRepository, userMailSender, passwordResetCodes, PROPERTIES, authMethodSettings);
+            userRepository,
+            new PasswordResetMails(passwordResetCodes, userMailSender, PROPERTIES),
+            authMethodSettings);
   }
 
   @Test
