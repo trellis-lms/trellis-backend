@@ -229,6 +229,19 @@ class FeatureSwitchTest {
   }
 
   @Test
+  void withVideoStudyOffTheStudentHomeStillListsTheOtherWork() throws Exception {
+    // Given
+    doReturn(new FeatureFlags.Flag(false, "test", null)).when(flags).videoTranscripts();
+
+    // When
+    val work = ok(student, LEARNER_HOME).path("assignments");
+
+    // Then
+    assertTrue(work.path("available").asBoolean(false));
+    assertEquals(0, work.path("data").path("videosDone").asInt());
+  }
+
+  @Test
   void anExamInProgressKeepsItsAnswersAndIsStillHandedInAtItsDeadline() throws Exception {
     // Given
     val attempts = new AttemptApi(api);
