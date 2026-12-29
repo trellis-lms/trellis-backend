@@ -96,8 +96,8 @@ A broken release is not deleted: mark the GitHub Release with a warning and publ
 
 `build-logic/deploy/` runs everything on one server: `compose.prod.yml` (Caddy, backend, PostgreSQL 17,
 Redis, Kafka, the trellis-ai workers, one-shot `setup` and `worker-accounts`), `Caddyfile`,
-`.env.example` (every setting), `smoke.sh` and `build-workers.sh`. The web app runs elsewhere. Database
-backup is not part of this yet.
+`.env.example` (every setting), `smoke.sh`, `build-workers.sh` and `backup/`. The web app runs
+elsewhere. Encrypted backups go off the server ([Backups](#backups)).
 
 - Redis is there because the `prod` profile refuses any other rate-limit store (ADR 0005).
 - One backend instance. Events go through a single-node Kafka (KRaft, no replicas, internal network
@@ -203,7 +203,9 @@ behind one address shares that.
    set `TRELLIS_VERSION=$TAG` and `TRELLIS_AI_VERSION=$AI_TAG`. Store the encryption keys and peppers outside the server.
 4. Object storage: create the bucket and its CORS rule for the web origin (`PUT`, `GET`), or set
    `TRELLIS_SETUP_S3_BUCKET=true` for one run with a token allowed to.
-5. `docker compose -f compose.prod.yml up -d --wait`, then `./smoke.sh`.
+5. `docker compose -f compose.prod.yml up -d --wait`, then
+   `docker compose -f compose.prod.yml exec backup trellis-backup init` once,
+   `... exec backup trellis-backup run`, then `./smoke.sh`.
 6. First administrator: register in the web app, verify the email, then
 
    ```sh
@@ -262,6 +264,54 @@ Set `TRELLIS_VERSION` (and `TRELLIS_AI_VERSION`) back and repeat `stop backend` 
   (`dropdb`, `createdb`, `pg_restore --no-owner`) and start the old image. Writes made since are lost.
 
 `smoke.sh` reports more applied than shipped changesets after an image rollback; that is expected.
+
+### Backups
+
+| What | How | Loss at most |
+| --- | --- | --- |
+| Database (accounts, classes, papers, grades, cards, audit) | `pg_dump` into a restic repository: encrypted, checksummed, read back through `pg_restore` after every run, 7 daily and 4 weekly kept | 24 hours of writes |
+| Pictures | Copy of the media bucket in a second bucket; a picture deleted or replaced is kept 30 more days under `removed/<day>` | 24 hours of uploads |
+| Kafka, Redis, model and worker volumes | not backed up | see below |
+| `.env`: keys, peppers, passwords | never in the backup; the owner keeps a copy in a password manager | - |
+
+restic was chosen over WAL archiving (pgBackRest, WAL-G): one tool does encryption, checksums,
+retention and S3, and a restore is one command. An hourly backup
+(`TRELLIS_BACKUP_INTERVAL_SECONDS=3600`) cuts the loss to an hour for a little more storage and
+processor time; minutes would need WAL archiving.
+
+Without `TRELLIS_ASSESSMENT_ANSWER_KEYS`, `TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS`,
+`TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY`, `TRELLIS_ASSESSMENT_DEVICE_PEPPER` and
+`TRELLIS_BACKUP_PASSWORD` a backup cannot be used in full (the last: not at all).
+
+A failed run calls the heartbeat URL with `/fail`; a run that never happens sends nothing, so the
+receiving service must alert on silence. `smoke.sh` shows the age of the last good backup.
+`trellis-backup list` shows the snapshots, `trellis-backup check` reads all of them back.
+
+Whoever holds the server's `.env` can delete both buckets and the backups: give
+the backup buckets a retention lock at the provider if it offers one (not checked for R2).
+
+### Restore
+
+On a new server: the images, this directory and the saved `.env`, then
+
+```sh
+docker compose -f compose.prod.yml up -d --wait postgres
+docker compose -f compose.prod.yml run --rm --build backup restore   # or: restore <snapshot id>
+docker compose -f compose.prod.yml up -d --wait
+./smoke.sh
+rclone copy <copy>/current <media bucket>                            # only if the pictures are gone too
+```
+
+`restore` refuses a database that has anything in it, and either loads everything or nothing. A wrong
+password, a damaged or a missing file in the storage stops it with an error before anything is loaded.
+Rehearsed on a small database (99 tables, under 1 MB of dump): backup 5 s, restore 2 s, empty server
+to running stack 85 s, same row counts, the graded paper and its answer keys readable. Then:
+
+- Replay the personal-data register ([personal data](../guide/personal-data.md)): a restore brings
+  erased people back. Do it before announcing that the service is back.
+- A transcript, translation or reading that was waiting for a worker at the time of the backup may
+  stay pending, since its event is already marked sent: the learner asks again.
+- Sessions, mail and saved work newer than the backup are gone.
 
 ### Rotating a secret
 

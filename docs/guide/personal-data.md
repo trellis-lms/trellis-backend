@@ -80,7 +80,7 @@ No analytics or error-reporting service is in the code.
 | Uploaded pictures | **OWNER.** Delete those only the person's own sets use; keep those in teaching content | others may use them |
 | Free text written by others (post, reminder, class name) | Read by hand: the script lists where the name or address still appears | cannot be edited safely by a rule |
 | Time limit | **OWNER.** Confirm receipt within 3 days, finish within 30; shorten if the law that applies says so (not checked) | |
-| Backups: how long, and who can restore | **OWNER.** Nothing in the repositories defines backups; set a retention (suggested 30 days or less) | erased data lives in them until they expire |
+| Backups: how long, and who can restore | **OWNER.** Database dumps are kept 7 days and 4 weeks, deleted pictures 30 days ([delivery](../architecture/delivery.md#backups)) | erased data lives in them until they expire |
 
 ## 3. Procedure
 

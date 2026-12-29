@@ -383,6 +383,46 @@ services:
     volumes: ["worker-ids:/ids:ro", "model-state:/app/state"]
     mem_limit: ${TRELLIS_MODEL_WORKER_MEMORY:-4096m}
 
+  # Encrypted database dumps and a copy of the pictures, to storage off this server.
+  backup:
+    <<: *hardening
+    image: trellis/backup:1
+    build: ./backup
+    pull_policy: build
+    cap_drop: [ALL]
+    environment:
+      PGHOST: postgres
+      PGUSER: trellis
+      PGDATABASE: trellis
+      PGPASSWORD: ${TRELLIS_DB_PASSWORD:?set TRELLIS_DB_PASSWORD in .env}
+      RESTIC_REPOSITORY: ${TRELLIS_BACKUP_REPOSITORY:?set TRELLIS_BACKUP_REPOSITORY in .env}
+      RESTIC_PASSWORD: ${TRELLIS_BACKUP_PASSWORD:?set TRELLIS_BACKUP_PASSWORD in .env}
+      AWS_ACCESS_KEY_ID: ${TRELLIS_BACKUP_ACCESS_KEY:?set TRELLIS_BACKUP_ACCESS_KEY in .env}
+      AWS_SECRET_ACCESS_KEY: ${TRELLIS_BACKUP_SECRET_KEY:?set TRELLIS_BACKUP_SECRET_KEY in .env}
+      AWS_DEFAULT_REGION: ${TRELLIS_BACKUP_REGION:-auto}
+      BACKUP_INTERVAL_SECONDS: ${TRELLIS_BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP_DAILY: ${TRELLIS_BACKUP_KEEP_DAILY:-7}
+      BACKUP_KEEP_WEEKLY: ${TRELLIS_BACKUP_KEEP_WEEKLY:-4}
+      BACKUP_HEARTBEAT_URL: ${TRELLIS_BACKUP_HEARTBEAT_URL:?set TRELLIS_BACKUP_HEARTBEAT_URL in .env}
+      # Copy of the picture bucket; a blank bucket name turns it off.
+      BACKUP_MEDIA_BUCKET: ${TRELLIS_BACKUP_MEDIA_BUCKET:-}
+      BACKUP_MEDIA_ENDPOINT: ${TRELLIS_BACKUP_MEDIA_ENDPOINT:-}
+      BACKUP_MEDIA_ACCESS_KEY: ${TRELLIS_BACKUP_MEDIA_ACCESS_KEY:-}
+      BACKUP_MEDIA_SECRET_KEY: ${TRELLIS_BACKUP_MEDIA_SECRET_KEY:-}
+      BACKUP_MEDIA_KEEP_REMOVED_DAYS: ${TRELLIS_BACKUP_MEDIA_KEEP_REMOVED_DAYS:-30}
+      MEDIA_ENDPOINT: ${TRELLIS_S3_ENDPOINT:?set TRELLIS_S3_ENDPOINT in .env}
+      MEDIA_BUCKET: ${TRELLIS_S3_BUCKET:?set TRELLIS_S3_BUCKET in .env}
+      MEDIA_ACCESS_KEY: ${TRELLIS_S3_ACCESS_KEY:?set TRELLIS_S3_ACCESS_KEY in .env}
+      MEDIA_SECRET_KEY: ${TRELLIS_S3_SECRET_KEY:?set TRELLIS_S3_SECRET_KEY in .env}
+      GOMEMLIMIT: 160MiB
+    volumes: [backup-state:/state]
+    networks: [data, egress]
+    mem_limit: 256m
+    cpus: 1.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 networks:
   edge:
     ipam:
@@ -401,3 +441,4 @@ volumes:
   transcript-state:
   # The downloaded embedding model, shared by the two workers that use it.
   model-state:
+  backup-state:

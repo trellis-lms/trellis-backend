@@ -1,6 +1,6 @@
 #!/bin/sh
 # After a deploy: health, version, sign-in methods, feature switches, migrations, and the event path
-# (broker, the workers behind video study, dead letters).
+# (broker, the workers behind video study, dead letters) and the last backup.
 # Run on the server, from anywhere; needs docker compose and curl. Exit 0 = every check passed.
 #
 #   build-logic/deploy/smoke.sh
@@ -148,6 +148,12 @@ if [ "$failed" = 0 ]; then
   ok "no outbox row given up on"
 else
   bad "outbox rows the broker refused: ${failed:-?}"
+fi
+
+if backup=$(compose exec -T backup trellis-backup status 2>&1); then
+  ok "backup: $backup"
+else
+  bad "backup: $backup"
 fi
 
 if [ "$failures" -eq 0 ]; then
