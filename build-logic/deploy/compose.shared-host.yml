@@ -1,0 +1,72 @@
+# Added to compose.prod.yml on a host that other applications share, where the host's own nginx owns
+# ports 80 and 443 (nginx/trellis.conf.example). .env selects it:
+#
+#   COMPOSE_FILE=compose.prod.yml:compose.shared-host.yml
+#
+# Nothing is published except on the loopback address: the API proxy on 4100 and, with the `web`
+# profile, the web app on 3100. Needs Compose 2.24.4 or later (`!override`).
+
+services:
+  caddy:
+    environment:
+      # Plain HTTP for any host name: nginx terminates TLS and no certificate is asked for.
+      TRELLIS_SITE_ADDRESS: ":80"
+      # nginx arrives from the gateway of the edge network and appends the client to X-Forwarded-For.
+      # TRELLIS_WEB_PROXY_CIDRS adds the ranges of a web app hosted elsewhere, and may be blank.
+      TRELLIS_WEB_PROXY_CIDRS: >-
+        ${TRELLIS_HOST_PROXY_CIDR:-${TRELLIS_EDGE_GATEWAY:-172.31.250.1}/32} ${TRELLIS_WEB_PROXY_CIDRS:-}
+    ports: !override
+      - "127.0.0.1:${TRELLIS_LOCAL_API_PORT:-4100}:80"
+
+  # The web app (trellis-web image), when it runs here and not on a hosting platform. It calls the
+  # backend inside Docker, which trusts the edge network, and names the client that nginx put in
+  # TRELLIS_WEB_CLIENT_IP_HEADER.
+  web:
+    profiles: [web]
+    image: ${TRELLIS_WEB_IMAGE:-trellis/web}:${TRELLIS_WEB_VERSION:-unset}
+    pull_policy: never
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    security_opt: ["no-new-privileges:true"]
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - "/tmp:size=64m"
+      - "/app/.next/cache:size=64m,uid=10001,gid=10001"
+    cap_drop: [ALL]
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        : "$${TRELLIS_SESSION_SECRET:?set TRELLIS_SESSION_SECRET in .env}"
+        exec node server.js
+    environment:
+      TZ: UTC
+      TRELLIS_BACKEND_URL: http://backend:8080
+      TRELLIS_PUBLIC_ORIGIN: ${TRELLIS_APP_ORIGIN:?set TRELLIS_APP_ORIGIN in .env}
+      TRELLIS_SESSION_SECRET: ${TRELLIS_SESSION_SECRET:-}
+      TRELLIS_SESSION_SECRET_PREVIOUS: ${TRELLIS_SESSION_SECRET_PREVIOUS:-}
+      # nginx overwrites X-Real-IP with the address that connected to it.
+      TRELLIS_CLIENT_IP_HEADER: ${TRELLIS_WEB_CLIENT_IP_HEADER:-x-real-ip}
+    ports:
+      - "127.0.0.1:${TRELLIS_LOCAL_WEB_PORT:-3100}:3000"
+    networks: [edge]
+    mem_limit: ${TRELLIS_WEB_MEMORY:-768m}
+    cpus: ${TRELLIS_WEB_CPUS:-0}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Without this the model libraries start a thread for every CPU of the host and then wait on their
+  # CPU limit.
+  worker-video-transcript:
+    environment:
+      OMP_NUM_THREADS: ${TRELLIS_WORKER_THREADS:-2}
+  worker-video-public-sort:
+    environment:
+      OMP_NUM_THREADS: ${TRELLIS_WORKER_THREADS:-2}
+  worker-word-topics:
+    environment:
+      OMP_NUM_THREADS: ${TRELLIS_WORKER_THREADS:-2}

@@ -57,6 +57,8 @@ jobs:
           -x checkContractPackages
       - name: Check alert rules
         run: build-logic/scripts/ci/alerts.sh
+      - name: Check the production compose files, proxy and nginx example
+        run: build-logic/scripts/ci/deploy.sh
       - name: Build container locally
         run: >-
           docker build --file build-logic/docker/backend.Dockerfile

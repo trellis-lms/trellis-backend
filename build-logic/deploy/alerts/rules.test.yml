@@ -189,7 +189,7 @@ tests:
         alertname: CertificateExpiring
         exp_alerts:
           - exp_labels: {severity: 'page', job: 'public', instance: 'x'}
-            exp_annotations: {summary: 'In under two weeks browsers will refuse the API: the certificate was not renewed.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#certificate-expiring'}
+            exp_annotations: {summary: 'In under two weeks browsers will refuse the site: the certificate was not renewed.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#certificate-expiring'}
 
   - name: a failing rate limit store and an exhausted pool alert
     interval: 1m

@@ -98,13 +98,16 @@ A broken release is not deleted: mark the GitHub Release with a warning and publ
 Redis, Kafka, the trellis-ai workers, monitoring, one-shot `setup` and `worker-accounts`), `Caddyfile`,
 `alerts/`,
 `.env.example` (every setting), `smoke.sh`, `build-workers.sh` and `backup/`. The web app runs
-elsewhere. Encrypted backups go off the server ([Backups](#backups)).
+elsewhere, or beside the backend on a [shared host](#shared-host). Encrypted backups go off the server
+([Backups](#backups)). `COMPOSE_FILE` in `.env` names the compose files, so `docker compose` and
+`smoke.sh` run without `-f` in that directory.
 
 - Redis is there because the `prod` profile refuses any other rate-limit store (ADR 0005).
 - One backend instance. Events go through a single-node Kafka (KRaft, no replicas, internal network
   only). While the broker is down they wait in the database outbox and are sent when it is back.
-- Only Caddy publishes ports (80, 443). Management port 8081 stays inside the container, and Caddy
-  drops `X-Internal-Key` and `X-User-Id` from outside.
+- Only Caddy publishes ports: 80 and 443, or on a [shared host](#shared-host) 4100 on the loopback
+  address. Management port 8081 stays inside the container, and Caddy drops `X-Internal-Key` and
+  `X-User-Id` from outside.
 - The `prod` profile stops at once and names every required setting that is missing, and refuses video
   study without Kafka.
 
@@ -207,13 +210,13 @@ behind one address shares that.
    set `TRELLIS_VERSION=$TAG` and `TRELLIS_AI_VERSION=$AI_TAG`. Store the encryption keys and peppers outside the server.
 4. Object storage: create the bucket and its CORS rule for the web origin (`PUT`, `GET`), or set
    `TRELLIS_SETUP_S3_BUCKET=true` for one run with a token allowed to.
-5. `docker compose -f compose.prod.yml up -d --wait`, then
-   `docker compose -f compose.prod.yml exec backup trellis-backup init` once,
+5. `docker compose up -d --wait`, then
+   `docker compose exec backup trellis-backup init` once,
    `... exec backup trellis-backup run`, then `./smoke.sh`.
 6. First administrator: register in the web app, verify the email, then
 
    ```sh
-   docker compose -f compose.prod.yml exec postgres psql -U trellis -d trellis -c "
+   docker compose exec postgres psql -U trellis -d trellis -c "
      insert into role_grant (user_id, role_id, scope_type, scope_id, granted_at, granted_by)
      select u.id, r.id, '*', '*', now(), 'first-deploy' from users u
      join role r on r.tenant_id is null and r.name = 'platform-admin'
@@ -230,6 +233,71 @@ The web app, at run time: `TRELLIS_BACKEND_URL=https://<api host>` and
 security policy: `TRELLIS_LIVE_ORIGINS=wss://<api host>` and `TRELLIS_MEDIA_ORIGINS=<origin of the
 object storage the browser uploads to and reads from>`. Changing either means building the web app
 again. `TRELLIS_WEB_PROXY_CIDRS` lists the ranges it calls from; `0.0.0.0/0` does not work.
+
+### Shared host
+
+For a host that already runs other applications behind its own nginx (ports 80 and 443, certbot).
+`compose.shared-host.yml` changes what is published and who terminates TLS; the `Caddyfile` and every
+other service are the same. Nothing needs root except nginx and certbot.
+
+| Published | Service | For |
+| --- | --- | --- |
+| `127.0.0.1:4100` | Caddy, plain HTTP | nginx, API host name |
+| `127.0.0.1:3100` | web app, profile `web` | nginx, app host name |
+
+Not published, inside Docker only: backend 8080 and management 8081, PostgreSQL 5432, Redis 6379,
+Kafka 29092/29093, Caddy admin 2019, Prometheus 9090, Alertmanager 9093, the exporters (9100, 9115,
+9308). Outgoing only: SMTP, object and backup storage, providers, heartbeat.
+
+**Client address.** nginx appends the address it sees to `X-Forwarded-For`. Caddy believes that header
+from the gateway of the edge network (where nginx arrives from) and from `TRELLIS_WEB_PROXY_CIDRS`
+only, reading from the right, so an address a client wrote itself is never used. The web app in this
+stack calls the backend directly and sends the address nginx put in `X-Real-IP`; the backend believes
+the edge network. A process of the host that can open `127.0.0.1:4100` or `:3100`, including another
+application's container on the host network, can name any client address: on a shared host the
+per-address limits protect against the internet, not against the neighbours.
+
+**Sizes.** The commented block at the end of `.env.example` suits 32 CPUs and 62 GB: CPU limits that
+add up to at most half the CPUs, and memory limits of about 19 GB in all. The disk and memory alerts
+measure the whole host, so a neighbour can fire them.
+
+**First start.** After [First deploy](#first-deploy) steps 2 and 3, with these differences:
+
+1. Look for collisions first. Both ports must be free and the subnet unused; otherwise set
+   `TRELLIS_LOCAL_*_PORT`, or `TRELLIS_EDGE_SUBNET` with `TRELLIS_EDGE_GATEWAY`.
+
+   ```sh
+   ss -ltn | grep -E ':(4100|3100)\b'
+   docker network ls -q | xargs docker network inspect -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}} {{end}}'
+   ```
+
+2. For the web app, build its image on the build machine in a `trellis-web` checkout. The origins and
+   operator settings are fixed at build time (its `docs/guide/release-features.md`):
+
+   ```sh
+   WEB_TAG=$(git rev-parse --short HEAD)
+   docker build --platform linux/amd64 -t trellis/web:$WEB_TAG \
+     --build-arg TRELLIS_RELEASE_BUILD=true \
+     --build-arg TRELLIS_LIVE_ORIGINS=wss://api.example.test \
+     --build-arg TRELLIS_MEDIA_ORIGINS=https://storage.example.test \
+     --build-arg NEXT_PUBLIC_OPERATOR_NAME="<who runs it>" \
+     --build-arg NEXT_PUBLIC_CONTACT_EMAIL=<address people write to> .
+   docker save trellis/web:$WEB_TAG | gzip | ssh server 'gunzip | docker load'
+   ```
+
+3. In `.env` set `COMPOSE_FILE=compose.prod.yml:compose.shared-host.yml`, uncomment the shared-host
+   block and set `TRELLIS_WEB_VERSION=$WEB_TAG` and `TRELLIS_SESSION_SECRET`. `TRELLIS_ACME_EMAIL` and
+   `TRELLIS_WEB_PROXY_CIDRS` stay blank.
+4. Certificate and nginx, as root: see the head of `nginx/trellis.conf.example`. Get the certificate
+   before enabling the file, and run `nginx -t` before every reload.
+5. `docker compose up -d --wait`, the backup commands of step 5 above, then `./smoke.sh`.
+6. Check the client address once: send 61 sign-ins with a wrong password from one network (the last
+   answers 429), then one from another network, which must answer 401. A 429 there means Caddy does
+   not see nginx at `TRELLIS_EDGE_GATEWAY`; set `TRELLIS_HOST_PROXY_CIDR` to the address it arrives
+   from.
+
+A web app hosted elsewhere (Cloudflare) needs no profile `web`: set `TRELLIS_WEB_PROXY_CIDRS` as for a
+server of its own and leave the app server out of the nginx file.
 
 ### What to watch
 
@@ -249,9 +317,9 @@ Not covered: a restart loop of Caddy or of the monitoring itself is seen only wh
 Short downtime, about one minute. Load the new images, set `TRELLIS_VERSION` and `TRELLIS_AI_VERSION`, then
 
 ```sh
-docker compose -f compose.prod.yml exec -T postgres pg_dump -U trellis -Fc trellis > before-upgrade.dump
-docker compose -f compose.prod.yml stop backend
-docker compose -f compose.prod.yml up -d --wait   # runs the migrations, then starts the backend
+docker compose exec -T postgres pg_dump -U trellis -Fc trellis > before-upgrade.dump
+docker compose stop backend
+docker compose up -d --wait   # runs the migrations, then starts the backend
 ./smoke.sh
 ```
 
@@ -301,9 +369,9 @@ the backup buckets a retention lock at the provider if it offers one (not checke
 On a new server: the images, this directory and the saved `.env`, then
 
 ```sh
-docker compose -f compose.prod.yml up -d --wait postgres
-docker compose -f compose.prod.yml run --rm --build backup restore   # or: restore <snapshot id>
-docker compose -f compose.prod.yml up -d --wait
+docker compose up -d --wait postgres
+docker compose run --rm --build backup restore   # or: restore <snapshot id>
+docker compose up -d --wait
 ./smoke.sh
 rclone copy <copy>/current <media bucket>                            # only if the pictures are gone too
 ```
@@ -321,7 +389,7 @@ to running stack 85 s, same row counts, the graded paper and its answer keys rea
 
 ### Rotating a secret
 
-Edit `.env`, then `docker compose -f compose.prod.yml up -d --wait`.
+Edit `.env`, then `docker compose up -d --wait`.
 
 | Secret | What else |
 | --- | --- |
