@@ -256,7 +256,7 @@ groups:
         labels:
           severity: page
         annotations:
-          summary: "In under two weeks browsers will refuse the API: the certificate was not renewed."
+          summary: "In under two weeks browsers will refuse the site: the certificate was not renewed."
           runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#certificate-expiring
 
       - alert: BackupTooOld

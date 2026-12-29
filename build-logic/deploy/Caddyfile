@@ -1,6 +1,10 @@
-# TLS proxy of the backend. No access log: a WebSocket ticket travels in a request header.
+# Proxy of the backend. No access log: a WebSocket ticket travels in a request header.
+# Both modes use this one file (compose.prod.yml, compose.shared-host.yml): on a server of its own the
+# site address is the host name and Caddy terminates TLS; on a shared host it is `:80`, plain HTTP, and
+# the host's nginx terminates TLS.
 {
-	email {$TRELLIS_ACME_EMAIL}
+	# `email <address>` where Caddy asks for certificates, otherwise nothing.
+	{$TRELLIS_ACME_OPTION}
 	# An upstream error is still logged with its request, so drop what can hold a secret: the headers
 	# (guest key, device token, WebSocket ticket) and the path (an exam link code). The backend logs
 	# the path itself, masked.
@@ -14,8 +18,8 @@
 		}
 	}
 	servers {
-		# The web app calls from its host's addresses and names the real client in X-Forwarded-For.
-		# That name is believed from these ranges only.
+		# The web app calls from its host's addresses and names the real client in X-Forwarded-For; on
+		# a shared host nginx appends it. The header is believed from these ranges only, right to left.
 		trusted_proxies static {$TRELLIS_WEB_PROXY_CIDRS}
 		trusted_proxies_strict
 		# No write timeout: live streams and WebSockets stay open for hours.
@@ -27,7 +31,7 @@
 	}
 }
 
-{$TRELLIS_API_DOMAIN} {
+{$TRELLIS_SITE_ADDRESS} {
 	# The backend sees plain HTTP from here, so it cannot add this itself.
 	header Strict-Transport-Security "max-age=31536000"
 

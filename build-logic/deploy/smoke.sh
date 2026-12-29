@@ -5,6 +5,10 @@
 #
 #   build-logic/deploy/smoke.sh
 #
+# Both modes: the compose files are those COMPOSE_FILE names in the env file (compose.prod.yml when it
+# names none); with compose.shared-host.yml the loopback ports and, with the `web` profile, the web app
+# are checked too.
+#
 # TRELLIS_ENV_FILE (default: .env beside this script), TRELLIS_SMOKE_URL (default:
 # https://$TRELLIS_API_DOMAIN), TRELLIS_SMOKE_CURL_OPTS (extra curl options, for a rehearsal).
 set -u
@@ -13,8 +17,15 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 ENV_FILE="${TRELLIS_ENV_FILE:-$DIR/.env}"
 [ -r "$ENV_FILE" ] || { echo "cannot read $ENV_FILE" >&2; exit 2; }
 
+case "$ENV_FILE" in
+  /*) ;;
+  *) ENV_FILE="$PWD/$ENV_FILE" ;;
+esac
 setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
-compose() { docker compose --env-file "$ENV_FILE" -f "$DIR/compose.prod.yml" "$@"; }
+files=$(setting COMPOSE_FILE)
+files=${files:-compose.prod.yml}
+# File names in COMPOSE_FILE are relative to this directory.
+compose() { (cd "$DIR" && COMPOSE_FILE="$files" docker compose --env-file "$ENV_FILE" "$@"); }
 
 URL="${TRELLIS_SMOKE_URL:-https://$(setting TRELLIS_API_DOMAIN)}"
 failures=0
@@ -71,6 +82,50 @@ case "$code" in
   200) bad "management endpoints are public" ;;
   000) bad "the proxy does not answer" ;;
   *) ok "management endpoints are not public ($code)" ;;
+esac
+
+case "$files" in
+  *compose.shared-host.yml*)
+    # Only nginx of this host may reach the stack: every published port is on the loopback address.
+    open=$(for id in $(compose ps -q); do
+      docker inspect --format '{{range $port, $on := .NetworkSettings.Ports}}{{range $on}}{{.HostIp}} {{$port}}{{println}}{{end}}{{end}}' "$id"
+    done | grep -v -e '^127\.0\.0\.1 ' -e '^$' | sort -u | tr '\n' ' ')
+    if [ -z "$open" ]; then
+      ok "published ports are on 127.0.0.1 only"
+    else
+      bad "ports published beyond this host: $open"
+    fi
+    local_api="http://127.0.0.1:$(setting TRELLIS_LOCAL_API_PORT)"
+    [ "$local_api" != "http://127.0.0.1:" ] || local_api=http://127.0.0.1:4100
+    if curl --silent --fail --max-time 8 -o /dev/null "$local_api/api/app-config"; then
+      ok "API proxy answers on $local_api"
+    else
+      bad "no answer from the API proxy on $local_api"
+    fi
+    case ",$(setting COMPOSE_PROFILES)," in
+      *,web,*)
+        web_port=$(setting TRELLIS_LOCAL_WEB_PORT)
+        local_web="http://127.0.0.1:${web_port:-3100}"
+        web_image=$(docker inspect --format '{{.Config.Image}}' "$(compose ps -q web)" 2>/dev/null)
+        if [ "${web_image##*:}" = "$(setting TRELLIS_WEB_VERSION)" ] &&
+          curl --silent --fail --max-time 8 -o /dev/null "$local_web/api/health"; then
+          ok "web app $web_image answers on $local_web"
+        else
+          bad "web app: image '$web_image', expected tag '$(setting TRELLIS_WEB_VERSION)', or no answer on $local_web"
+        fi
+        if curl --silent --fail --max-time 8 "$local_web/api/app-config" | grep -q '"authMethods"'; then
+          ok "web app reaches the backend"
+        else
+          bad "web app does not reach the backend"
+        fi
+        if public --fail -o /dev/null "$(setting TRELLIS_APP_ORIGIN)/api/health"; then
+          ok "web app answers at its public address"
+        else
+          bad "no answer from $(setting TRELLIS_APP_ORIGIN)/api/health"
+        fi
+        ;;
+    esac
+    ;;
 esac
 
 # Applied changesets against the changesets inside the running image.

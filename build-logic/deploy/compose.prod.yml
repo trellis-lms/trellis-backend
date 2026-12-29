@@ -7,6 +7,9 @@
 # profiles `public-sort` and `word-topics`; COMPOSE_PROFILES=models in .env turns both on.
 #
 #   docker compose -f build-logic/deploy/compose.prod.yml up -d --wait
+#
+# On a host that other applications share, compose.shared-host.yml is added (COMPOSE_FILE in .env).
+# The CPU limits are unlimited by default (0); delivery.md has values for a shared host.
 
 name: ${TRELLIS_COMPOSE_PROJECT:-trellis-prod}
 
@@ -132,10 +135,21 @@ services:
     image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
+    # Refuses to start without the two settings that only this mode needs; the shared-host file
+    # replaces the values it checks.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ "$$TRELLIS_SITE_ADDRESS" != ":80" ]; then
+          : "$${TRELLIS_ACME_OPTION:?set TRELLIS_ACME_EMAIL in .env}"
+          : "$${TRELLIS_WEB_PROXY_CIDRS:?set TRELLIS_WEB_PROXY_CIDRS in .env}"
+        fi
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     environment:
-      TRELLIS_API_DOMAIN: ${TRELLIS_API_DOMAIN:?set TRELLIS_API_DOMAIN in .env}
-      TRELLIS_ACME_EMAIL: ${TRELLIS_ACME_EMAIL:?set TRELLIS_ACME_EMAIL in .env}
-      TRELLIS_WEB_PROXY_CIDRS: ${TRELLIS_WEB_PROXY_CIDRS:?set TRELLIS_WEB_PROXY_CIDRS in .env}
+      TRELLIS_SITE_ADDRESS: ${TRELLIS_API_DOMAIN:?set TRELLIS_API_DOMAIN in .env}
+      TRELLIS_ACME_OPTION: ${TRELLIS_ACME_EMAIL:+email ${TRELLIS_ACME_EMAIL}}
+      TRELLIS_WEB_PROXY_CIDRS: ${TRELLIS_WEB_PROXY_CIDRS:-}
     ports:
       - "${TRELLIS_HTTP_PORT:-80}:80"
       - "${TRELLIS_HTTPS_PORT:-443}:443"
@@ -146,6 +160,7 @@ services:
       - caddy-config:/config
     networks: [edge]
     mem_limit: 128m
+    cpus: ${TRELLIS_CADDY_CPUS:-0}
     depends_on:
       backend:
         condition: service_healthy
@@ -168,6 +183,7 @@ services:
         -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/app/tmp -Dfile.encoding=UTF-8
     networks: [edge, data]
     mem_limit: ${TRELLIS_BACKEND_MEMORY:-1152m}
+    cpus: ${TRELLIS_BACKEND_CPUS:-0}
     # Longer than the 30 s the application waits for running requests.
     stop_grace_period: 45s
     depends_on:
@@ -202,6 +218,7 @@ services:
       disable: true
     networks: [data, egress]
     mem_limit: 768m
+    cpus: ${TRELLIS_BACKEND_CPUS:-0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -248,6 +265,7 @@ services:
     volumes: [pgdata:/var/lib/postgresql/data]
     networks: [data]
     mem_limit: ${TRELLIS_DB_MEMORY:-640m}
+    cpus: ${TRELLIS_DB_CPUS:-0}
     stop_grace_period: 60s
     healthcheck:
       # Over TCP: the temporary server of the first initialisation listens on the socket only.
@@ -267,6 +285,7 @@ services:
               "--maxmemory-policy", "allkeys-lru"]
     networks: [data]
     mem_limit: 96m
+    cpus: ${TRELLIS_REDIS_CPUS:-0}
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -303,6 +322,7 @@ services:
     volumes: [kafka-data:/var/lib/kafka/data]
     networks: [data]
     mem_limit: ${TRELLIS_KAFKA_MEMORY:-768m}
+    cpus: ${TRELLIS_KAFKA_CPUS:-0}
     stop_grace_period: 60s
     healthcheck:
       # A port probe: Kafka's own tools start a JVM, too dear to repeat on a small server.
@@ -343,6 +363,7 @@ services:
     volumes: ["worker-ids:/ids:ro", "transcript-state:/app/state"]
     # Peaks near 0.7 GB while punctuating a long automatic track.
     mem_limit: 1024m
+    cpus: ${TRELLIS_TRANSCRIPT_WORKER_CPUS:-0}
 
   worker-video-translation:
     <<: *worker
@@ -356,6 +377,7 @@ services:
       TRELLIS_OPENAI_API_KEY: ${TRELLIS_OPENAI_API_KEY:-}
     volumes: ["worker-ids:/ids:ro"]
     mem_limit: 384m
+    cpus: ${TRELLIS_TRANSLATION_WORKER_CPUS:-0}
 
   worker-transcript-readings:
     <<: *worker
@@ -366,6 +388,7 @@ services:
       TRELLIS_WORKER_ACCOUNT: transcript
     volumes: ["worker-ids:/ids:ro"]
     mem_limit: 512m
+    cpus: ${TRELLIS_READINGS_WORKER_CPUS:-0}
 
   worker-video-public-sort:
     <<: *worker
@@ -379,6 +402,7 @@ services:
       TMPDIR: /app/state
     volumes: ["worker-ids:/ids:ro", "model-state:/app/state"]
     mem_limit: ${TRELLIS_MODEL_WORKER_MEMORY:-4096m}
+    cpus: ${TRELLIS_MODEL_WORKER_CPUS:-0}
 
   worker-word-topics:
     <<: *worker
@@ -390,6 +414,7 @@ services:
       TRELLIS_WORKER_ACCOUNT: word-topics
     volumes: ["worker-ids:/ids:ro", "model-state:/app/state"]
     mem_limit: ${TRELLIS_MODEL_WORKER_MEMORY:-4096m}
+    cpus: ${TRELLIS_MODEL_WORKER_CPUS:-0}
 
   # Alerting (docs/guide/operations.md): Prometheus evaluates alerts/rules.yml, Alertmanager tells the
   # owner. None of them publishes a port.
@@ -399,11 +424,14 @@ services:
     entrypoint: ["/bin/sh", "/etc/trellis/start-prometheus.sh"]
     environment:
       TRELLIS_ALERT_PROBE_URL: ${TRELLIS_ALERT_PROBE_URL:-https://${TRELLIS_API_DOMAIN:?set TRELLIS_API_DOMAIN in .env}/api/app-config}
+      # A second public address to probe, such as the web app's; blank probes the API only.
+      TRELLIS_ALERT_PROBE_WEB_URL: ${TRELLIS_ALERT_PROBE_WEB_URL:-}
     volumes:
       - ./alerts:/etc/trellis:ro
       - prometheus-data:/prometheus
     networks: [data, monitor]
     mem_limit: 256m
+    cpus: ${TRELLIS_MONITOR_CPUS:-0}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
       interval: 30s
@@ -430,6 +458,7 @@ services:
       - alertmanager-data:/alertmanager
     networks: [monitor, egress]
     mem_limit: 96m
+    cpus: ${TRELLIS_MONITOR_CPUS:-0}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/healthy"]
       interval: 30s
@@ -454,6 +483,7 @@ services:
       - backup-metrics:/textfile:ro
     networks: [monitor]
     mem_limit: 64m
+    cpus: ${TRELLIS_MONITOR_CPUS:-0}
 
   blackbox-exporter:
     <<: *monitor
@@ -463,6 +493,7 @@ services:
     # `egress` to probe the public address the way a browser reaches it.
     networks: [monitor, data, egress]
     mem_limit: 64m
+    cpus: ${TRELLIS_MONITOR_CPUS:-0}
 
   # Consumer groups and dead-letter offsets, seen from the broker: also while the backend is down.
   kafka-exporter:
@@ -471,6 +502,7 @@ services:
     command: ["--kafka.server=kafka:29092"]
     networks: [monitor, data]
     mem_limit: 64m
+    cpus: ${TRELLIS_MONITOR_CPUS:-0}
     depends_on:
       kafka:
         condition: service_healthy
@@ -510,7 +542,7 @@ services:
     volumes: [backup-state:/state, backup-metrics:/metrics]
     networks: [data, egress]
     mem_limit: 256m
-    cpus: 1.0
+    cpus: ${TRELLIS_BACKUP_CPUS:-1.0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -520,6 +552,8 @@ networks:
     ipam:
       config:
         - subnet: ${TRELLIS_EDGE_SUBNET:-172.31.250.0/24}
+          # The address a shared host's nginx arrives from; change it together with the subnet.
+          gateway: ${TRELLIS_EDGE_GATEWAY:-172.31.250.1}
   data:
     internal: true
   egress:

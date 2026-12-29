@@ -4,10 +4,11 @@ One person runs this. Alerts arrive by webhook or email and each links to its en
 server is built, deployed, upgraded and backed up is in [delivery](../architecture/delivery.md);
 requests for a copy or deletion of personal data are in [personal data](personal-data.md).
 
-Commands run on the server, in the directory that holds `compose.prod.yml` and `.env`:
+Commands run on the server, in the directory that holds `compose.prod.yml` and `.env` (which names the
+compose files in `COMPOSE_FILE`):
 
 ```sh
-dc() { docker compose -f compose.prod.yml "$@"; }
+dc() { docker compose "$@"; }
 sql() { dc exec -T postgres psql -U trellis -d trellis -c "$1" </dev/null; }
 dc ps                               # what runs and whether it is healthy
 dc logs --since 15m backend         # one JSON line per event
@@ -43,7 +44,10 @@ start-up. Database or disk trouble shows in the other alerts. `dc up -d --wait` 
 ### Public address failing
 
 The server is up but people cannot reach it: DNS, the certificate, Caddy or the firewall.
-`dc logs caddy`, then `curl -v $API/api/app-config` from another machine.
+`dc logs caddy`, then `curl -v $API/api/app-config` from another machine. On a
+[shared host](../architecture/delivery.md#shared-host) also try `curl -v http://127.0.0.1:4100/api/app-config`
+on it: an answer there puts the fault in nginx, DNS or the certificate (`sudo nginx -t`,
+`systemctl status nginx`; the Trellis servers write no access log and only fatal errors).
 
 ### Server errors
 
@@ -138,23 +142,27 @@ Videos stay pending. Is `video-transcript` running and consuming (`dc ps`, `dc l
 
 ### Disk almost full
 
-The database and the broker stop when it fills. `df -h`, `docker system df`. Remove old application
-images by name (`docker image ls`, `docker image rm trellis/backend:<old tag>`); keep the previous one.
+The database and the broker stop when it fills. `df -h`, `docker system df`. On a shared host the
+figure is the whole disk, so the cause may be a neighbour: tell its owner, and never prune. Remove old
+application images by name (`docker image ls`, `docker image rm trellis/backend:<old tag>`); keep the previous one.
 
 ### Memory almost exhausted
 
 `docker stats --no-stream`. See [server size](../architecture/delivery.md#server-size): leave the
-model workers out on a small server.
+model workers out on a small server. The figure is the whole host: on a shared one, a neighbour can be
+the cause.
 
 ### Process killed for memory
 
 `dmesg | grep -i 'killed process'` names it. Raise that service's memory setting in `.env` if the host
-has room, else use a larger server.
+has room, else use a larger server. The count is the whole host's, so on a shared one the process may
+not be ours: then tell its owner.
 
 ### Certificate expiring
 
 Caddy renews by itself about a month ahead, so renewal is failing: `dc logs caddy | grep -i acme`.
-Ports 80 and 443 must be reachable and the DNS record must point here.
+Ports 80 and 443 must be reachable and the DNS record must point here. On a shared host certbot renews
+(`sudo certbot renew --dry-run`, `systemctl list-timers | grep certbot`).
 
 ### Backup too old
 
@@ -301,7 +309,7 @@ All of these, or do not invite anybody:
 Names only; values live in the server's `.env` (see `build-logic/deploy/.env.example`) and in your
 password manager.
 
-- Release and addresses: `TRELLIS_VERSION`, `TRELLIS_AI_VERSION`, `COMPOSE_PROFILES`,
+- Release and addresses: `COMPOSE_FILE`, `TRELLIS_VERSION`, `TRELLIS_AI_VERSION`, `COMPOSE_PROFILES`,
   `TRELLIS_API_DOMAIN`, `TRELLIS_ACME_EMAIL`, `TRELLIS_APP_ORIGIN`, `TRELLIS_WEB_PROXY_CIDRS`
 - Secrets: `TRELLIS_DB_PASSWORD`, `TRELLIS_RATE_LIMIT_NAMESPACE`, `TRELLIS_RATE_LIMIT_KEY_SECRET`,
   `TRELLIS_CURSOR_SECRET`, `TRELLIS_INTERNAL_KEY`, `TRELLIS_ASSESSMENT_ANSWER_KEYS`,
@@ -314,4 +322,5 @@ password manager.
   `TRELLIS_ALERT_SMTP_*`, `TRELLIS_ALERT_PROBE_URL`
 - Storage and backups: `TRELLIS_S3_*`, `TRELLIS_BACKUP_*`
 - Translation: `TRELLIS_GEMINI_API_KEY`, `TRELLIS_ANTHROPIC_API_KEY`, `TRELLIS_OPENAI_API_KEY`
+- Web app in this stack (shared host): `TRELLIS_WEB_VERSION`, `TRELLIS_SESSION_SECRET`
 - Web build (web repository): `NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_CONTACT_EMAIL`

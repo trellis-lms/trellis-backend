@@ -1,0 +1,119 @@
+# Trellis behind the nginx of a shared host (compose.shared-host.yml). Written for nginx 1.18.
+# Copy to /etc/nginx/sites-available/trellis.conf, replace app.example.test and api.example.test,
+# link it into sites-enabled, `nginx -t`, reload. One certificate named `trellis` holds both names:
+#   certbot certonly --nginx --cert-name trellis -d app.example.test -d api.example.test
+#
+# Exam link codes and tokens travel in paths and query strings, so these servers write no access log,
+# and their error log takes `emerg` only: at `error` and `crit` nginx writes the request line.
+#
+# No `http2` here: in nginx 1.18 it switches HTTP/2 on for every site on the same address and port.
+# Add it only if the other sites of the host already use it.
+#
+# Strict-Transport-Security is not set here: the API's comes from Caddy, the web app's from the app.
+
+upstream trellis_api {
+    server 127.0.0.1:4100;
+    keepalive 16;
+}
+
+upstream trellis_web {
+    # No keepalive: Node closes an idle connection after 5 s, and reusing one then fails the request.
+    server 127.0.0.1:3100;
+}
+
+map $http_upgrade $trellis_connection {
+    default upgrade;
+    ''      '';
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name app.example.test api.example.test;
+    server_tokens off;
+    access_log off;
+    error_log /var/log/nginx/trellis.error.log emerg;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# The API and the live connections (WebSocket, event streams).
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name api.example.test;
+    server_tokens off;
+    access_log off;
+    error_log /var/log/nginx/trellis.error.log emerg;
+
+    ssl_certificate     /etc/letsencrypt/live/trellis/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/trellis/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # As Caddy behind it; pictures go straight to object storage.
+    client_max_body_size 8m;
+
+    location / {
+        proxy_pass http://trellis_api;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $trellis_connection;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # Appended, never replaced: Caddy reads it from the right and stops at the first address it
+        # does not trust, so what a client wrote to the left of it counts for nothing.
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Forwarded "";
+
+        proxy_buffering off;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+}
+
+# The web app (compose profile `web`). Leave this server and the upstream trellis_web out when the web
+# app is hosted elsewhere.
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name app.example.test;
+    server_tokens off;
+    access_log off;
+    error_log /var/log/nginx/trellis.error.log emerg;
+
+    ssl_certificate     /etc/letsencrypt/live/trellis/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/trellis/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    client_max_body_size 8m;
+
+    location / {
+        proxy_pass http://trellis_web;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $trellis_connection;
+        proxy_set_header Host $host;
+        # The web app names this address to the backend; a client's own header is overwritten.
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Forwarded "";
+        # The Next.js pages send large header blocks.
+        proxy_buffer_size 16k;
+        proxy_buffers 8 16k;
+
+        proxy_buffering off;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+}
