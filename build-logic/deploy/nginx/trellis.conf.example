@@ -1,7 +1,9 @@
 # Trellis behind the nginx of a shared host (compose.shared-host.yml). Written for nginx 1.18.
 # Copy to /etc/nginx/sites-available/trellis.conf, replace app.example.test and api.example.test,
-# link it into sites-enabled, `nginx -t`, reload. One certificate named `trellis` holds both names:
-#   certbot certonly --nginx --cert-name trellis -d app.example.test -d api.example.test
+# link it into sites-enabled, `nginx -t`, reload. One certificate named `trellis` holds all three names,
+# and each needs a DNS record for this host (www.app.example.test only redirects to app.example.test):
+#   certbot certonly --nginx --cert-name trellis \
+#     -d app.example.test -d www.app.example.test -d api.example.test
 #
 # Exam link codes and tokens travel in paths and query strings, so these servers write no access log,
 # and their error log takes `emerg` only: at `error` and `crit` nginx writes the request line.
@@ -42,6 +44,38 @@ server {
     }
 }
 
+# www.app.example.test redirects to the bare name, path and query kept.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name www.app.example.test;
+    server_tokens off;
+    access_log off;
+    error_log /var/log/nginx/trellis.error.log emerg;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+    location / {
+        return 301 https://app.example.test$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name www.app.example.test;
+    server_tokens off;
+    access_log off;
+    error_log /var/log/nginx/trellis.error.log emerg;
+
+    ssl_certificate     /etc/letsencrypt/live/trellis/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/trellis/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    return 301 https://app.example.test$request_uri;
+}
+
 # The API and the live connections (WebSocket, event streams).
 server {
     listen 443 ssl;
@@ -79,8 +113,8 @@ server {
     }
 }
 
-# The web app (compose profile `web`). Leave this server and the upstream trellis_web out when the web
-# app is hosted elsewhere.
+# The web app (compose profile `web`). When the web app is hosted elsewhere, leave out this server, the
+# two www servers, the upstream trellis_web and the app's names above and in the certificate.
 server {
     listen 443 ssl;
     listen [::]:443 ssl;
