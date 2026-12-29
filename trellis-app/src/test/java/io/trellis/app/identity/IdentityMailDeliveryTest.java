@@ -182,6 +182,21 @@ class IdentityMailDeliveryTest {
   }
 
   @Test
+  void mailThatCannotLeaveIsReportedAsWaiting() {
+    // Given
+    failDelivery();
+    val wait = Duration.ofMinutes(10);
+    val created = mailJobs.findById(account.mailJobId()).orElseThrow().getCreatedAt();
+
+    // When
+    workers.at(created.plus(wait)).tick();
+
+    // Then
+    val gauge = meters.get("trellis.identity.mail.oldest.waiting").gauge();
+    assertTrue(gauge.value() >= wait.toSeconds(), "waiting " + gauge.value());
+  }
+
+  @Test
   void expiredActionClearsFailedPayload() {
     // Given
     failDelivery();

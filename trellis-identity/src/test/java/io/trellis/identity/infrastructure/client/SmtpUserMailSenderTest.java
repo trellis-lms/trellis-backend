@@ -68,11 +68,11 @@ class SmtpUserMailSenderTest {
   @ParameterizedTest
   @CsvSource({
     "vi-VN,false,Bạn đã có tài khoản Trellis,Quên mật khẩu",
-    "vi-VN,true,Bạn đã có tài khoản Trellis,Đăng nhập với Google",
+    "vi-VN,true,Bạn đã có tài khoản Trellis,Tiếp tục với Google",
     "zh-CN,false,您已经拥有 Trellis 账户,忘记密码",
-    "zh-CN,true,您已经拥有 Trellis 账户,使用 Google 登录",
+    "zh-CN,true,您已经拥有 Trellis 账户,使用 Google 继续",
     "en-US,false,You already have a Trellis account,Forgot password",
-    "en-US,true,You already have a Trellis account,Sign in with Google"
+    "en-US,true,You already have a Trellis account,Continue with Google"
   })
   void accountExistsNoticeNamesTheWayInAndNeverItsToken(
       final String language, final boolean googleOnly, final String subject, final String wayIn)

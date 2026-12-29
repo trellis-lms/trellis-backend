@@ -104,4 +104,13 @@ public interface VideoTranscriptJpaRepository extends JpaRepository<VideoTranscr
       @Param("captionSource") String captionSource,
       @Param("availableLanguages") String availableLanguages,
       @Param("sourcesChangedAt") Instant sourcesChangedAt);
+
+  @Query(
+      value =
+          """
+          SELECT min(requested_at) FROM video_transcript
+           WHERE status = 'PENDING' AND requested_at > :after
+          """,
+      nativeQuery = true)
+  Optional<Instant> oldestPendingRequestedAfter(@Param("after") Instant after);
 }

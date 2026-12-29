@@ -38,6 +38,10 @@ public class JpaIdentityMailQueue implements IdentityMailQueue {
     return jobs.failUndelivered(now, properties.maxAttempts());
   }
 
+  public Optional<Instant> oldestWaiting() {
+    return jobs.oldestWaiting();
+  }
+
   public void complete(IdentityMailClaim claim, Instant now) {
     jobs.complete(claim.id(), claim.attempt(), now);
   }
