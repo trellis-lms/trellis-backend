@@ -218,7 +218,8 @@ behind one address shares that.
    accounts and logs each address with its outcome (`docker compose logs setup`). The administrator
    gets `platform-admin` and `notification-admin`, the teacher `instructor`, the student nothing
    beyond what sign-up gives. Each password is temporary: the first sign-in asks for a new one.
-   Then sign in as the administrator, turn Google sign-in on, and enter the caption provider keys.
+   Then sign in as the administrator, set up the mail server under Admin > Email and send a test,
+   turn Google sign-in on, and enter the caption provider keys.
    Later grants go through the admin screens.
 7. Set the `TRELLIS_ALERT_*` values before step 5 and go through the
    [go-live list](../guide/operations.md#go-live) before inviting anybody.
@@ -403,7 +404,8 @@ Edit `.env`, then `docker compose up -d --wait`.
 | `TRELLIS_ASSESSMENT_DEVICE_PEPPER` | Only with no timed exam running: their browsers become unknown |
 | `TRELLIS_CURSOR_SECRET` | Lists being paged restart from the first page |
 | `TRELLIS_RATE_LIMIT_KEY_SECRET` | Quotas start again |
-| SMTP, S3, Google | Create the new credential at the provider, deploy, then revoke the old one |
+| SMTP | Create the new password at the provider, save it under Admin > Email, send a test, revoke the old one |
+| S3, Google | Create the new credential at the provider, deploy, then revoke the old one |
 
 ### Load scenarios
 

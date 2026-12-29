@@ -3,9 +3,6 @@
 spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-test.yaml
-  mail:
-    host: ${TRELLIS_SMTP_HOST:localhost}
-    port: ${TRELLIS_SMTP_PORT:1025}
 springdoc:
   api-docs:
     enabled: true
@@ -52,8 +49,10 @@ trellis:
   identity:
     verify-email-uri: ${TRELLIS_IDENTITY_VERIFY_EMAIL_URI:https://example.test/verify-email}
     web-uri: ${TRELLIS_IDENTITY_WEB_URI:https://example.test}
-    mail-from: ${TRELLIS_IDENTITY_MAIL_FROM:no-reply@example.test}
     mail:
+      allow-local-server: true
+      allow-plaintext: true
+      development-host: localhost
       encryption-key: ${TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
       worker-enabled: false
     session-purge:

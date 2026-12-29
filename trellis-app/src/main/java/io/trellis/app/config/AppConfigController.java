@@ -1,6 +1,7 @@
 package io.trellis.app.config;
 
 import io.trellis.app.config.mapper.AppConfigMapper;
+import io.trellis.identity.api.MailAvailability;
 import io.trellis.identity.api.UsableSignInMethods;
 import io.trellis.identity.api.dto.AuthMethods;
 import io.trellis.platform.web.security.PublicEndpoint;
@@ -15,8 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * {@code GET /api/app-config}: the configuration the browser may see, including client-visible
- * feature flags and usable sign-in methods. Public and cacheable because the web app needs it
- * before sign-in. Shape matches {@code AppConfig} in {@code web/src/shared/lib/featureFlags.ts}.
+ * feature flags, usable sign-in methods and whether account mail can be sent. Public and cacheable
+ * because the web app needs it before sign-in. Shape matches {@code AppConfig} in {@code
+ * web/src/shared/lib/featureFlags.ts}.
  */
 @RestController
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
@@ -25,15 +27,20 @@ public class AppConfigController {
 
   private final FeatureFlags flags;
   private final UsableSignInMethods signInMethods;
+  private final MailAvailability mail;
 
   @PublicEndpoint
   @GetMapping("/api/app-config")
   ResponseEntity<AppConfig> appConfig() {
     return ResponseEntity.ok()
         .cacheControl(CacheControl.maxAge(MAX_AGE).cachePublic())
-        .body(AppConfigMapper.toAppConfig(flags.clientFlags(), signInMethods.usableMethods()));
+        .body(
+            AppConfigMapper.toAppConfig(
+                flags.clientFlags(), signInMethods.usableMethods(), mail.isMailAvailable()));
   }
 
   public record AppConfig(
-      @NotNull ClientFeatureFlags featureFlags, @NotNull AuthMethods authMethods) {}
+      @NotNull ClientFeatureFlags featureFlags,
+      @NotNull AuthMethods authMethods,
+      @NotNull boolean mailAvailable) {}
 }

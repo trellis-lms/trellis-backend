@@ -1,6 +1,7 @@
 package io.trellis.app.support;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import io.trellis.identity.api.MailAvailability;
 import io.trellis.identity.application.port.IdentityMailDelivery;
 import io.trellis.identity.application.usecase.mail.ClaimIdentityMailUseCase;
 import io.trellis.identity.application.usecase.mail.CompleteIdentityMailUseCase;
@@ -23,6 +24,7 @@ public class MailWorkerFixture {
   private final IdentityMailCipher cipher;
   private final GetOldestIdentityMailWaitUseCase oldestWait;
   private final IdentityMailBacklog backlog;
+  private final MailAvailability availability;
   private final Clock clock;
   private final MeterRegistry meters;
 
@@ -44,6 +46,7 @@ public class MailWorkerFixture {
         cipher,
         oldestWait,
         backlog,
+        availability,
         Clock.fixed(now, ZoneOffset.UTC),
         meters);
   }

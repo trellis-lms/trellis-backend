@@ -64,3 +64,4 @@ class AppConfig(BaseModel):
     )
     auth_methods: Annotated[AuthMethods, Field(alias="authMethods")]
     feature_flags: Annotated[ClientFeatureFlags, Field(alias="featureFlags")]
+    mail_available: Annotated[bool, Field(alias="mailAvailable")]

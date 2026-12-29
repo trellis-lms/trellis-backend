@@ -193,7 +193,7 @@ java -jar /path/to/trellis-app.jar
 **Không dùng chuỗi `'<...>'` làm cấu hình thật.** Việc set secret trực tiếp bằng shell export chỉ để minh họa tên biến; production nên dùng secret store/Kubernetes Secret/CI secret injection với kiểm soát truy cập phù hợp.
 
 Profile `prod` dừng ngay khi khởi động và liệt kê mọi biến bắt buộc còn thiếu hoặc để trống
-(`ProductionSettingsCheck`; tài khoản SMTP, link và người gửi do `ProductionMailGuard` kiểm, mục 6.4). Khi `TRELLIS_FEATURE_VIDEO_TRANSCRIPTS` bật thì `TRELLIS_EVENTS_TRANSPORT` phải là
+(`ProductionSettingsCheck`; các link trong thư do `ProductionMailGuard` kiểm, mục 6.4). Khi `TRELLIS_FEATURE_VIDEO_TRANSCRIPTS` bật thì `TRELLIS_EVENTS_TRANSPORT` phải là
 `kafka` (transcript do worker đọc broker tạo ra), nếu không cũng dừng ngay. Danh sách đầy đủ kèm giải thích: `build-logic/deploy/.env.example`; cách
 triển khai: [delivery](delivery.md#production-on-one-server).
 
@@ -243,21 +243,30 @@ bật lại: [hướng dẫn vận hành](../guide/running.md#tắt-và-bật-l�
 Thư của tài khoản (link xác minh, mã đặt lại mật khẩu) được xếp vào bảng `identity_mail_job` cùng
 transaction với đăng ký / yêu cầu, rồi worker gửi qua SMTP. Request không chờ máy chủ mail.
 
+**Máy chủ mail không cấu hình bằng biến môi trường.** Quản trị viên nhập ở trang Admin > Email (quyền
+`mail-settings:manage`, API `/api/admin/mail-settings`): host, cổng, STARTTLS hoặc TLS, tên đăng nhập,
+mật khẩu, tên và địa chỉ người gửi (tên miền cần SPF, DKIM, DMARC). Nguồn duy nhất là bảng
+`mail_setting`; worker đọc lại trước mỗi thư nên đổi là có hiệu lực ngay trên mọi instance.
+
+- Mật khẩu chỉ ghi: mã hóa bằng khóa `TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS`, API không trả lại. Đổi host,
+  cổng, kiểu bảo mật hoặc tên đăng nhập thì phải nhập lại mật khẩu.
+- Luôn TLS, kiểm chứng chỉ và tên máy chủ; chỉ cổng 465, 587, 2525; host phải là tên công khai và mọi địa
+  chỉ phân giải được phải công khai (chặn loopback, mạng riêng, link-local, metadata).
+- "Gửi thử" chỉ gửi tới địa chỉ của quản trị viên đang đăng nhập.
+- Khi chưa cấu hình: app vẫn chạy; đăng ký bằng email, gửi lại link và quên mật khẩu trả
+  `MAIL_NOT_AVAILABLE`, `GET /api/app-config` báo `mailAvailable=false`; đăng nhập Google và mật khẩu vẫn
+  chạy.
+- Chỉ profile `dev`/`test` nới lỏng (`trellis.identity.mail.allow-local-server`, `allow-plaintext`) và dùng
+  Mailpit khi chưa lưu gì (`TRELLIS_DEV_SMTP_HOST`, `TRELLIS_DEV_SMTP_PORT`). `prod` không khởi động nếu
+  một trong hai bật.
+
 | Biến | Ghi chú |
 | --- | --- |
-| `TRELLIS_SMTP_HOST` | Bắt buộc |
-| `TRELLIS_SMTP_PORT` | Mặc định `587`; máy chủ phải hỗ trợ STARTTLS (TLS ngầm định cổng 465 chưa hỗ trợ) |
-| `TRELLIS_SMTP_USERNAME`, `TRELLIS_SMTP_PASSWORD` | Bắt buộc; lấy từ secret manager |
-| `TRELLIS_IDENTITY_MAIL_FROM` | Người gửi, ví dụ `Trellis <no-reply@ten-mien-cua-ban>`; tên miền cần SPF, DKIM, DMARC |
 | `TRELLIS_IDENTITY_WEB_URI` | Địa chỉ web, `https` công khai; thư tài khoản dẫn tới `/login` và `/reset-password` dưới địa chỉ này |
 | `TRELLIS_IDENTITY_VERIFY_EMAIL_URI` | Trang xác minh của web, `https` công khai; link không bao giờ lấy từ request |
 | `TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY` | Khóa AES 32 byte (Base64) mã hóa hàng đợi, giống nhau trên mọi instance |
 
-Job setup (mục 7) cũng cần `TRELLIS_SMTP_HOST`, link xác minh, người gửi và khóa mã hóa, dù không gửi thư.
-
-Ở `prod`, thiếu host, user, mật khẩu, link không phải `https` công khai hoặc người gửi sai thì app
-dừng khi khởi động. Người gửi và địa chỉ được máy chủ chấp nhận chỉ kiểm tra được bằng một lần đăng ký
-thật sau khi deploy.
+Job setup (mục 7) cũng cần link xác minh, địa chỉ web và khóa mã hóa, dù không gửi thư.
 
 Ngôn ngữ thư (vi, en, zh; khác thì tiếng Anh) theo header `Accept-Language` của request đăng ký, gửi
 lại link hoặc quên mật khẩu.
@@ -276,7 +285,7 @@ thể được gửi hai lần.
 | `trellis_identity_mail_total{outcome="failed"}` tăng, log ERROR `Gave up on` | Có người không nhận được thư. Cảnh báo ngay |
 | `outcome="retry"` tăng, log WARN `Account mail attempt failed` | Đang lỗi gửi; log có id job, lần thử và loại lỗi (không có địa chỉ, mã) |
 | Có người đăng ký mà `outcome="sent"` không tăng | Worker không chạy (`trellis.identity.mail.worker-enabled`) |
-| `/actuator/health` DOWN (cổng quản trị) | Gồm cả kết nối SMTP; readiness không phụ thuộc SMTP |
+| Gửi thử ở Admin > Email báo lỗi | Nêu nguyên nhân: không kết nối, chứng chỉ, sai đăng nhập, từ chối người gửi |
 
 **Khi mail ngừng.**
 

@@ -4,85 +4,58 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.trellis.identity.IdentityProperties;
+import io.trellis.identity.MailServerProperties;
 import java.net.URI;
 import java.util.List;
-import lombok.val;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.mock.env.MockEnvironment;
 
 class ProductionMailGuardTest {
+  private static final String WEB = "https://app.example.test";
+
   @ParameterizedTest
   @CsvSource({
-    "prod,smtp.example.test,https://app.example.test/verify-email,no-reply@example.test,true",
-    "prod,${TRELLIS_SMTP_UNSET},https://app.example.test/verify-email,a@example.test,false",
-    "prod,'',https://app.example.test/verify-email,no-reply@example.test,false",
-    "prod,smtp.example.test,http://app.example.test/verify-email,no-reply@example.test,false",
-    "prod,smtp.example.test,https://localhost:3000/verify-email,no-reply@example.test,false",
-    "prod,smtp.example.test,https://127.0.0.1/verify-email,no-reply@example.test,false",
-    "prod,smtp.example.test,/verify-email,no-reply@example.test,false",
-    "prod,smtp.example.test,https://app.example.test/verify-email,no-reply,false",
-    "prod,smtp.example.test,https://app.example.test/verify-email,no-reply@localhost,false",
-    "dev,'',http://localhost:13000/verify-email,no-reply@example.test,true"
+    "prod,https://app.example.test/verify-email,https://app.example.test,false,false,true",
+    "prod,http://app.example.test/verify-email,https://app.example.test,false,false,false",
+    "prod,https://localhost:3000/verify-email,https://app.example.test,false,false,false",
+    "prod,https://127.0.0.1/verify-email,https://app.example.test,false,false,false",
+    "prod,/verify-email,https://app.example.test,false,false,false",
+    "prod,https://app.example.test/verify-email,http://localhost:13000,false,false,false",
+    "prod,https://app.example.test/verify-email,https://app.example.test,true,false,false",
+    "prod,https://app.example.test/verify-email,https://app.example.test,false,true,false",
+    "dev,http://localhost:13000/verify-email,http://localhost:13000,true,true,true"
   })
-  void productionRefusesSettingsThatWouldLoseOrBreakMail(
+  void productionRefusesBrokenLinksAndRelaxedServerRules(
       final String profile,
-      final String host,
-      final String link,
-      final String from,
+      final String verifyLink,
+      final String webAddress,
+      final boolean localServer,
+      final boolean plaintext,
       final boolean accepted) {
     // Given
-    val environment =
-        new MockEnvironment()
-            .withProperty("spring.mail.host", host)
-            .withProperty("spring.mail.username", "mailer")
-            .withProperty("spring.mail.password", "fixture-only");
+    final MockEnvironment environment = new MockEnvironment();
     environment.setActiveProfiles(profile);
-    val guard =
-        new ProductionMailGuard(environment, properties(link, "https://app.example.test", from));
+    final ProductionMailGuard guard =
+        new ProductionMailGuard(
+            environment,
+            new IdentityProperties(
+                null,
+                null,
+                null,
+                null,
+                10,
+                List.of(),
+                URI.create(verifyLink),
+                URI.create(webAddress),
+                List.of()),
+            new MailServerProperties(localServer, plaintext, "", 1025, "no-reply@example.test"));
 
     // When & Then
     if (accepted) {
       assertDoesNotThrow(guard::afterPropertiesSet);
     } else {
-      assertThrows(RuntimeException.class, guard::afterPropertiesSet);
+      assertThrows(IllegalStateException.class, guard::afterPropertiesSet);
     }
-  }
-
-  @Test
-  void productionRefusesAWebAddressNobodyCanOpen() {
-    // Given
-    val environment =
-        new MockEnvironment()
-            .withProperty("spring.mail.host", "smtp.example.test")
-            .withProperty("spring.mail.username", "mailer")
-            .withProperty("spring.mail.password", "fixture-only");
-    environment.setActiveProfiles("prod");
-    val guard =
-        new ProductionMailGuard(
-            environment,
-            properties(
-                "https://app.example.test/verify-email",
-                "http://localhost:13000",
-                "no-reply@example.test"));
-
-    // When & Then
-    assertThrows(IllegalStateException.class, guard::afterPropertiesSet);
-  }
-
-  private static IdentityProperties properties(
-      final String verifyLink, final String webAddress, final String from) {
-    return new IdentityProperties(
-        null,
-        null,
-        null,
-        null,
-        10,
-        List.of(),
-        URI.create(verifyLink),
-        URI.create(webAddress),
-        from,
-        List.of());
   }
 }

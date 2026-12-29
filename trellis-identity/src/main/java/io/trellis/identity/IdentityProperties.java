@@ -41,9 +41,6 @@ public final class IdentityProperties {
   @Value("${trellis.identity.web-uri:http://localhost:13000}")
   private URI webUri;
 
-  @Value("${trellis.identity.mail-from:no-reply@example.test}")
-  private String mailFrom;
-
   /**
    * Accounts that may still sign in with a password while password sign-in is disabled, so an
    * administrator is never locked out of the settings that disabled it.

@@ -443,6 +443,34 @@ INDEX ix_identity_mail_job_completed: (completed_at) WHERE completed_at IS NOT N
 '''
 }
 
+Table mail_setting {
+  id smallint [pk, not null]
+  host varchar(253) [not null]
+  port integer [not null]
+  security varchar(8) [not null]
+  username varchar(254)
+  password_key_id varchar(64)
+  password_nonce bytea
+  password_ciphertext bytea
+  password_changed_at timestamptz
+  from_name varchar(100) [not null]
+  from_address varchar(254) [not null]
+  version bigint [not null]
+  updated_at timestamptz [not null]
+  updated_by bigint
+  last_test_at timestamptz
+  last_test_outcome varchar(24)
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/027-mail-setting.sql
+The one mail server account mail is sent through, set by an administrator and read before every mail, so a change needs no restart. A singleton row (id = 1) with an optimistic version; no row means mail is not set up. The password is sealed by the provider key ring (AES-GCM) and bound to host, port, security and user name; the API never returns it.
+CONSTRAINT ck_mail_setting_singleton CHECK (id = 1)
+CONSTRAINT ck_mail_setting_port CHECK (port BETWEEN 1 AND 65535)
+CONSTRAINT ck_mail_setting_security CHECK (security IN ('STARTTLS', 'TLS'))
+CONSTRAINT ck_mail_setting_password CHECK the key id, nonce and ciphertext are all present or all absent
+CONSTRAINT ck_mail_setting_version CHECK (version >= 1)
+'''
+}
+
 Table auth_method_setting {
   id smallint [pk, not null]
   password_enabled boolean [not null]
@@ -2239,6 +2267,7 @@ TableGroup identity {
   user_guide_preference
   oauth_link_request
   user_feedback
+  mail_setting
 }
 
 TableGroup notification {
@@ -2420,3 +2449,4 @@ Ref logical_110: self_study_run.learner_id > users.id
 Ref logical_111: practice_study_day.learner_id > video_learner.id
 Ref logical_119: user_guide_preference.user_id > users.id
 Ref logical_123: user_feedback.user_id > users.id
+Ref logical_124: mail_setting.updated_by > users.id

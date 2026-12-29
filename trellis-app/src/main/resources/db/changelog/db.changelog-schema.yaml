@@ -77,6 +77,10 @@ databaseChangeLog:
       file: db/changelog/schema/identity/025-account-exists-notice.sql
   - include:
       file: db/changelog/schema/identity/026-admin-set-password.sql
+  - include:
+      file: db/changelog/schema/identity/027-mail-setting.sql
+  - include:
+      file: db/changelog/schema/identity/028-mail-setting-permission.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql

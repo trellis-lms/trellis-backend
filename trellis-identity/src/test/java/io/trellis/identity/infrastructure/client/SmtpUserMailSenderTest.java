@@ -23,14 +23,17 @@ class SmtpUserMailSenderTest {
   private static final String LINK = "https://app.example.test/verify-email?token=raw-token";
 
   private final List<MimeMessage> sent = new ArrayList<>();
+  private final JavaMailSenderImpl mail =
+      new JavaMailSenderImpl() {
+        @Override
+        protected void doSend(final MimeMessage[] messages, final Object[] originals) {
+          sent.addAll(List.of(messages));
+        }
+      };
+
   private final SmtpUserMailSender sender =
       new SmtpUserMailSender(
-          new JavaMailSenderImpl() {
-            @Override
-            protected void doSend(final MimeMessage[] messages, final Object[] originals) {
-              sent.addAll(List.of(messages));
-            }
-          },
+          () -> new OutgoingMail.Current(mail, "Trellis", "no-reply@example.test"),
           new IdentityProperties(
               null,
               null,
@@ -40,7 +43,6 @@ class SmtpUserMailSenderTest {
               List.of(),
               URI.create("https://app.example.test/verify-email"),
               URI.create("https://app.example.test"),
-              "Trellis <no-reply@example.test>",
               List.of()));
 
   @ParameterizedTest

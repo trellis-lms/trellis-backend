@@ -13,6 +13,7 @@ public final class IdentityRateLimitPolicies {
   public static final String ACCOUNT_MAIL = "identity.account-mail";
 
   public static final String RESET = "identity.reset";
+  public static final String MAIL_TEST = "identity.mail-test";
   public static final String PREVIEW_START = "identity.preview-start";
   public static final String USER_ADMIN = "identity.user-admin";
   public static final String GUIDE_WRITE = "identity.guide-write";

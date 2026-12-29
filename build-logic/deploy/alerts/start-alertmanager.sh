@@ -6,16 +6,21 @@ umask 077
 OUT="${ALERT_CONFIG_DIR:-/tmp}"
 CONFIG="$OUT/alertmanager.yml"
 
-printf '%s' "${TRELLIS_ALERT_HEARTBEAT_URL:?set TRELLIS_ALERT_HEARTBEAT_URL}" >"$OUT/heartbeat-url"
+printf '%s' "${TRELLIS_ALERT_HEARTBEAT_URL:-}" >"$OUT/heartbeat-url"
 printf '%s' "${TRELLIS_ALERT_WEBHOOK_URL:-}" >"$OUT/webhook-url"
 printf '%s' "${TRELLIS_ALERT_SMTP_PASSWORD:-}" >"$OUT/smtp-password"
 # A YAML single-quoted scalar: the only character to escape is the quote itself.
 quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"; }
+# Alert email needs an address and a mail server of the alerts' own.
+email=""
+if [ -n "${TRELLIS_ALERT_EMAIL_TO:-}" ] && [ -n "${TRELLIS_ALERT_SMTP_HOST:-}" ]; then
+  email=yes
+fi
 
 {
   echo "global:"
   echo "  resolve_timeout: 5m"
-  if [ -n "${TRELLIS_ALERT_EMAIL_TO:-}" ]; then
+  if [ -n "$email" ]; then
     echo "  smtp_smarthost: $(quote "$TRELLIS_ALERT_SMTP_HOST:$TRELLIS_ALERT_SMTP_PORT")"
     echo "  smtp_from: $(quote "$TRELLIS_ALERT_SMTP_FROM")"
     echo "  smtp_auth_username: $(quote "${TRELLIS_ALERT_SMTP_USERNAME:-}")"
@@ -45,16 +50,18 @@ inhibit_rules:
     target_matchers: ['alertname="MonitoringTargetDown"', 'job="kafka-exporter"']
 receivers:
   - name: heartbeat
-    webhook_configs:
-      - url_file: $OUT/heartbeat-url
-        send_resolved: false
-  - name: owner
 YAML
+  if [ -n "${TRELLIS_ALERT_HEARTBEAT_URL:-}" ]; then
+    echo "    webhook_configs:"
+    echo "      - url_file: $OUT/heartbeat-url"
+    echo "        send_resolved: false"
+  fi
+  echo "  - name: owner"
   if [ -n "${TRELLIS_ALERT_WEBHOOK_URL:-}" ]; then
     echo "    webhook_configs:"
     echo "      - url_file: $OUT/webhook-url"
   fi
-  if [ -n "${TRELLIS_ALERT_EMAIL_TO:-}" ]; then
+  if [ -n "$email" ]; then
     echo "    email_configs:"
     echo "      - to: $(quote "$TRELLIS_ALERT_EMAIL_TO")"
     echo "        send_resolved: true"

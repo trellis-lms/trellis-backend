@@ -57,6 +57,11 @@ public final class IdentityMessages {
   public static final String MAIL_KEY_VERSION_UNKNOWN = "Identity mail key version unavailable";
   public static final String MAIL_KEY_WRONG_SIZE =
       "TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY must be 32 random bytes in Base64";
+  public static final String MAIL_NOT_SET_UP = "No mail server is set up";
+  public static final String MAIL_PASSWORD_UNSEALABLE = "Cannot encrypt the mail server password";
+  public static final String MAIL_PASSWORD_UNREADABLE = "Cannot decrypt the mail server password";
+  public static final String MAIL_ALLOWANCE_IN_PRODUCTION =
+      "trellis.identity.mail.allow-local-server and allow-plaintext are for development only";
   public static final String MAIL_NONCE_INVALID = "Invalid identity mail nonce";
 
   public static final String PERMISSION_CATALOG_MISMATCH =
@@ -92,9 +97,6 @@ public final class IdentityMessages {
     private Fields() {}
   }
 
-  public static final String MAIL_SETTING_MISSING = "Production needs %s to be set";
   public static final String MAIL_LINK_NOT_PUBLIC =
       "%s must be the public https address of the web app";
-  public static final String MAIL_SENDER_INVALID =
-      "TRELLIS_IDENTITY_MAIL_FROM must be an email address of a real domain";
 }

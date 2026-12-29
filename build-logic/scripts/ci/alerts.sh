@@ -22,3 +22,10 @@ docker run --rm -v "$deploy/alerts:/etc/trellis:ro" --entrypoint /bin/sh \
   "$(image alertmanager)" -ec '
     sh /etc/trellis/start-alertmanager.sh render
     amtool check-config /tmp/alertmanager.yml'
+
+# A first start has neither a mail server for alerts nor a heartbeat address.
+docker run --rm -v "$deploy/alerts:/etc/trellis:ro" --entrypoint /bin/sh \
+  -e TRELLIS_ALERT_EMAIL_TO=owner@example.test \
+  "$(image alertmanager)" -ec '
+    sh /etc/trellis/start-alertmanager.sh render
+    amtool check-config /tmp/alertmanager.yml'

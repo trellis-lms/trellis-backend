@@ -2,15 +2,9 @@ package io.trellis.identity.infrastructure.client;
 
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.application.port.IdentityMailDelivery;
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
-import org.springframework.mail.MailPreparationException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -22,7 +16,7 @@ public class SmtpUserMailSender implements IdentityMailDelivery {
   private static final String SIGN_IN_PAGE = "login";
   private static final String RESET_PASSWORD_PAGE = "reset-password";
 
-  private final JavaMailSender mail;
+  private final OutgoingMail mail;
   private final IdentityProperties properties;
 
   @Override
@@ -74,18 +68,12 @@ public class SmtpUserMailSender implements IdentityMailDelivery {
   }
 
   private void send(String recipient, IdentityMailContent content) {
-    final MimeMessage message = mail.createMimeMessage();
-    try {
-      final MimeMessageHelper helper =
-          new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
-      helper.setFrom(properties.mailFrom());
-      helper.setTo(recipient);
-      helper.setSubject(content.subject());
-      helper.setText(content.text(), content.html());
-    } catch (MessagingException invalid) {
-      throw new MailPreparationException(invalid);
-    }
-    mail.send(message);
+    final OutgoingMail.Current current = mail.current();
+    current
+        .sender()
+        .send(
+            MailMessages.message(
+                current.sender(), current.fromName(), current.fromAddress(), recipient, content));
   }
 
   private static URI actionUri(URI base, String token) {

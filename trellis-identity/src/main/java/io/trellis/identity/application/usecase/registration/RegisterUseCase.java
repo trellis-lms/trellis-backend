@@ -9,6 +9,7 @@ import io.trellis.identity.api.security.IdentityRateLimitPolicies;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.support.MailServers;
 import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.UserStatus;
@@ -35,6 +36,7 @@ public class RegisterUseCase {
 
   private final PasswordHasher passwordHasher;
   private final AuthMethodSettingsRepository authMethodSettings;
+  private final MailServers mailServers;
   private final UserRepository userRepository;
   private final CreatePendingAccountUseCase createPendingAccount;
   private final ContestPendingRegistrationUseCase contestPendingRegistration;
@@ -52,6 +54,7 @@ public class RegisterUseCase {
     if (!authMethodSettings.currentMethods().password()) {
       throw IdentityErrors.authMethodDisabled();
     }
+    mailServers.requireAvailable();
     final Instant requestTime = ctx.requestTime();
     final EmailAddress address = EmailAddress.of(email);
     final NewUser newUser =

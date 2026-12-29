@@ -18,6 +18,7 @@ import io.trellis.identity.api.error.IdentityErrorCode;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.UserMailSender;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.support.MailServers;
 import io.trellis.identity.application.support.PasswordResetCodes;
 import io.trellis.identity.application.support.PasswordResetMails;
 import io.trellis.identity.domain.user.EmailAddress;
@@ -42,6 +43,8 @@ class ForgotPasswordUseCaseTest {
 
   @Mock private AuthMethodSettingsRepository authMethodSettings;
 
+  @Mock private MailServers mailServers;
+
   private ForgotPasswordUseCase forgotPasswordUseCase;
 
   @BeforeEach
@@ -51,7 +54,8 @@ class ForgotPasswordUseCaseTest {
         new ForgotPasswordUseCase(
             userRepository,
             new PasswordResetMails(passwordResetCodes, userMailSender, PROPERTIES),
-            authMethodSettings);
+            authMethodSettings,
+            mailServers);
   }
 
   @Test

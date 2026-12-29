@@ -10,8 +10,8 @@ import org.springframework.core.env.ConfigurableEnvironment;
 
 /**
  * Stops a {@code prod} start that lacks a required setting, and names all of them at once, instead
- * of one by one inside unrelated bean errors. The SMTP account and whether the mail links and
- * sender are usable belong to identity's {@code ProductionMailGuard}.
+ * of one by one inside unrelated bean errors. Whether the mail links are usable belongs to
+ * identity's {@code ProductionMailGuard}; the mail server is set in the admin screens.
  */
 public final class ProductionSettingsCheck implements EnvironmentPostProcessor, Ordered {
   private static final String PRODUCTION_PROFILE = "prod";
@@ -46,7 +46,6 @@ public final class ProductionSettingsCheck implements EnvironmentPostProcessor, 
               "TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS"),
           new Setting(
               "trellis.identity.mail.encryption-key", "TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY"),
-          new Setting("trellis.identity.mail-from", "TRELLIS_IDENTITY_MAIL_FROM"),
           new Setting("trellis.identity.verify-email-uri", "TRELLIS_IDENTITY_VERIFY_EMAIL_URI"),
           new Setting("trellis.identity.web-uri", "TRELLIS_IDENTITY_WEB_URI"));
 

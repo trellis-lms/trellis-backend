@@ -52,6 +52,43 @@ public final class IdentityErrors {
         IdentityErrorCode.ACTION_TOKEN_INVALID, "Action token is invalid or expired");
   }
 
+  public static TrellisException mailNotAvailable() {
+    return new TrellisException(
+        IdentityErrorCode.MAIL_NOT_AVAILABLE, "This deployment has no mail server set up yet");
+  }
+
+  public static TrellisException mailSettingsVersionMismatch() {
+    return new TrellisException(
+        IdentityErrorCode.MAIL_SETTINGS_VERSION_MISMATCH,
+        "Reload the mail settings and apply your change again");
+  }
+
+  public static TrellisException mailHostNotAllowed() {
+    return new TrellisException(
+        IdentityErrorCode.MAIL_HOST_NOT_ALLOWED, "Use the public host name of a mail provider");
+  }
+
+  public static TrellisException mailHostUnresolved() {
+    return new TrellisException(
+        IdentityErrorCode.MAIL_HOST_UNRESOLVED, "The mail server host name does not resolve");
+  }
+
+  public static TrellisException mailPortNotAllowed() {
+    return new TrellisException(
+        IdentityErrorCode.MAIL_PORT_NOT_ALLOWED, "The port must be 465, 587 or 2525");
+  }
+
+  public static TrellisException mailUsernameRequired() {
+    return new TrellisException(
+        IdentityErrorCode.MAIL_USERNAME_REQUIRED, "Enter the user name of the mail account");
+  }
+
+  public static TrellisException mailPasswordRequired() {
+    return new TrellisException(
+        IdentityErrorCode.MAIL_PASSWORD_REQUIRED,
+        "Enter the password again for a new server or account");
+  }
+
   public static TrellisException authMethodDisabled() {
     return new TrellisException(
         IdentityErrorCode.AUTH_METHOD_DISABLED, "This sign-in method is currently disabled");
