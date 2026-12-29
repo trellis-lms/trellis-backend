@@ -16,6 +16,7 @@ import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.application.support.AccountAudit;
 import io.trellis.identity.application.support.PasswordResetCodes;
 import io.trellis.identity.domain.action.UserActionToken;
 import io.trellis.identity.domain.action.UserActionType;
@@ -39,6 +40,8 @@ class ResetPasswordUseCaseTest {
 
   @Mock private UserSessionRepository userSessionRepository;
 
+  @Mock private AccountAudit accountAudit;
+
   private ResetPasswordUseCase resetPasswordUseCase;
 
   @BeforeEach
@@ -50,7 +53,8 @@ class ResetPasswordUseCaseTest {
             passwordHasher,
             passwordResetCodes,
             authMethodSettings,
-            userSessionRepository);
+            userSessionRepository,
+            accountAudit);
   }
 
   @Test
@@ -90,7 +94,8 @@ class ResetPasswordUseCaseTest {
     // Then
     verify(userRepository).changePassword(user.id(), "new-password-hash", NOW);
     verify(userSessionRepository).endSessionsForPasswordReset(user.id(), NOW);
-    verify(userRepository).consumeActionToken(actionId, NOW);
+    verify(userRepository).consumeActionTokens(user.id(), NOW);
+    verifyNoInteractions(accountAudit);
   }
 
   @Test

@@ -8,6 +8,7 @@ import io.trellis.identity.application.usecase.mail.CompleteIdentityMailUseCase;
 import io.trellis.identity.application.usecase.mail.FailUndeliveredIdentityMailUseCase;
 import io.trellis.identity.application.view.IdentityMail;
 import io.trellis.identity.application.view.IdentityMailClaim;
+import io.trellis.identity.application.view.IdentityMailKind;
 import io.trellis.platform.persistence.ConditionalOnServingApp;
 import java.time.Clock;
 import java.util.Locale;
@@ -97,6 +98,17 @@ public class IdentityMailWorker {
       case RESET_PASSWORD ->
           identityMailDelivery.sendPasswordResetCode(
               mail.email(), mail.displayName(), mail.secret(), locale);
+
+      case FINISH_SIGN_UP ->
+          identityMailDelivery.sendFinishSignUpCode(mail.email(), mail.secret(), locale);
+
+      case ACCOUNT_EXISTS, ACCOUNT_EXISTS_GOOGLE ->
+          identityMailDelivery.sendAccountExistsNotice(
+              mail.email(),
+              mail.displayName(),
+              mail.type() == IdentityMailKind.ACCOUNT_EXISTS_GOOGLE,
+              mail.secret(),
+              locale);
     }
   }
 }

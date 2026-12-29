@@ -82,8 +82,14 @@ public class JpaUserRepository implements UserRepository {
   @Override
   public void consumeActionTokens(final Long userId, final Instant consumedAt) {
     for (final UserActionType type : UserActionType.values()) {
-      actionTokens.consumeOutstanding(userId, type.name(), consumedAt);
+      consumeActionTokens(userId, type, consumedAt);
     }
+  }
+
+  @Override
+  public void consumeActionTokens(
+      final Long userId, final UserActionType type, final Instant consumedAt) {
+    actionTokens.consumeOutstanding(userId, type.name(), consumedAt);
   }
 
   @Override
@@ -140,9 +146,10 @@ public class JpaUserRepository implements UserRepository {
   }
 
   @Override
-  public void verifyEmail(final Long userId, final Instant verifiedAt) {
-    users.markEmailVerified(
-        userId, verifiedAt, UserStatus.ACTIVE.name(), UserStatus.PENDING_VERIFICATION.name());
+  public boolean verifyEmail(final Long userId, final Instant verifiedAt) {
+    return users.markEmailVerified(
+            userId, verifiedAt, UserStatus.ACTIVE.name(), UserStatus.PENDING_VERIFICATION.name())
+        == 1;
   }
 
   @Override

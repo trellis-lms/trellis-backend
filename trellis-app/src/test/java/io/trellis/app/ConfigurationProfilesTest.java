@@ -47,7 +47,8 @@ class ConfigurationProfilesTest {
     assertEquals(store, environment.getProperty("trellis.rate-limit.store"));
     assertEquals("validate", environment.getProperty("spring.jpa.hibernate.ddl-auto"));
     assertEquals(
-        "1/PT1M,3/PT1H", environment.getProperty("trellis.rate-limit.policies.identity-forgot"));
+        "1/PT1M,3/PT1H",
+        environment.getProperty("trellis.rate-limit.policies.identity-account-mail"));
     assertFalse(environment.getProperty("spring.jpa.open-in-view", Boolean.class));
     if (profile.equals("test")) {
       assertFalse(environment.containsProperty("spring.datasource.url"));

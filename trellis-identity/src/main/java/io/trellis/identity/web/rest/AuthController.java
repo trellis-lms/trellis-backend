@@ -96,7 +96,7 @@ class AuthController {
 
   @PublicEndpoint
   @PostMapping("/register")
-  @ResponseStatus(HttpStatus.CREATED)
+  @ResponseStatus(HttpStatus.ACCEPTED)
   @RateLimited(policy = IdentityRateLimitPolicies.REGISTER, key = "#request.email")
   public void register(RequestContext ctx, @Valid @RequestBody RegisterRequest request) {
     registerUser.execute(ctx, request.email(), request.password(), request.displayName());
@@ -113,7 +113,7 @@ class AuthController {
   @PostMapping("/resend-verification")
   @ResponseStatus(HttpStatus.ACCEPTED)
   @RateLimited(
-      policy = IdentityRateLimitPolicies.RESEND_VERIFICATION,
+      policy = IdentityRateLimitPolicies.ACCOUNT_MAIL,
       key = "#request.email",
       onExceeded = RateLimited.OnExceeded.SKIP_VOID)
   public void resendVerification(
@@ -125,7 +125,7 @@ class AuthController {
   @PostMapping("/forgot-password")
   @ResponseStatus(HttpStatus.ACCEPTED)
   @RateLimited(
-      policy = IdentityRateLimitPolicies.FORGOT,
+      policy = IdentityRateLimitPolicies.ACCOUNT_MAIL,
       key = "#request.email",
       onExceeded = RateLimited.OnExceeded.SKIP_VOID)
   public void forgotPassword(

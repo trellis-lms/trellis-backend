@@ -6,7 +6,7 @@ import io.trellis.assessment.application.question.port.AnswerKeyCipher;
 import io.trellis.assessment.infrastructure.security.AesGcmAnswerKeyCipher;
 import io.trellis.identity.IdentityMailProperties;
 import io.trellis.identity.application.view.IdentityMail;
-import io.trellis.identity.domain.action.UserActionType;
+import io.trellis.identity.application.view.IdentityMailKind;
 import io.trellis.identity.infrastructure.messaging.IdentityMailCipher;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -58,7 +58,7 @@ class SealedValueCompatibilityTest {
     // Then
     assertEquals(
         new IdentityMail(
-            UserActionType.VERIFY_EMAIL,
+            IdentityMailKind.VERIFY_EMAIL,
             "user@example.test",
             "Display name",
             "secret-link-token",

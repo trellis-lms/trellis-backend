@@ -30,11 +30,6 @@ public final class IdentityErrors {
     return new TrellisException(IdentityErrorCode.USER_DISABLED, "This user is disabled");
   }
 
-  public static TrellisException userAlreadyExists(Throwable cause) {
-    return new TrellisException(
-        IdentityErrorCode.USER_ALREADY_EXISTS, "An user already uses this email", cause);
-  }
-
   public static TrellisException refreshTokenInvalid() {
     return new TrellisException(
         IdentityErrorCode.REFRESH_TOKEN_INVALID, "Refresh token is invalid or expired");

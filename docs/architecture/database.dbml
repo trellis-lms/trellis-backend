@@ -367,7 +367,7 @@ Table user_action_token {
 Source: trellis-app/src/main/resources/db/changelog/schema/identity/003-user-action-token.sql
 Single-use email verification and password reset tokens; only the hash is stored and consumed_at makes a replay a no-op. Issuing a token retires the outstanding one of the same kind under a user row lock; the partial unique index is the database backstop for that rule, so a code path that skips the lock fails instead of leaving two live links. user_id is the id of a users row (no foreign key, ADR 0004).
 CONSTRAINT uq_user_action_token_hash UNIQUE (token_hash)
-CONSTRAINT ck_user_action_token_type CHECK (token_type IN ('VERIFY_EMAIL', 'RESET_PASSWORD'))
+CONSTRAINT ck_user_action_token_type CHECK (token_type IN ('VERIFY_EMAIL', 'RESET_PASSWORD', 'ACCOUNT_EXISTS_NOTICE'))
 INDEX uq_user_action_token_outstanding: (user_id, token_type) WHERE consumed_at IS NULL
 '''
 }

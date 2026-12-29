@@ -7,6 +7,7 @@ import io.trellis.identity.IdentityProperties;
 import java.net.URI;
 import java.util.List;
 import lombok.val;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.mock.env.MockEnvironment;
@@ -39,10 +40,7 @@ class ProductionMailGuardTest {
             .withProperty("spring.mail.password", "fixture-only");
     environment.setActiveProfiles(profile);
     val guard =
-        new ProductionMailGuard(
-            environment,
-            new IdentityProperties(
-                null, null, null, null, 10, List.of(), URI.create(link), from, List.of()));
+        new ProductionMailGuard(environment, properties(link, "https://app.example.test", from));
 
     // When & Then
     if (accepted) {
@@ -50,5 +48,41 @@ class ProductionMailGuardTest {
     } else {
       assertThrows(RuntimeException.class, guard::afterPropertiesSet);
     }
+  }
+
+  @Test
+  void productionRefusesAWebAddressNobodyCanOpen() {
+    // Given
+    val environment =
+        new MockEnvironment()
+            .withProperty("spring.mail.host", "smtp.example.test")
+            .withProperty("spring.mail.username", "mailer")
+            .withProperty("spring.mail.password", "fixture-only");
+    environment.setActiveProfiles("prod");
+    val guard =
+        new ProductionMailGuard(
+            environment,
+            properties(
+                "https://app.example.test/verify-email",
+                "http://localhost:13000",
+                "no-reply@example.test"));
+
+    // When & Then
+    assertThrows(IllegalStateException.class, guard::afterPropertiesSet);
+  }
+
+  private static IdentityProperties properties(
+      final String verifyLink, final String webAddress, final String from) {
+    return new IdentityProperties(
+        null,
+        null,
+        null,
+        null,
+        10,
+        List.of(),
+        URI.create(verifyLink),
+        URI.create(webAddress),
+        from,
+        List.of());
   }
 }

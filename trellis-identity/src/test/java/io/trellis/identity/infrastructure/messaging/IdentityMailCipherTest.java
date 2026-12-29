@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.trellis.identity.IdentityMailProperties;
 import io.trellis.identity.application.view.IdentityMail;
-import io.trellis.identity.domain.action.UserActionType;
+import io.trellis.identity.application.view.IdentityMailKind;
 import java.security.SecureRandom;
 import java.util.Base64;
 import lombok.val;
@@ -108,7 +108,7 @@ class IdentityMailCipherTest {
 
   private IdentityMail verificationMail() {
     return new IdentityMail(
-        UserActionType.VERIFY_EMAIL,
+        IdentityMailKind.VERIFY_EMAIL,
         "user@example.test",
         "Display name",
         "secret-link-token",

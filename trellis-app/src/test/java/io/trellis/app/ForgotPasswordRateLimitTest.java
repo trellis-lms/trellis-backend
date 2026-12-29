@@ -55,7 +55,7 @@ class ForgotPasswordRateLimitTest {
   void suppressionDoesNotReachPersistenceOrMailer() throws Exception {
     // Given
     val quotaTransaction = new AtomicReference<Boolean>();
-    when(engine.consume(eq(IdentityRateLimitPolicies.FORGOT), anyString()))
+    when(engine.consume(eq(IdentityRateLimitPolicies.ACCOUNT_MAIL), anyString()))
         .thenAnswer(
             call -> {
               quotaTransaction.set(TransactionSynchronizationManager.isActualTransactionActive());
@@ -68,7 +68,7 @@ class ForgotPasswordRateLimitTest {
     // Then
     assertEquals(HttpStatus.ACCEPTED.value(), response.statusCode());
     assertEquals(Boolean.FALSE, quotaTransaction.get());
-    verify(engine).consume(IdentityRateLimitPolicies.FORGOT, SUBMITTED_EMAIL);
+    verify(engine).consume(IdentityRateLimitPolicies.ACCOUNT_MAIL, SUBMITTED_EMAIL);
     verifyNoInteractions(users, mail, codes);
   }
 
@@ -77,7 +77,7 @@ class ForgotPasswordRateLimitTest {
     // Given
     val quotaTransaction = new AtomicReference<Boolean>();
     val lookupTransaction = new AtomicReference<Boolean>();
-    when(engine.consume(eq(IdentityRateLimitPolicies.FORGOT), anyString()))
+    when(engine.consume(eq(IdentityRateLimitPolicies.ACCOUNT_MAIL), anyString()))
         .thenAnswer(
             call -> {
               quotaTransaction.set(TransactionSynchronizationManager.isActualTransactionActive());
@@ -104,7 +104,7 @@ class ForgotPasswordRateLimitTest {
   @Test
   void backendFailureReturns503WithoutCallingUseCase() throws Exception {
     // Given
-    when(engine.consume(eq(IdentityRateLimitPolicies.FORGOT), anyString()))
+    when(engine.consume(eq(IdentityRateLimitPolicies.ACCOUNT_MAIL), anyString()))
         .thenThrow(new ServiceUnavailableException("offline", null, null));
 
     // When

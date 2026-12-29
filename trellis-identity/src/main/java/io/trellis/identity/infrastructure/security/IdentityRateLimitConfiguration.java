@@ -32,28 +32,16 @@ public class IdentityRateLimitConfiguration {
         register);
   }
 
-  @Value("${trellis.rate-limit.policies.identity-forgot:1/PT1M,3/PT1H}")
-  private String forgot;
+  @Value("${trellis.rate-limit.policies.identity-account-mail:1/PT1M,3/PT1H}")
+  private String accountMail;
 
   @Bean
-  RateLimitPolicy identityForgotPolicy() {
+  RateLimitPolicy identityAccountMailPolicy() {
     return io.trellis.platform.aspect.ratelimit.RateLimitPolicies.parse(
-        IdentityRateLimitPolicies.FORGOT,
+        IdentityRateLimitPolicies.ACCOUNT_MAIL,
         "email",
         value -> io.trellis.identity.domain.user.EmailAddress.of(value).value(),
-        forgot);
-  }
-
-  @Value("${trellis.rate-limit.policies.identity-resend-verification:1/PT1M,3/PT1H}")
-  private String resendVerification;
-
-  @Bean
-  RateLimitPolicy identityResendVerificationPolicy() {
-    return io.trellis.platform.aspect.ratelimit.RateLimitPolicies.parse(
-        IdentityRateLimitPolicies.RESEND_VERIFICATION,
-        "email",
-        value -> io.trellis.identity.domain.user.EmailAddress.of(value).value(),
-        resendVerification);
+        accountMail);
   }
 
   @Value("${trellis.rate-limit.policies.identity-preview-start:20/PT1M}")

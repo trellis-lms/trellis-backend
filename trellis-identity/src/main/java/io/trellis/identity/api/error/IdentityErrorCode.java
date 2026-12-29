@@ -13,7 +13,6 @@ public enum IdentityErrorCode implements ErrorCode {
   REFRESH_TOKEN_SUPERSEDED(ErrorCategory.UNAUTHENTICATED, "Refresh token superseded"),
   SESSION_REPLACED(ErrorCategory.UNAUTHENTICATED, "Session replaced"),
   ACTION_TOKEN_INVALID(ErrorCategory.VALIDATION, "Action token invalid or expired"),
-  USER_ALREADY_EXISTS(ErrorCategory.CONFLICT, "User already exists"),
   USER_DISABLED(ErrorCategory.FORBIDDEN, "User disabled"),
   AUTH_METHOD_DISABLED(ErrorCategory.FORBIDDEN, "Sign-in method disabled"),
   AUTH_LAST_METHOD_REQUIRED(

@@ -3,6 +3,7 @@ package io.trellis.app;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
@@ -19,6 +20,7 @@ import io.trellis.platform.web.path.RouteTemplates;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
@@ -28,6 +30,7 @@ import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /** A secret carried in a path, such as an exam link code, leaves the application nowhere. */
@@ -59,6 +62,7 @@ class RequestPathSecrecyTest {
           "videoId",
           "wordId");
 
+  private static final int MORE_THAN_THE_LOOKUP_QUOTA = 300;
   private static final String SECRET = "Zk7Qm4Pw";
   private static final String DIGIT_SECRET = "90817263";
 
@@ -118,13 +122,13 @@ class RequestPathSecrecyTest {
 
     final List<String> bodies = new ArrayList<>();
     try {
-      // When: an unknown code (404), no account (401), a route that does not exist and a wrong
-      // verb.
+      // When: an unknown code, no account, a missing route, a wrong verb and too many tries.
       bodies.add(call("GET", "/api/guest/exam-links/" + DIGIT_SECRET));
       bodies.add(call("GET", "/api/me/exam-links/" + SECRET));
       bodies.add(call("GET", "/api/guest/exam-links/" + SECRET + "/nothing-here"));
       bodies.add(call("DELETE", "/api/guest/exam-links/" + SECRET));
       bodies.add(call("GET", "/api/guest/exam-link/" + SECRET));
+      bodies.add(throttled("/api/guest/exam-links/" + SECRET));
     } finally {
       root.detachAppender(logs);
       spans.stop();
@@ -154,6 +158,18 @@ class RequestPathSecrecyTest {
             assertFalse(value.contains(DIGIT_SECRET), value);
           });
     }
+  }
+
+  /** Asks from one address of its own until the lookup quota answers 429; returns that answer. */
+  private String throttled(final String path) throws Exception {
+    final Map<String, String> address = Map.of("X-Forwarded-For", "198.51.100.77");
+    for (int attempt = 0; attempt < MORE_THAN_THE_LOOKUP_QUOTA; attempt++) {
+      val response = http.request(port, "GET", path, null, null, address);
+      if (response.statusCode() == HttpStatus.TOO_MANY_REQUESTS.value()) {
+        return response.body();
+      }
+    }
+    return fail("the lookup quota never answered 429");
   }
 
   private String call(final String method, final String path) throws Exception {

@@ -63,6 +63,10 @@ public class ForgotPasswordUseCase {
         passwordResetCodes.issue(
             user, identityProperties.resetPasswordCodeTtl(), ctx.requestTime());
 
-    userMailSender.sendPasswordResetCode(user.email(), user.displayName(), code, ctx.locale());
+    // Until the address is proven, the stored name is whatever whoever registered it typed.
+    final String name =
+        user.status() == UserStatus.PENDING_VERIFICATION ? null : user.displayName();
+
+    userMailSender.sendPasswordResetCode(user.email(), name, code, ctx.locale());
   }
 }

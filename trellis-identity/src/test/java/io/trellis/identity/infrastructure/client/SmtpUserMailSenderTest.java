@@ -39,6 +39,7 @@ class SmtpUserMailSenderTest {
               10,
               List.of(),
               URI.create("https://app.example.test/verify-email"),
+              URI.create("https://app.example.test"),
               "Trellis <no-reply@example.test>",
               List.of()));
 
@@ -62,6 +63,59 @@ class SmtpUserMailSenderTest {
     assertTrue(body(message, "text/plain").contains(LINK));
     assertTrue(body(message, "text/html").contains("href=\"" + LINK + "\""));
     assertTrue(body(message, "text/html").contains("30"));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "vi-VN,false,Bạn đã có tài khoản Trellis,Quên mật khẩu",
+    "vi-VN,true,Bạn đã có tài khoản Trellis,Đăng nhập với Google",
+    "zh-CN,false,您已经拥有 Trellis 账户,忘记密码",
+    "zh-CN,true,您已经拥有 Trellis 账户,使用 Google 登录",
+    "en-US,false,You already have a Trellis account,Forgot password",
+    "en-US,true,You already have a Trellis account,Sign in with Google"
+  })
+  void accountExistsNoticeNamesTheWayInAndNeverItsToken(
+      final String language, final boolean googleOnly, final String subject, final String wayIn)
+      throws Exception {
+    // When
+    sender.sendAccountExistsNotice(
+        "learner@example.test",
+        "<a href=x>Lan</a>",
+        googleOnly,
+        "notice-token",
+        Locale.forLanguageTag(language));
+
+    // Then
+    val message = sent.getFirst();
+    val text = body(message, "text/plain");
+    val html = body(message, "text/html");
+    assertEquals(subject, message.getSubject());
+    assertTrue(text.contains(wayIn), text);
+    assertEquals(googleOnly, text.contains("Google"));
+    assertTrue(html.contains("href=\"https://app.example.test/login\""));
+    assertFalse(html.contains("<a href=x>"));
+    assertFalse(text.contains("notice-token") || html.contains("notice-token"));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "vi-VN,Hoàn tất tạo tài khoản Trellis",
+    "zh-CN,完成创建您的 Trellis 账户",
+    "en-US,Finish creating your Trellis account"
+  })
+  void finishSignUpMailCarriesTheCodeBesideALinkThatDoesNot(
+      final String language, final String subject) throws Exception {
+    // When
+    sender.sendFinishSignUpCode(
+        "learner@example.test", "PW-1234-5678-9ABC", Locale.forLanguageTag(language));
+
+    // Then
+    val message = sent.getFirst();
+    val html = body(message, "text/html");
+    assertEquals(subject, message.getSubject());
+    assertTrue(body(message, "text/plain").contains("PW-1234-5678-9ABC"));
+    assertTrue(html.contains("<strong>PW-1234-5678-9ABC</strong>"));
+    assertTrue(html.contains("href=\"https://app.example.test/reset-password\""));
   }
 
   @Test

@@ -66,6 +66,7 @@ public final class SensitiveProperties {
           "trellis.identity.password-hash.wait-timeout",
           "trellis.identity.default-roles",
           "trellis.identity.verify-email-uri",
+          "trellis.identity.web-uri",
           "trellis.identity.mail-from",
           "trellis.identity.google.issuer-uri",
           "trellis.identity.google.authorization-uri",
