@@ -1,0 +1,9 @@
+modules:
+  http:
+    prober: http
+    timeout: 8s
+    http:
+      preferred_ip_protocol: ip4
+  tcp:
+    prober: tcp
+    timeout: 5s

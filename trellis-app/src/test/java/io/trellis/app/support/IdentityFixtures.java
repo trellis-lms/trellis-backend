@@ -9,6 +9,7 @@ import io.trellis.identity.application.port.UserSessionRepository;
 import io.trellis.identity.domain.session.NewUserSession;
 import io.trellis.identity.domain.session.SessionClientMetadata;
 import io.trellis.identity.domain.token.TokenType;
+import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
@@ -58,6 +59,20 @@ public class IdentityFixtures {
   }
 
   /** The users row an identity-provider token for this subject (and the test issuer) maps to. */
+  /**
+   * The one break-glass account of the shared context, whose address is configured: several tests
+   * need it, so it is created once.
+   */
+  public Long recoveryAccount() {
+    return users
+        .credentialsByEmail(new EmailAddress(SecurityTestContext.RECOVERY_EMAIL))
+        .map(credentials -> credentials.user().id())
+        .orElseGet(
+            () ->
+                nativeUser(
+                    UserStatus.ACTIVE, SecurityTestContext.RECOVERY_EMAIL, "Recovery account"));
+  }
+
   public Long externalUser(final String subject) {
     return principals.resolve(
         new ExternalPrincipal(

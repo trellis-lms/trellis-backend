@@ -6,6 +6,7 @@ import io.trellis.identity.application.port.IdentityMailDelivery;
 import io.trellis.identity.application.usecase.mail.ClaimIdentityMailUseCase;
 import io.trellis.identity.application.usecase.mail.CompleteIdentityMailUseCase;
 import io.trellis.identity.application.usecase.mail.FailUndeliveredIdentityMailUseCase;
+import io.trellis.identity.application.usecase.mail.GetOldestIdentityMailWaitUseCase;
 import io.trellis.identity.application.view.IdentityMail;
 import io.trellis.identity.application.view.IdentityMailClaim;
 import io.trellis.identity.application.view.IdentityMailKind;
@@ -40,12 +41,16 @@ public class IdentityMailWorker {
   private final FailUndeliveredIdentityMailUseCase failUndeliveredIdentityMailUseCase;
   private final IdentityMailDelivery identityMailDelivery;
   private final IdentityMailCipher identityMailCipher;
+  private final GetOldestIdentityMailWaitUseCase getOldestIdentityMailWaitUseCase;
+  private final IdentityMailBacklog identityMailBacklog;
   private final Clock clock;
   private final MeterRegistry meterRegistry;
 
   @Scheduled(fixedDelayString = "${trellis.identity.mail.poll-interval:PT5S}")
   public void tick() {
     reportUndelivered();
+    identityMailBacklog.record(
+        getOldestIdentityMailWaitUseCase.execute(RequestContext.system(COMPONENT, clock)));
 
     int sent = 0;
     while (sent < MAX_PER_TICK && deliverNext()) {

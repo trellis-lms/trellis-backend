@@ -69,6 +69,24 @@ class RateLimitEngineTest {
   }
 
   @Test
+  void storeOutageSeriesExistsBeforeTheFirstFailureAndCountsIt() {
+    // Given
+    val store = mock(RateLimiterStore.class);
+    when(store.tryConsume(anyString(), anyList())).thenThrow(new IllegalStateException("offline"));
+    val meters = new SimpleMeterRegistry();
+    val engine =
+        new RateLimitEngine(store, List.of(policy()), properties(), meters, Clock.systemUTC());
+    val errors = meters.get("trellis.rate.limit").tag("outcome", "store_error").counter();
+    assertEquals(0, errors.count());
+
+    // When
+    assertThrows(ServiceUnavailableException.class, () -> engine.consume("login", "user"));
+
+    // Then
+    assertEquals(1, errors.count());
+  }
+
+  @Test
   void unknownPolicyNeverReachesStore() {
     // Given
     val store = mock(RateLimiterStore.class);

@@ -12,6 +12,7 @@ import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
 import io.trellis.learningcontent.application.video.support.PublicVideoListing;
+import io.trellis.learningcontent.application.video.support.TranscriptOutcomes;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
 import io.trellis.learningcontent.application.video.view.TranscriptView;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
@@ -33,6 +34,7 @@ public class RecordVideoTranscriptResultUseCase {
   private final VideoTranscriptRepository transcriptRepository;
   private final ValidationPipeline<RecordTranscriptResultCommand> validationPipeline;
   private final PublicVideoListing publicVideoListing;
+  private final TranscriptOutcomes transcriptOutcomes;
   private final Clock clock;
 
   @SecurityAudited(value = SecurityAction.VIDEO_TRANSCRIPT_ACCESS, recordSuccess = false)
@@ -67,7 +69,10 @@ public class RecordVideoTranscriptResultUseCase {
 
     if (transcriptRepository.updateIfVersionMatches(next)) {
       if (next.isReady()) {
+        transcriptOutcomes.ready();
         publicVideoListing.transcriptReady(ctx, next, clock.instant());
+      } else {
+        transcriptOutcomes.failed(next.failureCode());
       }
       return TranscriptMapper.toTranscriptView(next);
     }

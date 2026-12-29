@@ -30,6 +30,15 @@ public interface IdentityMailJobRepository extends JpaRepository<IdentityMailJob
   Optional<IdentityMailJobEntity> claimable(
       @Param("now") Instant now, @Param("attempts") int attempts);
 
+  @Query(
+      value =
+          """
+        SELECT min(created_at) FROM identity_mail_job
+         WHERE completed_at IS NULL AND status = 'PENDING'
+        """,
+      nativeQuery = true)
+  Optional<Instant> oldestWaiting();
+
   @Modifying
   @Query(
       value =

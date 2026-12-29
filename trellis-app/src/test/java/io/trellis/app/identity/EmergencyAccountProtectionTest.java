@@ -36,15 +36,13 @@ class EmergencyAccountProtectionTest {
   @Test
   void itsSessionsCannotBeRevokedAndItCannotBeSuspended() throws Exception {
     // Given
-    val account =
-        identities.nativeUser(
-            UserStatus.ACTIVE, SecurityTestContext.RECOVERY_EMAIL, "Recovery account");
+    val account = identities.recoveryAccount();
     val session = identities.signIn(account);
     val adminId = identities.nativeUser(UserStatus.ACTIVE);
     roles.globalAdministrator(adminId);
     val admin = identities.signIn(adminId).access().raw();
     val sessionId =
-        jdbc.sql("SELECT id FROM user_session WHERE user_id = :id")
+        jdbc.sql("SELECT max(id) FROM user_session WHERE user_id = :id")
             .param("id", account)
             .query(Long.class)
             .single()

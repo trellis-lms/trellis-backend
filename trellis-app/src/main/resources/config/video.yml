@@ -40,3 +40,5 @@ trellis:
       # by the next request for the same video and language; a late result that names the old attempt is
       # refused.
       pending-timeout: ${TRELLIS_VIDEO_TRANSCRIPT_PENDING_TIMEOUT:PT30M}
+      # How often the age of the oldest pending transcript is measured for its alert.
+      backlog-interval: ${TRELLIS_VIDEO_TRANSCRIPT_BACKLOG_INTERVAL:PT30S}

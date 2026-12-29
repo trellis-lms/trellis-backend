@@ -21,6 +21,13 @@ x-hardening: &hardening
   restart: unless-stopped
   security_opt: ["no-new-privileges:true"]
 
+# The monitoring services hold no data worth keeping and run without any privilege.
+x-monitor: &monitor
+  <<: *hardening
+  read_only: true
+  tmpfs: ["/tmp:size=16m,mode=1777"]
+  cap_drop: [ALL]
+
 x-backend-env: &backend-env
   TRELLIS_PROFILE: prod
   TZ: UTC
@@ -384,6 +391,90 @@ services:
     volumes: ["worker-ids:/ids:ro", "model-state:/app/state"]
     mem_limit: ${TRELLIS_MODEL_WORKER_MEMORY:-4096m}
 
+  # Alerting (docs/guide/operations.md): Prometheus evaluates alerts/rules.yml, Alertmanager tells the
+  # owner. None of them publishes a port.
+  prometheus:
+    <<: *monitor
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    entrypoint: ["/bin/sh", "/etc/trellis/start-prometheus.sh"]
+    environment:
+      TRELLIS_ALERT_PROBE_URL: ${TRELLIS_ALERT_PROBE_URL:-https://${TRELLIS_API_DOMAIN:?set TRELLIS_API_DOMAIN in .env}/api/app-config}
+    volumes:
+      - ./alerts:/etc/trellis:ro
+      - prometheus-data:/prometheus
+    networks: [data, monitor]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  alertmanager:
+    <<: *monitor
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    entrypoint: ["/bin/sh", "/etc/trellis/start-alertmanager.sh"]
+    environment:
+      TRELLIS_ALERT_HEARTBEAT_URL: ${TRELLIS_ALERT_HEARTBEAT_URL:?set TRELLIS_ALERT_HEARTBEAT_URL in .env}
+      TRELLIS_ALERT_WEBHOOK_URL: ${TRELLIS_ALERT_WEBHOOK_URL:-}
+      TRELLIS_ALERT_EMAIL_TO: ${TRELLIS_ALERT_EMAIL_TO:-}
+      # The application's mail server unless the alerts have one of their own.
+      TRELLIS_ALERT_SMTP_HOST: ${TRELLIS_ALERT_SMTP_HOST:-${TRELLIS_SMTP_HOST:-}}
+      TRELLIS_ALERT_SMTP_PORT: ${TRELLIS_ALERT_SMTP_PORT:-${TRELLIS_SMTP_PORT:-587}}
+      TRELLIS_ALERT_SMTP_USERNAME: ${TRELLIS_ALERT_SMTP_USERNAME:-${TRELLIS_SMTP_USERNAME:-}}
+      TRELLIS_ALERT_SMTP_PASSWORD: ${TRELLIS_ALERT_SMTP_PASSWORD:-${TRELLIS_SMTP_PASSWORD:-}}
+      TRELLIS_ALERT_SMTP_FROM: ${TRELLIS_ALERT_SMTP_FROM:-${TRELLIS_IDENTITY_MAIL_FROM:-}}
+    volumes:
+      - ./alerts:/etc/trellis:ro
+      # Silences and what was already sent.
+      - alertmanager-data:/alertmanager
+    networks: [monitor, egress]
+    mem_limit: 96m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Disk, memory and OOM kills of the host, and the backup job's own figures.
+  node-exporter:
+    <<: *monitor
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --collector.disable-defaults
+      - --collector.filesystem
+      - --collector.meminfo
+      - --collector.vmstat
+      - --collector.textfile
+      - --collector.textfile.directory=/textfile
+    volumes:
+      - /:/host:ro,rslave
+      - backup-metrics:/textfile:ro
+    networks: [monitor]
+    mem_limit: 64m
+
+  blackbox-exporter:
+    <<: *monitor
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+    command: ["--config.file=/etc/trellis/blackbox.yml"]
+    volumes: ["./alerts:/etc/trellis:ro"]
+    # `egress` to probe the public address the way a browser reaches it.
+    networks: [monitor, data, egress]
+    mem_limit: 64m
+
+  # Consumer groups and dead-letter offsets, seen from the broker: also while the backend is down.
+  kafka-exporter:
+    <<: *monitor
+    image: danielqsj/kafka-exporter:v1.12.0@sha256:c3e9a1ee6bdaea3f912e59d6faf2acde71264fa6182823bdd4626dd67fbc3451
+    command: ["--kafka.server=kafka:29092"]
+    networks: [monitor, data]
+    mem_limit: 64m
+    depends_on:
+      kafka:
+        condition: service_healthy
+
   # Encrypted database dumps and a copy of the pictures, to storage off this server.
   backup:
     <<: *hardening
@@ -416,7 +507,7 @@ services:
       MEDIA_ACCESS_KEY: ${TRELLIS_S3_ACCESS_KEY:?set TRELLIS_S3_ACCESS_KEY in .env}
       MEDIA_SECRET_KEY: ${TRELLIS_S3_SECRET_KEY:?set TRELLIS_S3_SECRET_KEY in .env}
       GOMEMLIMIT: 160MiB
-    volumes: [backup-state:/state]
+    volumes: [backup-state:/state, backup-metrics:/metrics]
     networks: [data, egress]
     mem_limit: 256m
     cpus: 1.0
@@ -432,6 +523,8 @@ networks:
   data:
     internal: true
   egress:
+  monitor:
+    internal: true
 
 volumes:
   pgdata:
@@ -443,3 +536,6 @@ volumes:
   # The downloaded embedding model, shared by the two workers that use it.
   model-state:
   backup-state:
+  backup-metrics:
+  prometheus-data:
+  alertmanager-data:

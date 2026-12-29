@@ -1,5 +1,6 @@
 package io.trellis.platform.aspect.ratelimit;
 
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.error.CommonMessages;
 import io.trellis.common.error.ServiceUnavailableException;
@@ -24,6 +25,7 @@ public final class RateLimitEngine {
   private static final String HMAC = Algorithms.HMAC_SHA_256;
   private static final Duration RECOVERY = Duration.ofSeconds(5);
   private static final String OUTCOME_FAIL_OPEN = "fail_open";
+  private static final String OUTCOME_STORE_ERROR = "store_error";
   private static final Logger log = LoggerFactory.getLogger(RateLimitEngine.class);
   private final RateLimiterStore store;
   private final Map<String, RateLimitPolicy> policies;
@@ -49,6 +51,8 @@ public final class RateLimitEngine {
     if (properties.keySecret().isBlank())
       throw new IllegalArgumentException(
           CommonMessages.IS_REQUIRED.formatted(PlatformMessages.Fields.RATE_LIMIT_KEY_SECRET));
+    // An outage must show from its first request: a series born with it would have no increase.
+    policies.forEach(policy -> outcomeCounter(policy, OUTCOME_STORE_ERROR));
   }
 
   public void requirePolicy(String policyId) {
@@ -74,18 +78,7 @@ public final class RateLimitEngine {
     try {
       return consume(policyId, subject, permits);
     } catch (ServiceUnavailableException unavailable) {
-      meters
-          .counter(
-              "trellis.rate.limit",
-              "policy",
-              policyId,
-              "layer",
-              layer(policies.get(policyId)),
-              "outcome",
-              OUTCOME_FAIL_OPEN,
-              "store",
-              properties.store())
-          .increment();
+      outcomeCounter(policies.get(policyId), OUTCOME_FAIL_OPEN).increment();
       warnOncePerCircuit(policyId);
       return Duration.ZERO;
     }
@@ -115,33 +108,11 @@ public final class RateLimitEngine {
     if (clock.instant().isBefore(unavailableUntil)) throw unavailable(null);
     try {
       final Duration wait = take(key, policy, permits);
-      meters
-          .counter(
-              "trellis.rate.limit",
-              "policy",
-              policyId,
-              "layer",
-              layer(policy),
-              "outcome",
-              wait.isZero() ? "allowed" : "exceeded",
-              "store",
-              properties.store())
-          .increment();
+      outcomeCounter(policy, wait.isZero() ? "allowed" : "exceeded").increment();
       return wait;
     } catch (RuntimeException failure) {
       unavailableUntil = clock.instant().plus(RECOVERY);
-      meters
-          .counter(
-              "trellis.rate.limit",
-              "policy",
-              policyId,
-              "layer",
-              layer(policy),
-              "outcome",
-              "store_error",
-              "store",
-              properties.store())
-          .increment();
+      outcomeCounter(policy, OUTCOME_STORE_ERROR).increment();
       throw unavailable(failure);
     }
   }
@@ -151,6 +122,19 @@ public final class RateLimitEngine {
     final long smallest =
         policy.limits().stream().mapToLong(RateLimitPolicy.Limit::capacity).min().orElseThrow();
     return store.tryConsume(key, policy.limits(), Math.min(permits, smallest));
+  }
+
+  private Counter outcomeCounter(final RateLimitPolicy policy, final String outcome) {
+    return meters.counter(
+        "trellis.rate.limit",
+        "policy",
+        policy.id(),
+        "layer",
+        layer(policy),
+        "outcome",
+        outcome,
+        "store",
+        properties.store());
   }
 
   private static String layer(final RateLimitPolicy policy) {

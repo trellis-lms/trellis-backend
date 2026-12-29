@@ -34,6 +34,10 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    distribution:
+      # A few buckets rather than full histograms: enough for the latency alert, few series.
+      slo:
+        http.server.requests: 250ms,500ms,1s,2s,5s
 logging:
   pattern:
     console: '%d{HH:mm:ss.SSS} %5p [%15.15t] %-40.40logger{39} [cid=%X{correlation_id:-} trace=%X{traceId:-}

@@ -95,7 +95,8 @@ A broken release is not deleted: mark the GitHub Release with a warning and publ
 ## Production on one server
 
 `build-logic/deploy/` runs everything on one server: `compose.prod.yml` (Caddy, backend, PostgreSQL 17,
-Redis, Kafka, the trellis-ai workers, one-shot `setup` and `worker-accounts`), `Caddyfile`,
+Redis, Kafka, the trellis-ai workers, monitoring, one-shot `setup` and `worker-accounts`), `Caddyfile`,
+`alerts/`,
 `.env.example` (every setting), `smoke.sh`, `build-workers.sh` and `backup/`. The web app runs
 elsewhere. Encrypted backups go off the server ([Backups](#backups)).
 
@@ -142,9 +143,12 @@ Memory measured on the rehearsal (arm64, almost no traffic):
 
 | Server | `COMPOSE_PROFILES` | Memory used | What is missing |
 | --- | --- | --- | --- |
-| 4 GB, the smallest | blank | about 2.2 GiB | No video reaches the public library; saved words have no topic |
+| 4 GB, the smallest | blank | about 2.4 GiB | No video reaches the public library; saved words have no topic |
 | 8 GB | `public-sort` | about 5.5 GiB | Saved words have no topic |
 | 12 GB or more | `models` (default) | about 8.5 GiB | nothing |
+
+Monitoring (`prometheus`, `alertmanager` and three exporters) takes about 100 MiB of the figures above
+at rest; its limits are 256, 96, 64, 64 and 64 MB.
 
 A worker left out is named in `TRELLIS_SMOKE_WORKERS_OFF`, or `smoke.sh` fails. 2 GB is not enough for
 video study. Images take about 6 GB of disk and the embedding model 1.1 GB.
@@ -218,6 +222,8 @@ behind one address shares that.
 
    with the registered address. Later grants go through the admin screens. Turn Google sign-in on
    there, and enter the caption provider keys.
+7. Set the `TRELLIS_ALERT_*` values before step 5 and go through the
+   [go-live list](../guide/operations.md#go-live) before inviting anybody.
 
 The web app, at run time: `TRELLIS_BACKEND_URL=https://<api host>` and
 `TRELLIS_CLIENT_IP_HEADER=cf-connecting-ip`. At **build** time, since they are written into its content
@@ -227,16 +233,16 @@ again. `TRELLIS_WEB_PROXY_CIDRS` lists the ranges it calls from; `0.0.0.0/0` doe
 
 ### What to watch
 
-`http://backend:8081/actuator/prometheus`, reachable only inside the compose network. Alert rules are
-not part of this deployment yet; `smoke.sh` is the only check that runs, and it alone sees dead letters
-and workers that stopped.
+`prometheus` reads the backend's management port (`http://backend:8081/actuator/prometheus`), the
+host, the broker's consumer groups, the backup and both public and internal addresses;
+`alertmanager` sends what [the rules](../../build-logic/deploy/alerts/rules.yml) find to your webhook
+or email, and an always-firing watchdog to a dead man's switch. Neither publishes a port; data is kept
+7 days or 512 MB. A standard Prometheus and Alertmanager was chosen over a script of our own: they
+already do thresholds over time, grouping, repeats and resolution, and their rules are tested in CI
+(`build-logic/scripts/ci/alerts.sh`). What each alert means and what to do:
+[operations](../guide/operations.md).
 
-| Metric | Watch for |
-| --- | --- |
-| `assessment_attempt_hand_in_failed_total` | Any increase: a paper whose time ran out could not be handed in |
-| `trellis_identity_mail_total{outcome="failed"}` | Any increase: somebody did not get an account mail. `outcome="retry"` rising: the mail server is refusing |
-| `outbox_rows{status="FAILED"}` | Above 0: the broker refused an event for good |
-| `outbox_oldest_new_age_seconds` | Above 60 for minutes: events are not leaving, the broker is down |
+Not covered: a restart loop of Caddy or of the monitoring itself is seen only when a probe fails.
 
 ### Upgrade
 

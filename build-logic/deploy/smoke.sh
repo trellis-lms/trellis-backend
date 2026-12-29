@@ -1,6 +1,6 @@
 #!/bin/sh
 # After a deploy: health, version, sign-in methods, feature switches, migrations, and the event path
-# (broker, the workers behind video study, dead letters) and the last backup.
+# (broker, the workers behind video study, dead letters), the last backup and alerting.
 # Run on the server, from anywhere; needs docker compose and curl. Exit 0 = every check passed.
 #
 #   build-logic/deploy/smoke.sh
@@ -154,6 +154,30 @@ if backup=$(compose exec -T backup trellis-backup status 2>&1); then
   ok "backup: $backup"
 else
   bad "backup: $backup"
+fi
+
+# Alerting: somewhere to send to, the rules loaded, nothing firing.
+if [ -n "$(setting TRELLIS_ALERT_WEBHOOK_URL)$(setting TRELLIS_ALERT_EMAIL_TO)" ]; then
+  ok "alert channel set"
+else
+  bad "no alert channel: set TRELLIS_ALERT_WEBHOOK_URL or TRELLIS_ALERT_EMAIL_TO"
+fi
+prometheus() { compose exec -T prometheus wget -q -O - "http://127.0.0.1:9090/api/v1/$1" 2>/dev/null; }
+if prometheus 'rules?type=alert' | grep -q '"name":"Watchdog"'; then
+  firing=$(prometheus alerts | tr '{' '\n' | sed -n 's/.*"alertname":"\([^"]*\)".*/\1/p' \
+    | grep -v '^Watchdog$' | sort -u | tr '\n' ' ')
+  if [ -z "$firing" ]; then
+    ok "alert rules loaded, none pending or firing"
+  else
+    bad "alerts pending or firing: $firing"
+  fi
+else
+  bad "Prometheus does not answer or has no alert rules"
+fi
+if compose exec -T alertmanager wget -q -O /dev/null http://127.0.0.1:9093/-/ready; then
+  ok "Alertmanager ready"
+else
+  bad "Alertmanager does not answer"
 fi
 
 if [ "$failures" -eq 0 ]; then

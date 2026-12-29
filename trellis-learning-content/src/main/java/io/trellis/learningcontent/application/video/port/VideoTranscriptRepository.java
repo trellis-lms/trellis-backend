@@ -3,6 +3,7 @@ package io.trellis.learningcontent.application.video.port;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -17,6 +18,9 @@ public interface VideoTranscriptRepository {
 
   Optional<VideoTranscript> findByRequest(
       YoutubeVideoId videoId, LanguageCode language, LanguageCode translateTo);
+
+  /** When the longest waiting pending transcript requested after {@code after} was requested. */
+  Optional<Instant> oldestPendingRequestedAfter(Instant after);
 
   /**
    * Saves a {@code PENDING} transcript for the draft's key unless one already exists. The unique

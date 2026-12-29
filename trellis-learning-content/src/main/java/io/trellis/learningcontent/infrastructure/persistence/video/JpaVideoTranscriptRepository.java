@@ -37,6 +37,11 @@ class JpaVideoTranscriptRepository implements VideoTranscriptRepository {
   }
 
   @Override
+  public Optional<Instant> oldestPendingRequestedAfter(final Instant after) {
+    return transcripts.oldestPendingRequestedAfter(after);
+  }
+
+  @Override
   public Optional<VideoTranscript> findById(final long id) {
     return transcripts.findById(id).map(this::toDomain);
   }
