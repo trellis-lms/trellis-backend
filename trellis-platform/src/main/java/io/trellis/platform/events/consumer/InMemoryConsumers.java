@@ -1,5 +1,7 @@
 package io.trellis.platform.events.consumer;
 
+import io.trellis.common.logging.LogKeys;
+import io.trellis.platform.events.EventHeaders;
 import io.trellis.platform.events.outbox.TopicResolver;
 import io.trellis.platform.events.transport.InMemoryEventTransport;
 import java.util.Comparator;
@@ -7,6 +9,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 
 /** Subscribes every enabled handler to the in-memory broker. */
@@ -41,9 +44,14 @@ public final class InMemoryConsumers implements SmartInitializingSingleton {
                                 event.headers()));
                       } catch (EventHandlingHaltedException e) {
                         // In memory there is no redelivery; the halt is logged by the dispatcher.
-                        log.atError()
-                            .addKeyValue("consumer", handler.consumerName())
-                            .log("In-memory consumer halted");
+                        try (final MDC.MDCCloseable mdc =
+                            MDC.putCloseable(
+                                LogKeys.CORRELATION_ID,
+                                event.headers().get(EventHeaders.CORRELATION_ID))) {
+                          log.atError()
+                              .addKeyValue("consumer", handler.consumerName())
+                              .log("In-memory consumer halted");
+                        }
                       }
                     }));
   }

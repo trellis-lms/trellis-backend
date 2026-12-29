@@ -75,10 +75,15 @@ public final class EventDispatcher {
     try {
       envelope = json.readValue(message.value(), EventEnvelope.class);
     } catch (JacksonException e) {
-      log.atError()
-          .addKeyValue(LogKeys.TOPIC, message.topic())
-          .setCause(e)
-          .log("Unparseable event; dead-lettering");
+      // No envelope to take the id from; the transport header carries it too.
+      try (final MDC.MDCCloseable mdc =
+          MDC.putCloseable(
+              LogKeys.CORRELATION_ID, message.headers().get(EventHeaders.CORRELATION_ID))) {
+        log.atError()
+            .addKeyValue(LogKeys.TOPIC, message.topic())
+            .setCause(e)
+            .log("Unparseable event; dead-lettering");
+      }
       deadLetters.publish(
           message.topic() + EventHeaders.DLQ_SUFFIX, message, handler.consumerName(), e, 1);
       return;
