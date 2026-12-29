@@ -1,0 +1,233 @@
+# promtool test rules rules.test.yml (build-logic/scripts/ci/alerts.sh)
+rule_files: [rules.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: a backend that stops answering readiness alerts after two minutes and resolves
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="readiness",instance="b"}'
+        values: '1 1 0 0 0 0 1 1'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: BackendNotReady
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: BackendNotReady
+        exp_alerts:
+          - exp_labels: {severity: 'page', job: 'readiness', instance: 'b'}
+            exp_annotations: {summary: 'Nobody can sign in, study or take an exam.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#backend-not-ready'}
+      - eval_time: 7m
+        alertname: BackendNotReady
+        exp_alerts: []
+
+  - name: one hand-in failure alerts
+    interval: 1m
+    input_series:
+      - series: 'assessment_attempt_hand_in_failed_total{job="backend"}'
+        values: '0 0 0 1 1+0x20'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HandInFailed
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: HandInFailed
+        exp_alerts:
+          - exp_labels: {severity: 'page', job: 'backend'}
+            exp_annotations: {summary: 'A student''s paper whose time ran out was not handed in.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#hand-in-failed'}
+      - eval_time: 23m
+        alertname: HandInFailed
+        exp_alerts: []
+
+  - name: a failed account mail alerts
+    interval: 1m
+    input_series:
+      - series: 'trellis_identity_mail_total{job="backend",outcome="failed"}'
+        values: '0 0 1 1+0x10'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: AccountMailFailed
+        exp_alerts:
+          - exp_labels: {severity: 'page', job: 'backend', outcome: 'failed'}
+            exp_annotations: {summary: 'Somebody did not get a verification or password mail and cannot get into their account.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#account-mail-failed'}
+
+  - name: a few errors among much traffic do not alert, many do
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="backend",status="200",uri="/a"}'
+        values: '0+600x20'
+      - series: 'http_server_requests_seconds_count{job="backend",status="500",uri="/a"}'
+        values: '0+1x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ServerErrors
+        exp_alerts: []
+
+  - name: one request in ten failing alerts
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="backend",status="200",uri="/a"}'
+        values: '0+54x20'
+      - series: 'http_server_requests_seconds_count{job="backend",status="500",uri="/a"}'
+        values: '0+6x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ServerErrors
+        exp_alerts:
+          - exp_labels: {severity: 'page'}
+            exp_annotations: {summary: 'More than one request in twenty fails: pages show errors and work may not be saved.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#server-errors'}
+
+  - name: a consumer group with no member alerts while the broker answers
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="tcp",instance="kafka:29092"}'
+        values: '1x20'
+      - series: 'kafka_consumergroup_members{consumergroup="trellis.notification-inbox-delivery"}'
+        values: '1x20'
+      - series: 'kafka_consumergroup_members{consumergroup="video-transcript"}'
+        values: '0x20'
+      - series: 'kafka_consumergroup_members{consumergroup="video-translation"}'
+        values: '1x20'
+      - series: 'kafka_consumergroup_members{consumergroup="transcript-readings"}'
+        values: '1x20'
+      # The replay group only has a member while an operator replays.
+      - series: 'kafka_consumergroup_members{consumergroup="trellis.dlq-replayer"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ConsumerMissing
+        exp_alerts:
+          - exp_labels: {severity: 'page', consumergroup: 'video-transcript'}
+            exp_annotations: {summary: 'Nothing consumes a queue: its requests (notifications, transcripts, translations) are never answered.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#consumer-missing'}
+
+  - name: a new dead letter alerts even in a topic's first record
+    interval: 1m
+    input_series:
+      - series: 'kafka_topic_partition_current_offset{topic="trellis.video.dlq",partition="0"}'
+        values: '_x69 1 1+0x10'
+      - series: 'kafka_topic_partition_current_offset{topic="trellis.other.dlq",partition="0"}'
+        values: '4x90'
+    alert_rule_test:
+      - eval_time: 75m
+        alertname: DeadLetters
+        exp_alerts:
+          - exp_labels: {severity: 'page', topic: 'trellis.video.dlq'}
+            exp_annotations: {summary: 'A request was given up on: a transcript, translation or notification never arrives.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#dead-letters'}
+
+  - name: caption provider failures alert from three in half an hour
+    interval: 1m
+    input_series:
+      - series: 'video_transcript_results_total{failure="UPSTREAM_ERROR"}'
+        values: '0 0 1 2 3 3+0x10'
+      - series: 'video_transcript_results_total{failure="NO_CAPTIONS"}'
+        values: '0+5x15'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: TranscriptsFailing
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: TranscriptsFailing
+        exp_alerts:
+          - exp_labels: {severity: 'ticket'}
+            exp_annotations: {summary: 'Learners get no subtitles: the caption providers are failing.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#transcripts-failing'}
+
+  - name: a backup past its deadline alerts, a fresh one does not
+    interval: 1m
+    input_series:
+      - series: 'trellis_backup_stale_after_timestamp_seconds'
+        values: '600x40'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: BackupTooOld
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: BackupTooOld
+        exp_alerts:
+          - exp_labels: {severity: 'page'}
+            exp_annotations: {summary: 'Work since the last good backup would be lost with this server.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#backup-too-old'}
+
+  - name: a backup job that never reported alerts
+    interval: 1m
+    input_series:
+      - series: 'up{job="node"}'
+        values: '1x40'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: BackupTooOld
+        exp_alerts:
+          - exp_labels: {severity: 'page'}
+            exp_annotations: {summary: 'Work since the last good backup would be lost with this server.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#backup-too-old'}
+
+  - name: memory kills and a full disk alert
+    interval: 1m
+    input_series:
+      - series: 'node_vmstat_oom_kill{job="node"}'
+        values: '0 0 1 1+0x20'
+      - series: 'node_filesystem_avail_bytes{mountpoint="/",fstype="ext4"}'
+        values: '10x20'
+      - series: 'node_filesystem_size_bytes{mountpoint="/",fstype="ext4"}'
+        values: '100x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ProcessKilledForMemory
+        exp_alerts:
+          - exp_labels: {severity: 'page', job: 'node'}
+            exp_annotations: {summary: 'A service was killed for memory and restarted: requests or video work were lost.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#process-killed-for-memory'}
+      - eval_time: 15m
+        alertname: DiskAlmostFull
+        exp_alerts:
+          - exp_labels: {severity: 'page', mountpoint: '/'}
+            exp_annotations: {summary: 'The disk is filling: soon nothing can be saved.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#disk-almost-full'}
+
+  - name: a certificate that is not renewed alerts
+    interval: 1m
+    input_series:
+      - series: 'probe_ssl_earliest_cert_expiry{job="public",instance="x"}'
+        values: '604800x100'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: CertificateExpiring
+        exp_alerts:
+          - exp_labels: {severity: 'page', job: 'public', instance: 'x'}
+            exp_annotations: {summary: 'In under two weeks browsers will refuse the API: the certificate was not renewed.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#certificate-expiring'}
+
+  - name: a failing rate limit store and an exhausted pool alert
+    interval: 1m
+    input_series:
+      - series: 'trellis_rate_limit_total{outcome="store_error"}'
+        values: '0 0 3 3+0x10'
+      - series: 'hikaricp_connections_timeout_total{job="backend"}'
+        values: '0 0 2 2+0x10'
+      - series: 'hikaricp_connections_pending{job="backend"}'
+        values: '0x13'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: RateLimitStoreDown
+        exp_alerts:
+          - exp_labels: {severity: 'page'}
+            exp_annotations: {summary: 'Sign-in and other protected actions are refused while the rate-limit store does not answer.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#rate-limit-store-down'}
+      - eval_time: 5m
+        alertname: DatabasePoolExhausted
+        exp_alerts:
+          - exp_labels: {severity: 'page', job: 'backend'}
+            exp_annotations: {summary: 'Requests wait for or fail to get a database connection: pages hang or show errors.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#database-pool-exhausted'}
+
+  - name: the watchdog fires while notifications leave and stops when they fail
+    interval: 1m
+    input_series:
+      - series: 'alertmanager_notifications_failed_total{integration="email"}'
+        values: '0x10 1 2 3+0x40'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: Watchdog
+        exp_alerts:
+          - exp_labels: {severity: 'watchdog'}
+            exp_annotations: {summary: 'The alerting path works.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#watchdog'}
+      - eval_time: 12m
+        alertname: Watchdog
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: Watchdog
+        exp_alerts:
+          - exp_labels: {severity: 'watchdog'}
+            exp_annotations: {summary: 'The alerting path works.', runbook_url: 'https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#watchdog'}

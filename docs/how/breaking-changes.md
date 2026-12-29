@@ -92,6 +92,15 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### A production server needs somewhere to send alerts
+
+- **What changed:** the production setup now watches itself and sends alerts.
+  `TRELLIS_ALERT_HEARTBEAT_URL` is a new required setting, and `smoke.sh` fails unless
+  `TRELLIS_ALERT_WEBHOOK_URL` or `TRELLIS_ALERT_EMAIL_TO` is set.
+- **Who is affected:** whoever runs `build-logic/deploy/compose.prod.yml`.
+- **What to do:** create a dead man's switch, set the values in `.env` (see `.env.example` and
+  [operations](../guide/operations.md)), then `up -d --wait`.
+
 ### Registering no longer says whether an address has an account
 
 - **What changed:** registering answers "accepted" (202, was 201 "created") with nothing else,

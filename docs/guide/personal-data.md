@@ -55,6 +55,7 @@ recordings for shadowing stay in memory, are never uploaded, and are dropped aft
 | Cloudflare (web hosting) | all web traffic: IP address, requests |
 | YouTube (embedded player, thumbnails) | the viewer's IP address and browser, straight from the browser |
 | Hugging Face (in-browser speech model download) | the viewer's IP address |
+| jsDelivr (`cdn.jsdelivr.net`, the ONNX runtime of listening mode, loaded beside the model) | the viewer's IP address |
 | Browser's own translator and voices | text being studied; some browsers use their maker's servers |
 | Supadata, Apify (captions, availability) | YouTube video ids only |
 | Translation models (Gemini, Anthropic or OpenAI, by configuration) | public video transcripts only |

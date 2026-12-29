@@ -1,10 +1,11 @@
 #!/bin/sh
 # trellis-backup init | run | loop | status | list | check | restore [snapshot]
-# Runbook: docs/architecture/delivery.md.
+# Runbook: docs/architecture/delivery.md, docs/guide/operations.md.
 set -eu
 set -o pipefail
 
 STATE=/state
+METRICS=/metrics
 DUMP=trellis.dump
 HOST=trellis
 INTERVAL="${BACKUP_INTERVAL_SECONDS:-86400}"
@@ -64,6 +65,29 @@ backup_database() {
   restic check --quiet || return 1
 }
 
+# The age from which the last good backup counts as old: one interval, a quarter of it and an hour.
+deadline() { echo $(($1 + INTERVAL + INTERVAL / 4 + 3600)); }
+
+# What the alerts read, through node_exporter. Before the first success the job has an hour.
+write_metrics() {
+  [ -d "$METRICS" ] || return 0
+  [ -f "$STATE/since" ] || date -u +%s >"$STATE/since"
+  if [ -f "$STATE/last_success" ]; then
+    good=$(cat "$STATE/last_success")
+    stale=$(deadline "$good")
+  else
+    good=0
+    stale=$(($(cat "$STATE/since") + 3600))
+  fi
+  failed=0
+  [ ! -f "$STATE/last_failure" ] || failed=1
+  printf '%s %s\n' \
+    trellis_backup_last_success_timestamp_seconds "$good" \
+    trellis_backup_stale_after_timestamp_seconds "$stale" \
+    trellis_backup_last_run_failed "$failed" >"$METRICS/backup.tmp"
+  mv "$METRICS/backup.tmp" "$METRICS/backup.prom"
+}
+
 # Both parts are tried; either failing fails the run.
 run_once() {
   exec 9>"$STATE/lock"
@@ -76,10 +100,12 @@ run_once() {
   if [ "$ok" = true ]; then
     date -u +%s >"$STATE/last_success"
     rm -f "$STATE/last_failure"
+    write_metrics
     ping_heartbeat ""
     log "backup succeeded"
   else
     date -u +%s >"$STATE/last_failure"
+    write_metrics
     ping_heartbeat /fail
     log "ERROR: backup failed" >&2
     return 1
@@ -92,7 +118,7 @@ status() {
   age=$(age_of last_success)
   [ -n "$age" ] || fail "no successful backup yet"
   [ ! -f "$STATE/last_failure" ] || fail "the last backup failed; last good one ${age}s ago"
-  [ "$age" -le $((INTERVAL + INTERVAL / 4 + 3600)) ] || fail "the last good backup is ${age}s old"
+  [ "$age" -le "$(deadline 0)" ] || fail "the last good backup is ${age}s old"
   echo "last good backup ${age}s ago"
 }
 
@@ -100,6 +126,7 @@ status() {
 loop() {
   trap 'exit 0' TERM INT
   while true; do
+    write_metrics
     age=$(age_of last_success)
     tried=$(age_of last_attempt)
     if { [ -z "$age" ] || [ "$age" -ge "$INTERVAL" ]; } \

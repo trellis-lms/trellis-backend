@@ -1,0 +1,305 @@
+# Production alerts. Every rule says what users lose and links to its runbook entry
+# (docs/guide/operations.md). Unit tests: rules.test.yml; run build-logic/scripts/ci/alerts.sh.
+groups:
+  - name: app
+    rules:
+      - alert: BackendNotReady
+        expr: |-
+          probe_success{job="readiness"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "Nobody can sign in, study or take an exam."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#backend-not-ready
+
+      - alert: PublicAddressFailing
+        expr: |-
+          probe_success{job="public"} == 0
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "People cannot reach Trellis from the internet (proxy, DNS, certificate or backend)."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#public-address-failing
+
+      - alert: ServerErrors
+        expr: |-
+          (
+            sum(increase(http_server_requests_seconds_count{job="backend",status=~"5.."}[10m])) >= 5
+          )
+          and (
+            sum(rate(http_server_requests_seconds_count{job="backend",status=~"5.."}[10m]))
+              / sum(rate(http_server_requests_seconds_count{job="backend"}[10m])) > 0.05
+          )
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "More than one request in twenty fails: pages show errors and work may not be saved."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#server-errors
+
+      - alert: SlowRequests
+        expr: |-
+          (
+            histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="backend",uri!~".*(stream|/ws/).*"}[10m]))) > 2
+          )
+          and (sum(rate(http_server_requests_seconds_count{job="backend"}[10m])) > 0.2)
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "One request in twenty takes over two seconds: pages feel stuck."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#slow-requests
+
+      - alert: ReviewSchedulingErrors
+        expr: |-
+          sum(increase(http_server_requests_seconds_count{job="backend",uri=~"/api/review.*",status=~"5.."}[15m])) >= 3
+        labels:
+          severity: page
+        annotations:
+          summary: "Learners cannot review cards, or an answer does not schedule the next review."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#review-scheduling-errors
+
+      # The second branch counts a series younger than the window, which has no increase yet.
+      - alert: ScheduledJobFailing
+        expr: |-
+          sum by (code_namespace, code_function) (
+            increase(tasks_scheduled_execution_seconds_count{job="backend",outcome="ERROR"}[30m]) > 0
+              or (tasks_scheduled_execution_seconds_count{job="backend",outcome="ERROR"}
+                unless tasks_scheduled_execution_seconds_count{job="backend",outcome="ERROR"} offset 30m)
+          ) >= 3
+        labels:
+          severity: page
+        annotations:
+          summary: "A background job keeps failing: lessons may not open, exams not close, mail or events not leave."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#scheduled-job-failing
+
+      - alert: HandInFailed
+        expr: |-
+          increase(assessment_attempt_hand_in_failed_total[15m]) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: "A student's paper whose time ran out was not handed in."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#hand-in-failed
+
+      - alert: RateLimitStoreDown
+        expr: |-
+          sum(increase(trellis_rate_limit_total{outcome=~"store_error|fail_open"}[5m])) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: "Sign-in and other protected actions are refused while the rate-limit store does not answer."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#rate-limit-store-down
+
+      - alert: DatabasePoolExhausted
+        expr: |-
+          increase(hikaricp_connections_timeout_total{job="backend"}[5m]) > 0
+          or min_over_time(hikaricp_connections_pending{job="backend"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: "Requests wait for or fail to get a database connection: pages hang or show errors."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#database-pool-exhausted
+
+      - alert: BackendRestarting
+        expr: |-
+          changes(process_start_time_seconds{job="backend"}[30m]) >= 2
+        labels:
+          severity: page
+        annotations:
+          summary: "The backend keeps restarting: requests fail while it starts."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#backend-restarting
+
+  - name: mail-and-events
+    rules:
+      - alert: AccountMailFailed
+        expr: |-
+          increase(trellis_identity_mail_total{outcome="failed"}[15m]) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: "Somebody did not get a verification or password mail and cannot get into their account."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#account-mail-failed
+
+      - alert: AccountMailWaiting
+        expr: |-
+          trellis_identity_mail_oldest_waiting_seconds > 600
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "Verification and password mail is not leaving: new people cannot finish signing up."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#account-mail-waiting
+
+      - alert: OutboxEventRefused
+        expr: |-
+          outbox_rows{status="FAILED"} > 0
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "An event was refused for good and everything after it for the same item waits: notifications or videos stop."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#outbox-event-refused
+
+      - alert: OutboxStuck
+        expr: |-
+          outbox_oldest_new_age_seconds > 300
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "Events are not leaving: notifications, transcripts and translations stop."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#outbox-stuck
+
+      - alert: BrokerDown
+        expr: |-
+          probe_success{job="tcp",instance="kafka:29092"} == 0
+        for: 3m
+        labels:
+          severity: page
+        annotations:
+          summary: "Events are not delivered: notifications, transcripts and translations wait."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#broker-down
+
+      - alert: ConsumerMissing
+        expr: |-
+          (
+            kafka_consumergroup_members{consumergroup=~"trellis[.].+|video-transcript|video-translation|transcript-readings|video-public-sort|word-topics",consumergroup!="trellis.dlq-replayer"} == 0
+            or absent(kafka_consumergroup_members{consumergroup="trellis.notification-inbox-delivery"})
+            or absent(kafka_consumergroup_members{consumergroup="video-transcript"})
+            or absent(kafka_consumergroup_members{consumergroup="video-translation"})
+            or absent(kafka_consumergroup_members{consumergroup="transcript-readings"})
+          )
+          and on() (probe_success{job="tcp",instance="kafka:29092"} == 1)
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: "Nothing consumes a queue: its requests (notifications, transcripts, translations) are never answered."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#consumer-missing
+
+      - alert: DeadLetters
+        expr: |-
+          sum by (topic) (
+            increase(kafka_topic_partition_current_offset{topic=~".+[.]dlq"}[1h]) > 0
+              or (kafka_topic_partition_current_offset{topic=~".+[.]dlq"}
+                unless kafka_topic_partition_current_offset{topic=~".+[.]dlq"} offset 1h)
+          ) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: "A request was given up on: a transcript, translation or notification never arrives."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#dead-letters
+
+  - name: video
+    rules:
+      - alert: TranscriptsFailing
+        expr: |-
+          sum(increase(video_transcript_results_total{failure=~"UPSTREAM_BLOCKED|UPSTREAM_ERROR|RATE_LIMITED|TIMEOUT|INCOMPLETE"}[30m])) >= 3
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Learners get no subtitles: the caption providers are failing."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#transcripts-failing
+
+      - alert: TranscriptsWaiting
+        expr: |-
+          video_transcript_pending_oldest_age_seconds > 1800
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "A learner has waited half an hour for subtitles."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#transcripts-waiting
+
+  - name: host
+    rules:
+      - alert: DiskAlmostFull
+        expr: |-
+          min by (mountpoint) (
+            node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|iso9660"}
+              / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|iso9660"}
+          ) < 0.15
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: "The disk is filling: soon nothing can be saved."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#disk-almost-full
+
+      - alert: MemoryAlmostExhausted
+        expr: |-
+          node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.08
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: "The server is out of memory: services get killed."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#memory-almost-exhausted
+
+      - alert: ProcessKilledForMemory
+        expr: |-
+          increase(node_vmstat_oom_kill[15m]) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: "A service was killed for memory and restarted: requests or video work were lost."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#process-killed-for-memory
+
+      - alert: CertificateExpiring
+        expr: |-
+          probe_ssl_earliest_cert_expiry{job="public"} - time() < 14 * 86400
+        for: 1h
+        labels:
+          severity: page
+        annotations:
+          summary: "In under two weeks browsers will refuse the API: the certificate was not renewed."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#certificate-expiring
+
+      - alert: BackupTooOld
+        expr: |-
+          time() > trellis_backup_stale_after_timestamp_seconds
+          or absent(trellis_backup_stale_after_timestamp_seconds)
+        for: 15m
+        labels:
+          severity: page
+        annotations:
+          summary: "Work since the last good backup would be lost with this server."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#backup-too-old
+
+      - alert: BackupFailing
+        expr: |-
+          trellis_backup_last_run_failed == 1
+        for: 30m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "The last backup failed: the newest one is getting old."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#backup-too-old
+
+  - name: monitoring
+    rules:
+      - alert: MonitoringTargetDown
+        expr: |-
+          up == 0
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "Part of the monitoring is blind: a failure there would not alert."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#monitoring-target-down
+
+      # Fires always, so the dead-man service hears from the server; it stops while notifications fail,
+      # which is how a broken alert channel is noticed.
+      - alert: Watchdog
+        expr: |-
+          vector(1)
+          unless on() (sum(increase(alertmanager_notifications_failed_total[15m])) > 0)
+        labels:
+          severity: watchdog
+        annotations:
+          summary: "The alerting path works."
+          runbook_url: https://github.com/trellis-lms/trellis-backend/blob/main/docs/guide/operations.md#watchdog

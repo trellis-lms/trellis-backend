@@ -55,6 +55,8 @@ jobs:
         run: >-
           ./gradlew --no-daemon --stacktrace build -x test -x checkApiContracts
           -x checkContractPackages
+      - name: Check alert rules
+        run: build-logic/scripts/ci/alerts.sh
       - name: Build container locally
         run: >-
           docker build --file build-logic/docker/backend.Dockerfile
