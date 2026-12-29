@@ -8191,7 +8191,6 @@
           "UNAUTHENTICATED",
           "UNSUPPORTED_MEDIA_TYPE",
           "USER_ALREADY_DISABLED",
-          "USER_ALREADY_EXISTS",
           "USER_DISABLED",
           "USER_NOT_DISABLED",
           "VALIDATION_FAILED",
@@ -14854,8 +14853,8 @@
           "required": true
         },
         "responses": {
-          "201": {
-            "description": "Created"
+          "202": {
+            "description": "Accepted"
           },
           "default": {
             "content": {

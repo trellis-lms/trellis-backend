@@ -35,7 +35,8 @@ class ProductionSettingsCheckTest {
           "TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS",
           "TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY",
           "TRELLIS_IDENTITY_MAIL_FROM",
-          "TRELLIS_IDENTITY_VERIFY_EMAIL_URI");
+          "TRELLIS_IDENTITY_VERIFY_EMAIL_URI",
+          "TRELLIS_IDENTITY_WEB_URI");
 
   @Test
   void startsWithEveryRequiredSetting() {

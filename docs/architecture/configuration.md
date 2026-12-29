@@ -249,6 +249,7 @@ transaction với đăng ký / yêu cầu, rồi worker gửi qua SMTP. Request 
 | `TRELLIS_SMTP_PORT` | Mặc định `587`; máy chủ phải hỗ trợ STARTTLS (TLS ngầm định cổng 465 chưa hỗ trợ) |
 | `TRELLIS_SMTP_USERNAME`, `TRELLIS_SMTP_PASSWORD` | Bắt buộc; lấy từ secret manager |
 | `TRELLIS_IDENTITY_MAIL_FROM` | Người gửi, ví dụ `Trellis <no-reply@ten-mien-cua-ban>`; tên miền cần SPF, DKIM, DMARC |
+| `TRELLIS_IDENTITY_WEB_URI` | Địa chỉ web, `https` công khai; thư tài khoản dẫn tới `/login` và `/reset-password` dưới địa chỉ này |
 | `TRELLIS_IDENTITY_VERIFY_EMAIL_URI` | Trang xác minh của web, `https` công khai; link không bao giờ lấy từ request |
 | `TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY` | Khóa AES 32 byte (Base64) mã hóa hàng đợi, giống nhau trên mọi instance |
 

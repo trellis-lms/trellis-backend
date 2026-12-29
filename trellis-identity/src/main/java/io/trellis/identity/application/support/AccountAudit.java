@@ -11,8 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Audit entries of an external sign-in, each naming the account. The caller is anonymous and which
- * entries apply is known only inside its transaction, so {@code @Audited} cannot express them.
+ * Audit entries of an external sign-in or a password reset, each naming the account. The caller is
+ * anonymous and which entries apply is known only inside its transaction, so {@code @Audited}
+ * cannot express them.
  */
 @Component
 @RequiredArgsConstructor
@@ -35,6 +36,15 @@ public class AccountAudit {
         IdentityAuditActions.IDENTITY_LINKED,
         IdentityAuditActions.USER_AGGREGATE_TYPE,
         user.id().toString());
+  }
+
+  /** An address proven by something other than its verification link. */
+  public void emailVerified(final RequestContext ctx, final Long userId) {
+    record(
+        ctx,
+        IdentityAuditActions.VERIFY_EMAIL,
+        IdentityAuditActions.AGGREGATE_TYPE,
+        userId.toString());
   }
 
   public void signedIn(final RequestContext ctx, final IssuedSession session) {

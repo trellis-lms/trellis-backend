@@ -467,9 +467,10 @@ class GoogleSignInTest {
   void pendingRegistrationIsTakenOverByItsProvenOwner() throws Exception {
     // Given
     val email = UUID.randomUUID() + "@example.test";
-    body(
-        api.register(port, new IdentityApi.Registration(email, PASSWORD, "Somebody else")),
-        HttpStatus.CREATED);
+    assertEquals(
+        HttpStatus.ACCEPTED.value(),
+        api.register(port, new IdentityApi.Registration(email, PASSWORD, "Somebody else"))
+            .statusCode());
     val userId = userIdOf(email);
     workers.worker().tick();
     val verification = ArgumentCaptor.forClass(String.class);
@@ -542,6 +543,26 @@ class GoogleSignInTest {
     // Then
     assertEquals(HttpStatus.NO_CONTENT.value(), reset.statusCode(), reset.body());
     body(api.login(port, person.email(), PASSWORD), HttpStatus.OK);
+  }
+
+  @Test
+  void registeringAGoogleAccountsAddressTellsItsOwnerToUseGoogle() throws Exception {
+    // Given
+    val person = FakeGoogle.Person.random();
+    body(oauth.signIn(port, person), HttpStatus.OK);
+
+    // When
+    val response =
+        api.register(port, new IdentityApi.Registration(person.email(), PASSWORD, "Intruder"));
+    workers.worker().tick();
+
+    // Then
+    assertEquals(HttpStatus.ACCEPTED.value(), response.statusCode(), response.body());
+    verify(delivery)
+        .sendAccountExistsNotice(
+            eq(person.email()), eq("Google person"), eq(true), anyString(), any());
+    assertProblem(
+        api.login(port, person.email(), PASSWORD), HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS");
   }
 
   @Test
@@ -668,10 +689,6 @@ class GoogleSignInTest {
   }
 
   private JsonNode body(final HttpResponse<String> response, final HttpStatus status) {
-    if (status == HttpStatus.CREATED) {
-      assertEquals(status.value(), response.statusCode(), response.body());
-      return null;
-    }
     return http.assertJsonBody(response, status.value());
   }
 

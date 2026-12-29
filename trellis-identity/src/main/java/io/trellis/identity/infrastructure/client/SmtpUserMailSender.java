@@ -19,6 +19,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequiredArgsConstructor
 public class SmtpUserMailSender implements IdentityMailDelivery {
   private static final String TOKEN_PARAMETER = "token";
+  private static final String SIGN_IN_PAGE = "login";
+  private static final String RESET_PASSWORD_PAGE = "reset-password";
 
   private final JavaMailSender mail;
   private final IdentityProperties properties;
@@ -39,6 +41,30 @@ public class SmtpUserMailSender implements IdentityMailDelivery {
         email,
         IdentityMailContent.passwordReset(
             locale, displayName, code, properties.resetPasswordCodeTtl()));
+  }
+
+  @Override
+  public void sendFinishSignUpCode(final String email, final String code, final Locale locale) {
+    send(
+        email,
+        IdentityMailContent.finishSignUp(
+            locale, code, webPage(RESET_PASSWORD_PAGE), properties.resetPasswordCodeTtl()));
+  }
+
+  @Override
+  public void sendAccountExistsNotice(
+      final String email,
+      final String displayName,
+      final boolean googleOnly,
+      final String noticeToken,
+      final Locale locale) {
+    send(
+        email,
+        IdentityMailContent.accountExists(locale, displayName, googleOnly, webPage(SIGN_IN_PAGE)));
+  }
+
+  private URI webPage(final String page) {
+    return UriComponentsBuilder.fromUri(properties.webUri()).pathSegment(page).build().toUri();
   }
 
   private void send(String recipient, IdentityMailContent content) {

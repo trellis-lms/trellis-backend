@@ -73,6 +73,8 @@ databaseChangeLog:
       file: db/changelog/schema/identity/023-user-feedback.sql
   - include:
       file: db/changelog/schema/identity/024-feedback-permission.sql
+  - include:
+      file: db/changelog/schema/identity/025-account-exists-notice.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql

@@ -190,7 +190,7 @@ operation quotas. Do not serve two namespaces simultaneously during a configurat
 ## Operations
 
 Monitor trellis.rate.limit counters by policy, outcome and store. Exceeded recovery email quota
-appears under identity.forgot/exceeded. Subject values never become metric labels. Monitor Redis
+appears under identity.account-mail/exceeded. Subject values never become metric labels. Monitor Redis
 latency, key count, memory/eviction and 429/503 response rates independently. A Redis outage opens
 a five-second circuit after a failed consume, with a two-second command timeout. Shared circuit
 state protects the store across covered policies. Management remains available through its

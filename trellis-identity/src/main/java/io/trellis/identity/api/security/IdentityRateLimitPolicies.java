@@ -5,8 +5,13 @@ public final class IdentityRateLimitPolicies {
 
   public static final String LOGIN = "identity.login";
   public static final String REGISTER = "identity.register";
-  public static final String FORGOT = "identity.forgot";
-  public static final String RESEND_VERIFICATION = "identity.resend-verification";
+
+  /**
+   * Account mail a stranger can cause to an existing account, counted per address across forgot
+   * password, resend verification and registering that address again.
+   */
+  public static final String ACCOUNT_MAIL = "identity.account-mail";
+
   public static final String RESET = "identity.reset";
   public static final String PREVIEW_START = "identity.preview-start";
   public static final String USER_ADMIN = "identity.user-admin";

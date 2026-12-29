@@ -1,6 +1,7 @@
 # 0003. Native identity with OIDC as a second provider
 
-- Status: accepted; external principals get a `users` row, amended by [0013](0013-linked-principals.md)
+- Status: accepted; external principals get a `users` row, amended by [0013](0013-linked-principals.md);
+  registration answers like Forgot Password, and a reset verifies the address (amendment below)
 - Date: 2026-11-23
 - Supersedes: ADR 0002 only where it assigned all authentication to an external identity provider
 
@@ -37,6 +38,25 @@ Register, Login and Forgot Password are rate-limited below the controller. Login
 email from wrong password. Forgot Password always returns 202 for unknown, disabled, SMTP-failed and valid
 accounts, so the wire response cannot enumerate users. Account-action mail goes through an application port;
 SMTP is the production adapter and Mailpit provides the local end-to-end path.
+
+## Amendment: nothing public says who has an account
+
+- Registration answers `202` with an empty body for a new and for a known address, and hashes the
+  password for both. No user id is returned. A known address is told by mail: an active account gets a
+  notice naming the way in (password, or Google for an account that has no password), a suspended or
+  service account nothing. The stored password and name never change.
+- A pending account's password may have been chosen by a stranger who registered the address first.
+  Registering it again therefore mails no verification link and retires the earlier ones: the mailbox
+  gets a password reset code, and whoever owns it chooses the password. The code is typed on the web's
+  reset page and is never part of a link. The explicit resend request still mails the link, whose
+  text tells a person who did not create the account not to open it.
+- One per-address budget covers the account mail anyone can cause to an existing account (forgot
+  password, resend verification, registering the address again), so switching between them buys
+  nothing; past it the answer is the same and nothing is sent. The first mail of a new account is
+  outside it. The registration quota itself counts every address alike.
+- A password reset with the mailed code proves the mailbox, so it also verifies the address of a
+  pending account, in the same transaction, and retires every outstanding link and code. A suspended
+  account stays suspended.
 
 ## Consequences
 

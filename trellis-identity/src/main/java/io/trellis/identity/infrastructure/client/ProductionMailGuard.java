@@ -39,10 +39,8 @@ public class ProductionMailGuard implements InitializingBean {
     }
     // Spring Boot binds an unset ${VARIABLE} under spring.mail as that literal text.
     REQUIRED.forEach(this::require);
-    final URI link = properties.verifyEmailUri();
-    if (!SECURE_SCHEME.equalsIgnoreCase(link.getScheme()) || isLocal(link.getHost())) {
-      throw new IllegalStateException(IdentityMessages.MAIL_LINK_NOT_PUBLIC);
-    }
+    requirePublic(properties.verifyEmailUri(), "TRELLIS_IDENTITY_VERIFY_EMAIL_URI");
+    requirePublic(properties.webUri(), "TRELLIS_IDENTITY_WEB_URI");
     if (isLocal(senderDomain())) {
       throw new IllegalStateException(IdentityMessages.MAIL_SENDER_INVALID);
     }
@@ -52,6 +50,12 @@ public class ProductionMailGuard implements InitializingBean {
     final String value = environment.getProperty(key, "");
     if (value.isBlank() || value.startsWith("${")) {
       throw new IllegalStateException(IdentityMessages.MAIL_SETTING_MISSING.formatted(variable));
+    }
+  }
+
+  private static void requirePublic(final URI link, final String variable) {
+    if (!SECURE_SCHEME.equalsIgnoreCase(link.getScheme()) || isLocal(link.getHost())) {
+      throw new IllegalStateException(IdentityMessages.MAIL_LINK_NOT_PUBLIC.formatted(variable));
     }
   }
 

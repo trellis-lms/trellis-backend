@@ -30,7 +30,9 @@ public class IdentityRegistrationFixtures {
     val existing =
         mailJobs.findAll().stream().map(IdentityMailJobEntity::getId).collect(Collectors.toSet());
     val userId =
-        register.execute(context(), account.email(), account.password(), account.displayName());
+        register
+            .execute(context(), account.email(), account.password(), account.displayName())
+            .orElseThrow();
     val added =
         mailJobs.findAll().stream()
             .map(IdentityMailJobEntity::getId)

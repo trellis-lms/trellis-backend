@@ -37,6 +37,10 @@ public final class IdentityProperties {
   @Value("${trellis.identity.verify-email-uri:http://localhost:13000/verify-email}")
   private URI verifyEmailUri;
 
+  /** The web app's address; account mail names its sign-in and reset-password pages under it. */
+  @Value("${trellis.identity.web-uri:http://localhost:13000}")
+  private URI webUri;
+
   @Value("${trellis.identity.mail-from:no-reply@example.test}")
   private String mailFrom;
 

@@ -92,6 +92,31 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Registering no longer says whether an address has an account
+
+- **What changed:** registering answers "accepted" (202, was 201 "created") with nothing else,
+  whether or not the address already has an account. The "user already exists" error
+  (`USER_ALREADY_EXISTS`, 409) is gone. The owner of a known address gets a mail instead: for an
+  address never confirmed, a code to choose a password. Resetting a password now also confirms the
+  email address. Forgot password, resend verification and registering again now share one limit per
+  address, one mail a minute and three an hour; the settings
+  `trellis.rate-limit.policies.identity-forgot` and `identity-resend-verification` became
+  `identity-account-mail`. A new setting, `TRELLIS_IDENTITY_WEB_URI`, is required in production.
+- **Who is affected:** the web app's sign-up screen, programs that relied on the 409, and whoever
+  deploys production.
+- **What to do:** after any accepted registration say "check your email"; drop the "already
+  registered" message. Set `TRELLIS_IDENTITY_WEB_URI` to the web app's address before upgrading.
+
+### Secrets in web addresses are no longer written down
+
+- **What changed:** the request log, traces and the `instance` field of an error answer no longer
+  repeat an address as it was sent. Record numbers stay; every other variable part shows its name
+  (`/api/guest/exam-links/:code`), and an address the server does not know ends in `***`. The
+  production proxy no longer records the address or headers of a request in its error log.
+- **Who is affected:** anyone who searches logs or traces by a course or notification code, and
+  programs that read `instance`.
+- **What to do:** search by the correlation id or the record number instead.
+
 ### Production refuses mail settings that cannot work
 
 - **What changed:** the server no longer starts in production when the mail server, its user or its

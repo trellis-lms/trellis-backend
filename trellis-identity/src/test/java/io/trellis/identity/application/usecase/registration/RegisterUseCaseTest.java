@@ -15,22 +15,30 @@ import static org.mockito.Mockito.when;
 import io.trellis.common.error.TrellisException;
 import io.trellis.identity.api.dto.AuthMethods;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.api.security.IdentityRateLimitPolicies;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserMailSender;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.ActionTokens;
+import io.trellis.identity.application.support.VerificationLinks;
 import io.trellis.identity.domain.action.UserActionType;
+import io.trellis.identity.domain.user.EmailAddress;
 import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
+import io.trellis.platform.aspect.ratelimit.RateLimitEngine;
+import java.time.Duration;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -48,6 +56,10 @@ class RegisterUseCaseTest {
 
   @Mock private AuthMethodSettingsRepository authMethodSettings;
 
+  @Mock private NotifyRegisteredAccountUseCase notifyRegisteredAccount;
+
+  @Mock private RateLimitEngine rateLimits;
+
   private RegisterUseCase registerUseCase;
 
   @BeforeEach
@@ -57,8 +69,11 @@ class RegisterUseCaseTest {
         new RegisterUseCase(
             passwordHasher,
             authMethodSettings,
+            userRepository,
             new CreatePendingAccountUseCase(
-                userRepository, userMailSender, actionTokens, PROPERTIES));
+                userRepository, new VerificationLinks(actionTokens, userMailSender, PROPERTIES)),
+            notifyRegisteredAccount,
+            rateLimits);
   }
 
   @Test
@@ -76,7 +91,8 @@ class RegisterUseCaseTest {
 
     // Then
     assertEquals(IdentityErrorCode.AUTH_METHOD_DISABLED, failure.errorCode());
-    verifyNoInteractions(userRepository, userMailSender, passwordHasher, actionTokens);
+    verifyNoInteractions(
+        userRepository, userMailSender, passwordHasher, actionTokens, notifyRegisteredAccount);
   }
 
   @Test
@@ -112,31 +128,56 @@ class RegisterUseCaseTest {
     assertEquals("New User", user.displayName());
     assertEquals(UserStatus.PENDING_VERIFICATION, user.status());
     assertEquals(NOW, user.createdAt());
-    assertEquals(persistedUser.id(), userId);
+    assertEquals(Optional.of(persistedUser.id()), userId);
     verify(actionTokens)
         .issue(persistedUser, UserActionType.VERIFY_EMAIL, PROPERTIES.verifyEmailTokenTtl(), NOW);
     verify(userMailSender)
         .sendEmailVerification("new@example.test", "raw-verification", Locale.ENGLISH);
   }
 
-  @Test
-  void mapsUniqueEmailRaceWithoutIssuingTokenOrMail() {
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void knownAddressIsOnlyMailedWhetherSeenBeforeOrDuringTheInsert(final boolean lostRace) {
     // Given
     when(passwordHasher.hash("password")).thenReturn("password-hash");
-    val duplicate = new DuplicateKeyException("users_email_key");
-    doThrow(duplicate).when(userRepository).createUser(any(), eq("password-hash"));
+    if (lostRace) {
+      doThrow(new DuplicateKeyException("uq_users_email"))
+          .when(userRepository)
+          .createUser(any(), eq("password-hash"));
+    } else {
+      when(userRepository.userIdByEmail(EmailAddress.of("existing@example.test")))
+          .thenReturn(Optional.of(7L));
+    }
+    when(rateLimits.consumeFailOpen(
+            IdentityRateLimitPolicies.ACCOUNT_MAIL, "existing@example.test"))
+        .thenReturn(Duration.ZERO);
 
     // When
-    val failure =
-        assertThrows(
-            TrellisException.class,
-            () ->
-                registerUseCase.execute(
-                    anonymousContext(), "existing@example.test", "password", "Existing"));
+    val userId =
+        registerUseCase.execute(
+            anonymousContext(), " Existing@example.test", "password", "Existing");
 
     // Then
-    assertEquals(IdentityErrorCode.USER_ALREADY_EXISTS, failure.errorCode());
-    assertEquals(duplicate, failure.getCause());
+    assertEquals(Optional.empty(), userId);
+    verify(passwordHasher).hash("password");
+    verify(notifyRegisteredAccount).execute(any(), eq(EmailAddress.of("existing@example.test")));
     verifyNoInteractions(actionTokens, userMailSender);
+  }
+
+  @Test
+  void knownAddressPastItsMailBudgetIsAnsweredAndNotMailed() {
+    // Given
+    when(passwordHasher.hash("password")).thenReturn("password-hash");
+    when(userRepository.userIdByEmail(any())).thenReturn(Optional.of(7L));
+    when(rateLimits.consumeFailOpen(any(), any())).thenReturn(Duration.ofSeconds(30));
+
+    // When
+    val userId =
+        registerUseCase.execute(
+            anonymousContext(), "existing@example.test", "password", "Existing");
+
+    // Then
+    assertEquals(Optional.empty(), userId);
+    verifyNoInteractions(notifyRegisteredAccount, actionTokens, userMailSender);
   }
 }

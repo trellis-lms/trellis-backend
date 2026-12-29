@@ -14,4 +14,17 @@ public interface UserMailSender {
   void sendEmailVerification(String email, String token, Locale locale);
 
   void sendPasswordResetCode(String email, String displayName, String code, Locale locale);
+
+  /**
+   * The code with which the owner of a mailbox chooses the password of an account that never
+   * confirmed it. Carries no name, for the same reason as the verification link.
+   */
+  void sendFinishSignUpCode(String email, String code, Locale locale);
+
+  /**
+   * Tells the owner of an account that someone tried to register its address, and how to sign in.
+   * {@code noticeToken} is never mailed; it ties the queued mail to its row.
+   */
+  void sendAccountExistsNotice(
+      String email, String displayName, boolean googleOnly, String noticeToken, Locale locale);
 }

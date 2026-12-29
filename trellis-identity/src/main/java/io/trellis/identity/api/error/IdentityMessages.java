@@ -94,7 +94,7 @@ public final class IdentityMessages {
 
   public static final String MAIL_SETTING_MISSING = "Production needs %s to be set";
   public static final String MAIL_LINK_NOT_PUBLIC =
-      "TRELLIS_IDENTITY_VERIFY_EMAIL_URI must be the public https address of the web app";
+      "%s must be the public https address of the web app";
   public static final String MAIL_SENDER_INVALID =
       "TRELLIS_IDENTITY_MAIL_FROM must be an email address of a real domain";
 }

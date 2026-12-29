@@ -11,6 +11,7 @@ import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.port.UserSessionRepository;
+import io.trellis.identity.application.support.AccountAudit;
 import io.trellis.identity.application.support.PasswordResetCodes;
 import io.trellis.identity.domain.action.UserActionToken;
 import java.time.Instant;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Sets a new password and ends every session, because the old one may be how the password was lost.
+ * The mailed code also verifies the address of an account that had not done so yet.
  */
 @Service
 @RequiredArgsConstructor
@@ -30,6 +32,7 @@ public class ResetPasswordUseCase {
   private final PasswordResetCodes passwordResetCodes;
   private final AuthMethodSettingsRepository authMethodSettings;
   private final UserSessionRepository userSessionRepository;
+  private final AccountAudit accountAudit;
 
   @SecurityAudited(SecurityAction.RESET_PASSWORD)
   @Audited(
@@ -51,7 +54,12 @@ public class ResetPasswordUseCase {
 
     userRepository.changePassword(userId, passwordHash, requestTime);
     userSessionRepository.endSessionsForPasswordReset(userId, requestTime);
-    userRepository.consumeActionToken(passwordResetAction.id(), requestTime);
+    // The code reached the mailbox, which is all verification proves. A suspended account stays so.
+    if (userRepository.verifyEmail(userId, requestTime)) {
+      accountAudit.emailVerified(ctx, userId);
+    }
+    // Every outstanding link and code, this one included.
+    userRepository.consumeActionTokens(userId, requestTime);
 
     return userId;
   }

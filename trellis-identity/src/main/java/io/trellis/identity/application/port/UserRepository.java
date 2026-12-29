@@ -29,6 +29,9 @@ public interface UserRepository {
   /** Makes every outstanding email link and code of the account useless. */
   void consumeActionTokens(Long userId, Instant consumedAt);
 
+  /** Makes the outstanding links or codes of one kind useless. */
+  void consumeActionTokens(Long userId, UserActionType type, Instant consumedAt);
+
   void changeDisplayName(Long userId, String displayName, Instant changedAt);
 
   /**
@@ -54,7 +57,8 @@ public interface UserRepository {
 
   void consumeActionToken(Long id, Instant consumedAt);
 
-  void verifyEmail(Long userId, Instant verifiedAt);
+  /** Activates an account still pending verification; false, changing nothing, for any other. */
+  boolean verifyEmail(Long userId, Instant verifiedAt);
 
   /** Sets the password, creating the credential of an account that has none. */
   void changePassword(Long userId, String passwordHash, Instant changedAt);

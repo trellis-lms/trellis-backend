@@ -47,7 +47,8 @@ public final class ProductionSettingsCheck implements EnvironmentPostProcessor, 
           new Setting(
               "trellis.identity.mail.encryption-key", "TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY"),
           new Setting("trellis.identity.mail-from", "TRELLIS_IDENTITY_MAIL_FROM"),
-          new Setting("trellis.identity.verify-email-uri", "TRELLIS_IDENTITY_VERIFY_EMAIL_URI"));
+          new Setting("trellis.identity.verify-email-uri", "TRELLIS_IDENTITY_VERIFY_EMAIL_URI"),
+          new Setting("trellis.identity.web-uri", "TRELLIS_IDENTITY_WEB_URI"));
 
   @Override
   public void postProcessEnvironment(
