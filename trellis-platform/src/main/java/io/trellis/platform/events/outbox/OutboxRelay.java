@@ -2,7 +2,9 @@ package io.trellis.platform.events.outbox;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.trellis.common.logging.LogKeys;
 import io.trellis.common.retry.Backoff;
+import io.trellis.platform.events.EventHeaders;
 import io.trellis.platform.events.EventsProperties;
 import io.trellis.platform.events.persistence.OutboxEventRepository;
 import io.trellis.platform.events.transport.EventTransport;
@@ -14,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -118,7 +121,12 @@ public class OutboxRelay {
           deferred.add(row.id());
           downError = down.error();
         }
-        case SendOutcome.RowRejected rejected -> recordRejected(row, rejected.error(), now);
+        case SendOutcome.RowRejected rejected ->
+            recordRejected(
+                row,
+                outbound.get(i).headers().get(EventHeaders.CORRELATION_ID),
+                rejected.error(),
+                now);
       }
     }
     // A DB error below rolls the pass back; the rows are sent again next pass (at-least-once).
@@ -139,18 +147,21 @@ public class OutboxRelay {
     return published.size();
   }
 
-  private void recordRejected(PendingRow row, String error, Instant now) {
+  private void recordRejected(PendingRow row, String correlationId, String error, Instant now) {
     events.recordRejected(
         row.id(),
         truncate(error),
         now.plus(backoff.delay(row.attempts())),
         properties.maxAttempts());
-    log.atWarn()
-        .addKeyValue("event_id", row.eventId())
-        .addKeyValue("event_type", row.eventType())
-        .addKeyValue("attempt", row.attempts() + 1)
-        .addKeyValue("error", error)
-        .log("Outbox row rejected by transport");
+    // The relay runs outside any request: the line takes the id of the request that wrote the row.
+    try (final MDC.MDCCloseable mdc = MDC.putCloseable(LogKeys.CORRELATION_ID, correlationId)) {
+      log.atWarn()
+          .addKeyValue("event_id", row.eventId())
+          .addKeyValue("event_type", row.eventType())
+          .addKeyValue("attempt", row.attempts() + 1)
+          .addKeyValue("error", error)
+          .log("Outbox row rejected by transport");
+    }
   }
 
   private void count(String outcome, int amount) {
