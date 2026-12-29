@@ -32,6 +32,7 @@ failures=0
 
 ok() { echo "ok    $1"; }
 bad() { echo "FAIL  $1"; failures=$((failures + 1)); }
+warn() { echo "warn  $1"; }
 
 # shellcheck disable=SC2086
 public() { curl --silent --show-error --max-time 8 ${TRELLIS_SMOKE_CURL_OPTS:-} "$@"; }
@@ -211,11 +212,29 @@ else
   bad "backup: $backup"
 fi
 
+# Account mail is set in the admin screens, so a new server has none yet.
+case "$(sql "select count(*) from mail_setting")" in
+  1) ok "mail server set" ;;
+  0) warn "MAIL NOT SET UP: sign-up by email and password reset are off until an administrator sets it (Admin > Email)" ;;
+  *) bad "cannot read the mail setting" ;;
+esac
+
 # Alerting: somewhere to send to, the rules loaded, nothing firing.
-if [ -n "$(setting TRELLIS_ALERT_WEBHOOK_URL)$(setting TRELLIS_ALERT_EMAIL_TO)" ]; then
+email_to=$(setting TRELLIS_ALERT_EMAIL_TO)
+if [ -n "$email_to" ] && [ -z "$(setting TRELLIS_ALERT_SMTP_HOST)" ]; then
+  warn "TRELLIS_ALERT_EMAIL_TO is set without TRELLIS_ALERT_SMTP_HOST: no alert is emailed"
+  email_to=""
+fi
+if [ -n "$(setting TRELLIS_ALERT_WEBHOOK_URL)$email_to" ]; then
   ok "alert channel set"
 else
-  bad "no alert channel: set TRELLIS_ALERT_WEBHOOK_URL or TRELLIS_ALERT_EMAIL_TO"
+  warn "NO ALERT CHANNEL: nobody hears about a failure; set TRELLIS_ALERT_WEBHOOK_URL, or TRELLIS_ALERT_EMAIL_TO with TRELLIS_ALERT_SMTP_*"
+fi
+if [ -z "$(setting TRELLIS_ALERT_HEARTBEAT_URL)" ]; then
+  warn "no TRELLIS_ALERT_HEARTBEAT_URL: a dead server or broken alerting goes unnoticed"
+fi
+if [ -z "$(setting TRELLIS_BACKUP_HEARTBEAT_URL)" ]; then
+  warn "no TRELLIS_BACKUP_HEARTBEAT_URL: a backup that stops running goes unnoticed"
 fi
 prometheus() { compose exec -T prometheus wget -q -O - "http://127.0.0.1:9090/api/v1/$1" 2>/dev/null; }
 if prometheus 'rules?type=alert' | grep -q '"name":"Watchdog"'; then

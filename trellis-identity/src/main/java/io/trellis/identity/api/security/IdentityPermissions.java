@@ -6,7 +6,7 @@ import io.trellis.identity.IdentityModule;
 /**
  * Permissions of the identity module. Granted to {@code platform-admin} by {@code
  * db/changelog/schema/identity/009-identity-roles.sql}, {@code 014-user-admin-roles.sql} and {@code
- * 024-feedback-permission.sql}.
+ * 024-feedback-permission.sql} and {@code 028-mail-setting-permission.sql}.
  */
 @PermissionCatalog(module = IdentityModule.NAME)
 public final class IdentityPermissions {
@@ -27,6 +27,9 @@ public final class IdentityPermissions {
 
   /** Read what people sent as feedback, with who sent it, and mark its state. */
   public static final String FEEDBACK_MANAGE = "feedback:manage";
+
+  /** Read and change the mail server account mail is sent through, and send a test mail. */
+  public static final String MAIL_SETTINGS_MANAGE = "mail-settings:manage";
 
   private IdentityPermissions() {}
 }

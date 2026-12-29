@@ -60,6 +60,7 @@ class FeatureSwitchTest {
       Set.of(
           "AdminAuthSettingsController",
           "AdminFeedbackController",
+          "AdminMailSettingsController",
           "AppConfigController",
           "AuditEventController",
           "AuditSettingsController",

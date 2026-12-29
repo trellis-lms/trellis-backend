@@ -55,6 +55,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
   IdentityProperties.class,
   GoogleSignInProperties.class,
   IdentityMailProperties.class,
+  MailServerProperties.class,
   PasswordHashProperties.class,
   SingleSessionProperties.class,
   SessionPurgeProperties.class,

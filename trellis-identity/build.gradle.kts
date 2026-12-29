@@ -9,6 +9,8 @@ dependencies {
   implementation(libs.spring.boot.starter.data.jpa)
   implementation(libs.swagger.annotations)
   implementation("org.springframework.boot:spring-boot-starter-mail")
+  // Its SMTP exceptions tell a refused sender from a refused connection.
+  implementation("org.eclipse.angus:angus-mail")
   implementation("io.micrometer:micrometer-observation")
   implementation("org.springframework:spring-tx")
   // Google sign-in: the authorization code exchange and ID token verification (ADR 0025).

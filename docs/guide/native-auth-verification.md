@@ -50,7 +50,7 @@ docker run -d --name trellis-auth-check-backend \
   -v "$PWD/trellis-app/build/libs/trellis-app-0.1.0-SNAPSHOT.jar:/app.jar:ro" \
   -e SPRING_PROFILES_ACTIVE=dev \
   -e TRELLIS_DB_URL=jdbc:postgresql://postgres:5432/trellis \
-  -e TRELLIS_SMTP_HOST=mailpit -e TRELLIS_SMTP_PORT=1025 \
+  -e TRELLIS_DEV_SMTP_HOST=mailpit -e TRELLIS_DEV_SMTP_PORT=1025 \
   -e SPRING_LIQUIBASE_ENABLED=true \
   -e TRELLIS_IDENTITY_VERIFY_EMAIL_URI=http://localhost:23100/en/verify-email \
   -e MANAGEMENT_TRACING_ENABLED=false \

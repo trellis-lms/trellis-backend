@@ -8,7 +8,9 @@ public final class AppConfigMapper {
   private AppConfigMapper() {}
 
   public static AppConfigController.AppConfig toAppConfig(
-      final ClientFeatureFlags featureFlags, final AuthMethods authMethods) {
-    return new AppConfigController.AppConfig(featureFlags, authMethods);
+      final ClientFeatureFlags featureFlags,
+      final AuthMethods authMethods,
+      final boolean mailAvailable) {
+    return new AppConfigController.AppConfig(featureFlags, authMethods, mailAvailable);
   }
 }

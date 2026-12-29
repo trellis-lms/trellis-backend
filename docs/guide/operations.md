@@ -93,7 +93,9 @@ Work in progress is lost each time. `dc logs --since 30m backend`, and
 ### Account mail failed
 
 Somebody did not get a verification or reset mail. `dc logs backend | grep -i mail`. Check the SMTP
-account at the provider (quota, password, sender). The person asks for the mail again.
+account at the provider (quota, password, sender), then send a test mail under Admin > Email, which
+names what fails: cannot connect, certificate, sign-in or sender refused. The person asks for the mail
+again.
 
 ### Account mail waiting
 
@@ -175,7 +177,7 @@ Part of the monitoring cannot be read, so its alerts are blind. `dc ps`, `dc up 
 
 ### Watchdog
 
-Always firing, sent to `TRELLIS_ALERT_HEARTBEAT_URL`. When that service reports silence, the server,
+Always firing, sent to `TRELLIS_ALERT_HEARTBEAT_URL` when it is set. When that service reports silence, the server,
 Prometheus, Alertmanager or the alert channel is broken: log in, `dc ps`, `dc logs alertmanager`. It is
 also held back while notifications are failing, so a dead mail server is reported this way.
 
@@ -316,8 +318,9 @@ password manager.
   `TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID`, `TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS`,
   `TRELLIS_PROVIDER_KEY_ACTIVE_ID`, `TRELLIS_ASSESSMENT_DEVICE_PEPPER`,
   `TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY`
-- Mail and sign-in: `TRELLIS_SMTP_*`, `TRELLIS_IDENTITY_MAIL_FROM`, `TRELLIS_IDENTITY_VERIFY_EMAIL_URI`,
-  `TRELLIS_IDENTITY_WEB_URI`, `TRELLIS_IDENTITY_BREAK_GLASS_EMAILS`, `TRELLIS_GOOGLE_*`
+- Sign-in and mail links: `TRELLIS_IDENTITY_VERIFY_EMAIL_URI`, `TRELLIS_IDENTITY_WEB_URI`,
+  `TRELLIS_IDENTITY_BREAK_GLASS_EMAILS`, `TRELLIS_GOOGLE_*`. The mail server is not one of them: an
+  administrator sets it under Admin > Email, and until then sign-up by email is off
 - Alerts: `TRELLIS_ALERT_WEBHOOK_URL`, `TRELLIS_ALERT_EMAIL_TO`, `TRELLIS_ALERT_HEARTBEAT_URL`,
   `TRELLIS_ALERT_SMTP_*`, `TRELLIS_ALERT_PROBE_URL`
 - Storage and backups: `TRELLIS_S3_*`, `TRELLIS_BACKUP_*`

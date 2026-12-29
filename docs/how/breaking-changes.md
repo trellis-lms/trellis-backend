@@ -12,6 +12,20 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### The mail server is set in the admin screens
+
+- **What changed:** `TRELLIS_SMTP_HOST`, `TRELLIS_SMTP_PORT`, `TRELLIS_SMTP_USERNAME`,
+  `TRELLIS_SMTP_PASSWORD` and `TRELLIS_IDENTITY_MAIL_FROM` are no longer read; an administrator sets the
+  server under Admin > Email. Until then sign-up by email, resend and forgot password answer
+  `MAIL_NOT_AVAILABLE`, and `GET /api/app-config` says `mailAvailable: false`. `TRELLIS_ALERT_SMTP_*`
+  no longer fall back to the application's mail settings. `TRELLIS_ALERT_HEARTBEAT_URL` and
+  `TRELLIS_BACKUP_HEARTBEAT_URL` are optional, and `smoke.sh` warns instead of failing without an alert
+  channel.
+- **Who is affected:** whoever runs `build-logic/deploy/compose.prod.yml`, and development setups that
+  set `TRELLIS_SMTP_HOST` (now `TRELLIS_DEV_SMTP_HOST`).
+- **What to do:** remove the old names from `.env`, give alert email its own `TRELLIS_ALERT_SMTP_*`,
+  upgrade, then sign in as administrator and set up Admin > Email.
+
 ### Tighter limits per person, and class rosters come at most 100 at a time
 
 - **What changed:** one signed-in person may now make 600 requests a minute (was 1200), of which at

@@ -213,6 +213,7 @@ video, review and study-day tables are `video_learner` ids.
 | live_challenge_player | student_id | KEEP | game result |
 | live_challenge_question | | NONE | |
 | live_challenge_ticket | person_id | DELETE | |
+| mail_setting | updated_by | KEEP | administrator |
 | media | owner_id | KEEP | unused pictures are purged by the application |
 | media_ref | owner_id | ANONYMISE | references of own practice sets removed; `owner_id` is the content row |
 | mistake_event | learner_id | DELETE | |

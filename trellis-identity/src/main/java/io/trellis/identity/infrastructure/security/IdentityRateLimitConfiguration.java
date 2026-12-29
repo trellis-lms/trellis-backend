@@ -80,6 +80,15 @@ public class IdentityRateLimitConfiguration {
         IdentityRateLimitPolicies.FEEDBACK_SEND, "actor", value -> value, feedbackSend);
   }
 
+  @Value("${trellis.rate-limit.policies.identity-mail-test:5/PT1M}")
+  private String mailTest;
+
+  @Bean
+  RateLimitPolicy identityMailTestPolicy() {
+    return io.trellis.platform.aspect.ratelimit.RateLimitPolicies.parse(
+        IdentityRateLimitPolicies.MAIL_TEST, "actor", value -> value, mailTest);
+  }
+
   @Value("${trellis.rate-limit.policies.identity-reset:5/PT15M}")
   private String reset;
 

@@ -2,6 +2,7 @@ package io.trellis.identity.infrastructure.messaging;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.trellis.common.context.RequestContext;
+import io.trellis.identity.api.MailAvailability;
 import io.trellis.identity.application.port.IdentityMailDelivery;
 import io.trellis.identity.application.usecase.mail.ClaimIdentityMailUseCase;
 import io.trellis.identity.application.usecase.mail.CompleteIdentityMailUseCase;
@@ -43,6 +44,7 @@ public class IdentityMailWorker {
   private final IdentityMailCipher identityMailCipher;
   private final GetOldestIdentityMailWaitUseCase getOldestIdentityMailWaitUseCase;
   private final IdentityMailBacklog identityMailBacklog;
+  private final MailAvailability mailAvailability;
   private final Clock clock;
   private final MeterRegistry meterRegistry;
 
@@ -51,6 +53,10 @@ public class IdentityMailWorker {
     reportUndelivered();
     identityMailBacklog.record(
         getOldestIdentityMailWaitUseCase.execute(RequestContext.system(COMPONENT, clock)));
+    // Without a server an attempt would only use one of a mail's tries up.
+    if (!mailAvailability.isMailAvailable()) {
+      return;
+    }
 
     int sent = 0;
     while (sent < MAX_PER_TICK && deliverNext()) {

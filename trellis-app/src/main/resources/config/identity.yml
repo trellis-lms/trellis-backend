@@ -1,5 +1,6 @@
 # Native identity token lifetimes and password settings shared by all environments.
-# SMTP credentials, public verification URI and sender belong to environment profiles.
+# The mail server itself is stored in the database and set by an administrator. The public
+# verification URI belongs to environment profiles.
 trellis:
   identity:
     mail:
@@ -10,6 +11,16 @@ trellis:
       # first, inside the verification link's 30, so a shorter outage loses no verification mail.
       max-attempts: 9
       poll-interval: PT5S
+      # What the mail server setting may point at. Only a development profile relaxes these:
+      # production refuses to start with either on. Local server: any port, a private address and
+      # no sign-in.
+      allow-local-server: false
+      # A server that offers no TLS.
+      allow-plaintext: false
+      # The mail catcher used while no setting is stored; blank means none.
+      development-host: ""
+      development-port: 1025
+      development-from: no-reply@example.test
     single-session:
       # Enforces one active login session per principal (docs/adr/0009-single-active-session.md);
       # off by default until client session-replacement handling is rolled out.
@@ -74,10 +85,3 @@ trellis:
       batch-size: ${TRELLIS_PREVIEW_PURGE_BATCH_SIZE:500}
       # How long a finished preview stays, so a client that returns answers 410 rather than 404.
       retention: ${TRELLIS_PREVIEW_PURGE_RETENTION:PT24H}
-
-spring:
-  mail:
-    properties:
-      mail.smtp.connectiontimeout: 5000
-      mail.smtp.timeout: 10000
-      mail.smtp.writetimeout: 10000

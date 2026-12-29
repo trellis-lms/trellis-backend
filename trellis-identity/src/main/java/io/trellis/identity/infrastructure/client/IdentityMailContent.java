@@ -72,6 +72,16 @@ record IdentityMailContent(String subject, String text, String html) {
             Paragraph.words(words.getString("ignore"))));
   }
 
+  static IdentityMailContent test(final Locale locale) {
+    final ResourceBundle words = words(locale);
+    return compose(
+        words,
+        "test.subject",
+        List.of(
+            Paragraph.words(words.getString("greeting.anonymous")),
+            Paragraph.words(words.getString("test.intro"))));
+  }
+
   static IdentityMailContent accountExists(
       final Locale locale,
       final String displayName,

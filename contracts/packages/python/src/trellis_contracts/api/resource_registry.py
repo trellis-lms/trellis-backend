@@ -6,6 +6,7 @@ from functools import cached_property
 
 from trellis_contracts.api.resources.admin_auth_settings import AdminAuthSettingsResource
 from trellis_contracts.api.resources.admin_feedback import AdminFeedbackResource
+from trellis_contracts.api.resources.admin_mail_settings import AdminMailSettingsResource
 from trellis_contracts.api.resources.app_config import AppConfigResource
 from trellis_contracts.api.resources.audit_event import AuditEventResource
 from trellis_contracts.api.resources.audit_settings import AuditSettingsResource
@@ -83,6 +84,10 @@ class GeneratedResources:
     @cached_property
     def admin_feedback(self) -> AdminFeedbackResource:
         return AdminFeedbackResource(self.http)
+
+    @cached_property
+    def admin_mail_settings(self) -> AdminMailSettingsResource:
+        return AdminMailSettingsResource(self.http)
 
     @cached_property
     def app_config(self) -> AppConfigResource:

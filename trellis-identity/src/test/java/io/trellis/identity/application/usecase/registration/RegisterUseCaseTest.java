@@ -22,6 +22,7 @@ import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserMailSender;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.ActionTokens;
+import io.trellis.identity.application.support.MailServers;
 import io.trellis.identity.application.support.VerificationLinks;
 import io.trellis.identity.domain.action.UserActionType;
 import io.trellis.identity.domain.user.EmailAddress;
@@ -56,6 +57,8 @@ class RegisterUseCaseTest {
 
   @Mock private AuthMethodSettingsRepository authMethodSettings;
 
+  @Mock private MailServers mailServers;
+
   @Mock private ContestPendingRegistrationUseCase contestPendingRegistration;
 
   @Mock private NotifyRegisteredAccountUseCase notifyRegisteredAccount;
@@ -71,6 +74,7 @@ class RegisterUseCaseTest {
         new RegisterUseCase(
             passwordHasher,
             authMethodSettings,
+            mailServers,
             userRepository,
             new CreatePendingAccountUseCase(
                 userRepository, new VerificationLinks(actionTokens, userMailSender, PROPERTIES)),

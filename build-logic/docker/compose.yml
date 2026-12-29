@@ -76,8 +76,9 @@ x-backend-env: &backend-env
   # Live challenges: browsers connect to the backend itself, on its host port, from these origins.
   TRELLIS_LIVE_CHALLENGE_ORIGINS: ${TRELLIS_APP_ORIGINS:-http://localhost:${TRELLIS_WEB_PORT:-13000},http://localhost:3000}
   TRELLIS_LIVE_CHALLENGE_PUBLIC_URL: ${TRELLIS_LIVE_CHALLENGE_PUBLIC_URL:-ws://localhost:${TRELLIS_BACKEND_PORT:-18080}}
-  TRELLIS_SMTP_HOST: mailpit
-  TRELLIS_SMTP_PORT: 1025
+  # The development profile's mail catcher, used until a mail server is saved in the admin screens.
+  TRELLIS_DEV_SMTP_HOST: mailpit
+  TRELLIS_DEV_SMTP_PORT: 1025
   MANAGEMENT_TRACING_ENABLED: ${TRELLIS_OTEL_ENABLED:-false}
 
 x-app-depends: &app-depends

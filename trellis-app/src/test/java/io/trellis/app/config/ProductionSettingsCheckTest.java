@@ -34,7 +34,6 @@ class ProductionSettingsCheckTest {
           "TRELLIS_ASSESSMENT_DEVICE_PEPPER",
           "TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS",
           "TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY",
-          "TRELLIS_IDENTITY_MAIL_FROM",
           "TRELLIS_IDENTITY_VERIFY_EMAIL_URI",
           "TRELLIS_IDENTITY_WEB_URI");
 
@@ -96,8 +95,6 @@ class ProductionSettingsCheckTest {
     final String compose = Files.readString(Path.of("../build-logic/deploy/compose.prod.yml"));
     final List<String> wanted = new ArrayList<>(REQUIRED);
     wanted.add("TRELLIS_KAFKA_BOOTSTRAP");
-    // ProductionMailGuard asks for these.
-    wanted.addAll(List.of("TRELLIS_SMTP_HOST", "TRELLIS_SMTP_USERNAME", "TRELLIS_SMTP_PASSWORD"));
     wanted.add("TRELLIS_INTERNAL_KEY");
     for (final String variable : wanted) {
       final boolean named =

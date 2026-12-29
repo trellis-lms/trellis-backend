@@ -7,6 +7,7 @@ import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.support.MailServers;
 import io.trellis.identity.application.support.PasswordResetMails;
 import io.trellis.identity.application.support.VerificationLinks;
 import io.trellis.identity.domain.user.EmailAddress;
@@ -30,6 +31,7 @@ public class ResendVerificationUseCase {
   private final VerificationLinks verificationLinks;
   private final PasswordResetMails passwordResetMails;
   private final AuthMethodSettingsRepository authMethodSettings;
+  private final MailServers mailServers;
 
   @Audited(
       action = IdentityAuditActions.RESEND_VERIFICATION,
@@ -40,6 +42,7 @@ public class ResendVerificationUseCase {
     if (!authMethodSettings.currentMethods().password()) {
       throw IdentityErrors.authMethodDisabled();
     }
+    mailServers.requireAvailable();
     final EmailAddress address = EmailAddress.of(email);
     // Lock the row before looking for the password: a second registration may be removing it.
     userRepository

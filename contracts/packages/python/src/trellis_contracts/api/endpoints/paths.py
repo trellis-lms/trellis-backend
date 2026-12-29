@@ -19,6 +19,14 @@ class AdminFeedbackPaths:
     CHANGE_FEEDBACK_STATE: Final = "/api/admin/feedback/{id}/state"
 
 
+class AdminMailSettingsPaths:
+    """Paths of the ``admin-mail-settings`` operations."""
+
+    GET_MAIL_SETTINGS: Final = "/api/admin/mail-settings"
+    SAVE_MAIL_SETTINGS: Final = "/api/admin/mail-settings"
+    TEST_MAIL_SETTINGS: Final = "/api/admin/mail-settings/test"
+
+
 class AppConfigPaths:
     """Paths of the ``app-config`` operations."""
 

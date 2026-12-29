@@ -4,6 +4,7 @@ import io.trellis.app.config.FeatureFlags;
 import io.trellis.assessment.api.StudentResultHome;
 import io.trellis.assessment.api.TeacherExamHome;
 import io.trellis.identity.application.port.AuthProviderReadiness;
+import io.trellis.identity.application.port.DevelopmentMailServer;
 import io.trellis.identity.application.port.IdentityMailDelivery;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.platform.security.audit.SecurityEventRecorder;
@@ -53,7 +54,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
       FeatureFlags.class,
       TeacherExamHome.class,
       StudentResultHome.class,
-      AuthProviderReadiness.class
+      AuthProviderReadiness.class,
+      DevelopmentMailServer.class
     })
 public @interface SecurityTestContext {
   String INTERNAL_KEY = "shared-test-internal-key";

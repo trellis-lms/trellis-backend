@@ -33,6 +33,9 @@ public final class IdentityAuditActions {
   public static final String PASSWORD_REPLACED = "identity.password-replaced";
   public static final String SESSION_REVOKED = "identity.session.revoked";
   public static final String SESSIONS_REVOKED = "identity.sessions.revoked";
+  public static final String MAIL_SETTINGS_AGGREGATE_TYPE = "MailSettings";
+  public static final String MAIL_SETTINGS_UPDATED = "identity.mail-settings.updated";
+  public static final String MAIL_SETTINGS_TESTED = "identity.mail-settings.tested";
   public static final String FEEDBACK_AGGREGATE_TYPE = "Feedback";
   public static final String FEEDBACK_STATE_CHANGED = "identity.feedback.state-changed";
 }

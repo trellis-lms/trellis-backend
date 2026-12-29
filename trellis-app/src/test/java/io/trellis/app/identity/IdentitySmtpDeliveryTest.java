@@ -10,6 +10,14 @@ import io.trellis.app.support.IdentityRegistrationFixtures;
 import io.trellis.app.support.MailWorkerFixture;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.identity.IdentityProperties;
+import io.trellis.identity.MailServerProperties;
+import io.trellis.identity.domain.mail.MailSecurity;
+import io.trellis.identity.domain.mail.MailServer;
+import io.trellis.identity.domain.mail.MailTestOutcome;
+import io.trellis.identity.infrastructure.client.GuardedMailServerPolicy;
+import io.trellis.identity.infrastructure.client.MailSenderFactory;
+import io.trellis.identity.infrastructure.client.OutgoingMail;
+import io.trellis.identity.infrastructure.client.SmtpMailServerGateway;
 import io.trellis.identity.infrastructure.client.SmtpUserMailSender;
 import io.trellis.identity.infrastructure.persistence.mail.IdentityMailJobRepository;
 import io.trellis.identity.infrastructure.persistence.mail.IdentityMailJobStatus;
@@ -31,10 +39,9 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Properties;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManagerFactory;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
@@ -43,13 +50,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
-import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.core.env.MapPropertySource;
-import org.springframework.core.env.StandardEnvironment;
 import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
@@ -57,8 +58,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The real sender with the production SMTP settings, against a mail catcher that demands STARTTLS
- * and a password, and against servers that misbehave.
+ * The real sender with the production SMTP rules, against a mail catcher that demands STARTTLS and
+ * a password, and against servers that misbehave.
  */
 @SecurityTestContext
 @RequiredArgsConstructor
@@ -228,36 +229,53 @@ class IdentitySmtpDeliveryTest {
   }
 
   private SmtpUserMailSender catcher() {
-    val mail = mail(MAILPIT.getMappedPort(SMTP_PORT));
-    mail.setHost(MAILPIT.getHost());
-    return new SmtpUserMailSender(mail, identity);
+    return senderFor(MAILPIT.getHost(), MAILPIT.getMappedPort(SMTP_PORT), PASSWORD);
   }
 
   private SmtpUserMailSender sender(final int port) {
-    return new SmtpUserMailSender(mail(port), identity);
+    return senderFor("localhost", port, PASSWORD);
   }
 
-  private static JavaMailSenderImpl mail(final int port) {
-    val environment = new StandardEnvironment();
-    environment
-        .getPropertySources()
-        .addFirst(new MapPropertySource("profile", Map.of("spring.profiles.active", "prod")));
-    ConfigDataEnvironmentPostProcessor.applyTo(environment);
-    val properties = new Properties();
-    properties.putAll(
-        Binder.get(environment)
-            .bind("spring.mail.properties", Bindable.mapOf(String.class, String.class))
-            .get());
-    // The only departure from production: trust the certificate made for this run.
-    properties.put("mail.smtp.ssl.socketFactory", trustingTheTestCertificate.getSocketFactory());
+  private SmtpUserMailSender senderFor(final String host, final int port, final String password) {
+    val mail =
+        factory(trustingTheTestCertificate.getSocketFactory()).sender(server(host, port, password));
+    return new SmtpUserMailSender(
+        () -> new OutgoingMail.Current(mail, "Trellis", "no-reply@example.test"), identity);
+  }
 
-    val mail = new JavaMailSenderImpl();
-    mail.setHost("localhost");
-    mail.setPort(port);
-    mail.setUsername(USER);
-    mail.setPassword(PASSWORD);
-    mail.setJavaMailProperties(properties);
-    return mail;
+  /** The production rules but for the address and port, which are the catcher's. */
+  private static MailSenderFactory factory(final SSLSocketFactory trust) {
+    val rules = new MailServerProperties(true, false, "", 1025, "no-reply@example.test");
+    return new MailSenderFactory(rules, new GuardedMailServerPolicy(rules), trust);
+  }
+
+  private static MailServer server(final String host, final int port, final String password) {
+    return new MailServer(
+        host, port, MailSecurity.STARTTLS, USER, password, "Trellis", "no-reply@example.test");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "true,fixture-only,SENT",
+    "true,wrong,SIGN_IN_REFUSED",
+    "false,fixture-only,CERTIFICATE"
+  })
+  void aTestMailSaysWhatWentWrong(
+      final boolean trusted, final String password, final MailTestOutcome expected) {
+    // Given
+    val gateway =
+        new SmtpMailServerGateway(
+            factory(trusted ? trustingTheTestCertificate.getSocketFactory() : null));
+
+    // When
+    val outcome =
+        gateway.sendTest(
+            server("localhost", MAILPIT.getMappedPort(SMTP_PORT), password),
+            "admin@example.test",
+            Locale.ENGLISH);
+
+    // Then
+    assertEquals(expected, outcome);
   }
 
   private static void answerWithoutStartTls(final ServerSocket server, final List<String> heard) {

@@ -78,16 +78,15 @@ class ConfigurationProfilesTest {
   }
 
   @Test
-  void productionMailNeedsTlsAndNeverWaitsForeverOnTheServer() {
+  void productionKeepsTheMailServerRulesStrict() {
     // When
     val environment = environment("prod");
 
     // Then
-    val smtp = "spring.mail.properties.mail.smtp.";
-    assertEquals("true", environment.getProperty(smtp + "starttls.required"));
-    for (val timeout : List.of("connectiontimeout", "timeout", "writetimeout")) {
-      assertTrue(environment.getProperty(smtp + timeout, Integer.class, 0) > 0, timeout);
+    for (val allowance : List.of("allow-local-server", "allow-plaintext")) {
+      assertEquals("false", environment.getProperty("trellis.identity.mail." + allowance));
     }
+    assertEquals("", environment.getProperty("trellis.identity.mail.development-host"));
   }
 
   @ParameterizedTest

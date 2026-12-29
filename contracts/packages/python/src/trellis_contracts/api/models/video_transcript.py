@@ -18,7 +18,7 @@ class FailureCode(StrEnum):
     ENGINE_ERROR = "ENGINE_ERROR"
 
 
-class Outcome1(StrEnum):
+class Outcome2(StrEnum):
     READY = "READY"
     FAILED = "FAILED"
 
@@ -212,7 +212,7 @@ class RecordTranscriptResultRequest(BaseModel):
     attempt: int
     available_languages: Annotated[list[str] | None, Field(alias="availableLanguages")] = None
     failure_code: Annotated[FailureCode1 | None, Field(alias="failureCode")] = None
-    outcome: Outcome1
+    outcome: Outcome2
     segments: list[SegmentRequest] | None = None
     source: Source7 | None = None
     sources_changed_at: Annotated[AwareDatetime | None, Field(alias="sourcesChangedAt")] = None
@@ -227,7 +227,7 @@ class RecordTranslationResultRequest(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode2 | None, Field(alias="failureCode")] = None
-    outcome: Outcome1
+    outcome: Outcome2
     segments: list[SegmentRequest] | None = None
     words: list[TranslationWordRequest] | None = None
 
@@ -299,7 +299,7 @@ class RecordReadingResultRequest(BaseModel):
     engine_version: Annotated[int | None, Field(alias="engineVersion")] = None
     failure_code: Annotated[FailureCode | None, Field(alias="failureCode")] = None
     lines: list[ReadingLineRequest] | None = None
-    outcome: Outcome1
+    outcome: Outcome2
 
 
 class TranscriptReadingView(BaseModel):

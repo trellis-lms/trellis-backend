@@ -8,9 +8,6 @@ spring:
     change-log: classpath:db/changelog/db.changelog-dev.yaml
   kafka:
     bootstrap-servers: ${TRELLIS_KAFKA_BOOTSTRAP:localhost:19092}
-  mail:
-    host: ${TRELLIS_SMTP_HOST:localhost}
-    port: ${TRELLIS_SMTP_PORT:11025}
 springdoc:
   api-docs:
     enabled: true
@@ -57,8 +54,13 @@ trellis:
       redirect-uris: ${TRELLIS_GOOGLE_REDIRECT_URIS:http://localhost:3000/api/auth/oauth}
     verify-email-uri: ${TRELLIS_IDENTITY_VERIFY_EMAIL_URI:http://localhost:13000/verify-email}
     web-uri: ${TRELLIS_IDENTITY_WEB_URI:http://localhost:13000}
-    mail-from: ${TRELLIS_IDENTITY_MAIL_FROM:no-reply@example.test}
     mail:
+      # The local mail catcher (Mailpit): plain SMTP, no sign-in. A setting saved in the admin
+      # screens takes its place.
+      allow-local-server: true
+      allow-plaintext: true
+      development-host: ${TRELLIS_DEV_SMTP_HOST:localhost}
+      development-port: ${TRELLIS_DEV_SMTP_PORT:11025}
       encryption-key: ${TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
       worker-enabled: true
   pagination:

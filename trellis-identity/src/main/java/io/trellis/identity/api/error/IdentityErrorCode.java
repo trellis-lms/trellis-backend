@@ -32,6 +32,16 @@ public enum IdentityErrorCode implements ErrorCode {
   /** If-Match is not a version ETag of this API. */
   FEEDBACK_INVALID_PRECONDITION(
       ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
+  MAIL_NOT_AVAILABLE(ErrorCategory.UNAVAILABLE, "Email is not set up"),
+  MAIL_SETTINGS_VERSION_MISMATCH(
+      ErrorCategory.PRECONDITION_FAILED, "Mail settings were changed by someone else"),
+  MAIL_SETTINGS_INVALID_PRECONDITION(
+      ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
+  MAIL_HOST_NOT_ALLOWED(ErrorCategory.VALIDATION, "Mail server host is not allowed"),
+  MAIL_HOST_UNRESOLVED(ErrorCategory.VALIDATION, "Mail server host was not found"),
+  MAIL_PORT_NOT_ALLOWED(ErrorCategory.VALIDATION, "Mail server port is not allowed"),
+  MAIL_USERNAME_REQUIRED(ErrorCategory.VALIDATION, "Mail server user name is required"),
+  MAIL_PASSWORD_REQUIRED(ErrorCategory.VALIDATION, "Mail server password is required"),
   GUIDE_KEY_INVALID(ErrorCategory.VALIDATION, "Invalid guide key"),
   GUIDE_LIMIT_REACHED(ErrorCategory.CONFLICT, "Too many stored guides"),
   INVALID_EXPIRY(ErrorCategory.VALIDATION, "Invalid expiry"),
