@@ -8,7 +8,8 @@ import java.util.List;
 
 /**
  * An account with its security summary. {@code lastSignInAt} is null for an account that never
- * signed in; {@code globalRoles} are the names of its unexpired global role grants.
+ * signed in; {@code globalRoles} are the names of its unexpired global role grants; {@code
+ * emergencyAccount} marks a recovery account that administrators cannot act on.
  */
 public record AdminUserDetailView(
     @NotNull String id,
@@ -21,4 +22,5 @@ public record AdminUserDetailView(
     @NotNull Instant updatedAt,
     Instant lastSignInAt,
     @NotNull long activeSessionCount,
-    @NotNull List<String> globalRoles) {}
+    @NotNull List<String> globalRoles,
+    @NotNull boolean emergencyAccount) {}

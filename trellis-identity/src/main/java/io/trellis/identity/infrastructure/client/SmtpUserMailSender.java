@@ -63,6 +63,12 @@ public class SmtpUserMailSender implements IdentityMailDelivery {
         IdentityMailContent.accountExists(locale, displayName, googleOnly, webPage(SIGN_IN_PAGE)));
   }
 
+  @Override
+  public void sendPasswordSetNotice(
+      final String email, final String displayName, final String noticeToken, final Locale locale) {
+    send(email, IdentityMailContent.passwordSet(locale, displayName, webPage(SIGN_IN_PAGE)));
+  }
+
   private URI webPage(final String page) {
     return UriComponentsBuilder.fromUri(properties.webUri()).pathSegment(page).build().toUri();
   }

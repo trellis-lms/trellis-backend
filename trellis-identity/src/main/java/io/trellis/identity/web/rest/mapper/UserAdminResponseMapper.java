@@ -43,7 +43,8 @@ public final class UserAdminResponseMapper {
         user.updatedAt(),
         user.lastSignInAt(),
         user.activeSessionCount(),
-        user.globalRoles());
+        user.globalRoles(),
+        user.emergencyAccount());
   }
 
   public static AdminUserSessionView toAdminUserSessionView(final AdminUserSession session) {

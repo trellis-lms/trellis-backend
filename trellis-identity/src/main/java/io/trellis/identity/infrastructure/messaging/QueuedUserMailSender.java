@@ -62,6 +62,15 @@ public class QueuedUserMailSender implements UserMailSender {
         tokens.hash(noticeToken));
   }
 
+  @Override
+  public void sendPasswordSetNotice(
+      final String email, final String displayName, final String noticeToken, final Locale locale) {
+    enqueue(
+        new IdentityMail(
+            IdentityMailKind.PASSWORD_SET, email, displayName, noticeToken, locale.toLanguageTag()),
+        tokens.hash(noticeToken));
+  }
+
   private String codeHash(final String email, final String code) {
     return tokens.hash(EmailAddress.of(email).value() + SCOPE_SEPARATOR + code);
   }

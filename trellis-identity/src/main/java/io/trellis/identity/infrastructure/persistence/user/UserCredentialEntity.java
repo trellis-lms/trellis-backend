@@ -35,6 +35,9 @@ public class UserCredentialEntity implements Persistable<Long> {
   @Column(name = "password_changed_at", nullable = false)
   private Instant passwordChangedAt;
 
+  @Column(name = "must_change", nullable = false)
+  private boolean mustChange;
+
   @Override
   public Long getId() {
     return userId;

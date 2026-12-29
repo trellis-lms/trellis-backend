@@ -63,6 +63,9 @@ public interface UserRepository {
   /** Sets the password, creating the credential of an account that has none. */
   void changePassword(Long userId, String passwordHash, Instant changedAt);
 
+  /** Like {@link #changePassword}, for a password the account's owner must replace at sign-in. */
+  void setTemporaryPassword(Long userId, String passwordHash, Instant changedAt);
+
   /**
    * Stores a new hash of the same password, only while {@code currentHash} is still the stored one,
    * so a concurrent password change wins. The password change time is left alone.

@@ -27,4 +27,10 @@ public interface UserMailSender {
    */
   void sendAccountExistsNotice(
       String email, String displayName, boolean googleOnly, String noticeToken, Locale locale);
+
+  /**
+   * Tells the owner of an account that an administrator set its password. Carries no password;
+   * {@code noticeToken} is never mailed and only ties the queued mail to its row.
+   */
+  void sendPasswordSetNotice(String email, String displayName, String noticeToken, Locale locale);
 }

@@ -40,6 +40,22 @@ public class UserAdminApi {
     return post(port, bearer, USERS + "/" + userId + "/restore", key, body);
   }
 
+  public HttpResponse<String> setPassword(
+      final int port,
+      final String bearer,
+      final Long userId,
+      final String key,
+      final String newPassword,
+      final String reason)
+      throws Exception {
+    return post(
+        port,
+        bearer,
+        USERS + "/" + userId + "/password",
+        key,
+        Map.of("newPassword", newPassword, "reason", reason));
+  }
+
   public HttpResponse<String> revokeSession(
       final int port,
       final String bearer,

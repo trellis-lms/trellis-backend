@@ -11,6 +11,7 @@ public final class IdentityAuditActions {
   public static final String LOGIN = "identity.login";
   public static final String REGISTER = "identity.register";
   public static final String USER_PROVISIONED = "identity.user-provisioned";
+  public static final String FIRST_ACCOUNT_CREATED = "identity.first-account-created";
   public static final String IDENTITY_LINKED = "identity.identity-linked";
   public static final String VERIFY_EMAIL = "identity.verify-email";
   public static final String REFRESH = "identity.refresh";
@@ -28,6 +29,8 @@ public final class IdentityAuditActions {
   public static final String AUTH_METHODS_UPDATED = "auth.methods.updated";
   public static final String USER_SUSPENDED = "identity.user.suspended";
   public static final String USER_RESTORED = "identity.user.restored";
+  public static final String USER_PASSWORD_SET = "identity.user.password-set";
+  public static final String PASSWORD_REPLACED = "identity.password-replaced";
   public static final String SESSION_REVOKED = "identity.session.revoked";
   public static final String SESSIONS_REVOKED = "identity.sessions.revoked";
   public static final String FEEDBACK_AGGREGATE_TYPE = "Feedback";

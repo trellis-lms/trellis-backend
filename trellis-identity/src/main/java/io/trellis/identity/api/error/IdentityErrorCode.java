@@ -47,7 +47,11 @@ public enum IdentityErrorCode implements ErrorCode {
   ACCOUNT_PROTECTED(ErrorCategory.FORBIDDEN, "Account is protected"),
   SELF_SUSPEND(ErrorCategory.CONFLICT, "Own account cannot be suspended"),
   USER_ALREADY_DISABLED(ErrorCategory.CONFLICT, "User already suspended"),
-  USER_NOT_DISABLED(ErrorCategory.CONFLICT, "User is not suspended");
+  USER_NOT_DISABLED(ErrorCategory.CONFLICT, "User is not suspended"),
+  SELF_PASSWORD_SET(ErrorCategory.CONFLICT, "Own password cannot be set here"),
+  PASSWORD_NOT_SUPPORTED(ErrorCategory.CONFLICT, "Account has no password sign-in"),
+  PASSWORD_CHANGE_REQUIRED(ErrorCategory.FORBIDDEN, "A new password is required"),
+  PASSWORD_UNCHANGED(ErrorCategory.VALIDATION, "Password was not changed");
 
   private final ErrorCategory category;
   private final String title;

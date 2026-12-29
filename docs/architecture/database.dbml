@@ -243,8 +243,10 @@ Table user_credential {
   user_id bigint [pk, not null]
   password_hash varchar(100) [not null]
   password_changed_at timestamptz [not null]
+  must_change boolean [not null, default: false]
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/identity/001-user.sql
+identity-026: must_change marks a password somebody else chose (an administrator or the setup job); it opens no session until its owner replaces it.
 One row per principal that can own data or hold a grant (ADR 0013): a native account, an external (OIDC) user, or a service. type: USER is a person, SERVICE is an automated program (the same two values as user_identity.kind). email is the native login id and the target of every sign-in lookup, hence unique; it is NULL for a principal that has no native login (an external account keeps its provider email on user_identity only, so an equal email never collides with or links to a native account). status gates sign-in. The table is plural because "user" is reserved in PostgreSQL. The local sign-in credential (the password hash today; lockout and MFA data later) shares the user's primary key in its own table, user_credential, so reading a user never carries it (ADR 0004: shared PK with explicit new-state tracking). The credential's primary key is the user's id; no foreign keys, as everywhere (ADR 0004): relations are named by id. Sequence increment stays 1 because native defaults and Hibernate share it (ADR 0004).
 '''
 }
@@ -343,8 +345,8 @@ Table user_admin_action {
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/identity/012-user-admin-action.sql
-Permanent record of what an administrator did to an account (suspend, restore, end one session or all of them) and why. audit_event has no payload column, so the reason the action requires cannot live there; every action also writes the usual audit_event row, which says who and when. user_id is the id of a users row and session_id the id of a session that the purge may already have deleted (no foreign keys, ADR 0004; accounts are disabled, never deleted). actor_type and actor_id echo the audit row, because a person can lose an account while history stays. The index serves the per-account history in id order.
-CONSTRAINT ck_user_admin_action_action CHECK (action IN ('SUSPENDED', 'RESTORED', 'SESSION_REVOKED', 'SESSIONS_REVOKED'))
+Permanent record of what an administrator did to an account (suspend, restore, end one session or all of them, set a temporary password) and why. audit_event has no payload column, so the reason the action requires cannot live there; every action also writes the usual audit_event row, which says who and when. user_id is the id of a users row and session_id the id of a session that the purge may already have deleted (no foreign keys, ADR 0004; accounts are disabled, never deleted). actor_type and actor_id echo the audit row, because a person can lose an account while history stays. The index serves the per-account history in id order.
+CONSTRAINT ck_user_admin_action_action CHECK (action IN ('SUSPENDED', 'RESTORED', 'SESSION_REVOKED', 'SESSIONS_REVOKED', 'PASSWORD_SET'))
 CONSTRAINT ck_user_admin_action_session CHECK ((session_id IS NOT NULL) = (action = 'SESSION_REVOKED'))
 CONSTRAINT ck_user_admin_action_reason CHECK (length(btrim(reason)) > 0)
 INDEX ix_user_admin_action_user: (user_id, id)
@@ -367,7 +369,7 @@ Table user_action_token {
 Source: trellis-app/src/main/resources/db/changelog/schema/identity/003-user-action-token.sql
 Single-use email verification and password reset tokens; only the hash is stored and consumed_at makes a replay a no-op. Issuing a token retires the outstanding one of the same kind under a user row lock; the partial unique index is the database backstop for that rule, so a code path that skips the lock fails instead of leaving two live links. user_id is the id of a users row (no foreign key, ADR 0004).
 CONSTRAINT uq_user_action_token_hash UNIQUE (token_hash)
-CONSTRAINT ck_user_action_token_type CHECK (token_type IN ('VERIFY_EMAIL', 'RESET_PASSWORD', 'ACCOUNT_EXISTS_NOTICE'))
+CONSTRAINT ck_user_action_token_type CHECK (token_type IN ('VERIFY_EMAIL', 'RESET_PASSWORD', 'ACCOUNT_EXISTS_NOTICE', 'PASSWORD_SET_NOTICE'))
 INDEX uq_user_action_token_outstanding: (user_id, token_type) WHERE consumed_at IS NULL
 '''
 }

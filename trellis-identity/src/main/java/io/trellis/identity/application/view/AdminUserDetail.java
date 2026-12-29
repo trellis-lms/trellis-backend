@@ -11,6 +11,7 @@ import java.util.List;
  * @param lastSignInAt the start of the newest session ever opened, null when none was
  * @param activeSessionCount live sessions that can still refresh
  * @param globalRoles names of the unexpired roles granted at the global scope, sorted
+ * @param emergencyAccount a recovery account, which administrators cannot act on
  */
 public record AdminUserDetail(
     Long id,
@@ -23,4 +24,5 @@ public record AdminUserDetail(
     Instant updatedAt,
     Instant lastSignInAt,
     long activeSessionCount,
-    List<String> globalRoles) {}
+    List<String> globalRoles,
+    boolean emergencyAccount) {}

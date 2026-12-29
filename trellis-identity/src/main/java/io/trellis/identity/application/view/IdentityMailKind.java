@@ -7,5 +7,6 @@ public enum IdentityMailKind {
   /** A reset code sent because an address still waiting for confirmation was registered again. */
   FINISH_SIGN_UP,
   ACCOUNT_EXISTS,
-  ACCOUNT_EXISTS_GOOGLE
+  ACCOUNT_EXISTS_GOOGLE,
+  PASSWORD_SET
 }

@@ -22,6 +22,9 @@ public final class IdentityPermissions {
   /** Suspend and restore accounts and end their sessions. */
   public static final String USER_MANAGE = "user:manage";
 
+  /** Give another account a temporary password, which its owner must replace at sign-in. */
+  public static final String USER_SET_PASSWORD = "user:set-password";
+
   /** Read what people sent as feedback, with who sent it, and mark its state. */
   public static final String FEEDBACK_MANAGE = "feedback:manage";
 

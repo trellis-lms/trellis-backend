@@ -81,3 +81,8 @@ Native action emails now enqueue encrypted durable jobs atomically and are sent 
 business transaction. JWT identity has issuer/type provenance. Native bearer resolves users
 against the users table. Identity changes now have transactional mutation audit and separate
 security outcome records.
+
+A password somebody else chose (an administrator with `user:set-password`, or the setup job that
+creates a new server's first accounts) is temporary: it opens no session by any way, and its owner
+replaces it through `POST /api/auth/temporary-password`, under the sign-in quota. An administrator
+cannot set their own password or that of a recovery, service or external account.

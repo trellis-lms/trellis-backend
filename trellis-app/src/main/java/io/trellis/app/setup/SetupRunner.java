@@ -31,6 +31,7 @@ class SetupRunner implements ApplicationRunner {
   private static final long ADMIN_TIMEOUT_SECONDS = 30;
 
   private final SetupProperties properties;
+  private final FirstAccounts firstAccounts;
   private final S3Properties s3;
   private final KafkaProperties kafka;
   private final TopicResolver topics;
@@ -63,6 +64,11 @@ class SetupRunner implements ApplicationRunner {
               .addKeyValue("refused", refused)
               .log("Setup: the storage refused these bucket rules; configure them on the provider");
         }
+      }
+      if (!firstAccounts.create()) {
+        log.error(
+            "Setup failed: a first account needs a temporary password of 8 to 128 characters");
+        return 1;
       }
       log.info("Setup finished");
       return 0;

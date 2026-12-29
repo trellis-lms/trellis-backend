@@ -155,7 +155,13 @@ public class JpaUserRepository implements UserRepository {
   @Override
   public void changePassword(
       final Long userId, final String passwordHash, final Instant changedAt) {
-    credentials.changePassword(userId, passwordHash, changedAt);
+    credentials.changePassword(userId, passwordHash, changedAt, false);
+  }
+
+  @Override
+  public void setTemporaryPassword(
+      final Long userId, final String passwordHash, final Instant changedAt) {
+    credentials.changePassword(userId, passwordHash, changedAt, true);
   }
 
   @Override
@@ -172,7 +178,8 @@ public class JpaUserRepository implements UserRepository {
                 new UserCredentials(
                     UserEntities.toDomain(user),
                     credential.getPasswordHash(),
-                    credential.getPasswordChangedAt()));
+                    credential.getPasswordChangedAt(),
+                    credential.isMustChange()));
   }
 
   private Optional<UserActionToken> toActionToken(final UserActionTokenEntity token) {

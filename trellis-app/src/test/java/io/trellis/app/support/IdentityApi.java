@@ -52,6 +52,13 @@ public class IdentityApi {
     return post(port, "/reset-password", new PasswordReset(email, code, password));
   }
 
+  public HttpResponse<String> temporaryPassword(
+      final int port, final String email, final String currentPassword, final String newPassword)
+      throws Exception {
+    return post(
+        port, "/temporary-password", new TemporaryPassword(email, currentPassword, newPassword));
+  }
+
   public HttpResponse<String> verifyEmail(final int port, final String token) throws Exception {
     return post(port, "/verify-email", new Verification(token));
   }
@@ -84,4 +91,6 @@ public class IdentityApi {
   private record PasswordReset(String email, String code, String newPassword) {}
 
   private record Verification(String token) {}
+
+  private record TemporaryPassword(String email, String currentPassword, String newPassword) {}
 }

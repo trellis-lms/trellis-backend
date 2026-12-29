@@ -32,6 +32,17 @@ trellis:
     create-kafka-topics: ${TRELLIS_SETUP_KAFKA_TOPICS:false}
     topics: notification.published,video.transcript.requested,video.transcript.translation.requested,video.transcript.readings.requested,review.word-saved,video.public.sort-requested,video.public.availability-requested,identity.session.replaced,notification.inbox-delivery.requested,assessment.practice-run.recorded
     create-s3-bucket: ${TRELLIS_SETUP_S3_BUCKET:false}
+    # The accounts a new server starts with; a blank address skips one. Kept outside git.
+    first-accounts:
+      admin:
+        email: ${TRELLIS_FIRST_ADMIN_EMAIL:}
+        password: ${TRELLIS_FIRST_ADMIN_PASSWORD:}
+      teacher:
+        email: ${TRELLIS_FIRST_TEACHER_EMAIL:}
+        password: ${TRELLIS_FIRST_TEACHER_PASSWORD:}
+      student:
+        email: ${TRELLIS_FIRST_STUDENT_EMAIL:}
+        password: ${TRELLIS_FIRST_STUDENT_PASSWORD:}
   features:
     notification-search:
       enabled: false
