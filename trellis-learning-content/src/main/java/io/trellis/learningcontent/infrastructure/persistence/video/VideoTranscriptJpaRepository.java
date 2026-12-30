@@ -82,7 +82,8 @@ public interface VideoTranscriptJpaRepository extends JpaRepository<VideoTranscr
                  attempt = :attempt,
                  caption_source = :captionSource,
                  available_languages = string_to_array(CAST(:availableLanguages AS text), ','),
-                 sources_changed_at = :sourcesChangedAt
+                 sources_changed_at = :sourcesChangedAt,
+                 fallback_transcript_id = :fallbackTranscriptId
            WHERE id = :id
              AND version = :expectedVersion
           """,
@@ -103,7 +104,8 @@ public interface VideoTranscriptJpaRepository extends JpaRepository<VideoTranscr
       @Param("expectedVersion") long expectedVersion,
       @Param("captionSource") String captionSource,
       @Param("availableLanguages") String availableLanguages,
-      @Param("sourcesChangedAt") Instant sourcesChangedAt);
+      @Param("sourcesChangedAt") Instant sourcesChangedAt,
+      @Param("fallbackTranscriptId") Long fallbackTranscriptId);
 
   @Query(
       value =

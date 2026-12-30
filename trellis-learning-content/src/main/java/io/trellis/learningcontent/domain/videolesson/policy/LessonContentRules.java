@@ -172,12 +172,12 @@ public final class LessonContentRules {
         INVALID,
         "videoId must be a YouTube video id");
     violations.check(
-        LanguageCode.isSupported(content.language()),
+        LanguageCode.isKept(content.language()),
         FIELD_LANGUAGE,
         UNSUPPORTED,
         "language is not supported");
     violations.check(
-        content.convertedFrom() == null || LanguageCode.isSupported(content.convertedFrom()),
+        content.convertedFrom() == null || LanguageCode.isKept(content.convertedFrom()),
         FIELD_CONVERTED_FROM,
         UNSUPPORTED,
         "convertedFrom is not a supported language");

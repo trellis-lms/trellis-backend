@@ -46,7 +46,7 @@ final class LibraryVideoRules {
         VideoValidationCodes.OUT_OF_RANGE,
         "durationSeconds is out of range");
     violations.check(
-        language == null || LanguageCode.isSupported(language),
+        language == null || LanguageCode.isKept(language),
         prefix + "language",
         VideoValidationCodes.UNSUPPORTED,
         "language is not a supported language tag");

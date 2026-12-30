@@ -170,6 +170,8 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/036-review-card-video-titles.sql
   - include:
       file: db/changelog/schema/learning-content/037-translation-provider.sql
+  - include:
+      file: db/changelog/schema/learning-content/038-transcript-fallback.sql
   # Assessment (ADR 0015).
   - include:
       file: db/changelog/schema/assessment/001-question-bank.sql

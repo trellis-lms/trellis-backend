@@ -39,6 +39,8 @@ import java.util.Set;
  *     when the transcript is requested again, so a repeated answer still names the current attempt
  * @param sourcesChangedAt for a failure, when the caption sources the worker followed last changed;
  *     null when the worker did not say
+ * @param fallbackTranscriptId the transcript of the video's own captions, when the asked language
+ *     is not among them; null otherwise
  */
 public record VideoTranscript(
     Long id,
@@ -58,7 +60,8 @@ public record VideoTranscript(
     int attempt,
     CaptionSource captionSource,
     List<String> availableLanguages,
-    Instant sourcesChangedAt) {
+    Instant sourcesChangedAt,
+    Long fallbackTranscriptId) {
   public static final String AGGREGATE_TYPE = "VideoTranscript";
   private static final long FIRST_VERSION = 1;
 
@@ -161,7 +164,9 @@ public record VideoTranscript(
    * what counts is the policy it followed, and only without that the time the failure landed.
    */
   public boolean failedBefore(final Instant changedAt) {
-    if (status != TranscriptStatus.FAILED || FINAL_FAILURES.contains(failureCode)) {
+    if (status != TranscriptStatus.FAILED
+        || FINAL_FAILURES.contains(failureCode)
+        || fallbackTranscriptId != null) {
       return false;
     }
     final Instant followed = sourcesChangedAt == null ? completedAt : sourcesChangedAt;
@@ -202,6 +207,7 @@ public record VideoTranscript(
         attempt + 1,
         null,
         List.of(),
+        null,
         null);
   }
 
@@ -213,6 +219,22 @@ public record VideoTranscript(
       final CaptionSource source,
       final Instant now) {
     require(isPending(), "Only a pending transcript can be completed");
+    return supply(reportedVideo, reportedTrack, reportedSegments, reportedTranslation, source, now);
+  }
+
+  /**
+   * Fills a transcript that has no captions yet with captions of its language, whether it was asked
+   * for and is still pending or failed earlier. The worker may bring them while answering a request
+   * for another language of the same video.
+   */
+  public VideoTranscript supply(
+      final VideoMetadata reportedVideo,
+      final CaptionTrack reportedTrack,
+      final List<TranscriptSegment> reportedSegments,
+      final List<TranscriptSegment> reportedTranslation,
+      final CaptionSource source,
+      final Instant now) {
+    require(!isReady(), "A ready transcript is not filled again");
     // READY with an empty translation is valid: YouTube offers few translation targets and
     // rate-limits
     // that endpoint long before plain caption fetches, so the worker reports the source captions
@@ -237,6 +259,7 @@ public record VideoTranscript(
         attempt,
         source,
         List.of(),
+        null,
         null);
   }
 
@@ -267,7 +290,40 @@ public record VideoTranscript(
         attempt,
         source,
         reportedLanguages,
-        followedSourcesChangedAt);
+        followedSourcesChangedAt,
+        null);
+  }
+
+  /**
+   * Ends a request whose language the video has no captions in, naming the transcript of the
+   * captions it does have.
+   */
+  public VideoTranscript fallBackTo(
+      final VideoTranscript captions,
+      final VideoMetadata reportedVideo,
+      final CaptionSource source,
+      final Instant now) {
+    require(isPending(), "Only a pending transcript can fail");
+    return new VideoTranscript(
+        id,
+        videoSourceId,
+        videoId,
+        language,
+        translateTo,
+        TranscriptStatus.FAILED,
+        TranscriptFailureCode.LANGUAGE_UNAVAILABLE,
+        reportedVideo == null ? video : reportedVideo,
+        null,
+        List.of(),
+        List.of(),
+        requestedAt,
+        now,
+        version + 1,
+        attempt,
+        source,
+        List.of(captions.track().sourceLanguage()),
+        null,
+        captions.id());
   }
 
   private static void require(final boolean allowed, final String message) {
