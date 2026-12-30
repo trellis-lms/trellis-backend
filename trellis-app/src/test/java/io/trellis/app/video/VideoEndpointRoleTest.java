@@ -24,6 +24,7 @@ import org.springframework.http.HttpStatus;
 class VideoEndpointRoleTest {
   private static final String SOURCES = "/api/video-caption-sources";
   private static final String TRANSCRIPT = "/api/video-transcripts/1";
+  private static final String PROVIDERS = "/api/translation-providers";
 
   @LocalServerPort private int port;
 
@@ -41,6 +42,10 @@ class VideoEndpointRoleTest {
         Arguments.of("GET", SOURCES + "/policy", null),
         Arguments.of("GET", SOURCES + "/provider-keys", null),
         Arguments.of("DELETE", SOURCES + "/providers/APIFY/key", null),
+        Arguments.of("GET", PROVIDERS, null),
+        Arguments.of("GET", PROVIDERS + "/changes", null),
+        Arguments.of("GET", PROVIDERS + "/worker", null),
+        Arguments.of("DELETE", PROVIDERS + "/GEMINI/key", null),
         Arguments.of("GET", "/api/admin/videos/hidden", null));
   }
 
@@ -62,7 +67,11 @@ class VideoEndpointRoleTest {
   void isNotOpenedByTheOtherSide(final String method, final String path, final Object body)
       throws Exception {
     // Given: a worker has no administrator screen, an administrator does not answer for a worker.
-    val workerRoute = path.endsWith("/result") || path.endsWith("/policy") || path.endsWith("keys");
+    val workerRoute =
+        path.endsWith("/result")
+            || path.endsWith("/policy")
+            || path.endsWith("keys")
+            || path.endsWith("/worker");
     val outsider =
         workerRoute
             ? jwt(id(), RoleFixtures.ADMINISTRATOR_ROLE)

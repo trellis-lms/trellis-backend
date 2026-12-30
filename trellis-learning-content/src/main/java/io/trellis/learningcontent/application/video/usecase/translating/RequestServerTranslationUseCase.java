@@ -16,6 +16,7 @@ import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.mapper.TranslationRequestMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.port.TranslationRequestRepository;
+import io.trellis.learningcontent.application.video.support.TranslationBudget;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
 import io.trellis.learningcontent.application.video.support.WorkerRequestRetryPolicy;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
@@ -38,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
  * the server's later replaces it. One request per transcript and language is shared by every
  * caller. A new one, a ready one that left only a browser's translation, or a failed or stale one
  * old enough to retry, asks the worker through {@code video.transcript.translation.requested} in
- * the same transaction.
+ * the same transaction; only a queued one is counted against the daily and length limits.
  *
  * <p>Requires a signed-in caller with {@code video-study:use} and the {@code videoTranscripts}
  * release flag; each job translates a transcript once for everyone.
@@ -54,6 +55,7 @@ public class RequestServerTranslationUseCase {
   private final TranslationRequestRepository requestRepository;
   private final ValidationPipeline<RequestServerTranslationCommand> validationPipeline;
   private final WorkerRequestRetryPolicy retryPolicy;
+  private final TranslationBudget budget;
   private final OutboxWriter outboxWriter;
   private final Clock clock;
 
@@ -88,22 +90,28 @@ public class RequestServerTranslationUseCase {
     final Optional<TranslationRequest> created =
         requestRepository.createIfAbsent(TranslationRequest.pending(transcript.id(), target, now));
     if (created.isPresent()) {
+      budget.charge(ctx, transcript, now);
       requestWork(ctx, transcript, created.get());
-      return TranscriptMapper.toTranslationRequestView(created.get());
+      return view(created.get(), now);
     }
 
     final TranslationRequest existing = findExisting(transcript, target);
     final boolean leftBrowsers = existing.status() == TranscriptStatus.READY && stored.isPresent();
     if (!leftBrowsers && !retryPolicy.isDue(existing, now)) {
-      return TranscriptMapper.toTranslationRequestView(existing);
+      return view(existing, now);
     }
     final TranslationRequest retried = leftBrowsers ? existing.reopen(now) : existing.retry(now);
     if (requestRepository.updateIfVersionMatches(retried)) {
+      budget.charge(ctx, transcript, now);
       requestWork(ctx, transcript, retried);
-      return TranscriptMapper.toTranslationRequestView(retried);
+      return view(retried, now);
     }
     // Another caller queued the retry first; its event is the one the worker answers.
-    return TranscriptMapper.toTranslationRequestView(findExisting(transcript, target));
+    return view(findExisting(transcript, target), now);
+  }
+
+  private TranslationRequestView view(final TranslationRequest request, final Instant now) {
+    return TranscriptMapper.toTranslationRequestView(request, retryPolicy.retryAt(request, now));
   }
 
   private TranslationRequest findExisting(

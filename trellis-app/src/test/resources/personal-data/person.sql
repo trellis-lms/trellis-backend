@@ -82,6 +82,8 @@ VALUES (:learner, current_date, 1, now(), now());
 INSERT INTO practice_study_day (learner_id, study_date) VALUES (:learner, current_date);
 INSERT INTO video_transcript_request_usage (user_id, usage_day, requests)
 VALUES (:person, current_date, 1);
+INSERT INTO video_translation_request_usage (user_id, usage_day, requests)
+VALUES (:person, current_date, 1);
 INSERT INTO video_transcript_translation (transcript_id, target_language, engine, segments,
                                           created_at, contributed_by_learner_id)
 VALUES (900000 + :person, 'vi', 'BROWSER_ON_DEVICE', '[]', now(), :learner);

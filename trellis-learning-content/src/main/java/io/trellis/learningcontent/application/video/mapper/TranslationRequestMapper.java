@@ -9,6 +9,6 @@ public final class TranslationRequestMapper {
   public static TranslationRequestView toTranslationRequestView(
       final long transcriptId, final String targetLanguage) {
     return new TranslationRequestView(
-        String.valueOf(transcriptId), targetLanguage, TranscriptStatus.READY, null);
+        String.valueOf(transcriptId), targetLanguage, TranscriptStatus.READY, null, null);
   }
 }

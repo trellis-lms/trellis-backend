@@ -15,6 +15,7 @@ import io.trellis.learningcontent.application.video.port.TranscriptTranslationRe
 import io.trellis.learningcontent.application.video.port.TranslationRequestRepository;
 import io.trellis.learningcontent.application.video.support.TranslationRequestLoader;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
+import io.trellis.learningcontent.application.video.support.WorkerRequestRetryPolicy;
 import io.trellis.learningcontent.application.video.validation.VideoValidationCodes;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
 import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
@@ -45,6 +46,7 @@ public class RecordTranslationResultUseCase {
   private final TranscriptTranslationRepository translationRepository;
   private final ValidationPipeline<RecordTranslationResultCommand> validationPipeline;
   private final Clock clock;
+  private final WorkerRequestRetryPolicy retryPolicy;
 
   @SecurityAudited(value = SecurityAction.VIDEO_TRANSCRIPT_ACCESS, recordSuccess = false)
   @RequiresPermission(anyOf = VideoPermissions.RECORD)
@@ -60,7 +62,7 @@ public class RecordTranslationResultUseCase {
     final VideoTranscript transcript = transcriptLoader.load(id);
     final TranslationRequest current = requestLoader.load(transcript, language);
     if (!current.isPending()) {
-      return TranscriptMapper.toTranslationRequestView(current);
+      return view(current);
     }
 
     final Instant now = clock.instant();
@@ -96,9 +98,14 @@ public class RecordTranslationResultUseCase {
     }
 
     if (requestRepository.updateIfVersionMatches(next)) {
-      return TranscriptMapper.toTranslationRequestView(next);
+      return view(next);
     }
     // Lost the race to another answer or a retry: report whatever is stored now.
-    return TranscriptMapper.toTranslationRequestView(requestLoader.load(transcript, language));
+    return view(requestLoader.load(transcript, language));
+  }
+
+  private TranslationRequestView view(final TranslationRequest request) {
+    return TranscriptMapper.toTranslationRequestView(
+        request, retryPolicy.retryAt(request, clock.instant()));
   }
 }

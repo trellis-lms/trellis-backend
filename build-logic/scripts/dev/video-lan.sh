@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Starts the backend, the video-transcript and video-translation workers and the web dev server so a
 # phone on the same Wi-Fi can open the video-study feature. DEV ONLY: the keys below are throwaway
-# local values. Server translation needs TRELLIS_ANTHROPIC_API_KEY in the environment of `up`;
-# without it the translation worker still runs and answers every request NOT_CONFIGURED.
+# local values. Server translation uses the AI keys an administrator saves under Admin > AI
+# translation; without one the translation worker answers every request NOT_CONFIGURED.
 # Hosted captions (Supadata, tried first for phones and tablets) read TRELLIS_SUPADATA_API_KEY, or
 # else the one-line key file $BACKEND_DIR/supadata, bare or NAME=key (keep it out of git); without either the
 # transcript worker asks YouTube only.
@@ -129,7 +129,6 @@ start_translator() {
     log "translator already running"
     return 0
   fi
-  [[ -n "${TRELLIS_ANTHROPIC_API_KEY:-}" ]] || log "TRELLIS_ANTHROPIC_API_KEY is not set: server translations will report NOT_CONFIGURED"
   log "starting video-translation worker"
   TRELLIS_EVENTS_TRANSPORT=kafka \
   TRELLIS_KAFKA_BOOTSTRAP_SERVERS="localhost:${KAFKA_PORT}" \

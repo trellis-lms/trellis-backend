@@ -45,4 +45,10 @@ public final class VideoRateLimitPolicies {
 
   /** Writes of the caption source screen, per signed-in admin. */
   public static final String CAPTION_ADMIN = "video-caption-admin";
+
+  /** Writes of the translation provider screen, per signed-in admin. */
+  public static final String TRANSLATION_ADMIN = "video-translation-admin";
+
+  /** An admin testing a translation key, which calls the provider, per signed-in admin. */
+  public static final String TRANSLATION_TEST = "video-translation-test";
 }

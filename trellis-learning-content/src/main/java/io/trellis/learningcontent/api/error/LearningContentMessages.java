@@ -15,6 +15,17 @@ public final class LearningContentMessages {
   public static final String VIDEO_TRANSCRIPT_DAILY_LIMIT =
       "No more new video transcripts today; videos already transcribed still open";
   public static final String CAPTION_POLICY_MISSING = "The caption source policy row is missing";
+  public static final String VIDEO_TRANSLATION_DAILY_LIMIT =
+      "No more translations for you today; translations already made still open";
+  public static final String VIDEO_TRANSLATION_PLATFORM_LIMIT =
+      "No more translations on this platform today; translations already made still open";
+  public static final String VIDEO_TRANSLATION_TOO_LONG =
+      "The transcript is longer than the %s characters that are translated";
+  public static final String TRANSLATION_PROVIDER_CONFLICT =
+      "The translation providers were saved by someone else; load their version and try again";
+  public static final String TRANSLATION_PROVIDER_KEY_MISSING = "No key is saved for %s";
+  public static final String TRANSLATION_POLICY_MISSING =
+      "The translation provider policy row is missing";
 
   public static final String COURSE_CODE_INVALID = "Not a course code: %s";
   public static final String COURSE_VERSION_CONFLICT = "Course %s is at version %s, not %s";

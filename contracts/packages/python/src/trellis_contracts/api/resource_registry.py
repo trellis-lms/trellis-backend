@@ -61,6 +61,7 @@ from trellis_contracts.api.resources.review_settings import ReviewSettingsResour
 from trellis_contracts.api.resources.review_study import ReviewStudyResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
 from trellis_contracts.api.resources.security_event import SecurityEventResource
+from trellis_contracts.api.resources.translation_provider import TranslationProviderResource
 from trellis_contracts.api.resources.user_admin import UserAdminResource
 from trellis_contracts.api.resources.video_assignment import VideoAssignmentResource
 from trellis_contracts.api.resources.video_lesson import VideoLessonResource
@@ -305,6 +306,10 @@ class GeneratedResources:
     @cached_property
     def security_event(self) -> SecurityEventResource:
         return SecurityEventResource(self.http)
+
+    @cached_property
+    def translation_provider(self) -> TranslationProviderResource:
+        return TranslationProviderResource(self.http)
 
     @cached_property
     def user_admin(self) -> UserAdminResource:

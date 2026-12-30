@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -27,8 +28,10 @@ public interface VideoTranslationRequestJpaRepository
       value =
           """
           INSERT INTO video_translation_request
-                 (transcript_id, target_language, status, requested_at, version)
-          VALUES (:transcriptId, :targetLanguage, :status, :requestedAt, :version)
+                 (transcript_id, target_language, status, requested_at, version, attempts_day,
+                  attempts)
+          VALUES (:transcriptId, :targetLanguage, :status, :requestedAt, :version, :attemptsDay,
+                  :attempts)
           ON CONFLICT ON CONSTRAINT uq_video_translation_request DO NOTHING
           RETURNING id
           """,
@@ -38,7 +41,9 @@ public interface VideoTranslationRequestJpaRepository
       @Param("targetLanguage") String targetLanguage,
       @Param("status") String status,
       @Param("requestedAt") Instant requestedAt,
-      @Param("version") long version);
+      @Param("version") long version,
+      @Param("attemptsDay") LocalDate attemptsDay,
+      @Param("attempts") int attempts);
 
   @Modifying
   @Query(
@@ -49,7 +54,9 @@ public interface VideoTranslationRequestJpaRepository
                  failure_code = :failureCode,
                  requested_at = :requestedAt,
                  completed_at = :completedAt,
-                 version = :version
+                 version = :version,
+                 attempts_day = :attemptsDay,
+                 attempts = :attempts
            WHERE id = :id
              AND version = :expectedVersion
           """,
@@ -61,5 +68,7 @@ public interface VideoTranslationRequestJpaRepository
       @Param("requestedAt") Instant requestedAt,
       @Param("completedAt") Instant completedAt,
       @Param("version") long version,
-      @Param("expectedVersion") long expectedVersion);
+      @Param("expectedVersion") long expectedVersion,
+      @Param("attemptsDay") LocalDate attemptsDay,
+      @Param("attempts") int attempts);
 }

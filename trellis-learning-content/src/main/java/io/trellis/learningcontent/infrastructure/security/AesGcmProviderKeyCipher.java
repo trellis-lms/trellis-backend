@@ -1,6 +1,5 @@
 package io.trellis.learningcontent.infrastructure.security;
 
-import io.trellis.learningcontent.api.dto.CaptionProvider;
 import io.trellis.learningcontent.api.error.LearningContentMessages;
 import io.trellis.learningcontent.application.video.port.ProviderKeyCipher;
 import io.trellis.platform.security.crypto.AesGcmKeyRing;
@@ -18,7 +17,7 @@ final class AesGcmProviderKeyCipher implements ProviderKeyCipher {
   }
 
   @Override
-  public Sealed seal(final CaptionProvider provider, final long rowId, final String key) {
+  public Sealed seal(final Enum<?> provider, final long rowId, final String key) {
     try {
       final AesGcmKeyRing.Sealed sealed =
           ring.seal(
@@ -31,7 +30,7 @@ final class AesGcmProviderKeyCipher implements ProviderKeyCipher {
   }
 
   @Override
-  public String open(final CaptionProvider provider, final long rowId, final Sealed sealed) {
+  public String open(final Enum<?> provider, final long rowId, final Sealed sealed) {
     try {
       final byte[] plaintext =
           ring.open(

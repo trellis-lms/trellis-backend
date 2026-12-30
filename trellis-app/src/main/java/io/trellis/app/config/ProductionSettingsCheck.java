@@ -20,6 +20,8 @@ public final class ProductionSettingsCheck implements EnvironmentPostProcessor, 
   private static final String TRANSPORT_PROPERTY = "trellis.events.transport";
   private static final String KAFKA = "kafka";
   private static final String VIDEO_FLAG = "trellis.features.video-transcripts.enabled";
+  private static final String TRANSLATION_TEST_URL_PROPERTY =
+      "trellis.video.translation-providers.test-url";
 
   /** A property and the environment variable {@code application-prod.yml} fills it from. */
   private record Setting(String property, String variable) {}
@@ -76,6 +78,9 @@ public final class ProductionSettingsCheck implements EnvironmentPostProcessor, 
     }
     if (video && !kafka) {
       throw new IllegalStateException(AppMessages.PRODUCTION_VIDEO_NEEDS_KAFKA);
+    }
+    if (!read(environment, TRANSLATION_TEST_URL_PROPERTY).isBlank()) {
+      throw new IllegalStateException(AppMessages.PRODUCTION_TRANSLATION_TEST_URL);
     }
   }
 

@@ -9,6 +9,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -50,4 +51,10 @@ public class VideoTranslationRequestEntity {
 
   @Column(name = "version", nullable = false)
   private Long version;
+
+  @Column(name = "attempts_day", nullable = false)
+  private LocalDate attemptsDay;
+
+  @Column(name = "attempts", nullable = false)
+  private int attempts;
 }

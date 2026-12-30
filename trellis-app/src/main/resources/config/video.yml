@@ -32,7 +32,14 @@ trellis:
       # The reading engine version the deployed worker reports. Stored readings of an older one are
       # still served and are computed again when next asked for.
       engine-version: ${TRELLIS_VIDEO_READINGS_ENGINE_VERSION:1}
+    translation-providers:
+      # A fake AI provider on this machine that "Test" calls instead of the real hosts, for tests
+      # only. Production refuses to start with it set.
+      test-url: ${TRELLIS_VIDEO_TRANSLATION_TEST_URL:}
     transcript:
+      # How often a UTC day one translation may be sent to a provider, the first time included. Each
+      # one can cost money.
+      translation-attempts-per-day: ${TRELLIS_VIDEO_TRANSLATION_ATTEMPTS_PER_DAY:3}
       # How long a transcript that failed for a transient upstream reason (blocked or erroring) stays
       # failed before the next request for the same video and language queues a new attempt.
       retry-delay: ${TRELLIS_VIDEO_TRANSCRIPT_RETRY_DELAY:PT15M}

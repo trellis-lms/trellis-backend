@@ -66,6 +66,7 @@ class FeatureSwitchTest {
           "AuditSettingsController",
           "AuthController",
           "CaptionSourceController",
+          "TranslationProviderController",
           "CourseController",
           "FeedbackController",
           "HomeController",

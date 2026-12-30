@@ -344,7 +344,8 @@ class ExternalPrincipalTest {
     assertFalse(identityApi.user(profileByHeader(humanId.toString())).permissions().isEmpty());
     assertTrue(identityApi.user(withoutGrant).permissions().isEmpty());
     assertEquals(
-        List.of("caption-source-key:read", "video-transcript:record"),
+        List.of(
+            "caption-source-key:read", "translation-provider-key:read", "video-transcript:record"),
         identityApi.user(withGrant).permissions());
   }
 

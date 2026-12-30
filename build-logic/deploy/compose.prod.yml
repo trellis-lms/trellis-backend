@@ -374,9 +374,6 @@ services:
       <<: *worker-env
       TRELLIS_WORKER_NAME: video-translation
       TRELLIS_WORKER_ACCOUNT: transcript
-      TRELLIS_GEMINI_API_KEY: ${TRELLIS_GEMINI_API_KEY:-}
-      TRELLIS_ANTHROPIC_API_KEY: ${TRELLIS_ANTHROPIC_API_KEY:-}
-      TRELLIS_OPENAI_API_KEY: ${TRELLIS_OPENAI_API_KEY:-}
     volumes: ["worker-ids:/ids:ro"]
     mem_limit: 384m
     cpus: ${TRELLIS_TRANSLATION_WORKER_CPUS:-0}

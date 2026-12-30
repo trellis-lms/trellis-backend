@@ -8,12 +8,16 @@ import io.trellis.learningcontent.domain.video.policy.WorkerRequestDue;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 /**
  * A request for the server to translate one ready transcript into one language. The worker moves it
  * out of {@code PENDING} once per attempt; the translation itself is a {@link
  * TranscriptTranslation}. Every failure is transient (a provider outage, missing configuration, an
- * unusable answer), so a failed request may be asked again after the retry delay.
+ * unusable answer), so a failed request may be asked again: after the retry delay and only a few
+ * times a UTC day, because each attempt can cost money. A request nothing was spent on ({@code
+ * NOT_CONFIGURED}) may be asked again as soon as a provider is usable.
  *
  * @param id null before it is saved
  * @param failureCode set exactly when the request failed
@@ -27,7 +31,9 @@ public record TranslationRequest(
     TranslationFailureCode failureCode,
     Instant requestedAt,
     Instant completedAt,
-    long version) {
+    long version,
+    LocalDate attemptsDay,
+    int attempts) {
   public static final String AGGREGATE_TYPE = "VideoTranslationRequest";
   private static final long FIRST_VERSION = 1;
 
@@ -35,6 +41,7 @@ public record TranslationRequest(
     Checks.notNull(targetLanguage, LearningContentMessages.Fields.TARGET_LANGUAGE);
     Checks.notNull(status, LearningContentMessages.Fields.STATUS);
     Checks.notNull(requestedAt, LearningContentMessages.Fields.REQUESTED_AT);
+    Checks.notNull(attemptsDay, LearningContentMessages.Fields.REQUESTED_AT);
     if ((status == TranscriptStatus.FAILED) != (failureCode != null)) {
       throw new IllegalArgumentException(LearningContentMessages.FAILURE_CODE_MISMATCH);
     }
@@ -50,18 +57,52 @@ public record TranslationRequest(
         null,
         now,
         null,
-        FIRST_VERSION);
+        FIRST_VERSION,
+        dayOf(now),
+        1);
+  }
+
+  private static LocalDate dayOf(final Instant instant) {
+    return LocalDate.ofInstant(instant, ZoneOffset.UTC);
   }
 
   public boolean isPending() {
     return status == TranscriptStatus.PENDING;
   }
 
-  /** A failure old enough to try again, or a pending request whose event got no answer in time. */
+  /**
+   * A failure old enough to try again, or a pending request whose event got no answer in time,
+   * while today's attempts last. One that cost nothing waits only for a usable provider.
+   */
   public boolean isDue(
-      final Instant now, final Duration retryDelay, final Duration pendingTimeout) {
-    return WorkerRequestDue.isDue(
-        status, requestedAt, completedAt, now, retryDelay, pendingTimeout);
+      final Instant now,
+      final Duration retryDelay,
+      final Duration pendingTimeout,
+      final int maxAttemptsPerDay,
+      final boolean providerUsable) {
+    if (failureCode == TranslationFailureCode.NOT_CONFIGURED) {
+      return providerUsable;
+    }
+    return attemptsOn(dayOf(now)) < maxAttemptsPerDay
+        && WorkerRequestDue.isDue(
+            status, requestedAt, completedAt, now, retryDelay, pendingTimeout);
+  }
+
+  /** From when a failed request that may not be asked again yet may be; null otherwise. */
+  public Instant retryAt(
+      final Instant now, final Duration retryDelay, final int maxAttemptsPerDay) {
+    if (status != TranscriptStatus.FAILED || failureCode == TranslationFailureCode.NOT_CONFIGURED) {
+      return null;
+    }
+    final Instant earliest =
+        attemptsOn(dayOf(now)) < maxAttemptsPerDay
+            ? completedAt.plus(retryDelay)
+            : dayOf(now).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+    return earliest.isAfter(now) ? earliest : null;
+  }
+
+  private int attemptsOn(final LocalDate day) {
+    return day.equals(attemptsDay) ? attempts : 0;
   }
 
   /**
@@ -86,8 +127,23 @@ public record TranslationRequest(
   }
 
   private TranslationRequest nextAttempt(final Instant now) {
+    final LocalDate day = dayOf(now);
+    // An attempt that cost nothing is replaced, not added to.
+    final int next =
+        failureCode == TranslationFailureCode.NOT_CONFIGURED
+            ? Math.max(attemptsOn(day), 1)
+            : attemptsOn(day) + 1;
     return new TranslationRequest(
-        id, transcriptId, targetLanguage, TranscriptStatus.PENDING, null, now, null, version + 1);
+        id,
+        transcriptId,
+        targetLanguage,
+        TranscriptStatus.PENDING,
+        null,
+        now,
+        null,
+        version + 1,
+        day,
+        next);
   }
 
   public TranslationRequest complete(final Instant now) {
@@ -100,7 +156,9 @@ public record TranslationRequest(
         null,
         requestedAt,
         now,
-        version + 1);
+        version + 1,
+        attemptsDay,
+        attempts);
   }
 
   public TranslationRequest fail(final TranslationFailureCode code, final Instant now) {
@@ -114,7 +172,9 @@ public record TranslationRequest(
         code,
         requestedAt,
         now,
-        version + 1);
+        version + 1,
+        attemptsDay,
+        attempts);
   }
 
   private void requirePending() {

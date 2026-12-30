@@ -280,6 +280,26 @@ Follow [delivery, upgrade](../architecture/delivery.md#upgrade) and
 [rollback](../architecture/delivery.md#rollback). In short: dump first, stop the backend, set the tags,
 `up -d --wait`, `./smoke.sh`; to roll back set the old tags and repeat.
 
+## AI translation of subtitles
+
+An administrator enters the key of Gemini, Anthropic or OpenAI under Admin > AI translation, turns
+providers on or off, orders them and names the model. A saved key works from the next translation,
+without a restart; "Test" makes one tiny call and says what is wrong. The next provider is asked when
+one is out of quota or refuses its key.
+
+What bounds the bill, all on the same page:
+
+- One translation per video transcript and language, shared by everyone; a finished one is never made
+  again.
+- New translations a day per person (default 10) and for the whole platform (default 200), and the
+  longest transcript that is sent (default 60,000 characters). Days are UTC days.
+- A failed translation can be asked again after 15 minutes and is sent at most 3 times a day
+  (`TRELLIS_VIDEO_TRANSLATION_ATTEMPTS_PER_DAY`).
+- "Test" is limited to 5 presses a minute.
+
+The page shows today's translations against the platform limit and the tokens each provider reported.
+No other worker calls these providers.
+
 ## Go-live
 
 ### Go or no-go
@@ -324,6 +344,7 @@ password manager.
 - Alerts: `TRELLIS_ALERT_WEBHOOK_URL`, `TRELLIS_ALERT_EMAIL_TO`, `TRELLIS_ALERT_HEARTBEAT_URL`,
   `TRELLIS_ALERT_SMTP_*`, `TRELLIS_ALERT_PROBE_URL`
 - Storage and backups: `TRELLIS_S3_*`, `TRELLIS_BACKUP_*`
-- Translation: `TRELLIS_GEMINI_API_KEY`, `TRELLIS_ANTHROPIC_API_KEY`, `TRELLIS_OPENAI_API_KEY`
+- Translation needs no variable: an administrator saves the Gemini, Anthropic or OpenAI key under
+  Admin > AI translation (see below)
 - Web app in this stack (shared host): `TRELLIS_WEB_VERSION`, `TRELLIS_SESSION_SECRET`
 - Web build (web repository): `NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_CONTACT_EMAIL`

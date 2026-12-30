@@ -47,6 +47,24 @@ public class VideoRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.video-caption-admin:30/PT1M}")
   private String captionAdmin;
 
+  @Value("${trellis.rate-limit.policies.video-translation-admin:30/PT1M}")
+  private String translationAdmin;
+
+  @Value("${trellis.rate-limit.policies.video-translation-test:5/PT1M}")
+  private String translationTest;
+
+  @Bean
+  RateLimitPolicy videoTranslationAdminPolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.TRANSLATION_ADMIN, SUBJECT_ACTOR, value -> value, translationAdmin);
+  }
+
+  @Bean
+  RateLimitPolicy videoTranslationTestPolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.TRANSLATION_TEST, SUBJECT_ACTOR, value -> value, translationTest);
+  }
+
   @Value("${trellis.rate-limit.policies.video-public-moderation:30/PT1M}")
   private String publicModeration;
 

@@ -3121,6 +3121,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/translation-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTranslationProviders"];
+        put: operations["saveTranslationProviders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/translation-providers/{provider}/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveTranslationKey"];
+        post?: never;
+        delete: operations["removeTranslationKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/translation-providers/{provider}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testTranslationProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/translation-providers/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTranslationProviderChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/translation-providers/rejected-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reportTranslationKeyRefused"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/translation-providers/token-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reportTranslationTokens"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/translation-providers/worker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readTranslationProviderKeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-assignments": {
         parameters: {
             query?: never;
@@ -6098,7 +6210,7 @@ export interface components {
          * @description Every permission the server can grant.
          * @enum {string}
          */
-        PermissionCode: "assignment:read" | "attempt:take" | "caption-source-key:manage" | "caption-source-key:read" | "caption-source:manage" | "class:join" | "class:manage" | "class:read" | "course:create" | "course:manage" | "course:preview" | "course:read" | "exam-attempt:recover" | "exam-device:read" | "exam-round:manage" | "exam-round:read" | "feedback:manage" | "live-challenge:manage" | "live-challenge:play" | "live-challenge:read" | "mail-settings:manage" | "media:read" | "media:upload" | "mistake:use" | "notification-inbox:use" | "notification:manage" | "notification:read" | "notification:read-staff" | "platform.audit:export" | "platform.audit:read" | "platform.events:replay" | "platform.maintenance:manage" | "platform.read-models:rebuild" | "platform.role-grants:manage" | "practice-set:use" | "public-video:classify" | "public-video:moderate" | "question-set:manage" | "question-set:read" | "question-set:view" | "review-game:use" | "review-topic:record" | "settings:read" | "settings:write" | "user:manage" | "user:read" | "user:set-password" | "video-lesson:manage" | "video-lesson:read" | "video-study:use" | "video-transcript:record";
+        PermissionCode: "assignment:read" | "attempt:take" | "caption-source-key:manage" | "caption-source-key:read" | "caption-source:manage" | "class:join" | "class:manage" | "class:read" | "course:create" | "course:manage" | "course:preview" | "course:read" | "exam-attempt:recover" | "exam-device:read" | "exam-round:manage" | "exam-round:read" | "feedback:manage" | "live-challenge:manage" | "live-challenge:play" | "live-challenge:read" | "mail-settings:manage" | "media:read" | "media:upload" | "mistake:use" | "notification-inbox:use" | "notification:manage" | "notification:read" | "notification:read-staff" | "platform.audit:export" | "platform.audit:read" | "platform.events:replay" | "platform.maintenance:manage" | "platform.read-models:rebuild" | "platform.role-grants:manage" | "practice-set:use" | "public-video:classify" | "public-video:moderate" | "question-set:manage" | "question-set:read" | "question-set:view" | "review-game:use" | "review-topic:record" | "settings:read" | "settings:write" | "translation-provider-key:manage" | "translation-provider-key:read" | "translation-provider:manage" | "user:manage" | "user:read" | "user:set-password" | "video-lesson:manage" | "video-lesson:read" | "video-study:use" | "video-transcript:record";
         PermissionView: {
             code: string;
             module: string;
@@ -6281,7 +6393,7 @@ export interface components {
          * @description Every code a Problem of this server can carry.
          * @enum {string}
          */
-        ProblemCode: "ACCESS_DENIED" | "ACCOUNT_PROTECTED" | "ACTION_TOKEN_INVALID" | "ASSESSMENT_INVALID_PRECONDITION" | "ASSESSMENT_OWNER_REQUIRED" | "ASSESSMENT_VERSION_MISMATCH" | "ATTEMPT_BLOCKED" | "ATTEMPT_INVALID" | "ATTEMPT_LIMIT_REACHED" | "ATTEMPT_LINK_CLOSED" | "ATTEMPT_NOT_ALLOWED" | "ATTEMPT_NOT_FOUND" | "ATTEMPT_OVER" | "ATTEMPT_WINDOW_OVER" | "AUDIT_EXPORT_TOO_LARGE" | "AUTH_LAST_METHOD_REQUIRED" | "AUTH_METHOD_DISABLED" | "AUTH_PASSWORD_REQUIRED" | "AUTH_PROVIDER_NOT_CONFIGURED" | "AUTH_SETTINGS_CONFLICT" | "CAPTION_INVALID_PRECONDITION" | "CAPTION_POLICY_CONFLICT" | "CAPTION_RESERVATION_KEY_REUSED" | "CAPTION_RESERVATION_NOT_FOUND" | "CAPTION_USAGE_PERIOD_UNSUPPORTED" | "CLASS_ACCOUNT_REQUIRED" | "CLASS_ARCHIVED" | "CLASS_ARCHIVE_BLOCKED" | "CLASS_INVALID_PRECONDITION" | "CLASS_INVITE_NOT_FOUND" | "CLASS_INVITE_NOT_PENDING" | "CLASS_MEMBER_NOT_FOUND" | "CLASS_NOT_ARCHIVED" | "CLASS_NOT_FOUND" | "CLASS_POST_ALREADY_PUBLISHED" | "CLASS_POST_NOT_FOUND" | "CLASS_POST_NOT_PUBLISHED" | "CLASS_POST_PIN_LIMIT" | "CLASS_VERSION_MISMATCH" | "CONCURRENT_MODIFICATION" | "COURSE_INVALID_PRECONDITION" | "COURSE_INVALID_TRANSITION" | "COURSE_NOT_FOUND" | "COURSE_VERSION_MISMATCH" | "DEVICE_MONITOR_FILTER_INVALID" | "EMAIL_NOT_VERIFIED" | "EXAM_ATTEMPT_DEVICE_MISMATCH" | "EXAM_ATTEMPT_NOT_BOUND" | "EXAM_DEVICE_IN_USE" | "EXAM_GRADE_INVALID" | "EXAM_GRADE_STALE" | "EXAM_GUEST_ATTEMPT_RUNNING" | "EXAM_GUEST_DETAILS_CLEARED" | "EXAM_GUEST_INVALID" | "EXAM_GUEST_LIMIT_REACHED" | "EXAM_LINK_NOT_FOUND" | "EXAM_RELEASE_REFUSED" | "EXAM_ROUND_ATTEMPTS_RUNNING" | "EXAM_ROUND_CLASS_ARCHIVED" | "EXAM_ROUND_CLASS_NOT_FOUND" | "EXAM_ROUND_INVALID" | "EXAM_ROUND_IN_USE" | "EXAM_ROUND_LOCKED" | "EXAM_ROUND_NOT_FOUND" | "EXAM_ROUND_NO_AUDIENCE" | "EXAM_ROUND_NO_STUDENTS" | "EXAM_ROUND_PAPERS_WAITING" | "EXAM_ROUND_PARTICIPANT_NOT_FOUND" | "EXAM_ROUND_PARTICIPANT_STATE" | "EXAM_ROUND_REASON_REQUIRED" | "EXAM_ROUND_STATE" | "EXAM_ROUND_STUDENT_UNKNOWN" | "EXAM_ROUND_WINDOW_INVALID" | "EXAM_TOO_MANY_PICTURES" | "FEATURE_DISABLED" | "FEEDBACK_INVALID_PRECONDITION" | "FEEDBACK_VERSION_MISMATCH" | "GRADEBOOK_EXPORT_TOO_LARGE" | "GRADEBOOK_FILTER_INVALID" | "GRANT_RESOURCE_NOT_FOUND" | "GRANT_SUBJECT_NOT_FOUND" | "GUIDE_KEY_INVALID" | "GUIDE_LIMIT_REACHED" | "IDEMPOTENCY_IN_PROGRESS" | "INBOX_ITEM_NOT_FOUND" | "INTERNAL_ERROR" | "INVALID_CLIENT_ADDRESS" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_EXPIRY" | "INVALID_GRANT_SCOPE" | "INVALID_GRANT_SUBJECT" | "INVALID_PAGE_SIZE" | "INVALID_TIME_RANGE" | "LAST_ADMIN_ACCOUNT" | "LIVE_CHALLENGE_CLASS_BUSY" | "LIVE_CHALLENGE_EXAM_IN_USE" | "LIVE_CHALLENGE_FULL" | "LIVE_CHALLENGE_INVALID" | "LIVE_CHALLENGE_NOT_FOUND" | "LIVE_CHALLENGE_NO_QUESTION" | "LIVE_CHALLENGE_OVER" | "LIVE_CHALLENGE_TAKEN_OVER" | "LIVE_CHALLENGE_UNAVAILABLE" | "LOCK_NOT_ACQUIRED" | "MAIL_HOST_NOT_ALLOWED" | "MAIL_HOST_UNRESOLVED" | "MAIL_NOT_AVAILABLE" | "MAIL_PASSWORD_REQUIRED" | "MAIL_PORT_NOT_ALLOWED" | "MAIL_SETTINGS_INVALID_PRECONDITION" | "MAIL_SETTINGS_VERSION_MISMATCH" | "MAIL_USERNAME_REQUIRED" | "MAINTENANCE_CONFLICT" | "MAINTENANCE_MODE" | "MALFORMED_REQUEST" | "MEDIA_NOT_FOUND" | "MEDIA_OWNER_REQUIRED" | "MEDIA_REF_NOT_FOUND" | "MEDIA_STORAGE_UNAVAILABLE" | "MEDIA_TOO_LARGE" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_UPLOAD_INCOMPLETE" | "METHOD_NOT_ALLOWED" | "MISSING_PARAMETER" | "MISTAKE_NOT_FOUND" | "MISTAKE_RETRY_CONFLICT" | "NOTIFICATION_INVALID_PRECONDITION" | "NOTIFICATION_INVALID_TRANSITION" | "NOTIFICATION_NOT_FOUND" | "NOTIFICATION_VERSION_MISMATCH" | "NOT_ACCEPTABLE" | "OAUTH_ACCOUNT_CONFLICT" | "OAUTH_EMAIL_NOT_VERIFIED" | "OAUTH_LINK_REQUIRED" | "OAUTH_LINK_TOKEN_INVALID" | "OAUTH_PROVIDER_UNAVAILABLE" | "OAUTH_REDIRECT_URI_NOT_ALLOWED" | "OAUTH_SIGN_IN_REJECTED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_NOT_SUPPORTED" | "PASSWORD_UNCHANGED" | "PAYLOAD_TOO_LARGE" | "PRACTICE_RUN_CONFLICT" | "PRACTICE_SET_NOT_FOUND" | "PRECONDITION_FAILED" | "PREVIEW_NOT_ACTIVE" | "PREVIEW_NOT_ALLOWED" | "PREVIEW_READ_ONLY" | "PREVIEW_SCOPE_INVALID" | "PREVIEW_SIDE_EFFECT_FORBIDDEN" | "QUESTION_BANK_ARCHIVED" | "QUESTION_BANK_NOT_FOUND" | "QUESTION_NOT_FOUND" | "QUESTION_SET_NOTHING_TO_COPY" | "QUESTION_SET_NOT_FOUND" | "QUESTION_SET_REVISION_NOT_FOUND" | "QUESTION_SET_SHARE_LIMIT" | "QUESTION_SET_SHARE_NOT_FOUND" | "QUESTION_SET_SHARE_REFUSED" | "RATE_LIMITED" | "REFRESH_TOKEN_INVALID" | "REFRESH_TOKEN_SUPERSEDED" | "RESOURCE_NOT_FOUND" | "REVIEW_ANSWER_ID_REUSED" | "REVIEW_ANSWER_NOT_FOUND" | "REVIEW_CARD_CHANGED" | "REVIEW_CARD_NOT_FOUND" | "REVIEW_CARD_VERSION_MISMATCH" | "REVIEW_GAME_NOT_FOUND" | "REVIEW_INVALID_PRECONDITION" | "REVIEW_SENTENCE_KEPT" | "REVIEW_SETTINGS_VERSION_MISMATCH" | "REVIEW_SOURCE_NOT_FOUND" | "REVIEW_UNDO_REFUSED" | "ROLE_GRANT_NOT_FOUND" | "ROUTE_NOT_FOUND" | "SELF_PASSWORD_SET" | "SELF_SUSPEND" | "SERVER_OVERLOADED" | "SERVICE_UNAVAILABLE" | "SESSION_REPLACED" | "TEACHING_REMOVED" | "TEACHING_START_DISABLED" | "TYPE_MISMATCH" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "USER_ALREADY_DISABLED" | "USER_DISABLED" | "USER_NOT_DISABLED" | "VALIDATION_FAILED" | "VIDEO_ASSIGNMENT_ALL_FINISHED" | "VIDEO_ASSIGNMENT_ALREADY_GIVEN" | "VIDEO_ASSIGNMENT_CANCELLED" | "VIDEO_ASSIGNMENT_CHANGED" | "VIDEO_ASSIGNMENT_CLASS_ARCHIVED" | "VIDEO_ASSIGNMENT_CLASS_NOT_FOUND" | "VIDEO_ASSIGNMENT_EMBED_REFUSED" | "VIDEO_ASSIGNMENT_NOT_FOUND" | "VIDEO_ASSIGNMENT_NOT_OPEN" | "VIDEO_ASSIGNMENT_NOT_SAVED" | "VIDEO_ASSIGNMENT_QUIZ_NOT_FOUND" | "VIDEO_ASSIGNMENT_QUIZ_NOT_USABLE" | "VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND" | "VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED" | "VIDEO_ASSIGNMENT_STUDENT_FINISHED" | "VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND" | "VIDEO_ASSIGNMENT_WORD_NOT_FOUND" | "VIDEO_LEARNER_REQUIRED" | "VIDEO_LESSON_INVALID_PRECONDITION" | "VIDEO_LESSON_NOT_FOUND" | "VIDEO_LESSON_OWNER_REQUIRED" | "VIDEO_LESSON_VERSION_MISMATCH" | "VIDEO_LIBRARY_ENTRY_NOT_FOUND" | "VIDEO_NOTE_INVALID_PRECONDITION" | "VIDEO_NOTE_NOT_FOUND" | "VIDEO_NOTE_VERSION_MISMATCH" | "VIDEO_PUBLIC_NOT_FOUND" | "VIDEO_TRANSCRIPT_DAILY_LIMIT" | "VIDEO_TRANSCRIPT_INVALID_TRANSITION" | "VIDEO_TRANSCRIPT_NOT_FOUND" | "VIDEO_TRANSCRIPT_NOT_READY" | "VIDEO_TRANSCRIPT_READINGS_LANGUAGE_UNSUPPORTED" | "VIDEO_TRANSCRIPT_READINGS_NOT_FOUND" | "VIDEO_TRANSCRIPT_RESULT_STALE" | "VIDEO_TRANSLATION_NOT_FOUND" | "VIDEO_TRANSLATION_REQUEST_NOT_FOUND";
+        ProblemCode: "ACCESS_DENIED" | "ACCOUNT_PROTECTED" | "ACTION_TOKEN_INVALID" | "ASSESSMENT_INVALID_PRECONDITION" | "ASSESSMENT_OWNER_REQUIRED" | "ASSESSMENT_VERSION_MISMATCH" | "ATTEMPT_BLOCKED" | "ATTEMPT_INVALID" | "ATTEMPT_LIMIT_REACHED" | "ATTEMPT_LINK_CLOSED" | "ATTEMPT_NOT_ALLOWED" | "ATTEMPT_NOT_FOUND" | "ATTEMPT_OVER" | "ATTEMPT_WINDOW_OVER" | "AUDIT_EXPORT_TOO_LARGE" | "AUTH_LAST_METHOD_REQUIRED" | "AUTH_METHOD_DISABLED" | "AUTH_PASSWORD_REQUIRED" | "AUTH_PROVIDER_NOT_CONFIGURED" | "AUTH_SETTINGS_CONFLICT" | "CAPTION_INVALID_PRECONDITION" | "CAPTION_POLICY_CONFLICT" | "CAPTION_RESERVATION_KEY_REUSED" | "CAPTION_RESERVATION_NOT_FOUND" | "CAPTION_USAGE_PERIOD_UNSUPPORTED" | "CLASS_ACCOUNT_REQUIRED" | "CLASS_ARCHIVED" | "CLASS_ARCHIVE_BLOCKED" | "CLASS_INVALID_PRECONDITION" | "CLASS_INVITE_NOT_FOUND" | "CLASS_INVITE_NOT_PENDING" | "CLASS_MEMBER_NOT_FOUND" | "CLASS_NOT_ARCHIVED" | "CLASS_NOT_FOUND" | "CLASS_POST_ALREADY_PUBLISHED" | "CLASS_POST_NOT_FOUND" | "CLASS_POST_NOT_PUBLISHED" | "CLASS_POST_PIN_LIMIT" | "CLASS_VERSION_MISMATCH" | "CONCURRENT_MODIFICATION" | "COURSE_INVALID_PRECONDITION" | "COURSE_INVALID_TRANSITION" | "COURSE_NOT_FOUND" | "COURSE_VERSION_MISMATCH" | "DEVICE_MONITOR_FILTER_INVALID" | "EMAIL_NOT_VERIFIED" | "EXAM_ATTEMPT_DEVICE_MISMATCH" | "EXAM_ATTEMPT_NOT_BOUND" | "EXAM_DEVICE_IN_USE" | "EXAM_GRADE_INVALID" | "EXAM_GRADE_STALE" | "EXAM_GUEST_ATTEMPT_RUNNING" | "EXAM_GUEST_DETAILS_CLEARED" | "EXAM_GUEST_INVALID" | "EXAM_GUEST_LIMIT_REACHED" | "EXAM_LINK_NOT_FOUND" | "EXAM_RELEASE_REFUSED" | "EXAM_ROUND_ATTEMPTS_RUNNING" | "EXAM_ROUND_CLASS_ARCHIVED" | "EXAM_ROUND_CLASS_NOT_FOUND" | "EXAM_ROUND_INVALID" | "EXAM_ROUND_IN_USE" | "EXAM_ROUND_LOCKED" | "EXAM_ROUND_NOT_FOUND" | "EXAM_ROUND_NO_AUDIENCE" | "EXAM_ROUND_NO_STUDENTS" | "EXAM_ROUND_PAPERS_WAITING" | "EXAM_ROUND_PARTICIPANT_NOT_FOUND" | "EXAM_ROUND_PARTICIPANT_STATE" | "EXAM_ROUND_REASON_REQUIRED" | "EXAM_ROUND_STATE" | "EXAM_ROUND_STUDENT_UNKNOWN" | "EXAM_ROUND_WINDOW_INVALID" | "EXAM_TOO_MANY_PICTURES" | "FEATURE_DISABLED" | "FEEDBACK_INVALID_PRECONDITION" | "FEEDBACK_VERSION_MISMATCH" | "GRADEBOOK_EXPORT_TOO_LARGE" | "GRADEBOOK_FILTER_INVALID" | "GRANT_RESOURCE_NOT_FOUND" | "GRANT_SUBJECT_NOT_FOUND" | "GUIDE_KEY_INVALID" | "GUIDE_LIMIT_REACHED" | "IDEMPOTENCY_IN_PROGRESS" | "INBOX_ITEM_NOT_FOUND" | "INTERNAL_ERROR" | "INVALID_CLIENT_ADDRESS" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_EXPIRY" | "INVALID_GRANT_SCOPE" | "INVALID_GRANT_SUBJECT" | "INVALID_PAGE_SIZE" | "INVALID_TIME_RANGE" | "LAST_ADMIN_ACCOUNT" | "LIVE_CHALLENGE_CLASS_BUSY" | "LIVE_CHALLENGE_EXAM_IN_USE" | "LIVE_CHALLENGE_FULL" | "LIVE_CHALLENGE_INVALID" | "LIVE_CHALLENGE_NOT_FOUND" | "LIVE_CHALLENGE_NO_QUESTION" | "LIVE_CHALLENGE_OVER" | "LIVE_CHALLENGE_TAKEN_OVER" | "LIVE_CHALLENGE_UNAVAILABLE" | "LOCK_NOT_ACQUIRED" | "MAIL_HOST_NOT_ALLOWED" | "MAIL_HOST_UNRESOLVED" | "MAIL_NOT_AVAILABLE" | "MAIL_PASSWORD_REQUIRED" | "MAIL_PORT_NOT_ALLOWED" | "MAIL_SETTINGS_INVALID_PRECONDITION" | "MAIL_SETTINGS_VERSION_MISMATCH" | "MAIL_USERNAME_REQUIRED" | "MAINTENANCE_CONFLICT" | "MAINTENANCE_MODE" | "MALFORMED_REQUEST" | "MEDIA_NOT_FOUND" | "MEDIA_OWNER_REQUIRED" | "MEDIA_REF_NOT_FOUND" | "MEDIA_STORAGE_UNAVAILABLE" | "MEDIA_TOO_LARGE" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_UPLOAD_INCOMPLETE" | "METHOD_NOT_ALLOWED" | "MISSING_PARAMETER" | "MISTAKE_NOT_FOUND" | "MISTAKE_RETRY_CONFLICT" | "NOTIFICATION_INVALID_PRECONDITION" | "NOTIFICATION_INVALID_TRANSITION" | "NOTIFICATION_NOT_FOUND" | "NOTIFICATION_VERSION_MISMATCH" | "NOT_ACCEPTABLE" | "OAUTH_ACCOUNT_CONFLICT" | "OAUTH_EMAIL_NOT_VERIFIED" | "OAUTH_LINK_REQUIRED" | "OAUTH_LINK_TOKEN_INVALID" | "OAUTH_PROVIDER_UNAVAILABLE" | "OAUTH_REDIRECT_URI_NOT_ALLOWED" | "OAUTH_SIGN_IN_REJECTED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_NOT_SUPPORTED" | "PASSWORD_UNCHANGED" | "PAYLOAD_TOO_LARGE" | "PRACTICE_RUN_CONFLICT" | "PRACTICE_SET_NOT_FOUND" | "PRECONDITION_FAILED" | "PREVIEW_NOT_ACTIVE" | "PREVIEW_NOT_ALLOWED" | "PREVIEW_READ_ONLY" | "PREVIEW_SCOPE_INVALID" | "PREVIEW_SIDE_EFFECT_FORBIDDEN" | "QUESTION_BANK_ARCHIVED" | "QUESTION_BANK_NOT_FOUND" | "QUESTION_NOT_FOUND" | "QUESTION_SET_NOTHING_TO_COPY" | "QUESTION_SET_NOT_FOUND" | "QUESTION_SET_REVISION_NOT_FOUND" | "QUESTION_SET_SHARE_LIMIT" | "QUESTION_SET_SHARE_NOT_FOUND" | "QUESTION_SET_SHARE_REFUSED" | "RATE_LIMITED" | "REFRESH_TOKEN_INVALID" | "REFRESH_TOKEN_SUPERSEDED" | "RESOURCE_NOT_FOUND" | "REVIEW_ANSWER_ID_REUSED" | "REVIEW_ANSWER_NOT_FOUND" | "REVIEW_CARD_CHANGED" | "REVIEW_CARD_NOT_FOUND" | "REVIEW_CARD_VERSION_MISMATCH" | "REVIEW_GAME_NOT_FOUND" | "REVIEW_INVALID_PRECONDITION" | "REVIEW_SENTENCE_KEPT" | "REVIEW_SETTINGS_VERSION_MISMATCH" | "REVIEW_SOURCE_NOT_FOUND" | "REVIEW_UNDO_REFUSED" | "ROLE_GRANT_NOT_FOUND" | "ROUTE_NOT_FOUND" | "SELF_PASSWORD_SET" | "SELF_SUSPEND" | "SERVER_OVERLOADED" | "SERVICE_UNAVAILABLE" | "SESSION_REPLACED" | "TEACHING_REMOVED" | "TEACHING_START_DISABLED" | "TRANSLATION_PROVIDER_CONFLICT" | "TRANSLATION_PROVIDER_INVALID_PRECONDITION" | "TRANSLATION_PROVIDER_KEY_MISSING" | "TYPE_MISMATCH" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "USER_ALREADY_DISABLED" | "USER_DISABLED" | "USER_NOT_DISABLED" | "VALIDATION_FAILED" | "VIDEO_ASSIGNMENT_ALL_FINISHED" | "VIDEO_ASSIGNMENT_ALREADY_GIVEN" | "VIDEO_ASSIGNMENT_CANCELLED" | "VIDEO_ASSIGNMENT_CHANGED" | "VIDEO_ASSIGNMENT_CLASS_ARCHIVED" | "VIDEO_ASSIGNMENT_CLASS_NOT_FOUND" | "VIDEO_ASSIGNMENT_EMBED_REFUSED" | "VIDEO_ASSIGNMENT_NOT_FOUND" | "VIDEO_ASSIGNMENT_NOT_OPEN" | "VIDEO_ASSIGNMENT_NOT_SAVED" | "VIDEO_ASSIGNMENT_QUIZ_NOT_FOUND" | "VIDEO_ASSIGNMENT_QUIZ_NOT_USABLE" | "VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND" | "VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED" | "VIDEO_ASSIGNMENT_STUDENT_FINISHED" | "VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND" | "VIDEO_ASSIGNMENT_WORD_NOT_FOUND" | "VIDEO_LEARNER_REQUIRED" | "VIDEO_LESSON_INVALID_PRECONDITION" | "VIDEO_LESSON_NOT_FOUND" | "VIDEO_LESSON_OWNER_REQUIRED" | "VIDEO_LESSON_VERSION_MISMATCH" | "VIDEO_LIBRARY_ENTRY_NOT_FOUND" | "VIDEO_NOTE_INVALID_PRECONDITION" | "VIDEO_NOTE_NOT_FOUND" | "VIDEO_NOTE_VERSION_MISMATCH" | "VIDEO_PUBLIC_NOT_FOUND" | "VIDEO_TRANSCRIPT_DAILY_LIMIT" | "VIDEO_TRANSCRIPT_INVALID_TRANSITION" | "VIDEO_TRANSCRIPT_NOT_FOUND" | "VIDEO_TRANSCRIPT_NOT_READY" | "VIDEO_TRANSCRIPT_READINGS_LANGUAGE_UNSUPPORTED" | "VIDEO_TRANSCRIPT_READINGS_NOT_FOUND" | "VIDEO_TRANSCRIPT_RESULT_STALE" | "VIDEO_TRANSLATION_DAILY_LIMIT" | "VIDEO_TRANSLATION_NOT_FOUND" | "VIDEO_TRANSLATION_PLATFORM_LIMIT" | "VIDEO_TRANSLATION_REQUEST_NOT_FOUND" | "VIDEO_TRANSLATION_TOO_LONG";
         PublicVideoFacetsView: {
             captionKind: components["schemas"]["FacetCountView"][];
             kind: components["schemas"]["FacetCountView"][];
@@ -6666,6 +6778,20 @@ export interface components {
         ReportCaptionStatusRequest: {
             rejectedKeys?: components["schemas"]["RejectedKeyItem"][];
             rests?: components["schemas"]["CaptionRestItem"][];
+        };
+        ReportTranslationKeyRefusedRequest: {
+            /** @enum {string} */
+            provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
+            /** Format: int64 */
+            revision: number;
+        };
+        ReportTranslationTokensRequest: {
+            /** Format: int64 */
+            inputTokens: number;
+            /** Format: int64 */
+            outputTokens: number;
+            /** @enum {string} */
+            provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
         };
         RequestTranscriptRequest: {
             language: string;
@@ -7280,6 +7406,18 @@ export interface components {
             videoId: string;
             videoTitle?: string;
         };
+        SaveTranslationKeyRequest: {
+            key: string;
+        };
+        SaveTranslationProvidersRequest: {
+            /** Format: int32 */
+            dailyRequestsPerUser?: number;
+            /** Format: int32 */
+            dailyRequestsTotal?: number;
+            /** Format: int32 */
+            maxTranscriptChars?: number;
+            providers: components["schemas"]["TranslationProviderItem"][];
+        };
         SaveTranslationRequest: {
             /** @enum {string} */
             engine: "BROWSER_ON_DEVICE" | "SERVER_MACHINE";
@@ -7483,6 +7621,9 @@ export interface components {
             email: string;
             newPassword: string;
         };
+        TestTranslationProviderRequest: {
+            model?: string;
+        };
         TopicsView: {
             topics: components["schemas"]["TopicView"][];
             /** Format: int32 */
@@ -7543,9 +7684,69 @@ export interface components {
             video?: components["schemas"]["VideoInfo"];
             videoId: string;
         };
+        TranslationProviderChangePage: {
+            hasNext: boolean;
+            items: components["schemas"]["TranslationProviderChangeSetView"][];
+            nextCursor?: string;
+        };
+        TranslationProviderChangeSetView: {
+            /** Format: date-time */
+            at: string;
+            author?: string;
+            changes: components["schemas"]["TranslationProviderChangeView"][];
+            id: string;
+        };
+        TranslationProviderChangeView: {
+            /** @enum {string} */
+            kind: "ENABLED" | "DISABLED" | "MOVED" | "MODEL" | "LIMITS" | "KEY_SAVED" | "KEY_REMOVED";
+            /** @enum {string} */
+            provider?: "GEMINI" | "ANTHROPIC" | "OPENAI";
+        };
+        TranslationProviderItem: {
+            enabled: boolean;
+            model: string;
+            /** @enum {string} */
+            provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
+        };
+        TranslationProvidersView: {
+            available: boolean;
+            /** Format: int32 */
+            dailyRequestsPerUser: number;
+            /** Format: int32 */
+            dailyRequestsTotal: number;
+            /** Format: int32 */
+            maxTranscriptChars: number;
+            providers: components["schemas"]["TranslationProviderView"][];
+            /** Format: int32 */
+            requestsToday: number;
+            /** Format: int64 */
+            version: number;
+        };
+        TranslationProviderTestView: {
+            /** @enum {string} */
+            outcome: "OK" | "KEY_REFUSED" | "QUOTA_EXHAUSTED" | "MODEL_UNKNOWN" | "UNREACHABLE" | "FAILED";
+        };
+        TranslationProviderView: {
+            defaultModel: string;
+            enabled: boolean;
+            /** Format: int64 */
+            inputTokensToday: number;
+            lastFour?: string;
+            model: string;
+            /** Format: int64 */
+            outputTokensToday: number;
+            /** @enum {string} */
+            provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
+            rejected: boolean;
+            /** Format: date-time */
+            savedAt?: string;
+            savedBy?: string;
+        };
         TranslationRequestView: {
             /** @enum {string} */
             failureCode?: "NOT_CONFIGURED" | "OUTPUT_INVALID" | "UPSTREAM_ERROR";
+            /** Format: date-time */
+            retryAt?: string;
             /** @enum {string} */
             status: "PENDING" | "READY" | "FAILED";
             targetLanguage: string;
@@ -7676,6 +7877,7 @@ export interface components {
         };
         VideoLearnerView: {
             learnerId: string;
+            serverTranslation: boolean;
             timeZone: string;
         };
         VideoLessonCardView: {
@@ -7795,6 +7997,13 @@ export interface components {
             key: string;
             /** @enum {string} */
             provider: "APIFY" | "SUPADATA";
+            revision: string;
+        };
+        WorkerTranslationProviderView: {
+            key: string;
+            model: string;
+            /** @enum {string} */
+            provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
             revision: string;
         };
     };
@@ -13796,7 +14005,7 @@ export interface operations {
     searchSecurityEvents: {
         parameters: {
             query?: {
-                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "QUESTION_SET_ACCESS" | "CLASS_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START" | "USER_ADMIN" | "AUDIT_ACCESS" | "DATA_EXPORT" | "PLATFORM_ADMIN" | "CAPTION_SOURCE_ACCESS" | "VIDEO_MODERATION" | "WORKER_ACCESS";
+                action?: "LOGIN" | "REGISTER" | "VERIFY_EMAIL" | "REFRESH" | "LOGOUT" | "FORGOT_PASSWORD" | "RESET_PASSWORD" | "ROLE_GRANT" | "ROLE_REVOKE" | "ROLE_GRANT_LIST" | "COURSE_ACCESS" | "NOTIFICATION_ACCESS" | "QUESTION_SET_ACCESS" | "CLASS_ACCESS" | "VIDEO_TRANSCRIPT_ACCESS" | "AUTHENTICATE" | "REFRESH_REPLAY" | "PREVIEW_START" | "USER_ADMIN" | "AUDIT_ACCESS" | "DATA_EXPORT" | "PLATFORM_ADMIN" | "CAPTION_SOURCE_ACCESS" | "TRANSLATION_PROVIDER_ACCESS" | "VIDEO_MODERATION" | "WORKER_ACCESS";
                 actorId?: string;
                 after?: string;
                 correlationId?: string;
@@ -15324,6 +15533,294 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReviewCardView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getTranslationProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationProvidersView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveTranslationProviders: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTranslationProvidersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationProvidersView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveTranslationKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTranslationKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationProvidersView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeTranslationKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationProvidersView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    testTranslationProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestTranslationProviderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationProviderTestView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listTranslationProviderChanges: {
+        parameters: {
+            query?: {
+                after?: string;
+                first?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationProviderChangePage"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportTranslationKeyRefused: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportTranslationKeyRefusedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportTranslationTokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportTranslationTokensRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readTranslationProviderKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkerTranslationProviderView"][];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

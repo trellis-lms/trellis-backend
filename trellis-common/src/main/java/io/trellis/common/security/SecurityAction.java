@@ -27,6 +27,7 @@ public enum SecurityAction {
   /** Platform settings and operations: sign-in methods, maintenance, replay and rebuild. */
   PLATFORM_ADMIN,
   CAPTION_SOURCE_ACCESS,
+  TRANSLATION_PROVIDER_ACCESS,
   VIDEO_MODERATION,
   /** A call only a background worker may make. */
   WORKER_ACCESS
