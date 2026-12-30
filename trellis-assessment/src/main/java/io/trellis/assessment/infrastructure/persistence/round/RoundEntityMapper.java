@@ -37,6 +37,7 @@ final class RoundEntityMapper {
     row.setResponsesRelease(settings.release().responses());
     row.setAnswersRelease(settings.release().answers());
     row.setExplanationsRelease(settings.release().explanations());
+    row.setMarksRelease(settings.release().marks());
     row.setThreshold(settings.threshold());
     row.setHideIncorrectAnswers(settings.hideIncorrectAnswers());
     row.setInstructions(settings.instructions());
@@ -94,7 +95,8 @@ final class RoundEntityMapper {
                 row.getScoreRelease(),
                 row.getResponsesRelease(),
                 row.getAnswersRelease(),
-                row.getExplanationsRelease()),
+                row.getExplanationsRelease(),
+                row.getMarksRelease()),
             row.getThreshold(),
             row.isHideIncorrectAnswers(),
             row.getInstructions(),

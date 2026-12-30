@@ -1000,6 +1000,13 @@ class ReadingsView(BaseModel):
     zhuyin: str | None = None
 
 
+class Mark(StrEnum):
+    RIGHT = "RIGHT"
+    PARTLY = "PARTLY"
+    WRONG = "WRONG"
+    WAITING = "WAITING"
+
+
 class PartOfSpeech(StrEnum):
     NOUN = "NOUN"
     VERB = "VERB"
@@ -1345,6 +1352,7 @@ class ResultQuestionView(BaseModel):
     content: QuestionContent
     explanation: str | None = None
     feedback: str | None = None
+    mark: Mark | None = None
     max_points: Annotated[float, Field(alias="maxPoints")]
     points: float | None = None
     prompt: str

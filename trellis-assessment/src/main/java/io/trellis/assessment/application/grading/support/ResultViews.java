@@ -11,6 +11,7 @@ import io.trellis.assessment.application.grading.view.AttemptResultView;
 import io.trellis.assessment.application.grading.view.ResultQuestionView;
 import io.trellis.assessment.application.grading.view.ResultSectionView;
 import io.trellis.assessment.application.round.port.RoundQueries;
+import io.trellis.assessment.application.round.support.RoundClock;
 import io.trellis.assessment.domain.attempt.model.AnswerResponse;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.grading.model.GradeItem;
@@ -38,13 +39,15 @@ public class ResultViews {
   private final AttemptPapers papers;
   private final AttemptViews attemptViews;
   private final RoundQueries roundQueries;
+  private final RoundClock clock;
 
   public AttemptResultView viewOf(
       final ExamAttempt attempt, final ExamRound round, final boolean barred) {
-    final ReleasedPapers.Released released =
-        releasedPapers
-            .of(List.of(new ReleasedPapers.Asked(attempt.id(), round, barred)))
-            .get(attempt.id());
+    final ReleasedPapers.Asked asked =
+        new ReleasedPapers.Asked(attempt.id(), round, seatOf(attempt, round, barred));
+    final ReleasedPapers.Released released = releasedPapers.of(List.of(asked)).get(attempt.id());
+    final ReleasedPapers.Released readable =
+        released != null ? released : releasedPapers.whileMarking(asked).orElse(null);
     final Map<Long, AnswerResponse> answers =
         attemptRepository.answersForMarking(List.of(attempt.id())).stream()
             .filter(answer -> answer.response() != null)
@@ -62,7 +65,17 @@ public class ResultViews {
         released == null ? ResultStatus.WAITING : ResultStatus.RELEASED,
         released == null ? null : released.score(),
         released == null ? null : released.maxScore(),
-        released == null ? null : sectionsOf(attempt, round, released, answers));
+        readable == null ? null : sectionsOf(attempt, round, readable, answers));
+  }
+
+  private ResultDisclosure.Seat seatOf(
+      final ExamAttempt attempt, final ExamRound round, final boolean barred) {
+    return ResultDisclosure.Seat.of(
+        round.settings(),
+        attempt.taker(),
+        attemptRepository.ofTaker(attempt.taker(), List.of(round.id())),
+        barred,
+        clock.now());
   }
 
   private List<ResultSectionView> sectionsOf(
@@ -114,6 +127,7 @@ public class ResultViews {
         question.prompt(),
         question.content(),
         question.points(),
+        ResultDisclosure.markOf(item, released.open(), hidden),
         ResultDisclosure.pointsMayShow(item, released.open(), hidden) && item != null
             ? item.points()
             : null,

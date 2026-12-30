@@ -91,6 +91,7 @@ public interface ExamRoundJpaRepository extends JpaRepository<ExamRoundEntity, L
                  responses_release = :#{#row.responsesRelease.name()},
                  answers_release = :#{#row.answersRelease.name()},
                  explanations_release = :#{#row.explanationsRelease.name()},
+                 marks_release = :#{#row.marksRelease.name()},
                  threshold = :#{#row.threshold},
                  hide_incorrect_answers = :#{#row.hideIncorrectAnswers},
                  instructions = CAST(:instructions AS jsonb),

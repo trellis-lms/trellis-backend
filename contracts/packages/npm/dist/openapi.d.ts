@@ -6820,6 +6820,8 @@ export interface components {
             content: components["schemas"]["QuestionContent"];
             explanation?: string;
             feedback?: string;
+            /** @enum {string} */
+            mark?: "RIGHT" | "PARTLY" | "WRONG" | "WAITING";
             maxPoints: number;
             points?: number;
             prompt: string;
@@ -7234,6 +7236,8 @@ export interface components {
             answers?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
             /** @enum {string} */
             explanations?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
+            /** @enum {string} */
+            marks?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
             /** @enum {string} */
             responses?: "NEVER" | "FINAL" | "CLOSED" | "THRESHOLD";
             /** @enum {string} */

@@ -10080,6 +10080,15 @@
           "feedback": {
             "type": "string"
           },
+          "mark": {
+            "enum": [
+              "RIGHT",
+              "PARTLY",
+              "WRONG",
+              "WAITING"
+            ],
+            "type": "string"
+          },
           "maxPoints": {
             "type": "number"
           },
@@ -11542,6 +11551,15 @@
             "type": "string"
           },
           "explanations": {
+            "enum": [
+              "NEVER",
+              "FINAL",
+              "CLOSED",
+              "THRESHOLD"
+            ],
+            "type": "string"
+          },
+          "marks": {
             "enum": [
               "NEVER",
               "FINAL",

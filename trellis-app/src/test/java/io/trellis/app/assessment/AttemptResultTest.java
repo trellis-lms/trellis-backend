@@ -249,6 +249,7 @@ class AttemptResultTest {
           "prompt",
           "content",
           "maxPoints",
+          "mark",
           "response",
           "points",
           "answerKey",

@@ -12,6 +12,7 @@ import io.trellis.assessment.application.round.view.RoundExamView;
 import io.trellis.assessment.domain.attempt.model.ExamAttempt;
 import io.trellis.assessment.domain.attempt.policy.NewAttemptPolicy;
 import io.trellis.assessment.domain.grading.policy.PaperStanding;
+import io.trellis.assessment.domain.grading.policy.ResultDisclosure;
 import io.trellis.assessment.domain.round.model.ExamRound;
 import io.trellis.assessment.domain.round.model.RoundSettings;
 import io.trellis.assessment.domain.round.model.Taker;
@@ -46,7 +47,7 @@ public class AssignmentLines {
     final Map<Long, List<ExamAttempt>> attempts =
         attemptRepository.ofTaker(taker, ids).stream()
             .collect(Collectors.groupingBy(ExamAttempt::roundId));
-    final Map<Long, ReleasedPapers.Released> results = resultsOf(rounds, attempts, now);
+    final Map<Long, ReleasedPapers.Released> results = resultsOf(taker, rounds, attempts, now);
     return rounds.stream()
         .map(
             seen ->
@@ -62,18 +63,22 @@ public class AssignmentLines {
 
   /** What is open of every handed-in paper of the rounds, by attempt id. */
   private Map<Long, ReleasedPapers.Released> resultsOf(
+      final Taker taker,
       final List<SeenRound> rounds,
       final Map<Long, List<ExamAttempt>> attempts,
       final Instant now) {
     return releasedPapers.of(
         rounds.stream()
             .flatMap(
-                seen ->
-                    handedIn(attempts.getOrDefault(seen.round().id(), List.of()), now).stream()
-                        .map(
-                            attempt ->
-                                new ReleasedPapers.Asked(
-                                    attempt.id(), seen.round(), seen.barred())))
+                seen -> {
+                  final List<ExamAttempt> ofRound =
+                      attempts.getOrDefault(seen.round().id(), List.of());
+                  final ResultDisclosure.Seat seat =
+                      ResultDisclosure.Seat.of(
+                          seen.round().settings(), taker, ofRound, seen.barred(), now);
+                  return handedIn(ofRound, now).stream()
+                      .map(attempt -> new ReleasedPapers.Asked(attempt.id(), seen.round(), seat));
+                })
             .toList());
   }
 

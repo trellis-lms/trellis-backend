@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -27,12 +28,8 @@ public class ReleasedPapers {
   private final GradeRepository gradeRepository;
   private final RoundClock clock;
 
-  /**
-   * One paper a student asks about.
-   *
-   * @param barred the student is restricted or invalidated in the round
-   */
-  public record Asked(Long attemptId, ExamRound round, boolean barred) {}
+  /** One paper a student asks about. */
+  public record Asked(Long attemptId, ExamRound round, ResultDisclosure.Seat seat) {}
 
   /** A paper with at least one part open. */
   public record Released(ExamGrade grade, Set<ResultChannel> open, boolean hideIncorrectAnswers) {
@@ -45,6 +42,27 @@ public class ReleasedPapers {
     public BigDecimal maxScore() {
       return open.contains(ResultChannel.SCORE) ? grade.maxScore() : null;
     }
+  }
+
+  /**
+   * A paper with questions still waiting for the teacher and no release yet, as far as it may be
+   * read meanwhile; empty for any other paper.
+   */
+  public Optional<Released> whileMarking(final Asked paper) {
+    final List<Long> ids = List.of(paper.attemptId());
+    if (!gradeRepository.latestReleasesOf(ids).isEmpty()) {
+      return Optional.empty();
+    }
+    return gradeRepository.currentGradesOf(ids).stream()
+        .filter(grade -> grade.pendingCount() > 0)
+        .findFirst()
+        .map(
+            grade ->
+                new Released(
+                    grade,
+                    ResultDisclosure.openWhileMarking(paper.round(), paper.seat(), clock.now()),
+                    paper.round().settings().hideIncorrectAnswers()))
+        .filter(released -> !released.open().isEmpty());
   }
 
   /** By attempt id; a paper with nothing open is absent. */
@@ -67,7 +85,7 @@ public class ReleasedPapers {
               return new Released(
                   grade,
                   ResultDisclosure.openParts(
-                      release, grade.score(), paper.round(), paper.barred(), now),
+                      release, grade.score(), paper.round(), paper.seat(), now),
                   release.hideIncorrectAnswers());
             })
         .filter(released -> !released.open().isEmpty())

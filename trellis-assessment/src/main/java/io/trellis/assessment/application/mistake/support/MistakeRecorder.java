@@ -208,7 +208,9 @@ public class MistakeRecorder implements MistakeLog {
       final ExamGrade grade,
       final boolean barred) {
     final Map<ResultChannel, Instant> opening =
-        ResultDisclosure.openingTimes(release, grade.score(), round, barred);
+        // The notebook follows the key, never the marks, so whether more may be written is moot.
+        ResultDisclosure.openingTimes(
+            release, grade.score(), round, new ResultDisclosure.Seat(barred, true));
     // A question is asked again only with its score and key, the same as the result shows it.
     final Instant score = opening.get(ResultChannel.SCORE);
     final Instant answers = opening.get(ResultChannel.ANSWERS);

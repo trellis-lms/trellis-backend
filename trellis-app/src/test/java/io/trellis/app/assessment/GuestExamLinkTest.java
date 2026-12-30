@@ -193,6 +193,65 @@ class GuestExamLinkTest {
   }
 
   @Test
+  void aGuestBesideAClassReadsMarksOnlyAfterClosingAndALinkOnlyGuestAfterTheLastAttempt()
+      throws Exception {
+    // Given
+    val besideClass = marked(releasing(settings("Beside a class", classId)));
+    val linkOnly =
+        marked(
+            with(
+                with(releasing(settings("Link only")), "audience", "LINK"), "classIds", List.of()));
+    val classCode = linked(besideClass);
+    val linkCode = linked(linkOnly);
+    val classKey = guest(classCode, "A");
+    val linkKey = guest(linkCode, "B");
+    val onClass = json(start(classCode, classKey), 200);
+    val onLink = json(start(linkCode, linkKey), 200);
+    for (val paper : List.of(onClass, onLink)) {
+      val own = paper == onClass;
+      json(
+          save(
+              own ? classCode : linkCode,
+              own ? classKey : linkKey,
+              paper.path("id").asString(),
+              right(paper)),
+          200);
+    }
+    json(handIn(classCode, classKey, onClass.path("id").asString()), 200);
+    json(handIn(linkCode, linkKey, onLink.path("id").asString()), 200);
+
+    // When
+    val held = result(classCode, classKey, onClass.path("id").asString());
+    val shown = result(linkCode, linkKey, onLink.path("id").asString());
+    close(besideClass);
+    val closed = result(classCode, classKey, onClass.path("id").asString());
+
+    // Then
+    assertTrue(firstQuestion(json(held, 200)).has("response"), held.body());
+    assertFalse(firstQuestion(json(held, 200)).has("mark"), held.body());
+    assertFalse(firstQuestion(json(held, 200)).has("points"), held.body());
+    assertEquals("RIGHT", firstQuestion(json(shown, 200)).path("mark").asString());
+    assertSecretsAbsent(shown.body());
+    assertEquals("RIGHT", firstQuestion(json(closed, 200)).path("mark").asString());
+  }
+
+  private JsonNode marked(final Map<String, Object> wanted) throws Exception {
+    val release =
+        Map.of(
+            "score", "FINAL", "responses", "FINAL", "answers", "CLOSED", "explanations", "CLOSED");
+    return api.json(
+        api.post(
+            teacher,
+            ROUNDS,
+            Map.of("questionSetId", examId, "settings", with(wanted, "release", release))),
+        201);
+  }
+
+  private static JsonNode firstQuestion(final JsonNode result) {
+    return result.path("sections").path(0).path("questions").path(0);
+  }
+
+  @Test
   void everyRouteOpensOnlyToTheGuestItIsFor() throws Exception {
     // Given: guest A with a paper, guest B of the same round and a guest of another round.
     val round = assign("Open day", 2);

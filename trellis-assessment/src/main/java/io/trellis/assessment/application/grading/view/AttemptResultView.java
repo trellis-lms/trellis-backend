@@ -15,8 +15,9 @@ import java.util.List;
  * @param title the exam's title
  * @param number which attempt of the student this is
  * @param late handed in after the due date
- * @param status released when any part is open
- * @param sections the questions in the order the student saw them; absent while waiting
+ * @param status released when any part of a release is open
+ * @param sections the questions in the order the student saw them; absent while nothing is open.
+ *     Present with a waiting status while the teacher still marks: own answers and marks only
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AttemptResultView(
