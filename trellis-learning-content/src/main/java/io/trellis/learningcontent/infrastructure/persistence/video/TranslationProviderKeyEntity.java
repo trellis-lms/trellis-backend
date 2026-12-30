@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.api.dto.TranslationAiProvider;
+import io.trellis.learningcontent.api.dto.TranslationProviderLimit;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -39,6 +40,13 @@ public class TranslationProviderKeyEntity {
 
   @Column(name = "rejected_at")
   private Instant rejectedAt;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "limit_kind", length = 16)
+  private TranslationProviderLimit limit;
+
+  @Column(name = "limited_at")
+  private Instant limitedAt;
 
   @Column(name = "saved_by")
   private Long savedBy;

@@ -64,6 +64,8 @@ public class SaveTranslationKeyUseCase {
             cipher.seal(command.provider(), id, key),
             key.substring(key.length() - VISIBLE_CHARACTERS),
             null,
+            null,
+            null,
             author,
             now));
     repository.recordChanges(

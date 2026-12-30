@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.api.dto.TranslationAiProvider;
+import io.trellis.learningcontent.api.dto.TranslationProviderLimit;
 import io.trellis.learningcontent.application.video.port.TranslationProviderKeyRecord;
 import io.trellis.learningcontent.application.video.port.TranslationProviderKeyRepository;
 import java.time.Instant;
@@ -48,6 +49,20 @@ class JpaTranslationProviderKeyRepository implements TranslationProviderKeyRepos
   @Override
   public void clearRejected(final TranslationAiProvider provider, final long revision) {
     keys.clearRejected(provider.name(), revision);
+  }
+
+  @Override
+  public void markLimited(
+      final TranslationAiProvider provider,
+      final long revision,
+      final TranslationProviderLimit limit,
+      final Instant at) {
+    keys.markLimited(provider.name(), revision, limit.name(), at);
+  }
+
+  @Override
+  public void clearLimit(final TranslationAiProvider provider, final long revision) {
+    keys.clearLimit(provider.name(), revision);
   }
 
   @Override

@@ -33,6 +33,7 @@ public class ReadTranslationProviderKeysUseCase {
                     usable.setting().provider(),
                     usable.setting().model(),
                     String.valueOf(usable.key().id()),
+                    usable.key().limit() != null,
                     cipher.open(
                         usable.setting().provider(), usable.key().id(), usable.key().sealed())))
         .toList();

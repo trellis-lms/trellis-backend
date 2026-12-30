@@ -1545,12 +1545,15 @@ Table translation_provider_key {
   rejected_at timestamptz [null]
   saved_by bigint [null]
   saved_at timestamptz [not null]
+  limit_kind varchar(16) [null]
+  limited_at timestamptz [null]
   indexes {
     (provider) [unique, name: 'uq_translation_provider_key_provider']
   }
   Note: '''
-Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql, 039-translation-provider-limit.sql
 An AI provider key, sealed like caption_provider_key. Replacing it inserts a new row, whose id is the key's revision.
+limit_kind and limited_at are both null or both set (ck_translation_provider_key_limit).
 '''
 }
 

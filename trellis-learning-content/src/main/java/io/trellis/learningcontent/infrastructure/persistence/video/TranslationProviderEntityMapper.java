@@ -31,6 +31,8 @@ final class TranslationProviderEntityMapper {
         new ProviderKeyCipher.Sealed(entity.getKeyId(), entity.getNonce(), entity.getCiphertext()),
         entity.getLastFour(),
         entity.getRejectedAt(),
+        entity.getLimit(),
+        entity.getLimitedAt(),
         entity.getSavedBy(),
         entity.getSavedAt());
   }

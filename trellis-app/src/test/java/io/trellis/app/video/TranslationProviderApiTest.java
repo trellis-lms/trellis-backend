@@ -229,6 +229,59 @@ class TranslationProviderApiTest {
   }
 
   @Test
+  void aKeyAtItsLimitIsShownAndStillUsedUntilItAnswersAgain() throws Exception {
+    // Given
+    val admin = admin();
+    saveKey(admin, "GEMINI", secret());
+    val revision =
+        body(send("GET", PROVIDERS + "/worker", worker(), null), HttpStatus.OK)
+            .get(0)
+            .path("revision")
+            .asString();
+    val about = Map.of("provider", "GEMINI", "revision", revision);
+
+    // When
+    val byAdmin = report(admin, "/limited-keys", limited(revision, "RATE_LIMIT"));
+    report(worker(), "/limited-keys", limited(revision, "NO_CREDIT"));
+    val shown = provider(read(admin), "GEMINI");
+    val used = body(send("GET", PROVIDERS + "/worker", worker(), null), HttpStatus.OK);
+    clock.advance(Duration.ofMinutes(1));
+    report(worker(), "/limited-keys", limited(revision, "OVERLOADED"));
+    val latest = provider(read(admin), "GEMINI");
+    report(worker(), "/answering-keys", about);
+    val afterAnswer = provider(read(admin), "GEMINI");
+
+    // Then
+    assertEquals(HttpStatus.FORBIDDEN.value(), byAdmin.statusCode());
+    assertEquals("NO_CREDIT", shown.path("limit").asString());
+    assertEquals(NOON.toString(), shown.path("limitedAt").asString());
+    assertTrue(used.get(0).path("limited").asBoolean());
+    assertEquals("OVERLOADED", latest.path("limit").asString());
+    assertEquals(NOON.plusSeconds(60).toString(), latest.path("limitedAt").asString());
+    assertTrue(afterAnswer.path("limit").isNull() || afterAnswer.path("limit").isMissingNode());
+  }
+
+  @Test
+  void aPassedTestClearsTheLimit() throws Exception {
+    // Given
+    val admin = admin();
+    saveKey(admin, "GEMINI", secret());
+    val revision =
+        body(send("GET", PROVIDERS + "/worker", worker(), null), HttpStatus.OK)
+            .get(0)
+            .path("revision")
+            .asString();
+    report(worker(), "/limited-keys", limited(revision, "RATE_LIMIT"));
+
+    // When
+    test(admin, "GEMINI");
+
+    // Then
+    val worker = body(send("GET", PROVIDERS + "/worker", worker(), null), HttpStatus.OK);
+    assertFalse(worker.get(0).path("limited").asBoolean());
+  }
+
+  @Test
   void testingIsRateLimited() throws Exception {
     // Given
     val admin = admin();
@@ -548,6 +601,15 @@ class TranslationProviderApiTest {
   private HttpResponse<String> saveKey(final String token, final String name, final String key)
       throws Exception {
     return send("PUT", PROVIDERS + "/" + name + "/key", token, Map.of("key", key));
+  }
+
+  private HttpResponse<String> report(
+      final String token, final String path, final Map<String, String> about) throws Exception {
+    return send("PUT", PROVIDERS + path, token, about);
+  }
+
+  private static Map<String, String> limited(final String revision, final String limit) {
+    return Map.of("provider", "GEMINI", "revision", revision, "limit", limit);
   }
 
   private HttpResponse<String> test(final String token, final String name) throws Exception {

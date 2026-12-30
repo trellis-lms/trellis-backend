@@ -46,6 +46,12 @@ class VideoEndpointRoleTest {
         Arguments.of("GET", PROVIDERS + "/changes", null),
         Arguments.of("GET", PROVIDERS + "/worker", null),
         Arguments.of("DELETE", PROVIDERS + "/GEMINI/key", null),
+        Arguments.of(
+            "PUT",
+            PROVIDERS + "/limited-keys",
+            Map.of("provider", "GEMINI", "revision", "1", "limit", "RATE_LIMIT")),
+        Arguments.of(
+            "PUT", PROVIDERS + "/answering-keys", Map.of("provider", "GEMINI", "revision", "1")),
         Arguments.of("GET", "/api/admin/videos/hidden", null));
   }
 

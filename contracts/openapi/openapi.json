@@ -9997,6 +9997,57 @@
         },
         "type": "object"
       },
+      "ReportTranslationKeyAnsweredRequest": {
+        "properties": {
+          "provider": {
+            "enum": [
+              "GEMINI",
+              "ANTHROPIC",
+              "OPENAI"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "ReportTranslationKeyLimitedRequest": {
+        "properties": {
+          "limit": {
+            "enum": [
+              "RATE_LIMIT",
+              "NO_CREDIT",
+              "OVERLOADED"
+            ],
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "GEMINI",
+              "ANTHROPIC",
+              "OPENAI"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limit",
+          "provider",
+          "revision"
+        ],
+        "type": "object"
+      },
       "ReportTranslationKeyRefusedRequest": {
         "properties": {
           "provider": {
@@ -13367,6 +13418,18 @@
           "lastFour": {
             "type": "string"
           },
+          "limit": {
+            "enum": [
+              "RATE_LIMIT",
+              "NO_CREDIT",
+              "OVERLOADED"
+            ],
+            "type": "string"
+          },
+          "limitedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "model": {
             "type": "string"
           },
@@ -14370,6 +14433,9 @@
           "key": {
             "type": "string"
           },
+          "limited": {
+            "type": "boolean"
+          },
           "model": {
             "type": "string"
           },
@@ -14387,6 +14453,7 @@
         },
         "required": [
           "key",
+          "limited",
           "model",
           "provider",
           "revision"
@@ -26033,6 +26100,39 @@
         ]
       }
     },
+    "/api/translation-providers/answering-keys": {
+      "put": {
+        "operationId": "reportTranslationKeyAnswered",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportTranslationKeyAnsweredRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "translation-provider"
+        ]
+      }
+    },
     "/api/translation-providers/changes": {
       "get": {
         "operationId": "listTranslationProviderChanges",
@@ -26065,6 +26165,39 @@
                 }
               }
             },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "translation-provider"
+        ]
+      }
+    },
+    "/api/translation-providers/limited-keys": {
+      "put": {
+        "operationId": "reportTranslationKeyLimited",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportTranslationKeyLimitedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
             "description": "OK"
           },
           "default": {

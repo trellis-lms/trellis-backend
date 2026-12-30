@@ -10,6 +10,8 @@ import io.trellis.learningcontent.application.video.usecase.translationprovider.
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ListTranslationProviderChangesUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ReadTranslationProviderKeysUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.RemoveTranslationKeyUseCase;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.ReportTranslationKeyAnsweredUseCase;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.ReportTranslationKeyLimitedUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ReportTranslationKeyRefusedUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ReportTranslationTokensUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationKeyCommand;
@@ -20,6 +22,8 @@ import io.trellis.learningcontent.application.video.usecase.translationprovider.
 import io.trellis.learningcontent.application.video.view.TranslationProviderTestView;
 import io.trellis.learningcontent.application.video.view.TranslationProvidersView;
 import io.trellis.learningcontent.application.video.view.WorkerTranslationProviderView;
+import io.trellis.learningcontent.web.rest.dto.translationprovider.ReportTranslationKeyAnsweredRequest;
+import io.trellis.learningcontent.web.rest.dto.translationprovider.ReportTranslationKeyLimitedRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.ReportTranslationKeyRefusedRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.ReportTranslationTokensRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.SaveTranslationKeyRequest;
@@ -47,8 +51,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The AI services that translate subtitles. Admin routes manage them; {@code /worker}, {@code
- * /rejected-keys} and {@code /token-usage} are the translation worker's. The ETag is the version of
- * the whole policy.
+ * /rejected-keys}, {@code /limited-keys}, {@code /answering-keys} and {@code /token-usage} are the
+ * translation worker's. The ETag is the version of the whole policy.
  */
 @RestController
 @RequestMapping("/api/translation-providers")
@@ -62,6 +66,8 @@ class TranslationProviderController {
   private final TestTranslationProviderUseCase testProvider;
   private final ReadTranslationProviderKeysUseCase readKeys;
   private final ReportTranslationKeyRefusedUseCase reportRefused;
+  private final ReportTranslationKeyLimitedUseCase reportLimited;
+  private final ReportTranslationKeyAnsweredUseCase reportAnswered;
   private final ReportTranslationTokensUseCase reportTokens;
 
   @GetMapping
@@ -128,6 +134,22 @@ class TranslationProviderController {
       final RequestContext ctx,
       @Valid @RequestBody final ReportTranslationKeyRefusedRequest request) {
     reportRefused.execute(ctx, request.provider(), request.revision());
+    return ResponseEntity.noContent().build();
+  }
+
+  @PutMapping("/limited-keys")
+  public ResponseEntity<Void> reportTranslationKeyLimited(
+      final RequestContext ctx,
+      @Valid @RequestBody final ReportTranslationKeyLimitedRequest request) {
+    reportLimited.execute(ctx, request.provider(), request.revision(), request.limit());
+    return ResponseEntity.noContent().build();
+  }
+
+  @PutMapping("/answering-keys")
+  public ResponseEntity<Void> reportTranslationKeyAnswered(
+      final RequestContext ctx,
+      @Valid @RequestBody final ReportTranslationKeyAnsweredRequest request) {
+    reportAnswered.execute(ctx, request.provider(), request.revision());
     return ResponseEntity.noContent().build();
   }
 

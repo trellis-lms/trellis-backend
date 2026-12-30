@@ -41,6 +41,34 @@ public interface TranslationProviderKeyJpaRepository
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
+      value =
+          """
+          UPDATE translation_provider_key
+             SET limit_kind = :kind, limited_at = :at
+           WHERE provider = :provider
+             AND id = :id
+          """,
+      nativeQuery = true)
+  int markLimited(
+      @Param("provider") String provider,
+      @Param("id") long id,
+      @Param("kind") String kind,
+      @Param("at") Instant at);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE translation_provider_key
+             SET limit_kind = NULL, limited_at = NULL
+           WHERE provider = :provider
+             AND id = :id
+          """,
+      nativeQuery = true)
+  int clearLimit(@Param("provider") String provider, @Param("id") long id);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
       value = "DELETE FROM translation_provider_key WHERE provider = :provider",
       nativeQuery = true)
   int deleteByProvider(@Param("provider") String provider);

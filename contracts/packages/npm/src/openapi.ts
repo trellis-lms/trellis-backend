@@ -3169,6 +3169,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/translation-providers/answering-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reportTranslationKeyAnswered"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/translation-providers/changes": {
         parameters: {
             query?: never;
@@ -3178,6 +3194,22 @@ export interface paths {
         };
         get: operations["listTranslationProviderChanges"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/translation-providers/limited-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reportTranslationKeyLimited"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6808,6 +6840,20 @@ export interface components {
             rejectedKeys?: components["schemas"]["RejectedKeyItem"][];
             rests?: components["schemas"]["CaptionRestItem"][];
         };
+        ReportTranslationKeyAnsweredRequest: {
+            /** @enum {string} */
+            provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
+            /** Format: int64 */
+            revision: number;
+        };
+        ReportTranslationKeyLimitedRequest: {
+            /** @enum {string} */
+            limit: "RATE_LIMIT" | "NO_CREDIT" | "OVERLOADED";
+            /** @enum {string} */
+            provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
+            /** Format: int64 */
+            revision: number;
+        };
         ReportTranslationKeyRefusedRequest: {
             /** @enum {string} */
             provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
@@ -7766,6 +7812,10 @@ export interface components {
             /** Format: int64 */
             inputTokensToday: number;
             lastFour?: string;
+            /** @enum {string} */
+            limit?: "RATE_LIMIT" | "NO_CREDIT" | "OVERLOADED";
+            /** Format: date-time */
+            limitedAt?: string;
             model: string;
             /** Format: int64 */
             outputTokensToday: number;
@@ -8035,6 +8085,7 @@ export interface components {
         };
         WorkerTranslationProviderView: {
             key: string;
+            limited: boolean;
             model: string;
             /** @enum {string} */
             provider: "GEMINI" | "ANTHROPIC" | "OPENAI";
@@ -15745,6 +15796,37 @@ export interface operations {
             };
         };
     };
+    reportTranslationKeyAnswered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportTranslationKeyAnsweredRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listTranslationProviderChanges: {
         parameters: {
             query?: {
@@ -15765,6 +15847,37 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["TranslationProviderChangePage"];
                 };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportTranslationKeyLimited: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportTranslationKeyLimitedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error (RFC 7807 problem details) */
             default: {

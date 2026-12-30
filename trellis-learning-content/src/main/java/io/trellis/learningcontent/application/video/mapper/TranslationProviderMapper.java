@@ -28,6 +28,8 @@ public final class TranslationProviderMapper {
         key == null || key.savedBy() == null ? null : savers.get(key.savedBy()),
         key == null ? null : key.savedAt(),
         key != null && key.rejectedAt() != null,
+        key == null ? null : key.limit(),
+        key == null ? null : key.limitedAt(),
         tokens == null ? 0 : tokens.inputTokens(),
         tokens == null ? 0 : tokens.outputTokens());
   }

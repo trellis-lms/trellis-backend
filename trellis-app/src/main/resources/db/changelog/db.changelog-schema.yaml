@@ -258,3 +258,6 @@ databaseChangeLog:
   # module's seed.
   - include:
       file: db/changelog/schema/identity/030-administrator-permissions.sql
+  # Translation providers again: files added after the consolidated order above go last.
+  - include:
+      file: db/changelog/schema/learning-content/039-translation-provider-limit.sql
