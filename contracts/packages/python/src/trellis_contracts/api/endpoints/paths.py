@@ -524,6 +524,20 @@ class SecurityEventPaths:
     SEARCH_SECURITY_EVENTS: Final = "/api/platform/security-events"
 
 
+class TranslationProviderPaths:
+    """Paths of the ``translation-provider`` operations."""
+
+    GET_TRANSLATION_PROVIDERS: Final = "/api/translation-providers"
+    SAVE_TRANSLATION_PROVIDERS: Final = "/api/translation-providers"
+    LIST_TRANSLATION_PROVIDER_CHANGES: Final = "/api/translation-providers/changes"
+    REPORT_TRANSLATION_KEY_REFUSED: Final = "/api/translation-providers/rejected-keys"
+    REPORT_TRANSLATION_TOKENS: Final = "/api/translation-providers/token-usage"
+    READ_TRANSLATION_PROVIDER_KEYS: Final = "/api/translation-providers/worker"
+    SAVE_TRANSLATION_KEY: Final = "/api/translation-providers/{provider}/key"
+    REMOVE_TRANSLATION_KEY: Final = "/api/translation-providers/{provider}/key"
+    TEST_TRANSLATION_PROVIDER: Final = "/api/translation-providers/{provider}/test"
+
+
 class UserAdminPaths:
     """Paths of the ``user-admin`` operations."""
 

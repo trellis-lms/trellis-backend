@@ -6,7 +6,7 @@ import io.trellis.learningcontent.api.dto.CaptionProvider;
 import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.api.error.VideoErrorCode;
 import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
-import io.trellis.learningcontent.application.video.usecase.captionsource.CaptionChangesRequest;
+import io.trellis.learningcontent.application.video.support.PolicyChangesRequest;
 import io.trellis.learningcontent.application.video.usecase.captionsource.GetCaptionPolicyUseCase;
 import io.trellis.learningcontent.application.video.usecase.captionsource.GetCaptionSourcesUseCase;
 import io.trellis.learningcontent.application.video.usecase.captionsource.GetCaptionUsageUseCase;
@@ -87,10 +87,10 @@ class CaptionSourceController {
   @GetMapping("/changes")
   public CaptionChangePage listCaptionChanges(
       final RequestContext ctx,
-      @RequestParam(defaultValue = "" + CaptionChangesRequest.DEFAULT_FIRST) final int first,
+      @RequestParam(defaultValue = "" + PolicyChangesRequest.DEFAULT_FIRST) final int first,
       @RequestParam(required = false) final String after) {
     return CaptionSourceResponseMapper.toCaptionChangePage(
-        listChanges.execute(ctx, new CaptionChangesRequest(first, after)));
+        listChanges.execute(ctx, new PolicyChangesRequest(first, after)));
   }
 
   @GetMapping("/policy")

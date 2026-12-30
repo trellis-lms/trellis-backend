@@ -27,7 +27,9 @@ class JpaTranslationRequestRepository implements TranslationRequestRepository {
             request.targetLanguage().value(),
             request.status().name(),
             request.requestedAt(),
-            request.version())
+            request.version(),
+            request.attemptsDay(),
+            request.attempts())
         .map(
             id ->
                 new TranslationRequest(
@@ -38,7 +40,9 @@ class JpaTranslationRequestRepository implements TranslationRequestRepository {
                     request.failureCode(),
                     request.requestedAt(),
                     request.completedAt(),
-                    request.version()));
+                    request.version(),
+                    request.attemptsDay(),
+                    request.attempts()));
   }
 
   @Override
@@ -50,7 +54,9 @@ class JpaTranslationRequestRepository implements TranslationRequestRepository {
             next.requestedAt(),
             next.completedAt(),
             next.version(),
-            next.version() - 1)
+            next.version() - 1,
+            next.attemptsDay(),
+            next.attempts())
         > 0;
   }
 
@@ -63,6 +69,8 @@ class JpaTranslationRequestRepository implements TranslationRequestRepository {
         row.getFailureCode(),
         row.getRequestedAt(),
         row.getCompletedAt(),
-        row.getVersion());
+        row.getVersion(),
+        row.getAttemptsDay(),
+        row.getAttempts());
   }
 }

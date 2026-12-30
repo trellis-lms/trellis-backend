@@ -11,10 +11,13 @@ import io.trellis.learningcontent.application.video.mapper.TranslationRequestMap
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.support.TranslationRequestLoader;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
+import io.trellis.learningcontent.application.video.support.WorkerRequestRetryPolicy;
 import io.trellis.learningcontent.application.video.view.TranslationRequestView;
 import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
+import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
+import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +33,8 @@ public class GetTranslationRequestUseCase {
   private final VideoTranscriptLoader transcriptLoader;
   private final TranscriptTranslationRepository translationRepository;
   private final TranslationRequestLoader requestLoader;
+  private final WorkerRequestRetryPolicy retryPolicy;
+  private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
   @RequiresPermission(anyOf = VideoPermissions.STUDY)
@@ -45,6 +50,8 @@ public class GetTranslationRequestUseCase {
             .isPresent()) {
       return TranslationRequestMapper.toTranslationRequestView(transcript.id(), language);
     }
-    return TranscriptMapper.toTranslationRequestView(requestLoader.load(transcript, language));
+    final TranslationRequest request = requestLoader.load(transcript, language);
+    return TranscriptMapper.toTranslationRequestView(
+        request, retryPolicy.retryAt(request, clock.instant()));
   }
 }

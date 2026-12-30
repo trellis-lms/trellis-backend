@@ -207,13 +207,18 @@ class SettleCaptionCallRequest(BaseModel):
     outcome: Outcome5
 
 
+class Provider9(StrEnum):
+    APIFY = "APIFY"
+    SUPADATA = "SUPADATA"
+
+
 class WorkerProviderKeyView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
     key: str
-    provider: Provider
+    provider: Provider9
     revision: str
 
 

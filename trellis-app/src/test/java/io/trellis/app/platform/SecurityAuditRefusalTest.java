@@ -48,6 +48,7 @@ class SecurityAuditRefusalTest {
     routes.put("/api/video-caption-sources/provider-keys", SecurityAction.CAPTION_SOURCE_ACCESS);
     routes.put("/api/admin/videos/hidden", SecurityAction.VIDEO_MODERATION);
     routes.put("/api/video-caption-sources/policy", SecurityAction.WORKER_ACCESS);
+    routes.put("/api/translation-providers", SecurityAction.TRANSLATION_PROVIDER_ACCESS);
 
     for (val route : routes.entrySet()) {
       // When

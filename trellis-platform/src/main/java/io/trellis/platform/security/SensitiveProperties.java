@@ -114,6 +114,7 @@ public final class SensitiveProperties {
           "trellis.video.public-sorting.**",
           "trellis.video.readings.**",
           "trellis.video.transcript.**",
+          "trellis.video.translation-providers.test-url",
           "trellis.setup.**",
           "trellis.storage.s3.endpoint",
           "trellis.storage.s3.region",

@@ -157,6 +157,7 @@ class TranslationRequestView(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode5 | None, Field(alias="failureCode")] = None
+    retry_at: Annotated[AwareDatetime | None, Field(alias="retryAt")] = None
     status: Status13
     target_language: Annotated[str, Field(alias="targetLanguage")]
     transcript_id: Annotated[str, Field(alias="transcriptId")]

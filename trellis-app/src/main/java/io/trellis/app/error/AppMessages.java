@@ -40,6 +40,8 @@ public final class AppMessages {
   public static final String PRODUCTION_VIDEO_NEEDS_KAFKA =
       "TRELLIS_FEATURE_VIDEO_TRANSCRIPTS is on but TRELLIS_EVENTS_TRANSPORT is not kafka: transcripts "
           + "are made by workers that read the broker, so no video would ever get one";
+  public static final String PRODUCTION_TRANSLATION_TEST_URL =
+      "TRELLIS_VIDEO_TRANSLATION_TEST_URL is for tests; unset it in production";
 
   public static final class Fields {
     public static final String CLOCK = "clock";

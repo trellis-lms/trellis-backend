@@ -31,6 +31,22 @@ public enum VideoErrorCode implements ErrorCode {
   /** The person has had as many new transcripts queued today as one person may. */
   VIDEO_TRANSCRIPT_DAILY_LIMIT(
       ErrorCategory.RATE_LIMITED, "Daily limit of new video transcripts reached"),
+  /** The person has had as many translations queued today as one person may. */
+  VIDEO_TRANSLATION_DAILY_LIMIT(ErrorCategory.RATE_LIMITED, "Daily limit of translations reached"),
+  /** The platform has queued as many translations today as it may. */
+  VIDEO_TRANSLATION_PLATFORM_LIMIT(
+      ErrorCategory.RATE_LIMITED, "Daily limit of translations of this platform reached"),
+  /** The transcript is longer than what is sent to a translation provider. */
+  VIDEO_TRANSLATION_TOO_LONG(
+      ErrorCategory.UNPROCESSABLE_ENTITY, "Video transcript is too long to translate"),
+  /** Another admin saved first; the problem carries what is stored now. */
+  TRANSLATION_PROVIDER_CONFLICT(
+      ErrorCategory.CONFLICT, "Translation providers were changed by someone else"),
+  /** A test needs a saved key. */
+  TRANSLATION_PROVIDER_KEY_MISSING(ErrorCategory.NOT_FOUND, "No key is saved for this provider"),
+  /** If-Match is not a settings ETag of this API. */
+  TRANSLATION_PROVIDER_INVALID_PRECONDITION(
+      ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
   /** The requested change is not allowed from the current status. */
   VIDEO_TRANSCRIPT_INVALID_TRANSITION(
       ErrorCategory.CONFLICT, "Video transcript status does not allow this change"),

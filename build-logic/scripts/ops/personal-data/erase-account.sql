@@ -190,6 +190,9 @@ INSERT INTO changed SELECT 'practice_study_day deleted', count(*) FROM x;
 WITH x AS (DELETE FROM video_transcript_request_usage
     WHERE user_id = (SELECT uid FROM subject) RETURNING 1)
 INSERT INTO changed SELECT 'video_transcript_request_usage deleted', count(*) FROM x;
+WITH x AS (DELETE FROM video_translation_request_usage
+    WHERE user_id = (SELECT uid FROM subject) RETURNING 1)
+INSERT INTO changed SELECT 'video_translation_request_usage deleted', count(*) FROM x;
 WITH x AS (UPDATE video_transcript_translation SET contributed_by_learner_id = NULL
     WHERE contributed_by_learner_id IN (SELECT id FROM learners) RETURNING 1)
 INSERT INTO changed SELECT 'video_transcript_translation contributor removed', count(*) FROM x;

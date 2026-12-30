@@ -60,6 +60,17 @@ public class SecurityTestConfiguration {
     };
   }
 
+  @Bean(destroyMethod = "close")
+  FakeAiProvider fakeAiProvider() throws IOException {
+    return new FakeAiProvider();
+  }
+
+  /** "Test" of a translation key calls the fake; no test reaches a real provider. */
+  @Bean
+  DynamicPropertyRegistrar fakeAiProviderProperties(final FakeAiProvider provider) {
+    return registry -> registry.add("trellis.video.translation-providers.test-url", provider::url);
+  }
+
   @Bean
   HibernatePropertiesCustomizer captureSqlStatements() {
     return properties ->

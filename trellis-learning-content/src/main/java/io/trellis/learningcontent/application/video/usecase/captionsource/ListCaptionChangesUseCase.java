@@ -11,6 +11,7 @@ import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
 import io.trellis.learningcontent.application.video.mapper.CaptionSourceMapper;
 import io.trellis.learningcontent.application.video.port.CaptionChangeRecord;
 import io.trellis.learningcontent.application.video.port.CaptionSourceQueries;
+import io.trellis.learningcontent.application.video.support.PolicyChangesRequest;
 import io.trellis.learningcontent.application.video.view.CaptionChangeSetView;
 import java.util.Map;
 import java.util.Objects;
@@ -31,7 +32,7 @@ public class ListCaptionChangesUseCase {
   @Transactional(readOnly = true)
   @Observed(name = "video.caption.source.changes")
   public CursorPage<CaptionChangeSetView> execute(
-      final RequestContext ctx, final CaptionChangesRequest request) {
+      final RequestContext ctx, final PolicyChangesRequest request) {
     final CursorPage<CaptionChangeRecord> page = queries.changes(request.after(), request.first());
     final Map<Long, String> authors =
         names.namesOf(

@@ -46,6 +46,7 @@ class SecurityEventResource:
             "DATA_EXPORT",
             "PLATFORM_ADMIN",
             "CAPTION_SOURCE_ACCESS",
+            "TRANSLATION_PROVIDER_ACCESS",
             "VIDEO_MODERATION",
             "WORKER_ACCESS",
         ]

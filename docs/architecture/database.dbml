@@ -1483,6 +1483,117 @@ New transcripts one person (users.id) had queued on one UTC day; a transcript th
 '''
 }
 
+Table translation_provider_policy {
+  id smallint [pk, not null]
+  version bigint [not null]
+  updated_at timestamptz [not null]
+  updated_by bigint [null]
+  daily_requests_per_user integer [not null]
+  daily_requests_total integer [not null]
+  max_transcript_chars integer [not null]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
+Singleton row: the version that guards the AI translation screen and the limits on what providers are asked.
+CONSTRAINT ck_translation_provider_policy_singleton CHECK (id = 1)
+CONSTRAINT ck_translation_provider_policy_limits: no limit is negative
+'''
+}
+
+Table translation_provider_setting {
+  id bigint [pk, not null, default: `nextval('translation_provider_setting_id_seq')`]
+  provider varchar(16) [not null]
+  position integer [not null]
+  enabled boolean [not null]
+  model varchar(100) [not null]
+  indexes {
+    (provider) [unique, name: 'uq_translation_provider_setting_provider']
+    (position) [unique, name: 'uq_translation_provider_setting_position']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
+One AI provider: its place in the order of use (checked at commit), its switch and model.
+'''
+}
+
+Table translation_provider_change {
+  id bigint [pk, not null, default: `nextval('translation_provider_change_id_seq')`]
+  change_set_id bigint [not null]
+  ordinal integer [not null]
+  kind varchar(16) [not null]
+  provider varchar(16) [null]
+  changed_by bigint [null]
+  changed_at timestamptz [not null]
+  indexes {
+    (change_set_id, ordinal) [unique, name: 'uq_translation_provider_change']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
+Who changed what; the rows of one save share a change set.
+CONSTRAINT ck_translation_provider_change_subject CHECK ((kind = 'LIMITS') = (provider IS NULL))
+'''
+}
+
+Table translation_provider_key {
+  id bigint [pk, not null, default: `nextval('translation_provider_key_id_seq')`]
+  provider varchar(16) [not null]
+  key_id varchar(40) [not null]
+  nonce bytea [not null]
+  ciphertext bytea [not null]
+  last_four varchar(4) [not null]
+  rejected_at timestamptz [null]
+  saved_by bigint [null]
+  saved_at timestamptz [not null]
+  indexes {
+    (provider) [unique, name: 'uq_translation_provider_key_provider']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
+An AI provider key, sealed like caption_provider_key. Replacing it inserts a new row, whose id is the key's revision.
+'''
+}
+
+Table translation_provider_token_usage {
+  id bigint [pk, not null, default: `nextval('translation_provider_token_usage_id_seq')`]
+  provider varchar(16) [not null]
+  usage_day date [not null]
+  input_tokens bigint [not null]
+  output_tokens bigint [not null]
+  indexes {
+    (provider, usage_day) [unique, name: 'uq_translation_provider_token_usage']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
+Tokens a provider reported on one UTC day.
+'''
+}
+
+Table video_translation_request_usage {
+  id bigint [pk, not null, default: `nextval('video_translation_request_usage_id_seq')`]
+  user_id bigint [not null]
+  usage_day date [not null]
+  requests integer [not null]
+  indexes {
+    (user_id, usage_day) [unique, name: 'uq_video_translation_request_usage']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
+Translation jobs one person (users.id) had queued on one UTC day.
+'''
+}
+
+Table video_translation_platform_usage {
+  id bigint [pk, not null, default: `nextval('video_translation_platform_usage_id_seq')`]
+  usage_day date [not null]
+  requests integer [not null]
+  indexes {
+    (usage_day) [unique, name: 'uq_video_translation_platform_usage']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
+Translation jobs queued by everyone on one UTC day.
+'''
+}
+
 Table video_transcript {
   id bigint [pk, not null, default: `nextval('video_transcript_id_seq')`]
   video_source_id bigint [not null]
@@ -1581,12 +1692,15 @@ Table video_translation_request {
   requested_at timestamptz [not null]
   completed_at timestamptz [null]
   version bigint [not null]
+  attempts_day date [not null]
+  attempts integer [not null, default: 1]
   indexes {
     (transcript_id, target_language) [unique, name: 'uq_video_translation_request']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/002-video-transcript.sql
 Shared transcript cache of the video feature (docs/tasks/TL-7), so a hundred learners pasting the same link cost one upstream fetch and one translation. video_source is one row per YouTube video; video_transcript one row per (video, language, translation target); video_transcript_translation one row per (transcript, target language), made on a learner's device or by the server - the first saved is kept; video_translation_request is the server-side translation job, one per (transcript, target language) so concurrent asks become one job. Every lookup arrives by those natural keys, so the unique constraints are the only indexes; repositories name them in ON CONFLICT ON CONSTRAINT. version guards a worker's answer against a retry. No foreign keys: rows name each other by id only (ADR 0004).
+attempts counts the sends to a provider on attempts_day (037-translation-provider.sql).
 CONSTRAINT uq_video_translation_request UNIQUE (transcript_id, target_language)
 CONSTRAINT ck_video_translation_request_status CHECK (status IN ('PENDING', 'READY', 'FAILED'))
 CONSTRAINT ck_video_translation_request_failure CHECK ( (status = 'FAILED') = (failure_code IS NOT NULL))
@@ -2318,6 +2432,13 @@ TableGroup learning_content {
   caption_provider_key
   caption_source_usage
   caption_source_reservation
+  translation_provider_policy
+  translation_provider_setting
+  translation_provider_change
+  translation_provider_key
+  translation_provider_token_usage
+  video_translation_request_usage
+  video_translation_platform_usage
   review_card
   review_card_source
   review_log
@@ -2469,3 +2590,7 @@ Ref logical_111: practice_study_day.learner_id > video_learner.id
 Ref logical_119: user_guide_preference.user_id > users.id
 Ref logical_123: user_feedback.user_id > users.id
 Ref logical_124: mail_setting.updated_by > users.id
+Ref logical_197: translation_provider_policy.updated_by > users.id
+Ref logical_198: translation_provider_change.changed_by > users.id
+Ref logical_199: translation_provider_key.saved_by > users.id
+Ref logical_200: video_translation_request_usage.user_id > users.id

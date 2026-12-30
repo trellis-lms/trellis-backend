@@ -106,6 +106,18 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### AI translation keys are set in the admin screens
+
+- **What changed:** `TRELLIS_GEMINI_API_KEY`, `TRELLIS_ANTHROPIC_API_KEY` and `TRELLIS_OPENAI_API_KEY`
+  are no longer passed to the translation worker; an administrator saves the keys under Admin > AI
+  translation. New translations are limited per person (10 a day), for the platform (200 a day) and by
+  transcript length (60,000 characters), and a failed one is retried at most 3 times a day. The default
+  models are `gemini-3.5-flash-lite`, `claude-haiku-5-5` and `gpt-6-luna`; `gemini-2.5-flash` and
+  `gpt-5-mini` are being retired by their providers.
+- **Who is affected:** whoever runs `build-logic/deploy/compose.prod.yml` with one of those variables.
+- **What to do:** upgrade the backend and the workers together, sign in as administrator, save the key
+  under Admin > AI translation and press Test, then remove the three variables from `.env`.
+
 ### A production server needs somewhere to send alerts
 
 - **What changed:** the production setup now watches itself and sends alerts.

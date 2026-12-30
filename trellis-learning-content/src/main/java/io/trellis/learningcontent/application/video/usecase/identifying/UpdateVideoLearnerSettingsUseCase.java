@@ -9,6 +9,7 @@ import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.mapper.VideoLearnerMapper;
 import io.trellis.learningcontent.application.video.port.VideoLearnerRepository;
+import io.trellis.learningcontent.application.video.support.TranslationAvailability;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.view.VideoLearnerView;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UpdateVideoLearnerSettingsUseCase {
   private final VideoLearners learners;
+  private final TranslationAvailability translationAvailability;
   private final VideoLearnerRepository learnerRepository;
   private final ValidationPipeline<UpdateVideoLearnerSettingsCommand> validationPipeline;
   private final Clock clock;
@@ -37,6 +39,6 @@ public class UpdateVideoLearnerSettingsUseCase {
     final VideoLearner current = learners.resolve(ctx);
     final VideoLearner next = current.withTimeZone(command.timeZone(), clock.instant());
     learnerRepository.updateTimeZone(next);
-    return VideoLearnerMapper.toVideoLearnerView(next);
+    return VideoLearnerMapper.toVideoLearnerView(next, translationAvailability.isAvailable());
   }
 }

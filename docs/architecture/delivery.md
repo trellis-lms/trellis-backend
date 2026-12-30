@@ -116,7 +116,7 @@ elsewhere, or beside the backend on a [shared host](#shared-host). Encrypted bac
 | Worker | Consumes | Acts as role | Needs | Without it |
 | --- | --- | --- | --- | --- |
 | `video-transcript` | `video.transcript.requested` | `transcript-worker` | Caption source keys, entered in the admin screens (YouTube alone needs none, and often refuses a server) | Every new video stays pending |
-| `video-translation` | `...translation.requested` | `transcript-worker` | `TRELLIS_GEMINI_API_KEY`, `..._ANTHROPIC_...` or `..._OPENAI_...` | Translation requests stay pending; with no key they answer that translation is not set up |
+| `video-translation` | `...translation.requested` | `transcript-worker` | An AI provider key, entered in the admin screens | Translation requests stay pending; with no key they answer that translation is not set up |
 | `transcript-readings` | `...readings.requested` | `transcript-worker` | nothing | No furigana or pinyin |
 | `video-public-sort` | `video.public.sort-requested`, `...availability-requested` | `video-sort-worker` | Apify key in the admin screens for availability; model download | No video is ever listed in the public library |
 | `word-topics` | `review.word-saved` | `word-topic-worker` | model download | Saved words have no topic |

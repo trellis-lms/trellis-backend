@@ -5,6 +5,7 @@ import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.api.security.ServiceOnlyPermissions;
 import io.trellis.learningcontent.api.security.CaptionSourcePermissions;
 import io.trellis.learningcontent.api.security.CourseRoles;
+import io.trellis.learningcontent.api.security.TranslationProviderPermissions;
 import io.trellis.learningcontent.application.review.usecase.managing.ApplyCardActionCommand;
 import io.trellis.learningcontent.application.review.usecase.managing.SetCardTopicCommand;
 import io.trellis.learningcontent.application.review.usecase.managing.UpdateReviewCardCommand;
@@ -32,6 +33,9 @@ import io.trellis.learningcontent.application.video.usecase.recording.RecordTran
 import io.trellis.learningcontent.application.video.usecase.requesting.RequestVideoTranscriptCommand;
 import io.trellis.learningcontent.application.video.usecase.translating.RequestServerTranslationCommand;
 import io.trellis.learningcontent.application.video.usecase.translating.SaveTranscriptTranslationCommand;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationKeyCommand;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationProvidersCommand;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.TestTranslationProviderCommand;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import io.trellis.platform.security.authz.ResourceRelationship;
 import io.trellis.platform.security.authz.ResourceRoleRelationship;
@@ -61,10 +65,11 @@ public class LearningContentModule {
     return new ResourceRoleRelationship(CourseRoles.OWNER, ResourceRelationship.OWNER);
   }
 
-  /** Only the worker may read the saved provider keys back. */
+  /** Only the workers may read the saved provider keys back. */
   @Bean
   ServiceOnlyPermissions captionKeyReaders() {
-    return () -> Set.of(CaptionSourcePermissions.READ_KEYS);
+    return () ->
+        Set.of(CaptionSourcePermissions.READ_KEYS, TranslationProviderPermissions.READ_KEYS);
   }
 
   @Bean
@@ -167,6 +172,24 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<SaveProviderKeyCommand> saveProviderKeyValidationPipeline(
       final List<CommandValidator<SaveProviderKeyCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SaveTranslationProvidersCommand> saveTranslationProvidersValidationPipeline(
+      final List<CommandValidator<SaveTranslationProvidersCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<SaveTranslationKeyCommand> saveTranslationKeyValidationPipeline(
+      final List<CommandValidator<SaveTranslationKeyCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<TestTranslationProviderCommand> testTranslationProviderValidationPipeline(
+      final List<CommandValidator<TestTranslationProviderCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 

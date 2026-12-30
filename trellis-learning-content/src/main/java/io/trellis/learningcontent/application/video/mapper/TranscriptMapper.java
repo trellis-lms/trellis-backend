@@ -8,6 +8,7 @@ import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
 import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
+import java.time.Instant;
 import java.util.List;
 
 /** Maps the transcript aggregate and its translations to their REST representations. */
@@ -63,11 +64,13 @@ public final class TranscriptMapper {
         .toList();
   }
 
-  public static TranslationRequestView toTranslationRequestView(final TranslationRequest request) {
+  public static TranslationRequestView toTranslationRequestView(
+      final TranslationRequest request, final Instant retryAt) {
     return new TranslationRequestView(
         String.valueOf(request.transcriptId()),
         request.targetLanguage().value(),
         request.status(),
-        request.failureCode());
+        request.failureCode(),
+        retryAt);
   }
 }

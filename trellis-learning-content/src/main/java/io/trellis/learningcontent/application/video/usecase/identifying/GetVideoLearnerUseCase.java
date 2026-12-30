@@ -7,6 +7,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.mapper.VideoLearnerMapper;
+import io.trellis.learningcontent.application.video.support.TranslationAvailability;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.view.VideoLearnerView;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +19,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class GetVideoLearnerUseCase {
   private final VideoLearners learners;
+  private final TranslationAvailability translationAvailability;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
   @RequiresPermission(anyOf = VideoPermissions.STUDY)
   @Transactional
   @Observed(name = "video.study.learner.get")
   public VideoLearnerView execute(final RequestContext ctx) {
-    return VideoLearnerMapper.toVideoLearnerView(learners.resolve(ctx));
+    return VideoLearnerMapper.toVideoLearnerView(
+        learners.resolve(ctx), translationAvailability.isAvailable());
   }
 }

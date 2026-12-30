@@ -250,6 +250,11 @@ video, review and study-day tables are `video_learner` ids.
 | teaching_class | owner_id | KEEP | archived for a teacher |
 | teaching_class_invite | created_by, accepted_by | KEEP | pending ones revoked for a teacher |
 | teaching_class_member | student_id | ANONYMISE | the stay is ended |
+| translation_provider_change | changed_by | KEEP | administrator |
+| translation_provider_key | saved_by | KEEP | administrator |
+| translation_provider_policy | updated_by | KEEP | administrator |
+| translation_provider_setting | | NONE | |
+| translation_provider_token_usage | | NONE | |
 | user_action_token | user_id | DELETE | |
 | user_admin_action | user_id, actor_id | ANONYMISE | reason |
 | user_credential | user_id | DELETE | |
@@ -276,4 +281,6 @@ video, review and study-day tables are `video_learner` ids.
 | video_transcript_reading | | NONE | |
 | video_transcript_request_usage | user_id | DELETE | |
 | video_transcript_translation | contributed_by_learner_id | ANONYMISE | |
+| video_translation_platform_usage | | NONE | |
 | video_translation_request | | NONE | |
+| video_translation_request_usage | user_id | DELETE | |

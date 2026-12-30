@@ -69,6 +69,9 @@ trellis:
       video-library-position: 60/PT1M
       video-library-import: 5/PT1M
       video-caption-admin: 30/PT1M
+      video-translation-admin: 30/PT1M
+      # Each test is a real call to an AI provider.
+      video-translation-test: 5/PT1M
       video-public-moderation: 30/PT1M
       # Every write of a video lesson; the editor saves its draft as the teacher types.
       video-lesson-write: 120/PT1M

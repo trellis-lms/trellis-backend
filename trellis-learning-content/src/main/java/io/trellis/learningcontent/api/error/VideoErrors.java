@@ -5,6 +5,7 @@ import io.trellis.common.error.NotFoundException;
 import io.trellis.common.error.TrellisException;
 import io.trellis.common.error.ValidationException;
 import io.trellis.common.validation.Violation;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -12,6 +13,8 @@ import java.util.Map;
 public final class VideoErrors {
   private static final String CURRENT_PROPERTY = "current";
   private static final String LANGUAGE_FIELD = "language";
+  private static final String RESETS_AT_PROPERTY = "resetsAt";
+  private static final String MAX_CHARACTERS_PROPERTY = "maxCharacters";
   private static final String INVALID = "INVALID";
 
   private VideoErrors() {}
@@ -43,6 +46,46 @@ public final class VideoErrors {
     return new TrellisException(
         VideoErrorCode.VIDEO_TRANSCRIPT_DAILY_LIMIT,
         LearningContentMessages.VIDEO_TRANSCRIPT_DAILY_LIMIT);
+  }
+
+  /** {@code resetsAt} is when the day's count starts again. */
+  public static TrellisException translationDailyLimit(final Instant resetsAt) {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_TRANSLATION_DAILY_LIMIT,
+        LearningContentMessages.VIDEO_TRANSLATION_DAILY_LIMIT,
+        Map.of(RESETS_AT_PROPERTY, resetsAt.toString()),
+        null);
+  }
+
+  public static TrellisException translationPlatformLimit(final Instant resetsAt) {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_TRANSLATION_PLATFORM_LIMIT,
+        LearningContentMessages.VIDEO_TRANSLATION_PLATFORM_LIMIT,
+        Map.of(RESETS_AT_PROPERTY, resetsAt.toString()),
+        null);
+  }
+
+  public static TrellisException translationTooLong(final int maxCharacters) {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_TRANSLATION_TOO_LONG,
+        LearningContentMessages.VIDEO_TRANSLATION_TOO_LONG.formatted(maxCharacters),
+        Map.of(MAX_CHARACTERS_PROPERTY, maxCharacters),
+        null);
+  }
+
+  /** {@code current} is what is stored now, so the screen can offer to load it. */
+  public static TrellisException translationProviderConflict(final Object current) {
+    return new TrellisException(
+        VideoErrorCode.TRANSLATION_PROVIDER_CONFLICT,
+        LearningContentMessages.TRANSLATION_PROVIDER_CONFLICT,
+        Map.of(CURRENT_PROPERTY, current),
+        null);
+  }
+
+  public static NotFoundException translationKeyMissing(final String provider) {
+    return new NotFoundException(
+        VideoErrorCode.TRANSLATION_PROVIDER_KEY_MISSING,
+        LearningContentMessages.TRANSLATION_PROVIDER_KEY_MISSING.formatted(provider));
   }
 
   public static NotFoundException translationNotFound(final String id, final String language) {
