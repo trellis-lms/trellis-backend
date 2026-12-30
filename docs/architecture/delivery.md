@@ -289,11 +289,12 @@ measure the whole host, so a neighbour can fire them.
    and run `nginx -t` before every reload:
 
    ```sh
-   sudo certbot certonly --nginx --cert-name trellis \
+   sudo certbot certonly --nginx --cert-name trellis --deploy-hook "systemctl reload nginx" \
      -d app.example.test -d www.app.example.test -d api.example.test
    ```
 
-   nginx redirects `http://` to `https://` and `www.` to the bare name, keeping path and query.
+   The hook makes nginx read a renewed certificate. nginx redirects `http://` to `https://` and `www.`
+   to the bare name, keeping path and query.
 5. `docker compose up -d --wait`, the backup commands of step 5 above, then `./smoke.sh`.
 6. Check the client address once: send 61 sign-ins with a wrong password from one network (the last
    answers 429), then one from another network, which must answer 401. A 429 there means Caddy does
