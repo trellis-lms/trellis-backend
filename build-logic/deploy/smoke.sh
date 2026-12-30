@@ -1,6 +1,7 @@
 #!/bin/sh
 # After a deploy: health, version, sign-in methods, feature switches, migrations, and the event path
-# (broker, the workers behind video study, dead letters), the last backup and alerting.
+# (broker, the workers behind video study, dead letters), how long learners waited for transcripts
+# and translations, the last backup and alerting.
 # Run on the server, from anywhere; needs docker compose and curl. Exit 0 = every check passed.
 #
 #   build-logic/deploy/smoke.sh
@@ -198,6 +199,33 @@ if [ -n "$latest" ] && [ -n "$earliest" ]; then
   fi
 else
   bad "cannot read the dead-letter topics"
+fi
+# How long learners wait: a worker that is stuck or slow still reports healthy.
+if [ "$(setting TRELLIS_FEATURE_VIDEO_TRANSCRIPTS)" = true ]; then
+  for pair in transcript:video_transcript translation:video_translation_request; do
+    kind=${pair%%:*}
+    table=${pair#*:}
+    # Seconds the oldest unanswered request has waited, the slowest of the last five answers of the
+    # past day, and how many those are.
+    waits=$(sql "select coalesce((select extract(epoch from now() - min(requested_at))::int
+          from $table where status = 'PENDING'), 0) || ' ' || coalesce(max(seconds), 0) || ' ' || count(*)
+        from (select extract(epoch from completed_at - requested_at)::int as seconds from $table
+          where status <> 'PENDING' and completed_at >= requested_at
+            and completed_at > now() - interval '24 hours'
+          order by completed_at desc limit 5) recent")
+    read -r oldest slowest answered <<EOW
+$waits
+EOW
+    if [ -z "$answered" ]; then
+      bad "cannot read the $kind requests"
+    elif [ "$oldest" -gt 60 ]; then
+      warn "a $kind request has been waiting ${oldest}s: is its worker stuck?"
+    elif [ "$slowest" -gt 60 ]; then
+      warn "a recent $kind request took ${slowest}s (slowest of the last $answered)"
+    else
+      ok "$kind requests: none waiting long, slowest of the last $answered took ${slowest}s"
+    fi
+  done
 fi
 failed=$(sql "select count(*) from outbox_event where status = 'FAILED'")
 if [ "$failed" = 0 ]; then

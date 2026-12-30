@@ -64,6 +64,8 @@ services:
   worker-video-transcript:
     environment:
       OMP_NUM_THREADS: ${TRELLIS_WORKER_THREADS:-2}
+    # Restoring punctuation holds the caption requests behind it, and one CPU makes that wait long.
+    cpus: ${TRELLIS_TRANSCRIPT_WORKER_CPUS:-4}
   worker-video-public-sort:
     environment:
       OMP_NUM_THREADS: ${TRELLIS_WORKER_THREADS:-2}
