@@ -2,7 +2,7 @@
 # Copy to /etc/nginx/sites-available/trellis.conf, replace app.example.test and api.example.test,
 # link it into sites-enabled, `nginx -t`, reload. One certificate named `trellis` holds all three names,
 # and each needs a DNS record for this host (www.app.example.test only redirects to app.example.test):
-#   certbot certonly --nginx --cert-name trellis \
+#   certbot certonly --nginx --cert-name trellis --deploy-hook "systemctl reload nginx" \
 #     -d app.example.test -d www.app.example.test -d api.example.test
 #
 # Exam link codes and tokens travel in paths and query strings, so these servers write no access log,
@@ -12,6 +12,11 @@
 # Add it only if the other sites of the host already use it.
 #
 # Strict-Transport-Security is not set here: the API's comes from Caddy, the web app's from the app.
+#
+# The host's nginx.conf serves other sites and may set headers and compression for all of them. A second
+# Content-Security-Policy or Referrer-Policy would break the web app (its live connection) and send exam
+# links to other sites as referrer, so each server names one empty header, which stops the inherited
+# ones and adds nothing, and leaves compression to Caddy and the web app.
 
 upstream trellis_api {
     server 127.0.0.1:4100;
@@ -35,6 +40,8 @@ server {
     server_tokens off;
     access_log off;
     error_log /var/log/nginx/trellis.error.log emerg;
+    add_header X-Trellis-Proxy "";
+    gzip off;
 
     location /.well-known/acme-challenge/ {
         root /var/www/html;
@@ -52,6 +59,8 @@ server {
     server_tokens off;
     access_log off;
     error_log /var/log/nginx/trellis.error.log emerg;
+    add_header X-Trellis-Proxy "";
+    gzip off;
 
     location /.well-known/acme-challenge/ {
         root /var/www/html;
@@ -68,6 +77,8 @@ server {
     server_tokens off;
     access_log off;
     error_log /var/log/nginx/trellis.error.log emerg;
+    add_header X-Trellis-Proxy "";
+    gzip off;
 
     ssl_certificate     /etc/letsencrypt/live/trellis/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/trellis/privkey.pem;
@@ -84,6 +95,8 @@ server {
     server_tokens off;
     access_log off;
     error_log /var/log/nginx/trellis.error.log emerg;
+    add_header X-Trellis-Proxy "";
+    gzip off;
 
     ssl_certificate     /etc/letsencrypt/live/trellis/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/trellis/privkey.pem;
@@ -122,6 +135,8 @@ server {
     server_tokens off;
     access_log off;
     error_log /var/log/nginx/trellis.error.log emerg;
+    add_header X-Trellis-Proxy "";
+    gzip off;
 
     ssl_certificate     /etc/letsencrypt/live/trellis/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/trellis/privkey.pem;

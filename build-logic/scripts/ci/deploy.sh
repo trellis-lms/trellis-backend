@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks both modes of the production stack without starting it: the compose files, that the shared
 # host publishes on the loopback address only, the Caddyfile in each mode and the nginx example, whose
-# redirects are also tried: they keep the path and write it to no log.
+# redirects are also tried: they keep the path and write it to no log. The nginx example runs beside
+# host-wide headers and compression, which it must not take over.
 # Needs Docker and openssl.
 set -euo pipefail
 
@@ -36,9 +37,17 @@ validate -e TRELLIS_SITE_ADDRESS=:80 -e 'TRELLIS_WEB_PROXY_CIDRS=172.31.250.1/32
 
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=example.test \
   -keyout "$work/privkey.pem" -out "$work/fullchain.pem" 2>/dev/null
+# What a shared host's nginx.conf may set for every site.
+cat >"$work/host.conf" <<'HOST'
+add_header Content-Security-Policy "default-src 'self'" always;
+add_header Referrer-Policy "no-referrer-when-downgrade" always;
+gzip on;
+gzip_proxied any;
+HOST
 # The version of the shared host this example is written for.
 docker run -d --name "$nginx" \
   -v "$deploy/nginx/trellis.conf.example:/etc/nginx/conf.d/trellis.conf:ro" \
+  -v "$work/host.conf:/etc/nginx/conf.d/00-host.conf:ro" \
   -v "$work:/etc/letsencrypt/live/trellis:ro" \
   nginx:1.18-alpine@sha256:93baf2ec1bfefd04d29eb070900dd5d79b0f79863653453397e55a5b663a6cb1 >/dev/null
 docker exec "$nginx" nginx -t
@@ -60,6 +69,16 @@ redirects http www.app.example.test app.example.test
 redirects https www.app.example.test app.example.test
 redirects http app.example.test app.example.test
 redirects http api.example.test api.example.test
+for url in http://app.example.test https://app.example.test https://api.example.test \
+  https://www.app.example.test; do
+  host=${url#*//}
+  if docker exec "$nginx" curl -sk -D - -o /dev/null --resolve "$host:80:127.0.0.1" \
+    --resolve "$host:443:127.0.0.1" "$url/" | grep -qiE '^(content-security-policy|referrer-policy|x-trellis-proxy):'; then
+    echo "nginx: $url answers with a header of the host" >&2
+    exit 1
+  fi
+done
+
 # Nothing listens upstream here: the failed request must not be logged either.
 answer https app.example.test >/dev/null
 answer https api.example.test >/dev/null
