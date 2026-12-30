@@ -374,7 +374,10 @@ services:
       <<: *worker-env
       TRELLIS_WORKER_NAME: video-translation
       TRELLIS_WORKER_ACCOUNT: transcript
-    volumes: ["worker-ids:/ids:ro"]
+      # A long transcript is one event of up to 8 minutes, more than the 5 Kafka allows by default.
+      TRELLIS_KAFKA_MAX_POLL_INTERVAL_MS: "600000"
+    # The batches already translated of an unfinished job.
+    volumes: ["worker-ids:/ids:ro", "translation-state:/app/state"]
     mem_limit: 384m
     cpus: ${TRELLIS_TRANSLATION_WORKER_CPUS:-0}
 
@@ -566,6 +569,7 @@ volumes:
   kafka-data:
   worker-ids:
   transcript-state:
+  translation-state:
   # The downloaded embedding model, shared by the two workers that use it.
   model-state:
   backup-state:
