@@ -27,6 +27,9 @@ public class AuthMethodSettingEntity {
   @Column(name = "google_enabled", nullable = false)
   private boolean googleEnabled;
 
+  @Column(name = "self_teaching_enabled", nullable = false)
+  private boolean selfTeachingEnabled;
+
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
 

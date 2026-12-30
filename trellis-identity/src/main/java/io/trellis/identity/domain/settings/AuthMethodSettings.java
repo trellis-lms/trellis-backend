@@ -5,10 +5,14 @@ import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.error.IdentityMessages;
 import java.time.Instant;
 
-/** Singleton platform settings controlling which user sign-in methods are enabled. */
+/**
+ * Singleton platform settings: which sign-in methods are enabled, and whether people may start
+ * teaching by themselves.
+ */
 public record AuthMethodSettings(
     boolean passwordEnabled,
     boolean googleEnabled,
+    boolean selfTeachingEnabled,
     long revision,
     Instant updatedAt,
     String updatedBy) {

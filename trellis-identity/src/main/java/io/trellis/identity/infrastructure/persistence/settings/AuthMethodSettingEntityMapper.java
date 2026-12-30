@@ -14,7 +14,11 @@ final class AuthMethodSettingEntityMapper {
 
   static AuthMethodSettingsCurrentView toCurrentView(final AuthMethodSettingEntity row) {
     return new AuthMethodSettingsCurrentView(
-        toAuthMethodsView(row), row.getVersion(), row.getUpdatedAt(), row.getUpdatedBy());
+        toAuthMethodsView(row),
+        row.isSelfTeachingEnabled(),
+        row.getVersion(),
+        row.getUpdatedAt(),
+        row.getUpdatedBy());
   }
 
   static AuthMethodSettingHistoryRecord toHistoryRecord(final AuthMethodSettingHistoryEntity row) {
@@ -22,6 +26,7 @@ final class AuthMethodSettingEntityMapper {
         row.getRevision(),
         row.isPasswordEnabled(),
         row.isGoogleEnabled(),
+        row.isSelfTeachingEnabled(),
         row.getReason(),
         row.getChangedBy(),
         row.getChangedAt());

@@ -349,6 +349,13 @@ class MyReviewGamePaths:
     SAVE_REVIEW_GAME_SCORE: Final = "/api/me/review-games/{roundId}/best"
 
 
+class MyTeachingPaths:
+    """Paths of the ``my-teaching`` operations."""
+
+    GET_MY_TEACHING: Final = "/api/me/teaching"
+    START_TEACHING: Final = "/api/me/teaching"
+
+
 class MyVideoAssignmentPaths:
     """Paths of the ``my-video-assignment`` operations."""
 

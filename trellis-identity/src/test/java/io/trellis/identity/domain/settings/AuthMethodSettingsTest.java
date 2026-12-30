@@ -58,6 +58,6 @@ class AuthMethodSettingsTest {
   }
 
   private static AuthMethodSettings settings(final boolean password, final boolean google) {
-    return new AuthMethodSettings(password, google, 2, NOW, "admin");
+    return new AuthMethodSettings(password, google, true, 2, NOW, "admin");
   }
 }

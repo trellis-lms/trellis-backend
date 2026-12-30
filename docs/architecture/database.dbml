@@ -478,6 +478,7 @@ Table auth_method_setting {
   updated_at timestamptz [not null]
   updated_by varchar(200) [not null]
   version bigint [not null]
+  self_teaching_enabled boolean [not null, default: true]
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/identity/005-auth-method-setting.sql
 Which sign-in methods are enabled (password, Google via OIDC). A singleton row (id = 1) with an optimistic version, so concurrent admin edits cannot overwrite each other, and a CHECK that one method stays enabled, so a setting can never lock every user out. Every revision is kept in auth_method_setting_history for the audit trail (docs/tasks/TL-7). The singleton row and its first revision are required data: the sign-in rules and app config read the row.
@@ -494,6 +495,7 @@ Table auth_method_setting_history {
   reason varchar(500) [not null]
   changed_by varchar(200) [not null]
   changed_at timestamptz [not null]
+  self_teaching_enabled boolean [not null, default: true]
   indexes {
     (revision) [unique, name: 'uq_auth_method_setting_history_revision']
   }
@@ -501,6 +503,20 @@ Table auth_method_setting_history {
 Source: trellis-app/src/main/resources/db/changelog/schema/identity/005-auth-method-setting.sql
 Which sign-in methods are enabled (password, Google via OIDC). A singleton row (id = 1) with an optimistic version, so concurrent admin edits cannot overwrite each other, and a CHECK that one method stays enabled, so a setting can never lock every user out. Every revision is kept in auth_method_setting_history for the audit trail (docs/tasks/TL-7). The singleton row and its first revision are required data: the sign-in rules and app config read the row.
 CONSTRAINT uq_auth_method_setting_history_revision UNIQUE (revision)
+'''
+}
+
+Table role_grant_removal {
+  user_id bigint [not null]
+  role_id bigint [not null]
+  removed_at timestamptz [not null]
+  removed_by varchar(200) [not null]
+  indexes {
+    (user_id, role_id) [pk, name: 'pk_role_grant_removal']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/identity/029-start-teaching.sql
+Global grants an administrator revoked. A revoked grant is deleted and audit_event does not say whose it was, so this is what stops a removed teacher switching teaching on again. No foreign keys (ADR 0004). identity-029 also adds self_teaching_enabled to the sign-in settings and their history: whether people may start teaching by themselves.
 '''
 }
 
@@ -2260,6 +2276,7 @@ TableGroup identity {
   identity_mail_job
   auth_method_setting
   auth_method_setting_history
+  role_grant_removal
   role
   role_permission
   permission
@@ -2323,6 +2340,8 @@ Ref logical_4: user_session_history.user_id > users.id
 Ref logical_5: user_action_token.user_id > users.id
 Ref logical_6: role_permission.role_id > role.id
 Ref logical_7: role_grant.role_id > role.id
+Ref logical_195: role_grant_removal.user_id > users.id
+Ref logical_196: role_grant_removal.role_id > role.id
 Ref logical_8: role_grant.user_id > users.id
 Ref logical_9: course.owner_id > users.id [note: 'NULL = created by the system actor']
 Ref logical_10: notification.author_id > users.id [note: 'NULL = authored by the system actor']

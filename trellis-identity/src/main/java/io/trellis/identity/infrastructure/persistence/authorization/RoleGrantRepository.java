@@ -120,6 +120,36 @@ public interface RoleGrantRepository extends Repository<RoleGrantEntity, Long> {
       Instant now);
 
   @Modifying
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+            INSERT INTO role_grant_removal (user_id, role_id, removed_at, removed_by)
+            SELECT rg.user_id, rg.role_id, :removedAt, :removedBy
+              FROM role_grant rg
+             WHERE rg.id = :id AND rg.scope_type = :global AND rg.scope_id = :global
+            ON CONFLICT (user_id, role_id) DO UPDATE
+               SET removed_at = EXCLUDED.removed_at,
+                   removed_by = EXCLUDED.removed_by
+            """)
+  int recordRemoval(long id, String global, Instant removedAt, String removedBy);
+
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+            SELECT EXISTS (
+                     SELECT 1 FROM role_grant_removal x
+                      WHERE x.user_id = :userId AND x.role_id = :roleId)
+                OR EXISTS (
+                     SELECT 1 FROM role_grant rg
+                      WHERE rg.user_id = :userId AND rg.role_id = :roleId
+                        AND rg.scope_type = :global AND rg.scope_id = :global
+                        AND rg.expires_at <= :now)
+            """)
+  boolean wasRemoved(Long userId, Long roleId, String global, Instant now);
+
+  @Modifying
   @Query(nativeQuery = true, value = "DELETE FROM role_grant WHERE id = :id")
   int revoke(long id);
 }

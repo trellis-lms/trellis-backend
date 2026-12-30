@@ -40,6 +40,7 @@ public class RevokeRoleGrantUseCase {
         throw IdentityErrors.lastAdminAccount();
       }
     }
+    roleGrantStore.recordRemoval(id, ctx.requestTime(), ctx.actor().id());
     if (!roleGrantStore.revoke(id)) {
       throw new TrellisException(
           IdentityErrorCode.ROLE_GRANT_NOT_FOUND,

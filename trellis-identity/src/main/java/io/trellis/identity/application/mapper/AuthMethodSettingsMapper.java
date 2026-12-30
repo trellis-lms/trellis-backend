@@ -18,6 +18,7 @@ public final class AuthMethodSettingsMapper {
         record.revision(),
         record.password(),
         record.google(),
+        record.selfTeaching(),
         record.reason(),
         record.changedBy(),
         changedByName,
@@ -35,6 +36,7 @@ public final class AuthMethodSettingsMapper {
     return new AdminAuthMethodSettingsView(
         toAuthMethodsView(settings),
         googleConfigured,
+        settings.selfTeachingEnabled(),
         settings.revision(),
         settings.updatedAt(),
         settings.updatedBy(),
@@ -48,6 +50,7 @@ public final class AuthMethodSettingsMapper {
     return new AdminAuthMethodSettingsView(
         current.authMethods(),
         googleConfigured,
+        current.selfTeaching(),
         current.revision(),
         current.updatedAt(),
         current.updatedBy(),

@@ -220,6 +220,8 @@ behind one address shares that.
    beyond what sign-up gives. Each password is temporary: the first sign-in asks for a new one.
    Then sign in as the administrator, set up the mail server under Admin > Email and send a test,
    turn Google sign-in on, and enter the caption provider keys.
+   People who sign up can start teaching by themselves; switch that off beside the sign-in methods
+   if only an administrator should give the `instructor` role.
    Later grants go through the admin screens.
 7. Set the `TRELLIS_ALERT_*` values before step 5 and go through the
    [go-live list](../guide/operations.md#go-live) before inviting anybody.

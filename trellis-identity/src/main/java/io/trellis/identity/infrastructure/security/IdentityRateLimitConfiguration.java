@@ -71,6 +71,15 @@ public class IdentityRateLimitConfiguration {
         IdentityRateLimitPolicies.GUIDE_WRITE, "actor", value -> value, guideWrite);
   }
 
+  @Value("${trellis.rate-limit.policies.identity-teaching-start:10/PT1M}")
+  private String teachingStart;
+
+  @Bean
+  RateLimitPolicy identityTeachingStartPolicy() {
+    return io.trellis.platform.aspect.ratelimit.RateLimitPolicies.parse(
+        IdentityRateLimitPolicies.TEACHING_START, "actor", value -> value, teachingStart);
+  }
+
   @Value("${trellis.rate-limit.policies.identity-feedback-send:10/PT1H}")
   private String feedbackSend;
 

@@ -11,9 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Audit entries of an external sign-in or a password reset, each naming the account. The caller is
- * anonymous and which entries apply is known only inside its transaction, so {@code @Audited}
- * cannot express them.
+ * Audit entries that name the account. Which entries apply, if any, is known only inside the
+ * transaction, often for an anonymous caller, so {@code @Audited} cannot express them.
  */
 @Component
 @RequiredArgsConstructor
@@ -70,6 +69,15 @@ public class AccountAudit {
     record(
         ctx,
         IdentityAuditActions.PASSWORD_REPLACED,
+        IdentityAuditActions.USER_AGGREGATE_TYPE,
+        userId.toString());
+  }
+
+  /** The person gave themselves the teaching role. */
+  public void teachingStarted(final RequestContext ctx, final Long userId) {
+    record(
+        ctx,
+        IdentityAuditActions.TEACHING_STARTED,
         IdentityAuditActions.USER_AGGREGATE_TYPE,
         userId.toString());
   }

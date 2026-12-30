@@ -26,14 +26,17 @@ public interface AuthMethodSettingHistoryJpaRepository
       value =
           """
           INSERT INTO auth_method_setting_history
-                 (revision, password_enabled, google_enabled, reason, changed_by, changed_at)
-          VALUES (:revision, :passwordEnabled, :googleEnabled, :reason, :changedBy, :changedAt)
+                 (revision, password_enabled, google_enabled, self_teaching_enabled, reason,
+                  changed_by, changed_at)
+          VALUES (:revision, :passwordEnabled, :googleEnabled, :selfTeachingEnabled, :reason,
+                  :changedBy, :changedAt)
           """,
       nativeQuery = true)
   int append(
       @Param("revision") long revision,
       @Param("passwordEnabled") boolean passwordEnabled,
       @Param("googleEnabled") boolean googleEnabled,
+      @Param("selfTeachingEnabled") boolean selfTeachingEnabled,
       @Param("reason") String reason,
       @Param("changedBy") String changedBy,
       @Param("changedAt") Instant changedAt);

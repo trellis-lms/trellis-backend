@@ -27,6 +27,7 @@ public interface AuthMethodSettingJpaRepository
           UPDATE auth_method_setting
              SET password_enabled = :passwordEnabled,
                  google_enabled = :googleEnabled,
+                 self_teaching_enabled = :selfTeachingEnabled,
                  updated_at = :updatedAt,
                  updated_by = :updatedBy,
                  version = :nextVersion
@@ -37,6 +38,7 @@ public interface AuthMethodSettingJpaRepository
   int updateIfVersionMatches(
       @Param("passwordEnabled") boolean passwordEnabled,
       @Param("googleEnabled") boolean googleEnabled,
+      @Param("selfTeachingEnabled") boolean selfTeachingEnabled,
       @Param("updatedAt") Instant updatedAt,
       @Param("updatedBy") String updatedBy,
       @Param("nextVersion") long nextVersion,

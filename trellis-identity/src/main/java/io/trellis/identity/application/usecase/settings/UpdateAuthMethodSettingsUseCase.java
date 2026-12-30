@@ -22,8 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Updates enabled user sign-in methods with optimistic revision checking, anti-lockout rules, and
- * transactional audit recording.
+ * Updates enabled user sign-in methods and the self-start teaching switch with optimistic revision
+ * checking, anti-lockout rules, and transactional audit recording.
  */
 @Service
 @RequiredArgsConstructor
@@ -48,10 +48,16 @@ public class UpdateAuthMethodSettingsUseCase {
 
     final boolean googleConfigured = providerReadiness.isGoogleConfigured();
 
+    // A stale revision is refused by the update below, so reading the kept value here is safe.
+    final boolean selfTeaching =
+        command.selfTeaching() == null
+            ? settingsRepository.load().selfTeachingEnabled()
+            : command.selfTeaching();
     final AuthMethodSettings next =
         new AuthMethodSettings(
             command.password(),
             command.google(),
+            selfTeaching,
             command.expectedRevision() + 1,
             clock.instant(),
             ctx.actor().id());

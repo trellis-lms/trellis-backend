@@ -233,6 +233,18 @@ public final class IdentityErrors {
         IdentityErrorCode.PASSWORD_UNCHANGED, "Choose a password different from the temporary one");
   }
 
+  public static TrellisException teachingStartDisabled() {
+    return new TrellisException(
+        IdentityErrorCode.TEACHING_START_DISABLED,
+        "Ask an administrator to let you teach; people cannot switch it on themselves here");
+  }
+
+  public static TrellisException teachingRemoved() {
+    return new TrellisException(
+        IdentityErrorCode.TEACHING_REMOVED,
+        "An administrator removed teaching from this account; ask them to give it back");
+  }
+
   public static TrellisException userAlreadyDisabled() {
     return new TrellisException(
         IdentityErrorCode.USER_ALREADY_DISABLED, "This account is already suspended");

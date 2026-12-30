@@ -127,6 +127,8 @@ WITH x AS (DELETE FROM user_session WHERE user_id = (SELECT uid FROM subject) RE
 INSERT INTO changed SELECT 'user_session revoked and deleted', count(*) FROM x;
 WITH x AS (DELETE FROM role_grant WHERE user_id = (SELECT uid FROM subject) RETURNING 1)
 INSERT INTO changed SELECT 'role_grant deleted', count(*) FROM x;
+WITH x AS (DELETE FROM role_grant_removal WHERE user_id = (SELECT uid FROM subject) RETURNING 1)
+INSERT INTO changed SELECT 'role_grant_removal deleted', count(*) FROM x;
 WITH x AS (DELETE FROM user_guide_preference WHERE user_id = (SELECT uid FROM subject) RETURNING 1)
 INSERT INTO changed SELECT 'user_guide_preference deleted', count(*) FROM x;
 WITH x AS (DELETE FROM user_feedback WHERE user_id = (SELECT uid FROM subject) RETURNING 1)

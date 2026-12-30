@@ -8,6 +8,7 @@ import java.util.List;
 public record AdminAuthMethodSettingsView(
     @NotNull AuthMethodsView authMethods,
     @NotNull boolean googleConfigured,
+    @NotNull boolean selfTeaching,
     @NotNull long revision,
     @NotNull Instant updatedAt,
     @NotNull String updatedBy,

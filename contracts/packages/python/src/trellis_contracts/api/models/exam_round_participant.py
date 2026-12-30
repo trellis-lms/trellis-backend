@@ -60,7 +60,7 @@ class RoundParticipantCountsView(BaseModel):
     total: int
 
 
-class Status11(StrEnum):
+class Status12(StrEnum):
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
     HANDED_IN = "HANDED_IN"
@@ -93,7 +93,7 @@ class RoundParticipantView(BaseModel):
     running_attempt_id: Annotated[str | None, Field(alias="runningAttemptId")] = None
     score: float | None = None
     started_at: Annotated[AwareDatetime | None, Field(alias="startedAt")] = None
-    status: Status11
+    status: Status12
     student_id: Annotated[str | None, Field(alias="studentId")] = None
     voided_at: Annotated[AwareDatetime | None, Field(alias="voidedAt")] = None
 
