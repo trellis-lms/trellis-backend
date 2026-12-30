@@ -127,7 +127,7 @@ public class VideoAssignmentFeed implements AssignmentFeed, LearnerLessonCounts 
   }
 
   @Override
-  @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
+  @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS, fallback = "noneCompleted")
   public long completedBy(final Long studentId) {
     return toDoQueries.completedCount(scopeOf(studentId));
   }
@@ -159,6 +159,12 @@ public class VideoAssignmentFeed implements AssignmentFeed, LearnerLessonCounts 
         .filter(exam -> wanted.contains(exam.getValue()))
         .map(Map.Entry::getKey)
         .collect(Collectors.toSet());
+  }
+
+  // With video study switched off the merged to-do list and home page carry the other work only.
+  @SuppressWarnings("unused")
+  private long noneCompleted(final Long studentId) {
+    return 0L;
   }
 
   @SuppressWarnings("unused")
