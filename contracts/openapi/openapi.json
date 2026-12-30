@@ -13091,6 +13091,9 @@
             ],
             "type": "string"
           },
+          "fallbackTranscriptId": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },

@@ -33,7 +33,7 @@ public class RecordPracticeAnswerValidator
         VideoValidationCodes.INVALID,
         "videoId is invalid");
     violations.check(
-        LanguageCode.isSupported(command.language()),
+        LanguageCode.isKept(command.language()),
         "language",
         VideoValidationCodes.UNSUPPORTED,
         "language is not a supported language tag");

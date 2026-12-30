@@ -389,22 +389,24 @@ class VideoReadingsTest {
       segments.add(
           Map.of("startMs", index * 1_000, "endMs", index * 1_000 + 900, "text", lines[index]));
     }
-    body(
-        send(
-            "PUT",
-            TRANSCRIPTS + "/" + id + "/result",
-            worker(),
-            Map.of(
-                "outcome",
-                READY,
-                "track",
-                Map.of("kind", "MANUAL", "sourceLanguage", captions),
-                "segments",
-                segments,
-                "attempt",
-                1)),
-        HttpStatus.OK);
-    return id;
+    val recorded =
+        body(
+            send(
+                "PUT",
+                TRANSCRIPTS + "/" + id + "/result",
+                worker(),
+                Map.of(
+                    "outcome",
+                    READY,
+                    "track",
+                    Map.of("kind", "MANUAL", "sourceLanguage", captions),
+                    "segments",
+                    segments,
+                    "attempt",
+                    1)),
+            HttpStatus.OK);
+    // Captions in another language are kept as a transcript of their own.
+    return recorded.path("fallbackTranscriptId").asString(id);
   }
 
   private static Map<String, Object> plain(final String text) {

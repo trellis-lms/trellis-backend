@@ -29,7 +29,7 @@ final class ReviewFieldRules {
 
   static void language(final Violations violations, final String field, final String value) {
     violations.check(
-        value != null && LanguageCode.isSupported(value),
+        LanguageCode.isKept(value),
         field,
         VideoValidationCodes.UNSUPPORTED,
         field + " must be a supported language code");

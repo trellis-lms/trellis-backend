@@ -21,6 +21,8 @@ import java.util.List;
  * @param availableTranslations target languages of stored machine translations, sorted
  * @param availableLanguages the languages the video has captions in, only on {@code
  *     LANGUAGE_UNAVAILABLE}
+ * @param fallbackTranscriptId decimal string: the ready transcript of the video's own captions,
+ *     only on {@code LANGUAGE_UNAVAILABLE}
  */
 public record TranscriptView(
     @NotNull String id,
@@ -36,7 +38,8 @@ public record TranscriptView(
     @NotNull Instant requestedAt,
     Instant completedAt,
     @NotNull List<String> availableTranslations,
-    @NotNull List<String> availableLanguages) {
+    @NotNull List<String> availableLanguages,
+    String fallbackTranscriptId) {
 
   public record VideoInfo(String title, String channelName) {}
 

@@ -7669,6 +7669,7 @@ export interface components {
             completedAt?: string;
             /** @enum {string} */
             failureCode?: "NO_CAPTIONS" | "VIDEO_UNAVAILABLE" | "LOGIN_REQUIRED" | "LANGUAGE_UNAVAILABLE" | "UPSTREAM_BLOCKED" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "TIMEOUT" | "INCOMPLETE" | "EMBED_DISABLED";
+            fallbackTranscriptId?: string;
             id: string;
             language: string;
             /** Format: date-time */

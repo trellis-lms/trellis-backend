@@ -91,4 +91,7 @@ public class VideoTranscriptEntity {
 
   @Column(name = "sources_changed_at")
   private Instant sourcesChangedAt;
+
+  @Column(name = "fallback_transcript_id")
+  private Long fallbackTranscriptId;
 }

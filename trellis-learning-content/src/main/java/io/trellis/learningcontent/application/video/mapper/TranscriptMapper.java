@@ -43,7 +43,10 @@ public final class TranscriptMapper {
         transcript.requestedAt(),
         transcript.completedAt(),
         List.copyOf(availableTranslations),
-        transcript.availableLanguages());
+        transcript.availableLanguages(),
+        transcript.fallbackTranscriptId() == null
+            ? null
+            : String.valueOf(transcript.fallbackTranscriptId()));
   }
 
   public static TranslationView toTranslationView(final TranscriptTranslation translation) {

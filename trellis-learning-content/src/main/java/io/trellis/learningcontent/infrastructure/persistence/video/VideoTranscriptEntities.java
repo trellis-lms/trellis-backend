@@ -43,7 +43,8 @@ final class VideoTranscriptEntities {
         transcript.getAvailableLanguages() == null
             ? List.of()
             : List.of(transcript.getAvailableLanguages()),
-        transcript.getSourcesChangedAt());
+        transcript.getSourcesChangedAt(),
+        transcript.getFallbackTranscriptId());
   }
 
   private static VideoMetadata metadata(final VideoSourceEntity source) {
