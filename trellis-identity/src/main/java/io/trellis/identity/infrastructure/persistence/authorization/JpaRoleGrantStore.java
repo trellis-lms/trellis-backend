@@ -119,6 +119,17 @@ public class JpaRoleGrantStore implements RoleGrantStore {
   }
 
   @Override
+  @Transactional
+  public void recordRemoval(final long grantId, final Instant removedAt, final String removedBy) {
+    grants.recordRemoval(grantId, ResourceScope.GLOBAL, removedAt, removedBy);
+  }
+
+  @Override
+  public boolean wasRemoved(final Long userId, final String role, final Instant asOf) {
+    return grants.wasRemoved(userId, roleIdByName(role), ResourceScope.GLOBAL, asOf);
+  }
+
+  @Override
   public CursorPage<RoleGrant> page(
       final RoleGrantFilter filter, final String after, final int limit) {
     final Cursor cursor = after == null ? null : cursors.decode(after);

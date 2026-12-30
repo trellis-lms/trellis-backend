@@ -61,7 +61,9 @@ public enum IdentityErrorCode implements ErrorCode {
   SELF_PASSWORD_SET(ErrorCategory.CONFLICT, "Own password cannot be set here"),
   PASSWORD_NOT_SUPPORTED(ErrorCategory.CONFLICT, "Account has no password sign-in"),
   PASSWORD_CHANGE_REQUIRED(ErrorCategory.FORBIDDEN, "A new password is required"),
-  PASSWORD_UNCHANGED(ErrorCategory.VALIDATION, "Password was not changed");
+  PASSWORD_UNCHANGED(ErrorCategory.VALIDATION, "Password was not changed"),
+  TEACHING_START_DISABLED(ErrorCategory.FORBIDDEN, "Starting to teach is switched off"),
+  TEACHING_REMOVED(ErrorCategory.FORBIDDEN, "Teaching was removed by an administrator");
 
   private final ErrorCategory category;
   private final String title;

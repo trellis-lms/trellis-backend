@@ -242,6 +242,7 @@ video, review and study-day tables are `video_learner` ids.
 | review_log | learner_id | DELETE | |
 | role | | NONE | |
 | role_grant | user_id, granted_by | DELETE | |
+| role_grant_removal | user_id, removed_by | DELETE | |
 | role_permission | | NONE | |
 | security_event | actor_id | KEEP | ids only |
 | self_study_run | learner_id | DELETE | |

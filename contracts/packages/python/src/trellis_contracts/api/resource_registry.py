@@ -42,6 +42,7 @@ from trellis_contracts.api.resources.my_mistake import MyMistakeResource
 from trellis_contracts.api.resources.my_question_set import MyQuestionSetResource
 from trellis_contracts.api.resources.my_result import MyResultResource
 from trellis_contracts.api.resources.my_review_game import MyReviewGameResource
+from trellis_contracts.api.resources.my_teaching import MyTeachingResource
 from trellis_contracts.api.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
@@ -228,6 +229,10 @@ class GeneratedResources:
     @cached_property
     def my_review_game(self) -> MyReviewGameResource:
         return MyReviewGameResource(self.http)
+
+    @cached_property
+    def my_teaching(self) -> MyTeachingResource:
+        return MyTeachingResource(self.http)
 
     @cached_property
     def my_video_assignment(self) -> MyVideoAssignmentResource:

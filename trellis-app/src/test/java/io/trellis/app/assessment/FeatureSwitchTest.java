@@ -76,6 +76,7 @@ class FeatureSwitchTest {
           "MyAssignmentController",
           "MyCapabilitiesController",
           "MyGuideController",
+          "MyTeachingController",
           "MyVideoAssignmentController",
           "NotificationController",
           "OpsController",

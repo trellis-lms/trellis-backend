@@ -37,6 +37,7 @@ class JpaAuthMethodSettingsRepository implements AuthMethodSettingsRepository {
         settings.updateIfVersionMatches(
             next.passwordEnabled(),
             next.googleEnabled(),
+            next.selfTeachingEnabled(),
             next.updatedAt(),
             next.updatedBy(),
             next.revision(),
@@ -48,6 +49,7 @@ class JpaAuthMethodSettingsRepository implements AuthMethodSettingsRepository {
         next.revision(),
         next.passwordEnabled(),
         next.googleEnabled(),
+        next.selfTeachingEnabled(),
         reason,
         next.updatedBy(),
         next.updatedAt());
@@ -58,6 +60,7 @@ class JpaAuthMethodSettingsRepository implements AuthMethodSettingsRepository {
     return new AuthMethodSettings(
         row.isPasswordEnabled(),
         row.isGoogleEnabled(),
+        row.isSelfTeachingEnabled(),
         row.getVersion(),
         row.getUpdatedAt(),
         row.getUpdatedBy());

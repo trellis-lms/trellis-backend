@@ -48,5 +48,17 @@ public interface RoleGrantStore {
 
   boolean revoke(long id);
 
+  /**
+   * Remembers whose global role is about to be revoked; call before {@link #revoke(long)}. A scoped
+   * grant records nothing.
+   */
+  void recordRemoval(long grantId, Instant removedAt, String removedBy);
+
+  /**
+   * Whether an administrator took this global role from the person: revoked it, or ended it with a
+   * grant that has expired.
+   */
+  boolean wasRemoved(Long userId, String role, Instant asOf);
+
   CursorPage<RoleGrant> page(RoleGrantFilter filter, String after, int limit);
 }

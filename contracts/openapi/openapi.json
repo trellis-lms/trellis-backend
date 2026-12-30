@@ -32,6 +32,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "selfTeaching": {
+            "type": "boolean"
+          },
           "updatedAt": {
             "format": "date-time",
             "type": "string"
@@ -45,6 +48,7 @@
           "googleConfigured",
           "history",
           "revision",
+          "selfTeaching",
           "updatedAt",
           "updatedBy"
         ],
@@ -1241,6 +1245,9 @@
           "revision": {
             "format": "int64",
             "type": "integer"
+          },
+          "selfTeaching": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1249,7 +1256,8 @@
           "google",
           "password",
           "reason",
-          "revision"
+          "revision",
+          "selfTeaching"
         ],
         "type": "object"
       },
@@ -6822,6 +6830,23 @@
         ],
         "type": "object"
       },
+      "MyTeachingView": {
+        "properties": {
+          "status": {
+            "enum": [
+              "TEACHING",
+              "AVAILABLE",
+              "SWITCHED_OFF",
+              "REMOVED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
       "MyVideoAssignmentView": {
         "properties": {
           "className": {
@@ -8356,6 +8381,8 @@
           "SERVER_OVERLOADED",
           "SERVICE_UNAVAILABLE",
           "SESSION_REPLACED",
+          "TEACHING_REMOVED",
+          "TEACHING_START_DISABLED",
           "TYPE_MISMATCH",
           "UNAUTHENTICATED",
           "UNSUPPORTED_MEDIA_TYPE",
@@ -13163,6 +13190,9 @@
             "maxLength": 500,
             "minLength": 0,
             "type": "string"
+          },
+          "selfTeaching": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -21487,6 +21517,64 @@
         },
         "tags": [
           "my-question-set"
+        ]
+      }
+    },
+    "/api/me/teaching": {
+      "get": {
+        "operationId": "getMyTeaching",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTeachingView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-teaching"
+        ]
+      },
+      "post": {
+        "operationId": "startTeaching",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTeachingView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-teaching"
         ]
       }
     },

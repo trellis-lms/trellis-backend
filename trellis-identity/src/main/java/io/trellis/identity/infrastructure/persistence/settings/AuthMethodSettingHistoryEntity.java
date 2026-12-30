@@ -38,6 +38,9 @@ public class AuthMethodSettingHistoryEntity {
   @Column(name = "google_enabled", nullable = false)
   private boolean googleEnabled;
 
+  @Column(name = "self_teaching_enabled", nullable = false)
+  private boolean selfTeachingEnabled;
+
   @Column(name = "reason", nullable = false, length = 500)
   private String reason;
 

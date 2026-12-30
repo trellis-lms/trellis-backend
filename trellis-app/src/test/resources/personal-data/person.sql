@@ -34,6 +34,9 @@ VALUES (:person, 'IDEA', 'from ' || :'name', '/learn', 'en', 'NEW', 1, now(), no
 INSERT INTO role_grant (user_id, role_id, scope_type, scope_id, granted_at, granted_by)
 SELECT :person, id, '*', '*', now(), 'fixture' FROM role
  WHERE tenant_id IS NULL AND name = 'learner';
+INSERT INTO role_grant_removal (user_id, role_id, removed_at, removed_by)
+SELECT :person, id, now(), 'fixture' FROM role
+ WHERE tenant_id IS NULL AND name = 'instructor';
 
 INSERT INTO outbox_event (event_id, event_type, aggregate_type, aggregate_id, partition_key, shard,
                           topic, payload, status, published_at)

@@ -81,6 +81,8 @@ databaseChangeLog:
       file: db/changelog/schema/identity/027-mail-setting.sql
   - include:
       file: db/changelog/schema/identity/028-mail-setting-permission.sql
+  - include:
+      file: db/changelog/schema/identity/029-start-teaching.sql
   # Business modules: add `- include: { file: db/changelog/schema/<module>/NNN-<change>.sql }` below.
   - include:
       file: db/changelog/schema/notification/001-notification.sql

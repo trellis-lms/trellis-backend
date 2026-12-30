@@ -66,6 +66,9 @@ SELECT jsonb_pretty(jsonb_build_object(
   'roles', (SELECT jsonb_agg(to_jsonb(t)) FROM (
       SELECT r.name, g.scope_type, g.granted_at FROM role_grant g
         JOIN role r ON r.id = g.role_id, me WHERE g.user_id = me.uid) t),
+  'rolesRemoved', (SELECT jsonb_agg(to_jsonb(t)) FROM (
+      SELECT r.name, x.removed_at FROM role_grant_removal x
+        JOIN role r ON r.id = x.role_id, me WHERE x.user_id = me.uid) t),
   'guidePreferences', (SELECT jsonb_agg(to_jsonb(t)) FROM (
       SELECT p.role, p.guide_key, p.enabled FROM user_guide_preference p, me
        WHERE p.user_id = me.uid) t),

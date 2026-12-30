@@ -312,7 +312,7 @@ The mock is the source of the rules, so where it differs the web part of that ti
 
 | # | Ticket | Rule | Mock today |
 | --- | --- | --- | --- |
-| 1 | Before TL-188 goes live | Sign-up gives `learner` only; an admin grants `instructor` (`TRELLIS_IDENTITY_DEFAULT_ROLES=learner`). The default is applied at sign-in, not stored, so the switch takes teaching away from **every** account: grant `instructor` to the existing teachers first | Sample accounts, not affected |
+| 1 | Before TL-188 goes live | Sign-up gives `learner` only; `instructor` is granted by an administrator, or by people to themselves (`POST /api/me/teaching`, on by default, an administrator can switch it off; a role an administrator removed stays removed) (`TRELLIS_IDENTITY_DEFAULT_ROLES=learner`). The default is applied at sign-in, not stored, so the switch takes teaching away from **every** account: grant `instructor` to the existing teachers first | Sample accounts, not affected |
 | 2 | TL-201 | No `.docx` import in Release 1 | Same (`.txt`) |
 | 3 | TL-50 | Undo marks the log row undone; streak and counts ignore it | Deletes the row: change |
 | 4 | TL-50 | New sentence cards count inside the 10 new cards a day | Same |

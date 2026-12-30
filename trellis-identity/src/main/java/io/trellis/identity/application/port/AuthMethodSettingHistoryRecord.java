@@ -7,6 +7,7 @@ public record AuthMethodSettingHistoryRecord(
     long revision,
     boolean password,
     boolean google,
+    boolean selfTeaching,
     String reason,
     String changedBy,
     Instant changedAt) {}

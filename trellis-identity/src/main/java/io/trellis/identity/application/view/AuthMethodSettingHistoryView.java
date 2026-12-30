@@ -13,6 +13,7 @@ public record AuthMethodSettingHistoryView(
     @NotNull long revision,
     @NotNull boolean password,
     @NotNull boolean google,
+    @NotNull boolean selfTeaching,
     @NotNull String reason,
     @NotNull String changedBy,
     String changedByName,
