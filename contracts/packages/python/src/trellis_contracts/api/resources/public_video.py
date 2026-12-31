@@ -10,6 +10,7 @@ from trellis_contracts.api.endpoints.paths import PublicVideoPaths
 from trellis_contracts.api.models.public_video import (
     AvailabilityRequest,
     PublicVideoPageView,
+    PublicVideoSectionsView,
     RecordVideoGroupsRequest,
     VideoGroupsView,
 )
@@ -54,6 +55,7 @@ class PublicVideoResource:
         level: Literal["A1", "A2", "B1", "B2", "C1", "C2"] | None = None,
         length: Literal["SHORT", "MEDIUM", "LONG"] | None = None,
         caption_kind: Literal["MANUAL", "GENERATED"] | None = None,
+        sort: Literal["POPULAR", "NEWEST", "SHORTEST"] | None = None,
     ) -> PublicVideoPageView:
         """``GET /api/videos/public``."""
         params: dict[str, str] = {}
@@ -75,10 +77,29 @@ class PublicVideoResource:
             params[QueryParam.LENGTH] = str(length)
         if caption_kind is not None:
             params[QueryParam.CAPTION_KIND] = str(caption_kind)
+        if sort is not None:
+            params[QueryParam.SORT] = str(sort)
         response = self._http.request(
             HttpMethod.GET, PublicVideoPaths.LIST_PUBLIC_VIDEOS, params=params
         )
         return PublicVideoPageView.model_validate_json(response.content)
+
+    def list_public_video_sections(
+        self,
+        *,
+        sort: Literal["POPULAR", "NEWEST", "SHORTEST"] | None = None,
+        size: int | None = None,
+    ) -> PublicVideoSectionsView:
+        """``GET /api/videos/public/sections``."""
+        params: dict[str, str] = {}
+        if sort is not None:
+            params[QueryParam.SORT] = str(sort)
+        if size is not None:
+            params[QueryParam.SIZE] = str(size)
+        response = self._http.request(
+            HttpMethod.GET, PublicVideoPaths.LIST_PUBLIC_VIDEO_SECTIONS, params=params
+        )
+        return PublicVideoSectionsView.model_validate_json(response.content)
 
     def record_video_availability(self, video_id: str, body: AvailabilityRequest) -> None:
         """``PUT /api/videos/public/{videoId}/availability``."""

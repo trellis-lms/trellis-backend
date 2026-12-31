@@ -157,3 +157,23 @@ class PublicVideoPageView(BaseModel):
     page: int
     size: int
     total: int
+
+
+class PublicVideoSectionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    count: int
+    items: list[PublicVideoView]
+    topic: Topic
+
+
+class PublicVideoSectionsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    facets: PublicVideoFacetsView
+    sections: list[PublicVideoSectionView]
+    total: int

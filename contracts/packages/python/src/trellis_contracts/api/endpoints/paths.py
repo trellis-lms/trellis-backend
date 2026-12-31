@@ -417,6 +417,7 @@ class PublicVideoPaths:
     """Paths of the ``public-video`` operations."""
 
     LIST_PUBLIC_VIDEOS: Final = "/api/videos/public"
+    LIST_PUBLIC_VIDEO_SECTIONS: Final = "/api/videos/public/sections"
     RECORD_VIDEO_AVAILABILITY: Final = "/api/videos/public/{videoId}/availability"
     DEFER_VIDEO_AVAILABILITY: Final = "/api/videos/public/{videoId}/availability/deferral"
     RECORD_VIDEO_GROUPS: Final = "/api/videos/public/{videoId}/groups"
