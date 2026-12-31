@@ -8520,6 +8520,72 @@
         ],
         "type": "object"
       },
+      "PublicVideoSectionView": {
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicVideoView"
+            },
+            "type": "array"
+          },
+          "topic": {
+            "enum": [
+              "FEELINGS",
+              "CHARACTER",
+              "PEOPLE",
+              "HOME",
+              "FOOD",
+              "CLOTHES",
+              "HEALTH",
+              "SCHOOL",
+              "WORK",
+              "MONEY",
+              "TRAVEL",
+              "NATURE",
+              "ANIMALS",
+              "ARTS",
+              "SPORTS",
+              "TECHNOLOGY",
+              "LAW",
+              "CULTURE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "items",
+          "topic"
+        ],
+        "type": "object"
+      },
+      "PublicVideoSectionsView": {
+        "properties": {
+          "facets": {
+            "$ref": "#/components/schemas/PublicVideoFacetsView"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/PublicVideoSectionView"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "facets",
+          "sections",
+          "total"
+        ],
+        "type": "object"
+      },
       "PublicVideoView": {
         "properties": {
           "captionKind": {
@@ -29005,6 +29071,20 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "POPULAR",
+              "enum": [
+                "POPULAR",
+                "NEWEST",
+                "SHORTEST"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -29013,6 +29093,61 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicVideoPageView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "public-video"
+        ]
+      }
+    },
+    "/api/videos/public/sections": {
+      "get": {
+        "operationId": "listPublicVideoSections",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "POPULAR",
+              "enum": [
+                "POPULAR",
+                "NEWEST",
+                "SHORTEST"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicVideoSectionsView"
                 }
               }
             },

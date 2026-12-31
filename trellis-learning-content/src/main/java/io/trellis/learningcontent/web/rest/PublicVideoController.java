@@ -7,14 +7,17 @@ import io.trellis.learningcontent.api.dto.LengthBand;
 import io.trellis.learningcontent.api.dto.VideoKind;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.DeferVideoAvailabilityUseCase;
+import io.trellis.learningcontent.application.video.usecase.publiclibrary.ListPublicVideoSectionsUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.ListPublicVideosUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.PublicVideoPageRequest;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RecordVideoAvailabilityUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RecordVideoGroupsUseCase;
 import io.trellis.learningcontent.application.video.view.PublicVideoPageView;
+import io.trellis.learningcontent.application.video.view.PublicVideoSectionsView;
 import io.trellis.learningcontent.application.video.view.VideoGroupsView;
 import io.trellis.learningcontent.domain.review.model.WordTopic;
 import io.trellis.learningcontent.domain.video.value.PublicVideoFilter;
+import io.trellis.learningcontent.domain.video.value.PublicVideoSort;
 import io.trellis.learningcontent.domain.video.value.SpokenLanguage;
 import io.trellis.learningcontent.web.rest.dto.publiclibrary.RecordVideoGroupsRequest;
 import jakarta.validation.Valid;
@@ -38,6 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 class PublicVideoController {
   private final ListPublicVideosUseCase listVideos;
+  private final ListPublicVideoSectionsUseCase listSections;
   private final RecordVideoGroupsUseCase recordGroups;
   private final RecordVideoAvailabilityUseCase recordAvailability;
   private final DeferVideoAvailabilityUseCase deferAvailability;
@@ -53,7 +57,8 @@ class PublicVideoController {
       @RequestParam(required = false) final WordTopic topic,
       @RequestParam(required = false) final CefrLevel level,
       @RequestParam(required = false) final LengthBand length,
-      @RequestParam(required = false) final CaptionTrackKind captionKind) {
+      @RequestParam(required = false) final CaptionTrackKind captionKind,
+      @RequestParam(defaultValue = "POPULAR") final PublicVideoSort sort) {
     final SpokenLanguage wanted =
         language == null || language.isBlank()
             ? null
@@ -61,7 +66,16 @@ class PublicVideoController {
     return listVideos.execute(
         ctx,
         new PublicVideoFilter(q, wanted, kind, topic, level, length, captionKind),
+        sort,
         new PublicVideoPageRequest(page, size));
+  }
+
+  @GetMapping("/sections")
+  public PublicVideoSectionsView listPublicVideoSections(
+      final RequestContext ctx,
+      @RequestParam(defaultValue = "POPULAR") final PublicVideoSort sort,
+      @RequestParam(required = false) final Integer size) {
+    return listSections.execute(ctx, sort, size);
   }
 
   /** The answer to a repeated check: availability only, never the groups. */

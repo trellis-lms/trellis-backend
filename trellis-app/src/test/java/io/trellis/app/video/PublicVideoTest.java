@@ -116,6 +116,57 @@ class PublicVideoTest {
   }
 
   @Test
+  void theListCanBeReadNewestOrShortestFirst() throws Exception {
+    // Given: listed in this order, the middle one the shortest and one of unknown length.
+    val tag = tag();
+    val longer = ready(video(tag, Map.of("durationSeconds", 1_800)));
+    clock.advance(Duration.ofMinutes(1));
+    val shortest = ready(video(tag, Map.of("durationSeconds", 100)));
+    clock.advance(Duration.ofMinutes(1));
+    val middle = ready(video(tag, Map.of("durationSeconds", 600)));
+    keep(learner(), longer);
+
+    // When & Then
+    assertEquals(List.of(longer, middle, shortest), ids(list("?q=" + tag)));
+    assertEquals(List.of(middle, shortest, longer), ids(list("?q=" + tag + "&sort=NEWEST")));
+    assertEquals(List.of(shortest, middle, longer), ids(list("?q=" + tag + "&sort=SHORTEST")));
+    assertEquals(List.of(middle), ids(list("?q=" + tag + "&sort=SHORTEST&size=1&page=1")));
+    body(send("GET", PUBLIC + "?sort=RANDOM", learner(), null), HttpStatus.BAD_REQUEST);
+  }
+
+  @Test
+  void sectionsCountEveryListedVideoOfATopicAndShowOnlyItsFirstOnes() throws Exception {
+    // Given: three listed videos of one topic, one of another, one unlisted and one hidden.
+    val tag = tag();
+    val before = sections(10);
+    val first = ready(video(tag, Map.of("durationSeconds", 100)));
+    val second = ready(video(tag, Map.of("durationSeconds", 200)));
+    val third = ready(video(tag, Map.of("durationSeconds", 300)));
+    val other = ready(video(tag, Map.of()));
+    val unlisted = ready(video(tag, Map.of("privacy", "UNLISTED")));
+    for (final String id : List.of(first, second, third, unlisted)) {
+      sort(id, Map.of("topic", "ANIMALS"));
+    }
+    sort(other, Map.of("topic", "LAW"));
+    keep(learner(), third);
+
+    // When
+    val after = sections(2);
+
+    // Then
+    assertEquals(before.path("total").asInt() + 4, after.path("total").asInt());
+    val animals = section(after, "ANIMALS");
+    assertEquals(countOf(before, "ANIMALS") + 3, animals.path("count").asInt());
+    assertEquals(2, animals.path("items").size());
+    assertEquals(countOf(before, "LAW") + 1, countOf(after, "LAW"));
+    var previous = Long.MAX_VALUE;
+    for (final JsonNode each : after.path("sections")) {
+      assertTrue(each.path("count").asLong() <= previous);
+      previous = each.path("count").asLong();
+    }
+  }
+
+  @Test
   void videosAreGroupedByWhatIsSpokenWithRegionsAndScriptsFolded() throws Exception {
     // Given: automatic captions in several variants, and a manual English track of an unknown
     // video.
@@ -594,6 +645,24 @@ class PublicVideoTest {
     body.put("hidden", hidden);
     body.put("reason", reason);
     return send("PUT", ADMIN + "/" + videoId + "/visibility", token, body);
+  }
+
+  private JsonNode sections(final int size) throws Exception {
+    return body(send("GET", PUBLIC + "/sections?size=" + size, learner(), null), HttpStatus.OK);
+  }
+
+  private static JsonNode section(final JsonNode view, final String topic) {
+    for (final JsonNode each : view.path("sections")) {
+      if (topic.equals(each.path("topic").asString())) {
+        return each;
+      }
+    }
+    return null;
+  }
+
+  private static int countOf(final JsonNode view, final String topic) {
+    val found = section(view, topic);
+    return found == null ? 0 : found.path("count").asInt();
   }
 
   private JsonNode list(final String query) throws Exception {

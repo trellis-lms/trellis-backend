@@ -10,10 +10,10 @@ public enum LengthBand {
   LONG;
 
   /** Below this many seconds a video is short. */
-  public static final int MEDIUM_FROM_SECONDS = 240;
+  public static final int MEDIUM_FROM_SECONDS = 600;
 
   /** From this many seconds a video is long. */
-  public static final int LONG_FROM_SECONDS = 1_200;
+  public static final int LONG_FROM_SECONDS = 1_800;
 
   public static LengthBand of(final int seconds) {
     if (seconds < MEDIUM_FROM_SECONDS) {
