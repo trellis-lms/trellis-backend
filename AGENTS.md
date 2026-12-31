@@ -413,6 +413,9 @@ first. Rules that always apply:
 - A controller of classes, exams or My learning carries `@FeatureSwitched` (ADR 0026).
 - Endpoints are unauthenticated only with `@PublicEndpoint` (rare). Role to permission is data in
   `role_permission`, never a configuration property.
+- A new permission is granted to `platform-admin` in the changeset that adds it: an administrator has full
+  rights. The workers' own permissions (result writes and the service-only key reads) are the exception;
+  `AdministratorPermissionsTest` enforces both.
 - Event consumers have a unique, stable `consumerName()`. A breaking payload change is a new version,
   publishing both during migration.
 - **A migration**: every changeset lives in `trellis-app` (ADR 0011), never in a business module. Schema change

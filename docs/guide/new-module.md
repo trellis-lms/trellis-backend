@@ -178,6 +178,9 @@ ON CONFLICT (role_id, permission) DO NOTHING;
 --rollback DELETE FROM role_permission WHERE permission LIKE 'course:%';
 ```
 
+Admin có toàn quyền: mọi permission mới (trừ quyền riêng của worker: ghi kết quả và đọc khoá) phải gán cho
+`platform-admin` ngay trong changeset thêm nó; `AdministratorPermissionsTest` sẽ báo lỗi nếu thiếu.
+
 Thêm role người dùng của bạn vào chính file này khi chưa deploy. Changeset chạy ở mọi môi trường. Sau đó mỗi môi trường tự sửa bảng bằng SQL nếu role của IdP bên đó khác;
 không có gì ghi đè lại khi khởi động.
 

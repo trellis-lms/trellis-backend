@@ -136,7 +136,7 @@ client secret** vì cả hai là public client.
 | --- | --- | --- | --- |
 | `reader` | `reader-dev` | `notification-reader` | `notification:read` |
 | `staff` | `staff-dev` | `staff` | `notification:read`, `notification:read-staff` |
-| `admin` | `admin-dev` | `notification-admin`, `platform-admin` | tất cả notification + `course:read`, `course:manage` |
+| `admin` | `admin-dev` | `notification-admin`, `platform-admin` | mọi permission trừ quyền riêng của worker |
 
 ## 2c. Dữ liệu mẫu
 
