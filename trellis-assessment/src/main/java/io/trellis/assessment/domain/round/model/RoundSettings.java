@@ -4,6 +4,7 @@ import io.trellis.assessment.api.dto.RichDocument;
 import io.trellis.assessment.api.dto.RoundAudience;
 import io.trellis.assessment.api.dto.RoundLatePolicy;
 import io.trellis.assessment.api.dto.RoundMode;
+import io.trellis.assessment.api.dto.RoundRelease;
 import io.trellis.assessment.api.dto.StatementScoring;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -84,14 +85,20 @@ public record RoundSettings(
         releaseAtHandIn);
   }
 
-  /** A new round's choices where the teacher made none: practice opens its results at once. */
+  /**
+   * A new round's choices where the teacher made none: practice opens its results at once, and an
+   * exam shows right and wrong when it shows its score.
+   */
   public RoundSettings withDefaultScoring() {
-    return withScoring(StatementScoring.ALL_OR_NOTHING, mode == RoundMode.PRACTICE);
+    return withScoring(
+        StatementScoring.ALL_OR_NOTHING,
+        mode == RoundMode.PRACTICE,
+        mode == RoundMode.EXAM ? release.score() : RoundRelease.NEVER);
   }
 
   /** An edit that leaves a choice out keeps the round's current one. */
   public RoundSettings withScoringOf(final RoundSettings current) {
-    return withScoring(current.statementScoring, current.releaseAtHandIn);
+    return withScoring(current.statementScoring, current.releaseAtHandIn, current.release.marks());
   }
 
   /** Whether a paper handed in at that moment missed the due date. */
@@ -100,7 +107,9 @@ public record RoundSettings(
   }
 
   private RoundSettings withScoring(
-      final StatementScoring scoringIfNone, final Boolean releaseIfNone) {
+      final StatementScoring scoringIfNone,
+      final Boolean releaseIfNone,
+      final RoundRelease marksIfNone) {
     return new RoundSettings(
         name,
         mode,
@@ -117,7 +126,7 @@ public record RoundSettings(
         shuffleOptions,
         requireFullScreen,
         leaveLimit,
-        release,
+        release.marks() == null ? release.withMarks(marksIfNone) : release,
         threshold,
         hideIncorrectAnswers,
         instructions,

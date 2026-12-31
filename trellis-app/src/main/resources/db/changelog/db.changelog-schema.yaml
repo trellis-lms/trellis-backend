@@ -233,6 +233,8 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/029-exam-device-monitor-indexes.sql
   - include:
       file: db/changelog/schema/assessment/030-mistake-video-titles.sql
+  - include:
+      file: db/changelog/schema/assessment/031-exam-result-marks.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

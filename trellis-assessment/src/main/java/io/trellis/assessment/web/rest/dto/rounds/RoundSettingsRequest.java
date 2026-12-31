@@ -16,9 +16,9 @@ import java.util.List;
 
 /**
  * The settings a teacher sends; an absent switch is off, an absent number means no limit. Absent
- * {@code statementScoring} and {@code releaseAtHandIn} take the round's default when it is created
- * and keep the current value when it is changed. Rules are checked below the API, except that a
- * fraction is refused here instead of being cut off.
+ * {@code statementScoring}, {@code releaseAtHandIn} and {@code release.marks} take the round's
+ * default when it is created and keep the current value when it is changed. Rules are checked below
+ * the API, except that a fraction is refused here instead of being cut off.
  */
 public record RoundSettingsRequest(
     @NotNull String name,

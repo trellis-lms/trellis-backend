@@ -60,6 +60,7 @@ final class GradeEntityMapper {
     row.setResponsesRelease(release.rules().responses());
     row.setAnswersRelease(release.rules().answers());
     row.setExplanationsRelease(release.rules().explanations());
+    row.setMarksRelease(release.rules().marks());
     row.setThreshold(release.threshold());
     row.setHideIncorrectAnswers(release.hideIncorrectAnswers());
     row.setReleasedBy(release.releasedBy());
@@ -77,7 +78,8 @@ final class GradeEntityMapper {
             row.getScoreRelease(),
             row.getResponsesRelease(),
             row.getAnswersRelease(),
-            row.getExplanationsRelease()),
+            row.getExplanationsRelease(),
+            row.getMarksRelease()),
         row.getThreshold(),
         row.isHideIncorrectAnswers(),
         row.getReleasedBy(),

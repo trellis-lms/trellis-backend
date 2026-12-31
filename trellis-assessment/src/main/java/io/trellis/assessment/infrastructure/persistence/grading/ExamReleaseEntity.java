@@ -58,6 +58,10 @@ public class ExamReleaseEntity {
   @Column(name = "explanations_release", nullable = false)
   private RoundRelease explanationsRelease;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "marks_release", nullable = false)
+  private RoundRelease marksRelease;
+
   @Column(name = "threshold", nullable = false)
   private BigDecimal threshold;
 

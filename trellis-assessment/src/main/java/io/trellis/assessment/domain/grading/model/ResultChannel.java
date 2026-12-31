@@ -5,5 +5,6 @@ public enum ResultChannel {
   SCORE,
   RESPONSES,
   ANSWERS,
-  EXPLANATIONS
+  EXPLANATIONS,
+  MARKS
 }
