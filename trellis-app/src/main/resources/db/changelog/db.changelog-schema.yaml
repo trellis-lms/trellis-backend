@@ -254,3 +254,7 @@ databaseChangeLog:
       file: db/changelog/schema/platform/media/002-media-permissions.sql
   - include:
       file: db/changelog/schema/platform/media/003-learner-picture-upload.sql
+  # Identity again: the administrator's permissions are read from the permission table, so it follows every
+  # module's seed.
+  - include:
+      file: db/changelog/schema/identity/030-administrator-permissions.sql

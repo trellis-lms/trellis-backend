@@ -20,7 +20,7 @@ Ba tài khoản trong realm `trellis`, client public `trellis-cli` và `trellis-
 |---|---|---|---|
 | `reader` | `reader-dev` | `notification-reader` | `notification:read` |
 | `staff` | `staff-dev` | `staff` | `notification:read`, `notification:read-staff` |
-| `admin` | `admin-dev` | `notification-admin`, `platform-admin` | notification đầy đủ + `course:read`, `course:manage` |
+| `admin` | `admin-dev` | `notification-admin`, `platform-admin` | mọi permission trừ quyền riêng của worker |
 
 Kết quả kiểm chứng vừa chạy: psql → `trellis@trellis`; redis → `PONG`; Grafana `admin:admin` → 200, và **anonymous cũng 200** (compose bật `GF_AUTH_ANONYMOUS_ENABLED` role Viewer, nên xem dashboard không cần đăng nhập, chỉ sửa mới cần); Keycloak master `admin/admin` → token; cả ba user realm → 200; MinIO `mc ls` → thấy bucket `trellis/`.
 
@@ -43,7 +43,7 @@ và `prod` không include nó.
 |---|---|---|---|
 | `reader@example.test` | `reader-dev` | `notification-reader` | `notification:read` |
 | `staff@example.test` | `staff-dev` | `staff` | `notification:read`, `notification:read-staff` |
-| `admin@example.test` | `admin-dev` | `notification-admin`, `platform-admin` | notification đầy đủ + `course:*`, `platform.audit:read`, `platform.role-grants:manage` |
+| `admin@example.test` | `admin-dev` | `notification-admin`, `platform-admin` | mọi permission trừ quyền riêng của worker |
 
 ```bash
 curl -s localhost:8080/api/auth/login -H 'content-type: application/json' \
