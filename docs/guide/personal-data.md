@@ -254,6 +254,8 @@ video, review and study-day tables are `video_learner` ids.
 | translation_provider_key | saved_by | KEEP | administrator |
 | translation_provider_policy | updated_by | KEEP | administrator |
 | translation_provider_setting | | NONE | |
+| translation_provider_character_reservation | | NONE | |
+| translation_provider_character_usage | | NONE | |
 | translation_provider_token_usage | | NONE | |
 | user_action_token | user_id | DELETE | |
 | user_admin_action | user_id, actor_id | ANONYMISE | reason |

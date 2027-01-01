@@ -1,10 +1,16 @@
 package io.trellis.learningcontent.application.video.port;
 
+import io.trellis.learningcontent.api.dto.VideoKind;
+import io.trellis.learningcontent.application.video.view.VideoSortingView;
+import io.trellis.learningcontent.domain.video.value.PublicVideoTopic;
+import io.trellis.learningcontent.domain.video.value.SortDetail;
 import io.trellis.learningcontent.domain.video.value.SpokenLanguage;
 import io.trellis.learningcontent.domain.video.value.VideoAvailability;
 import io.trellis.learningcontent.domain.video.value.VideoGroups;
+import io.trellis.learningcontent.domain.video.value.VideoSortOutcome;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -74,5 +80,26 @@ public interface PublicVideoRepository {
       YoutubeVideoId videoId,
       VideoGroups groups,
       VideoAvailability availability,
-      SpokenLanguage spokenLanguage);
+      SpokenLanguage spokenLanguage,
+      VideoSortOutcome outcome,
+      SortDetail detail,
+      Instant now);
+
+  boolean recordSortFailure(YoutubeVideoId videoId, SortDetail detail, Instant now);
+
+  /**
+   * Claims the video for another sort, unless a request younger than {@code staleBefore} is out.
+   */
+  Optional<SortCandidateRecord> claimResort(
+      YoutubeVideoId videoId, Instant staleBefore, Instant now);
+
+  /** An admin's choice; a null {@code topic} or {@code kind} leaves that one as it is. */
+  boolean chooseGroups(YoutubeVideoId videoId, PublicVideoTopic topic, VideoKind kind);
+
+  boolean isPublic(YoutubeVideoId videoId);
+
+  /**
+   * Videos that are not on record are left out; a request older than {@code staleBefore} is lost.
+   */
+  List<VideoSortingView> findSorting(Collection<YoutubeVideoId> videoIds, Instant staleBefore);
 }

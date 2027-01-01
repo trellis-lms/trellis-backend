@@ -18,5 +18,8 @@ public interface PublicVideoQueries {
 
   PublicVideoFacetsView facets(String search);
 
+  /** Listed videos whose sorting nobody has confirmed, the latest attempt first. */
+  OffsetPage<PublicVideoView> pageToReview(int page, int size);
+
   OffsetPage<HiddenVideoView> pageHidden(int page, int size);
 }

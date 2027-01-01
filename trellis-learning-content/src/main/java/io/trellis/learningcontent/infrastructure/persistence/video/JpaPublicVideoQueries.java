@@ -8,9 +8,9 @@ import io.trellis.learningcontent.application.video.view.PublicVideoFacetsView;
 import io.trellis.learningcontent.application.video.view.PublicVideoSectionView;
 import io.trellis.learningcontent.application.video.view.PublicVideoSectionsView;
 import io.trellis.learningcontent.application.video.view.PublicVideoView;
-import io.trellis.learningcontent.domain.review.model.WordTopic;
 import io.trellis.learningcontent.domain.video.value.PublicVideoFilter;
 import io.trellis.learningcontent.domain.video.value.PublicVideoSort;
+import io.trellis.learningcontent.domain.video.value.PublicVideoTopic;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -64,13 +64,21 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
           PublicVideoSort.NEWEST, "s.listed_at DESC, s.id DESC",
           PublicVideoSort.SHORTEST, "s.duration_seconds ASC NULLS LAST, s.id ASC");
 
-  /** The columns of an item, then the video's place in its topic and the topic's size. */
+  private static final String NO_TOPIC = " AND s.topic IS NULL";
+
+  private static final String TO_REVIEW =
+      " AND s.sort_outcome IN ('GUESSED', 'NOT_SORTABLE', 'FAILED')"
+          + " AND s.topic_choice = 'AUTOMATIC'";
+
+  /**
+   * The columns of an item, then the video's place in its topic and the topic's size. Videos with
+   * no topic are a group of their own, read last.
+   */
   private static final String SECTIONS =
       "SELECT * FROM (%s, row_number() OVER (PARTITION BY s.topic ORDER BY %s) AS place,"
-          + " COUNT(*) OVER (PARTITION BY s.topic) AS topic_count%s AND s.topic IS NOT NULL) ranked"
-          + " WHERE place <= :perTopic ORDER BY topic_count DESC, topic, place";
+          + " COUNT(*) OVER (PARTITION BY s.topic) AS topic_count%s) ranked"
+          + " WHERE place <= :perTopic ORDER BY topic IS NULL, topic_count DESC, topic, place";
 
-  private static final int TOPIC_COLUMN = 8;
   private static final int TOPIC_COUNT_COLUMN = 15;
 
   private static final String FACETS =
@@ -79,13 +87,18 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
           + " WHEN GROUPING(level) = 0 THEN 'level' WHEN GROUPING(length) = 0 THEN 'length'"
           + " ELSE 'captionKind' END,"
           + " COALESCE(language, kind, topic, level, length, caption_kind), COUNT(*)"
-          + " FROM (SELECT s.spoken_language AS language, s.kind, s.topic, s.level, "
+          + " FROM (SELECT s.spoken_language AS language, s.kind, COALESCE(s.topic, '"
+          + PublicVideoTopic.OTHER
+          + "') AS topic, s.level, "
           + LENGTH_BAND
           + " AS length, "
           + KNOWN_CAPTION_KIND
           + " AS caption_kind%s) listed"
           + " GROUP BY GROUPING SETS ((language), (kind), (topic), (level), (length),"
-          + " (caption_kind)) ORDER BY 1, 3 DESC, 2";
+          + " (caption_kind)) ORDER BY 1, COALESCE(language, kind, topic, level, length,"
+          + " caption_kind) = '"
+          + PublicVideoTopic.OTHER
+          + "', 3 DESC, 2";
 
   @PersistenceContext private EntityManager entityManager;
 
@@ -100,7 +113,11 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
       parameters.put("language", filter.language().value());
     }
     equal(where, parameters, "s.kind", "kind", filter.kind());
-    equal(where, parameters, "s.topic", "topic", filter.topic());
+    if (filter.topic() == PublicVideoTopic.OTHER) {
+      where.append(NO_TOPIC);
+    } else {
+      equal(where, parameters, "s.topic", "topic", filter.topic());
+    }
     equal(where, parameters, "s.level", "level", filter.level());
     equal(where, parameters, "(" + LENGTH_BAND + ")", "length", filter.length());
     equal(where, parameters, "(" + KNOWN_CAPTION_KIND + ")", "captionKind", filter.captionKind());
@@ -119,14 +136,13 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
         entityManager.createNativeQuery(
             SECTIONS.formatted(SELECT_ITEMS, ORDERS.get(sort), FROM_LISTED));
     query.setParameter("perTopic", perTopic);
-    final Map<WordTopic, List<PublicVideoView>> items = new LinkedHashMap<>();
-    final Map<WordTopic, Long> counts = new HashMap<>();
+    final Map<PublicVideoTopic, List<PublicVideoView>> items = new LinkedHashMap<>();
+    final Map<PublicVideoTopic, Long> counts = new HashMap<>();
     for (final Object each : query.getResultList()) {
       final Object[] row = (Object[]) each;
-      final WordTopic topic = WordTopic.valueOf((String) row[TOPIC_COLUMN]);
-      items
-          .computeIfAbsent(topic, ignored -> new ArrayList<>())
-          .add(PublicVideoRows.toPublicVideoView(row));
+      final PublicVideoView video = PublicVideoRows.toPublicVideoView(row);
+      final PublicVideoTopic topic = PublicVideoTopic.of(video.topic());
+      items.computeIfAbsent(topic, ignored -> new ArrayList<>()).add(video);
       counts.put(topic, ((Number) row[TOPIC_COUNT_COLUMN]).longValue());
     }
     final List<PublicVideoSectionView> sections =
@@ -148,6 +164,17 @@ class JpaPublicVideoQueries implements PublicVideoQueries {
     final Query query = entityManager.createNativeQuery(FACETS.formatted(where));
     parameters.forEach(query::setParameter);
     return PublicVideoRows.toFacets(query.getResultList());
+  }
+
+  @Override
+  public OffsetPage<PublicVideoView> pageToReview(final int page, final int size) {
+    final String where = FROM_LISTED + TO_REVIEW;
+    final List<PublicVideoView> items =
+        rows(SELECT_ITEMS + where + " ORDER BY s.sorted_at DESC, s.id DESC", Map.of(), page, size)
+            .stream()
+            .map(PublicVideoRows::toPublicVideoView)
+            .toList();
+    return new OffsetPage<>(items, page, size, count("SELECT COUNT(*)" + where, Map.of()));
   }
 
   @Override

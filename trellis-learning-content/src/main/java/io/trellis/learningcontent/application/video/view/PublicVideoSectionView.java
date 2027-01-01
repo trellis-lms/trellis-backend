@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.application.video.view;
 
-import io.trellis.learningcontent.domain.review.model.WordTopic;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.trellis.learningcontent.domain.video.value.PublicVideoTopic;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
@@ -10,4 +11,6 @@ import java.util.List;
  * @param count all listed videos of the topic, not only the ones carried here
  */
 public record PublicVideoSectionView(
-    @NotNull WordTopic topic, @NotNull long count, @NotNull List<PublicVideoView> items) {}
+    @Schema(enumAsRef = true) @NotNull PublicVideoTopic topic,
+    @NotNull long count,
+    @NotNull List<PublicVideoView> items) {}

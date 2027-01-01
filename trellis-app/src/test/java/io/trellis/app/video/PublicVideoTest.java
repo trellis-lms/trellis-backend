@@ -13,6 +13,8 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.time.MutableClock;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RequestAvailabilityRechecksUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RequestPendingSortsUseCase;
+import io.trellis.learningcontent.domain.review.model.WordTopic;
+import io.trellis.learningcontent.domain.video.value.PublicVideoTopic;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -164,6 +166,141 @@ class PublicVideoTest {
       assertTrue(each.path("count").asLong() <= previous);
       previous = each.path("count").asLong();
     }
+  }
+
+  @Test
+  void videosWithNoTopicAreTheLastGroupAndCanBeReadOnTheirOwn() throws Exception {
+    // Given: one video with a topic, one the worker gave none and one it has not answered for.
+    val tag = tag();
+    val before = sections(12);
+    val sorted = ready(video(tag, Map.of()));
+    val unclear = ready(video(tag, Map.of()));
+    clock.advance(Duration.ofMinutes(1));
+    val waiting = ready(video(tag, Map.of()));
+    sort(sorted, Map.of("topic", "LAW"));
+    sort(unclear, Map.of("kind", "NEWS"));
+
+    // When
+    val after = sections(12);
+    val grid = list("?q=" + tag + "&topic=OTHER&sort=NEWEST");
+
+    // Then: every listed video is counted in one group, and the group without a topic is last.
+    assertEquals(before.path("total").asInt() + 3, after.path("total").asInt());
+    assertEquals(
+        after.path("total").asLong(),
+        after.path("sections").valueStream().mapToLong(s -> s.path("count").asLong()).sum());
+    val groups = after.path("sections");
+    assertEquals("OTHER", groups.get(groups.size() - 1).path("topic").asString());
+    assertEquals(countOf(before, "OTHER") + 2, countOf(after, "OTHER"));
+    assertEquals(List.of(waiting, unclear), ids(grid));
+    assertEquals(2, grid.path("total").asInt());
+    val topics = list("?q=" + tag).path("facets").path("topic");
+    assertEquals("OTHER", topics.get(topics.size() - 1).path("value").asString());
+    assertEquals(2, topics.get(topics.size() - 1).path("count").asInt());
+  }
+
+  @Test
+  void everyWordTopicIsAPublicTopic() {
+    for (final WordTopic topic : WordTopic.values()) {
+      assertEquals(topic.name(), PublicVideoTopic.of(topic).name());
+    }
+    assertEquals(WordTopic.values().length + 1, PublicVideoTopic.values().length);
+  }
+
+  @Test
+  void everyOutcomeIsKeptAndTheUnsureOnesAreListedForReview() throws Exception {
+    // Given: one video for each way an attempt can end.
+    val sure = ready(video(tag(), Map.of()));
+    val guessed = ready(video(tag(), Map.of()));
+    val unsortable = ready(video(tag(), Map.of()));
+    val failed = ready(video(tag(), Map.of()));
+
+    // When
+    sort(sure, Map.of("topic", "LAW", "kind", "NEWS", "outcome", "SORTED"));
+    sort(
+        guessed,
+        Map.of(
+            "topic",
+            "TECHNOLOGY",
+            "outcome",
+            "GUESSED",
+            "detail",
+            Map.of(
+                "topics",
+                List.of(
+                    Map.of("value", "TECHNOLOGY", "score", 0.41),
+                    Map.of("value", "WORK", "score", 0.37)),
+                "topicMargin",
+                0.1,
+                "titleOnly",
+                true)));
+    sort(unsortable, Map.of("outcome", "NOT_SORTABLE"));
+    sort(failed, Map.of("topic", "FOOD", "outcome", "SORTED"));
+    fail(failed, sorter(), "httpx.ConnectError", HttpStatus.NO_CONTENT);
+
+    // Then
+    assertEquals("SORTED", sorting(sure).path("outcome").asString());
+    val detail = sorting(guessed).path("detail");
+    assertEquals("WORK", detail.path("topics").get(1).path("value").asString());
+    assertTrue(detail.path("titleOnly").asBoolean());
+    assertEquals("NOT_SORTABLE", sorting(unsortable).path("outcome").asString());
+    assertEquals("FAILED", sorting(failed).path("outcome").asString());
+    assertEquals(
+        "httpx.ConnectError", sorting(failed).path("detail").path("errorClass").asString());
+    assertEquals(1, list("?topic=FOOD&q=" + title(failed)).path("total").asInt());
+    val review = ids(review());
+    assertTrue(review.containsAll(List.of(guessed, unsortable, failed)));
+    assertFalse(review.contains(sure));
+    fail(failed, sorter(), "a message with spaces", HttpStatus.BAD_REQUEST);
+  }
+
+  @Test
+  void anAdminsChoiceIsNeverReplacedBySorting() throws Exception {
+    // Given: a guessed video whose topic an admin then chose.
+    val videoId = ready(video(tag(), Map.of()));
+    sort(videoId, Map.of("topic", "LAW", "kind", "NEWS", "outcome", "GUESSED"));
+    choose(videoId, admin(), Map.of("topic", "ANIMALS"), HttpStatus.NO_CONTENT);
+
+    // When: sorting runs again.
+    sort(videoId, Map.of("topic", "FOOD", "kind", "VLOG", "outcome", "SORTED"));
+
+    // Then: the chosen topic stays, the kind nobody chose follows, and it is off the review list.
+    val item = list("?q=" + title(videoId)).path("items").get(0);
+    assertEquals("ANIMALS", item.path("topic").asString());
+    assertEquals("VLOG", item.path("kind").asString());
+    assertEquals("ADMIN", sorting(videoId).path("topicChoice").asString());
+    assertEquals("AUTOMATIC", sorting(videoId).path("kindChoice").asString());
+    sort(videoId, Map.of("outcome", "NOT_SORTABLE"));
+    assertFalse(ids(review()).contains(videoId));
+    assertEquals(1, list("?topic=ANIMALS&q=" + title(videoId)).path("total").asInt());
+    choose(videoId, admin(), Map.of(), HttpStatus.BAD_REQUEST);
+    choose(videoId, learner(), Map.of("topic", "LAW"), HttpStatus.FORBIDDEN);
+    choose(randomVideoId(), admin(), Map.of("topic", "LAW"), HttpStatus.NOT_FOUND);
+  }
+
+  @Test
+  void aVideoIsSortedAgainOneRequestAtATime() throws Exception {
+    // Given: a video whose first request is still out.
+    val videoId = ready(video(tag(), Map.of()));
+    resort(videoId, admin(), HttpStatus.CONFLICT);
+    assertTrue(sorting(videoId).path("isSorting").asBoolean());
+    sort(videoId, Map.of("outcome", "NOT_SORTABLE"));
+
+    // When: asked twice.
+    resort(videoId, admin(), HttpStatus.ACCEPTED);
+    resort(videoId, admin(), HttpStatus.CONFLICT);
+
+    // Then: one more request, and a lost one stops blocking.
+    assertEquals(2, sortRequests(videoId));
+    clock.advance(Duration.ofHours(2));
+    resort(videoId, admin(), HttpStatus.ACCEPTED);
+    assertEquals(3, sortRequests(videoId));
+    resort(videoId, learner(), HttpStatus.FORBIDDEN);
+    resort(randomVideoId(), admin(), HttpStatus.NOT_FOUND);
+    body(send("GET", ADMIN + "/review", learner(), null), HttpStatus.FORBIDDEN);
+    body(
+        send("GET", ADMIN + "/sorting?videoIds=" + videoId, learner(), null), HttpStatus.FORBIDDEN);
+    fail(videoId, learner(), "ValueError", HttpStatus.FORBIDDEN);
   }
 
   @Test
@@ -537,6 +674,57 @@ class PublicVideoTest {
 
   private void backfill() {
     requestPendingSorts.execute(RequestContext.system("test", clock), 1_000);
+  }
+
+  private JsonNode sorting(final String videoId) throws Exception {
+    return body(send("GET", ADMIN + "/sorting?videoIds=" + videoId, admin(), null), HttpStatus.OK)
+        .path("items")
+        .get(0);
+  }
+
+  private JsonNode review() throws Exception {
+    return body(send("GET", ADMIN + "/review?size=100", admin(), null), HttpStatus.OK);
+  }
+
+  // The title starts with the test's own tag, so a search finds just this video.
+  private String title(final String videoId) {
+    return jdbc.sql(
+            "SELECT split_part(title, ' ', 1) FROM video_source WHERE youtube_video_id = :id")
+        .param("id", videoId)
+        .query(String.class)
+        .single();
+  }
+
+  private int sortRequests(final String videoId) {
+    return events("video.public.sort-requested", "videoId", videoId).size();
+  }
+
+  private void choose(
+      final String videoId,
+      final String token,
+      final Map<String, Object> groups,
+      final HttpStatus expected)
+      throws Exception {
+    val response = send("PUT", ADMIN + "/" + videoId + "/groups", token, groups);
+    assertEquals(expected.value(), response.statusCode(), response.body());
+  }
+
+  private void resort(final String videoId, final String token, final HttpStatus expected)
+      throws Exception {
+    val response = send("POST", ADMIN + "/" + videoId + "/sort", token, null);
+    assertEquals(expected.value(), response.statusCode(), response.body());
+  }
+
+  private void fail(
+      final String videoId, final String token, final String errorClass, final HttpStatus expected)
+      throws Exception {
+    val response =
+        send(
+            "PUT",
+            PUBLIC + "/" + videoId + "/sort-failure",
+            token,
+            Map.of("errorClass", errorClass));
+    assertEquals(expected.value(), response.statusCode(), response.body());
   }
 
   private void recheck() {

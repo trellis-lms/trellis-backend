@@ -66,6 +66,7 @@ public enum VideoErrorCode implements ErrorCode {
   /** If-Match is not a version ETag of this API. */
   /** No video with a stored transcript has this id. */
   VIDEO_PUBLIC_NOT_FOUND(ErrorCategory.NOT_FOUND, "Public video not found"),
+  VIDEO_PUBLIC_SORT_RUNNING(ErrorCategory.CONFLICT, "The video is still being sorted"),
   VIDEO_NOTE_INVALID_PRECONDITION(
       ErrorCategory.VALIDATION, "If-Match must be an ETag returned by this API"),
   /** Another admin saved first; the problem carries what is stored now. */

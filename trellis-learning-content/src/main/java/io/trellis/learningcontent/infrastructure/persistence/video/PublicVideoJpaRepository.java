@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -73,8 +74,8 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
 
   @Query(
       value =
-          "UPDATE video_source SET sort_requested_at = :now, availability_due_at = NULL"
-              + " WHERE id = :id AND "
+          "UPDATE video_source SET sort_requested_at = :now, sort_queued_at = :now,"
+              + " availability_due_at = NULL WHERE id = :id AND "
               + WAITING_FOR_SORT
               + " RETURNING "
               + CLAIMED_COLUMNS,
@@ -83,8 +84,8 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
 
   @Query(
       value =
-          "UPDATE video_source SET sort_requested_at = :now, availability_due_at = NULL"
-              + " WHERE id IN (SELECT id FROM video_source WHERE "
+          "UPDATE video_source SET sort_requested_at = :now, sort_queued_at = :now,"
+              + " availability_due_at = NULL WHERE id IN (SELECT id FROM video_source WHERE "
               + WAITING_FOR_SORT
               + " ORDER BY id LIMIT :limit FOR UPDATE SKIP LOCKED) RETURNING "
               + CLAIMED_COLUMNS,
@@ -146,6 +147,7 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
           """
           UPDATE video_source
              SET availability_due_at = :dueAt,
+                 sort_queued_at = NULL,
                  sort_requested_at =
                      CASE WHEN (privacy IS NULL OR (privacy = 'PUBLIC'
                                   AND (embeddable IS NULL OR age_restricted IS NULL)))
@@ -179,13 +181,18 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
       value =
           """
           UPDATE video_source
-             SET kind = CAST(:kind AS varchar),
-                 topic = CAST(:topic AS varchar),
+             SET kind = CASE WHEN kind_choice = 'ADMIN' THEN kind ELSE CAST(:kind AS varchar) END,
+                 topic = CASE WHEN topic_choice = 'ADMIN' THEN topic
+                              ELSE CAST(:topic AS varchar) END,
                  level = CAST(:level AS varchar),
                  privacy = COALESCE(CAST(:privacy AS varchar), privacy),
                  embeddable = COALESCE(CAST(:embeddable AS boolean), embeddable),
                  age_restricted = COALESCE(CAST(:ageRestricted AS boolean), age_restricted),
-                 spoken_language = COALESCE(CAST(:spokenLanguage AS varchar), spoken_language)
+                 spoken_language = COALESCE(CAST(:spokenLanguage AS varchar), spoken_language),
+                 sort_outcome = CAST(:outcome AS varchar),
+                 sort_detail = CAST(:detail AS jsonb),
+                 sorted_at = :now,
+                 sort_queued_at = NULL
            WHERE youtube_video_id = :videoId AND public_transcript_id IS NOT NULL
           """,
       nativeQuery = true)
@@ -197,5 +204,93 @@ public interface PublicVideoJpaRepository extends JpaRepository<VideoSourceEntit
       @Param("privacy") String privacy,
       @Param("embeddable") Boolean embeddable,
       @Param("ageRestricted") Boolean ageRestricted,
-      @Param("spokenLanguage") String spokenLanguage);
+      @Param("spokenLanguage") String spokenLanguage,
+      @Param("outcome") String outcome,
+      @Param("detail") String detail,
+      @Param("now") Instant now);
+
+  /** A failed attempt leaves the groups as they were. */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE video_source
+             SET sort_outcome = 'FAILED', sort_detail = CAST(:detail AS jsonb), sorted_at = :now,
+                 sort_queued_at = NULL
+           WHERE youtube_video_id = :videoId AND public_transcript_id IS NOT NULL
+          """,
+      nativeQuery = true)
+  int recordSortFailure(
+      @Param("videoId") String videoId, @Param("detail") String detail, @Param("now") Instant now);
+
+  /** Nothing comes back while a request younger than {@code staleBefore} is still out. */
+  @Query(
+      value =
+          "UPDATE video_source SET sort_requested_at = :now, sort_queued_at = :now,"
+              + " availability_due_at = NULL WHERE youtube_video_id = :videoId"
+              + " AND public_transcript_id IS NOT NULL"
+              + " AND (sort_queued_at IS NULL OR sort_queued_at < :staleBefore) RETURNING "
+              + CLAIMED_COLUMNS,
+      nativeQuery = true)
+  List<Claimed> claimResort(
+      @Param("videoId") String videoId,
+      @Param("staleBefore") Instant staleBefore,
+      @Param("now") Instant now);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE video_source
+             SET topic = CASE WHEN :setTopic THEN CAST(:topic AS varchar) ELSE topic END,
+                 topic_choice = CASE WHEN :setTopic THEN 'ADMIN' ELSE topic_choice END,
+                 kind = CASE WHEN :setKind THEN CAST(:kind AS varchar) ELSE kind END,
+                 kind_choice = CASE WHEN :setKind THEN 'ADMIN' ELSE kind_choice END
+           WHERE youtube_video_id = :videoId AND public_transcript_id IS NOT NULL
+          """,
+      nativeQuery = true)
+  int chooseGroups(
+      @Param("videoId") String videoId,
+      @Param("setTopic") boolean setTopic,
+      @Param("topic") String topic,
+      @Param("setKind") boolean setKind,
+      @Param("kind") String kind);
+
+  @Query(
+      value =
+          "SELECT EXISTS (SELECT 1 FROM video_source WHERE youtube_video_id = :videoId"
+              + " AND public_transcript_id IS NOT NULL)",
+      nativeQuery = true)
+  boolean isPublic(@Param("videoId") String videoId);
+
+  /** How the sorting of one video stands. */
+  interface Sorting {
+    String getVideoId();
+
+    String getOutcome();
+
+    String getDetail();
+
+    Instant getSortedAt();
+
+    Instant getQueuedAt();
+
+    String getTopicChoice();
+
+    String getKindChoice();
+  }
+
+  @Query(
+      value =
+          """
+          SELECT youtube_video_id AS "videoId", sort_outcome AS "outcome",
+                 CAST(sort_detail AS text) AS "detail", sorted_at AS "sortedAt",
+                 sort_queued_at AS "queuedAt", topic_choice AS "topicChoice",
+                 kind_choice AS "kindChoice"
+            FROM video_source
+           WHERE youtube_video_id IN (:videoIds) AND public_transcript_id IS NOT NULL
+           ORDER BY id
+          """,
+      nativeQuery = true)
+  List<Sorting> findSorting(@Param("videoIds") Collection<String> videoIds);
 }
