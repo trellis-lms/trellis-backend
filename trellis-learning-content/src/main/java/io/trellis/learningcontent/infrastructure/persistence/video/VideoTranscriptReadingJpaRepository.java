@@ -76,4 +76,20 @@ public interface VideoTranscriptReadingJpaRepository
       @Param("completedAt") Instant completedAt,
       @Param("version") long version,
       @Param("expectedVersion") long expectedVersion);
+
+  /** The pieces of the reading line paired with the segment that has exactly this text. */
+  @Query(
+      value =
+          """
+          SELECT CAST(l.line -> 'pieces' AS text)
+            FROM video_transcript t
+            JOIN video_transcript_reading r ON r.transcript_id = t.id
+           CROSS JOIN LATERAL jsonb_array_elements(t.segments) WITH ORDINALITY AS s(segment, n)
+            JOIN LATERAL jsonb_array_elements(r.lines) WITH ORDINALITY AS l(line, n) ON l.n = s.n
+           WHERE t.id = :transcriptId AND s.segment ->> 'text' = :line
+           ORDER BY s.n
+           LIMIT 1
+          """,
+      nativeQuery = true)
+  Optional<String> findPieces(@Param("transcriptId") long transcriptId, @Param("line") String line);
 }

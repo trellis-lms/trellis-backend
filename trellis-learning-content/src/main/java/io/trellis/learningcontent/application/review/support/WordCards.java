@@ -32,8 +32,8 @@ public class WordCards {
 
   /**
    * Adds the sentence to the learner's card of this word, making the card from {@code draft} if
-   * there is none. A card that exists stays in its deck and takes the meaning only when it has
-   * none. A first save of a word made at once on two devices lands once.
+   * there is none. A card that exists stays in its deck and takes the meaning, and how the word is
+   * said, only where it has none. A first save of a word made at once on two devices lands once.
    *
    * <p>A new card, and an unsorted one that just got its meaning, asks for a topic through {@code
    * review.word-saved} in the same transaction.
@@ -72,6 +72,13 @@ public class WordCards {
 
     sources.addIfAbsent(sentence.ofCard(card.id()));
     if (!created) {
+      if (card.lacksPronunciation()) {
+        final ReviewCard said = card.withPronunciation(draft.get().pronunciation());
+        if (!said.lacksPronunciation()) {
+          cards.fillPronunciation(said);
+          card = said;
+        }
+      }
       final ReviewCard withMeaning = card.withMeaningIfEmpty(meaning, now);
       if (withMeaning != card) {
         cards.update(withMeaning);

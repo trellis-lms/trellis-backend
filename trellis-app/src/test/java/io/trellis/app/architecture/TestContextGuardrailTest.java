@@ -52,7 +52,9 @@ class TestContextGuardrailTest {
           "io.trellis.app.notification.NotificationFlowTest",
           "runs the outbox relay, which every other test keeps off",
           "io.trellis.app.identity.SingleActiveSessionNativeTest",
-          "turns single active session on and raises the login quotas");
+          "turns single active session on and raises the login quotas",
+          "io.trellis.app.video.WordDictionaryTest",
+          "reads recorded Wiktionary pages, which the in-memory cache must not pass to other tests");
 
   private static final List<Class<? extends Annotation>> CONTEXT_CHANGING =
       List.of(

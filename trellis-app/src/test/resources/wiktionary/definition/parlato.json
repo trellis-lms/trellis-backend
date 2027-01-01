@@ -1,0 +1,37 @@
+{
+ "it": [
+  {
+   "partOfSpeech": "Adjective",
+   "language": "Italian",
+   "definitions": [
+    {
+     "definition": "<a href=\"/wiki/spoken\" title=\"spoken\">spoken</a>"
+    },
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> with sound or with a <a href=\"/wiki/soundtrack\" title=\"soundtrack\">soundtrack</a>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Noun",
+   "language": "Italian",
+   "definitions": [
+    {
+     "definition": "spoken language"
+    },
+    {
+     "definition": "<a href=\"/wiki/dialogue\" title=\"dialogue\">dialogue</a>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Participle",
+   "language": "Italian",
+   "definitions": [
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\"><a href=\"/wiki/Appendix:Glossary#past_tense\">past</a> <a href=\"/wiki/Appendix:Glossary#participle\">participle</a> of <span class=\"form-of-definition-link\"><i class=\"Latn mention\" lang=\"it\"><a href=\"/wiki/parlare#Italian\" title=\"parlare\">parlare</a></i></span></span><link href=\"./Category:Italian_past_participles#PARLATO\">"
+    }
+   ]
+  }
+ ]
+}

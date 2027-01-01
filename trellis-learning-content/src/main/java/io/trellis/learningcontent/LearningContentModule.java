@@ -37,6 +37,7 @@ import io.trellis.learningcontent.application.video.usecase.translationprovider.
 import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationKeyCommand;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationProvidersCommand;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.TestTranslationProviderCommand;
+import io.trellis.learningcontent.application.wordmeaning.usecase.LookUpWordMeaningCommand;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import io.trellis.platform.security.authz.ResourceRelationship;
 import io.trellis.platform.security.authz.ResourceRoleRelationship;
@@ -191,6 +192,12 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<PreviewTranslationCommand> previewTranslationValidationPipeline(
       final List<CommandValidator<PreviewTranslationCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<LookUpWordMeaningCommand> lookUpWordMeaningValidationPipeline(
+      final List<CommandValidator<LookUpWordMeaningCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 

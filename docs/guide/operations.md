@@ -280,6 +280,23 @@ Follow [delivery, upgrade](../architecture/delivery.md#upgrade) and
 [rollback](../architecture/delivery.md#rollback). In short: dump first, stop the backend, set the tags,
 `up -d --wait`, `./smoke.sh`; to roll back set the old tags and repeat.
 
+## Dictionary lookup
+
+A tapped caption word is looked up on English Wiktionary while the learner waits; nothing is loaded
+beforehand and no page is stored. The server asks `/api/rest_v1/page/definition/{word}` for the
+meanings and `/api/rest_v1/page/html/{word}` for the pronunciation: usually two requests for a new
+word, three for an inflected one, none for a word answered before (`word_meaning`). All the requests
+of one tap get 4 seconds; what has not answered by then is left out of that answer (the AI provider
+then explains the word alone) but is still kept in memory when it arrives, for the next tap. After a 429 the server stops asking for as long as Wikimedia says; after three failures in
+a row, for 30 seconds. An answer made while Wiktionary could not be had is marked, and a tap on the same word and line at
+least 5 minutes later makes it again; the old answer stays if that fails.
+
+`TRELLIS_WIKTIONARY_USER_AGENT` is required in production: a name with an email address or a web
+address to reach whoever runs the installation, for example `TrellisLMS/1.0 (ops@your-domain)`.
+Wikimedia allows such a client 200 requests a minute and one without a contact 10; the `prod` profile
+does not start without it. The other settings are `trellis.dictionary.wiktionary` in
+`config/video.yml`.
+
 ## AI translation of subtitles
 
 An administrator enters the key of Gemini, Anthropic or OpenAI under Admin > AI translation, turns
@@ -338,6 +355,7 @@ password manager.
   `TRELLIS_ASSESSMENT_ANSWER_KEY_ACTIVE_ID`, `TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS`,
   `TRELLIS_PROVIDER_KEY_ACTIVE_ID`, `TRELLIS_ASSESSMENT_DEVICE_PEPPER`,
   `TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY`
+- Dictionary lookup: `TRELLIS_WIKTIONARY_USER_AGENT` (see below)
 - Sign-in and mail links: `TRELLIS_IDENTITY_VERIFY_EMAIL_URI`, `TRELLIS_IDENTITY_WEB_URI`,
   `TRELLIS_IDENTITY_BREAK_GLASS_EMAILS`, `TRELLIS_GOOGLE_*`. The mail server is not one of them: an
   administrator sets it under Admin > Email, and until then sign-up by email is off

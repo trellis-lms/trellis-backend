@@ -49,6 +49,9 @@ public final class VideoRateLimitPolicies {
   /** Writes of the translation provider screen, per signed-in admin. */
   public static final String TRANSLATION_ADMIN = "video-translation-admin";
 
+  /** Word lookups, per signed-in actor: one that is not stored yet calls a paid provider. */
+  public static final String WORD_MEANING = "video-word-meaning";
+
   /** An admin testing a translation key, which calls the provider, per signed-in admin. */
   public static final String TRANSLATION_TEST = "video-translation-test";
 }

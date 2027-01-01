@@ -72,6 +72,7 @@ from trellis_contracts.api.resources.video_practice import VideoPracticeResource
 from trellis_contracts.api.resources.video_practice_history import VideoPracticeHistoryResource
 from trellis_contracts.api.resources.video_study_me import VideoStudyMeResource
 from trellis_contracts.api.resources.video_transcript import VideoTranscriptResource
+from trellis_contracts.api.resources.word_meaning import WordMeaningResource
 from trellis_contracts.transport import HttpTransport
 
 
@@ -351,3 +352,7 @@ class GeneratedResources:
     @cached_property
     def video_transcript(self) -> VideoTranscriptResource:
         return VideoTranscriptResource(self.http)
+
+    @cached_property
+    def word_meaning(self) -> WordMeaningResource:
+        return WordMeaningResource(self.http)

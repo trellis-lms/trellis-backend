@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,6 +37,10 @@ class HttpTranslationProviderGateway implements TranslationProviderGateway {
   // Enough for a model that thinks before it answers; the answer itself is not read.
   private static final int TEST_OUTPUT_TOKENS = 64;
   private static final int PREVIEW_OUTPUT_TOKENS = 2048;
+  // A dictionary entry is short; the room is for a model that thinks before it answers.
+  private static final int REPLY_OUTPUT_TOKENS = 1024;
+  // A learner is looking at a popup while this runs.
+  private static final Duration REPLY_TIMEOUT = Duration.ofSeconds(8);
   private static final String PROMPT = "Reply with the word OK.";
   private static final String PREVIEW_PROMPT =
       """
@@ -103,6 +108,67 @@ class HttpTranslationProviderGateway implements TranslationProviderGateway {
     }
   }
 
+  /** What a chat provider answered, and what it counted. */
+  record ChatReply(
+      TranslationProviderTestOutcome outcome, String text, long inputTokens, long outputTokens) {}
+
+  /** One prompt to a chat provider; never throws for anything the provider or network does. */
+  ChatReply reply(
+      final TranslationAiProvider provider,
+      final String model,
+      final String key,
+      final String prompt) {
+    final HttpRequest request =
+        HttpRequest.newBuilder(
+                chat(provider, model, key, prompt, REPLY_OUTPUT_TOKENS), (name, value) -> true)
+            .timeout(REPLY_TIMEOUT)
+            .build();
+    try {
+      final HttpResponse<String> response =
+          http.send(request, HttpResponse.BodyHandlers.ofString());
+      final TranslationProviderTestOutcome outcome =
+          outcomeOf(provider, response.statusCode(), response.body());
+      return outcome == TranslationProviderTestOutcome.OK
+          ? chatReply(provider, response.body())
+          : new ChatReply(outcome, "", 0, 0);
+    } catch (final IOException e) {
+      return new ChatReply(TranslationProviderTestOutcome.UNREACHABLE, "", 0, 0);
+    } catch (final InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return new ChatReply(TranslationProviderTestOutcome.UNREACHABLE, "", 0, 0);
+    }
+  }
+
+  private ChatReply chatReply(final TranslationAiProvider provider, final String body) {
+    final JsonNode answer;
+    try {
+      answer = json.readTree(body);
+    } catch (final JacksonException e) {
+      return new ChatReply(TranslationProviderTestOutcome.FAILED, "", 0, 0);
+    }
+    final JsonNode usage =
+        answer.path(provider == TranslationAiProvider.GEMINI ? "usageMetadata" : "usage");
+    final String[] fields =
+        switch (provider) {
+          case GEMINI -> new String[] {"promptTokenCount", "candidatesTokenCount"};
+          case ANTHROPIC -> new String[] {"input_tokens", "output_tokens"};
+          default -> new String[] {"prompt_tokens", "completion_tokens"};
+        };
+    return new ChatReply(
+        TranslationProviderTestOutcome.OK,
+        replyText(provider, answer),
+        usage.path(fields[0]).asLong(0),
+        usage.path(fields[1]).asLong(0));
+  }
+
+  private static String replyText(final TranslationAiProvider provider, final JsonNode answer) {
+    return switch (provider) {
+      case GEMINI -> textOf(answer.path("candidates").path(0).path(CONTENT).path("parts"));
+      case ANTHROPIC -> textOf(answer.path(CONTENT));
+      default -> answer.path("choices").path(0).path("message").path(CONTENT).asString("");
+    };
+  }
+
   @Override
   public TranslationPreviewResult translate(
       final TranslationAiProvider provider,
@@ -161,13 +227,8 @@ class HttpTranslationProviderGateway implements TranslationProviderGateway {
           .map(item -> item.path("translatedText").asString())
           .toList();
     }
-    final String text =
-        switch (provider) {
-          case GEMINI -> textOf(answer.path("candidates").path(0).path(CONTENT).path("parts"));
-          case ANTHROPIC -> textOf(answer.path(CONTENT));
-          default -> answer.path("choices").path(0).path("message").path(CONTENT).asString("");
-        };
-    return text.lines()
+    return replyText(provider, answer)
+        .lines()
         .map(String::strip)
         .filter(line -> !line.isEmpty())
         .map(line -> NUMBERING.matcher(line).replaceFirst(""))

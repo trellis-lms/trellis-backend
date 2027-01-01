@@ -1,0 +1,49 @@
+{
+ "ja": [
+  {
+   "partOfSpeech": "Suffix",
+   "language": "Japanese",
+   "definitions": [
+    {
+     "definition": "<a href=\"/wiki/-ive\" title=\"-ive\">-ive</a>, <a href=\"/wiki/-like\" title=\"-like\">-like</a>, <a href=\"/wiki/-ish\" title=\"-ish\">-ish</a>, <a href=\"/wiki/-ic\" title=\"-ic\">-ic</a>, <a href=\"/wiki/-ical\" title=\"-ical\">-ical</a>, <a href=\"/wiki/-y\" title=\"-y\">-y</a>, <a href=\"/wiki/kind_of\" title=\"kind of\">kind of</a>, <a href=\"/wiki/sort_of\" title=\"sort of\">sort of</a>\n<ol><li><span class=\"use-with-mention\">used to form <i class=\"Jpan mention\" lang=\"ja\"><a href=\"/wiki/形容動詞#Japanese\" title=\"形容動詞\">形容動詞</a></i> <span class=\"mention-gloss-paren annotation-paren\">(</span><span class=\"mention-tr tr\">keiyō dōshi</span>, <span class=\"mention-gloss-double-quote\">“</span><span class=\"mention-gloss\"><i>na</i> adjectives</span><span class=\"mention-gloss-double-quote\">”</span><span class=\"mention-gloss-paren annotation-paren\">)</span> from nouns</span>"
+    },
+    {
+     "definition": "<span class=\"use-with-mention\">used to form <i class=\"Jpan mention\" lang=\"ja\"><a href=\"/wiki/形容動詞#Japanese\" title=\"形容動詞\">形容動詞</a></i> <span class=\"mention-gloss-paren annotation-paren\">(</span><span class=\"mention-tr tr\">keiyō dōshi</span>, <span class=\"mention-gloss-double-quote\">“</span><span class=\"mention-gloss\"><i>na</i> adjectives</span><span class=\"mention-gloss-double-quote\">”</span><span class=\"mention-gloss-paren annotation-paren\">)</span> from nouns</span>"
+    },
+    {
+     "definition": "<span class=\"use-with-mention\">used to form similar items from complex noun phrases</span>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Noun",
+   "language": "Japanese",
+   "definitions": [
+    {
+     "definition": "a <a href=\"/wiki/target\" title=\"target\">target</a>, a <a href=\"/wiki/mark\" title=\"mark\">mark</a>, a <a href=\"/wiki/bullseye\" title=\"bullseye\">bullseye</a>"
+    },
+    {
+     "definition": "an <a href=\"/wiki/objective\" title=\"objective\">objective</a>, an <a href=\"/wiki/object\" title=\"object\">object</a>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Noun",
+   "language": "Japanese",
+   "definitions": [
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> an <a href=\"/wiki/archery\" title=\"archery\">archery</a> <a href=\"/wiki/target\" title=\"target\">target</a>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Noun",
+   "language": "Japanese",
+   "definitions": [
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> an <a href=\"/wiki/archery\" title=\"archery\">archery</a> <a href=\"/wiki/target\" title=\"target\">target</a>"
+    }
+   ]
+  }
+ ]
+}

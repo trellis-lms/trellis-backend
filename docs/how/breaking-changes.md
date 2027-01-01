@@ -106,6 +106,14 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Production needs a contact for Wiktionary
+
+- **What changed:** a tapped caption word is looked up on English Wiktionary, and
+  `TRELLIS_WIKTIONARY_USER_AGENT` is required in production. It must carry an email address or a web
+  address.
+- **Who is affected:** whoever deploys production.
+- **What to do:** set it in `.env` before upgrading, for example `TrellisLMS/1.0 (ops@your-domain)`.
+
 ### AI translation keys are set in the admin screens
 
 - **What changed:** `TRELLIS_GEMINI_API_KEY`, `TRELLIS_ANTHROPIC_API_KEY` and `TRELLIS_OPENAI_API_KEY`

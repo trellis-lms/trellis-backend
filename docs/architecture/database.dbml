@@ -1523,6 +1523,34 @@ New transcripts one person (users.id) had queued on one UTC day; a transcript th
 '''
 }
 
+Table word_meaning {
+  id bigint [pk, not null, default: `nextval('word_meaning_id_seq')`]
+  word_key varchar(200) [not null]
+  line_hash varchar(64) [not null]
+  source_language varchar(16) [not null]
+  target_language varchar(16) [not null]
+  claimed_at timestamptz [not null]
+  answered boolean [not null]
+  meaning varchar(500)
+  word_class varchar(16)
+  explanation varchar(500)
+  pronunciation varchar(200)
+  reading varchar(200)
+  dictionary_word varchar(200)
+  pronunciation_source varchar(16)
+  dictionary_missed boolean [not null, default: false]
+
+  indexes {
+    (word_key, line_hash, source_language, target_language) [unique, name: 'uq_word_meaning_key']
+  }
+
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/042-word-meaning.sql
+The AI explanation of a word in one caption line, shared by every learner; line_hash digests the normalised line, which is not kept. A row with answered = false is the claim of the request asking a provider now.
+CONSTRAINT ck_word_meaning_answer: an answered row has every answer column
+'''
+}
+
 Table translation_provider_policy {
   id smallint [pk, not null]
   version bigint [not null]
@@ -2500,6 +2528,7 @@ TableGroup notification {
 
 TableGroup learning_content {
   course
+  word_meaning
   video_source
   video_transcript
   video_transcript_translation

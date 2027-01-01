@@ -5890,6 +5890,32 @@
         ],
         "type": "object"
       },
+      "LookUpWordMeaningRequest": {
+        "properties": {
+          "line": {
+            "type": "string"
+          },
+          "sourceLanguage": {
+            "type": "string"
+          },
+          "targetLanguage": {
+            "type": "string"
+          },
+          "transcriptId": {
+            "type": "string"
+          },
+          "word": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "sourceLanguage",
+          "targetLanguage",
+          "word"
+        ],
+        "type": "object"
+      },
       "MailSettingsRequest": {
         "properties": {
           "fromAddress": {
@@ -8897,7 +8923,9 @@
           "VIDEO_TRANSLATION_REQUEST_NOT_FOUND",
           "VIDEO_TRANSLATION_SERVER_OFF",
           "VIDEO_TRANSLATION_SHARING_OFF",
-          "VIDEO_TRANSLATION_TOO_LONG"
+          "VIDEO_TRANSLATION_TOO_LONG",
+          "VIDEO_WORD_MEANING_FAILED",
+          "VIDEO_WORD_MEANING_UNAVAILABLE"
         ],
         "type": "string"
       },
@@ -12875,6 +12903,12 @@
           "meaning": {
             "type": "string"
           },
+          "pronunciation": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "sentence": {
             "type": "string"
           },
@@ -12894,6 +12928,7 @@
           "endMs",
           "lemma",
           "meaning",
+          "pronunciation",
           "sentence",
           "sourceId",
           "startMs",
@@ -15309,6 +15344,54 @@
           "code",
           "field",
           "message"
+        ],
+        "type": "object"
+      },
+      "WordMeaningView": {
+        "properties": {
+          "cardPronunciation": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "pronunciation": {
+            "type": "string"
+          },
+          "reading": {
+            "type": "string"
+          },
+          "wordClass": {
+            "enum": [
+              "NOUN",
+              "VERB",
+              "ADJ",
+              "ADV",
+              "PRONOUN",
+              "PREPOSITION",
+              "CONJUNCTION",
+              "PARTICLE",
+              "INTERJECTION",
+              "DETERMINER",
+              "NUMERAL",
+              "OTHER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "cardPronunciation",
+          "explanation",
+          "meaning",
+          "pronunciation",
+          "reading",
+          "wordClass"
         ],
         "type": "object"
       },
@@ -30705,6 +30788,46 @@
         },
         "tags": [
           "video-transcript"
+        ]
+      }
+    },
+    "/api/video-word-meanings": {
+      "post": {
+        "operationId": "lookUp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookUpWordMeaningRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordMeaningView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "word-meaning"
         ]
       }
     },

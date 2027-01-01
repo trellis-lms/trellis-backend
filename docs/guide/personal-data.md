@@ -308,3 +308,4 @@ video, review and study-day tables are `video_learner` ids.
 | video_translation_platform_usage | | NONE | |
 | video_translation_request | | NONE | |
 | video_translation_request_usage | user_id | DELETE | |
+| word_meaning | | NONE | |

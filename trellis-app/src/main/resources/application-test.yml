@@ -11,6 +11,10 @@ management:
     sampling:
       probability: ${TRELLIS_TRACE_SAMPLING:0.1}
 trellis:
+  # Tests never reach Wiktionary; those that need it run their own stub.
+  dictionary:
+    wiktionary:
+      base-url: http://127.0.0.1:1
   video:
     assignments:
       # Tests open due assignments by hand, at the time their clock says.

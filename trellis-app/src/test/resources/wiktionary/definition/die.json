@@ -1,0 +1,37 @@
+{
+ "de": [
+  {
+   "partOfSpeech": "Article",
+   "language": "German",
+   "definitions": [
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\"><span class=\"inflection-of-conjoined\"><a href=\"/wiki/Appendix:Glossary#nominative_case\">nominative</a><span class=\"inflection-of-sep\">/</span><a href=\"/wiki/Appendix:Glossary#accusative_case\">accusative</a></span> <a href=\"/wiki/Appendix:Glossary#singular_number\">singular</a> <a href=\"/wiki/Appendix:Glossary#gender\">feminine</a> of <span class=\"form-of-definition-link\"><i class=\"Latn mention\" lang=\"de\"><a href=\"/wiki/der#German\" title=\"der\">der</a></i></span></span>"
+    },
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\"><span class=\"inflection-of-conjoined\"><a href=\"/wiki/Appendix:Glossary#nominative_case\">nominative</a><span class=\"inflection-of-sep\">/</span><a href=\"/wiki/Appendix:Glossary#accusative_case\">accusative</a></span> <a href=\"/wiki/Appendix:Glossary#plural_number\">plural</a> of <span class=\"form-of-definition-link\"><i class=\"Latn mention\" lang=\"de\"><a href=\"/wiki/der#German\" title=\"der\">der</a></i></span></span>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Pronoun",
+   "language": "German",
+   "definitions": [
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\">inflection of <span class=\"form-of-definition-link\"><i class=\"Latn mention\" lang=\"de\"><a href=\"/wiki/der#German\" title=\"der\">der</a></i></span>:</span><span>\n</span><ol><li><span class=\"form-of-definition use-with-mention\"><span class=\"inflection-of-conjoined\"><a href=\"/wiki/Appendix:Glossary#nominative_case\">nominative</a><span class=\"inflection-of-sep\">/</span><a href=\"/wiki/Appendix:Glossary#accusative_case\">accusative</a></span> <a href=\"/wiki/Appendix:Glossary#singular_number\">singular</a> <a href=\"/wiki/Appendix:Glossary#gender\">feminine</a></span></li>\n<li><span class=\"form-of-definition use-with-mention\"><span class=\"inflection-of-conjoined\"><a href=\"/wiki/Appendix:Glossary#nominative_case\">nominative</a><span class=\"inflection-of-sep\">/</span><a href=\"/wiki/Appendix:Glossary#accusative_case\">accusative</a></span> <a href=\"/wiki/Appendix:Glossary#plural_number\">plural</a></span></li>\n<li><span class=\"usage-label-sense\"></span> <a href=\"/wiki/that\" title=\"that\">that</a>; <a href=\"/wiki/which\" title=\"which\">which</a>; <a href=\"/wiki/who\" title=\"who\">who</a>; <a href=\"/wiki/whom\" title=\"whom\">whom</a>; <a href=\"/wiki/whose\" title=\"whose\">whose</a>"
+    },
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\"><span class=\"inflection-of-conjoined\"><a href=\"/wiki/Appendix:Glossary#nominative_case\">nominative</a><span class=\"inflection-of-sep\">/</span><a href=\"/wiki/Appendix:Glossary#accusative_case\">accusative</a></span> <a href=\"/wiki/Appendix:Glossary#singular_number\">singular</a> <a href=\"/wiki/Appendix:Glossary#gender\">feminine</a></span>"
+    },
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\"><span class=\"inflection-of-conjoined\"><a href=\"/wiki/Appendix:Glossary#nominative_case\">nominative</a><span class=\"inflection-of-sep\">/</span><a href=\"/wiki/Appendix:Glossary#accusative_case\">accusative</a></span> <a href=\"/wiki/Appendix:Glossary#plural_number\">plural</a></span>"
+    },
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> <a href=\"/wiki/that\" title=\"that\">that</a>; <a href=\"/wiki/which\" title=\"which\">which</a>; <a href=\"/wiki/who\" title=\"who\">who</a>; <a href=\"/wiki/whom\" title=\"whom\">whom</a>; <a href=\"/wiki/whose\" title=\"whose\">whose</a>"
+    },
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> <a href=\"/wiki/this\" title=\"this\">this</a> one; <a href=\"/wiki/that\" title=\"that\">that</a> one; <a href=\"/wiki/these\" title=\"these\">these</a> ones; <a href=\"/wiki/those\" title=\"those\">those</a> ones; <a href=\"/wiki/she\" title=\"she\">she</a>; <a href=\"/wiki/her\" title=\"her\">her</a>; <a href=\"/wiki/it\" title=\"it\">it</a>; <a href=\"/wiki/they\" title=\"they\">they</a>; <a href=\"/wiki/them\" title=\"them\">them</a>"
+    }
+   ]
+  }
+ ]
+}

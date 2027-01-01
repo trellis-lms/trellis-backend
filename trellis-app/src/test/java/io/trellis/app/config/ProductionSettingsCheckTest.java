@@ -35,7 +35,8 @@ class ProductionSettingsCheckTest {
           "TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS",
           "TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY",
           "TRELLIS_IDENTITY_VERIFY_EMAIL_URI",
-          "TRELLIS_IDENTITY_WEB_URI");
+          "TRELLIS_IDENTITY_WEB_URI",
+          "TRELLIS_WIKTIONARY_USER_AGENT");
 
   @Test
   void startsWithEveryRequiredSetting() {
@@ -84,6 +85,21 @@ class ProductionSettingsCheckTest {
   }
 
   @Test
+  void theNameGivenToWiktionaryMustSayHowToReachUs() {
+    final Map<String, Object> values = complete();
+    for (final String nameless : List.of("TrellisLMS/1.0", "TrellisLMS/1.0 (+http://localhost)")) {
+      values.put("TRELLIS_WIKTIONARY_USER_AGENT", nameless);
+
+      final IllegalStateException refused =
+          assertThrows(IllegalStateException.class, () -> check("prod", values), nameless);
+
+      assertEquals(AppMessages.PRODUCTION_WIKTIONARY_CONTACT, refused.getMessage());
+    }
+    values.put("TRELLIS_WIKTIONARY_USER_AGENT", "TrellisLMS/1.0 (+https://example.test)");
+    assertDoesNotThrow(() -> check("prod", values));
+  }
+
+  @Test
   void leavesOtherProfilesAlone() {
     assertDoesNotThrow(() -> check("dev", new HashMap<>()));
   }
@@ -107,6 +123,7 @@ class ProductionSettingsCheckTest {
   private static Map<String, Object> complete() {
     final Map<String, Object> values = new HashMap<>();
     REQUIRED.forEach(variable -> values.put(variable, "value"));
+    values.put("TRELLIS_WIKTIONARY_USER_AGENT", "Test/1.0 (ops@example.test)");
     return values;
   }
 

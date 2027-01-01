@@ -1,0 +1,43 @@
+{
+ "es": [
+  {
+   "partOfSpeech": "Noun",
+   "language": "Spanish",
+   "definitions": [
+    {
+     "definition": "<a href=\"/wiki/cat\" title=\"cat\">cat</a> <span class=\"mention-gloss-paren\">(</span><span class=\"mention-gloss\">unspecified gender</span><span class=\"mention-gloss-paren\">)</span>"
+    },
+    {
+     "definition": "<a href=\"/wiki/tomcat\" title=\"tomcat\">tomcat</a>, <a href=\"/wiki/gib\" title=\"gib\">gib</a> <span class=\"mention-gloss-paren\">(</span><span class=\"mention-gloss\">male cat</span><span class=\"mention-gloss-paren\">)</span>"
+    },
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> <a href=\"/wiki/servant\" title=\"servant\">servant</a>"
+    },
+    {
+     "definition": "<a href=\"/wiki/C-clamp\" title=\"C-clamp\">C-clamp</a>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Noun",
+   "language": "Spanish",
+   "definitions": [
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> rectangular cake made of two layers joined by jam in the middle"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Noun",
+   "language": "Spanish",
+   "definitions": [
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> <a href=\"/wiki/whoremonger\" title=\"whoremonger\">whoremonger</a>"
+    },
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> a prostitute woman"
+    }
+   ]
+  }
+ ]
+}

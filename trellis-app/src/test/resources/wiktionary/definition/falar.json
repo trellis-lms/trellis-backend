@@ -1,0 +1,34 @@
+{
+ "pt": [
+  {
+   "partOfSpeech": "Verb",
+   "language": "Portuguese",
+   "definitions": [
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> to <a href=\"/wiki/speak\" title=\"speak\">speak</a>; to <a href=\"/wiki/talk\" title=\"talk\">talk</a> <span class=\"mention-gloss-paren\">(</span><span class=\"mention-gloss\">to say words out loud</span><span class=\"mention-gloss-paren\">)</span>"
+    },
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> to <a href=\"/wiki/communicate\" title=\"communicate\">communicate</a> by any means"
+    },
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> to <a href=\"/wiki/say\" title=\"say\">say</a> something"
+    },
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> to <a href=\"/wiki/talk\" title=\"talk\">talk</a> <link href=\"mw-data:TemplateStyles:r90144471\"><span>[</span><i>with</i><span> </span><b class=\"Latn\" lang=\"pt\"><a href=\"/wiki/com#Portuguese\" title=\"com\">com</a></b><span> </span><i>or</i><span> </span><b class=\"Latn\" lang=\"pt\"><a href=\"/wiki/para#Portuguese\" title=\"para\">para</a></b><span> </span><small>‘to someone’</small><span>]</span>"
+    },
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> to <a href=\"/wiki/tell\" title=\"tell\">tell</a> <span class=\"mention-gloss-paren\">(</span><span class=\"mention-gloss\">to convey by speech</span><span class=\"mention-gloss-paren\">)</span> <link href=\"mw-data:TemplateStyles:r90144471\"><span>[</span><i>with</i><span> </span><b class=\"Latn\" lang=\"pt\"><a href=\"/wiki/para#Portuguese\" title=\"para\">para</a></b><span> </span><small>‘someone’</small><span>]</span>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Noun",
+   "language": "Portuguese",
+   "definitions": [
+    {
+     "definition": "a <a href=\"/wiki/cant\" title=\"cant\">cant</a>, <a href=\"/wiki/dialect\" title=\"dialect\">dialect</a> or regional language"
+    }
+   ]
+  }
+ ]
+}

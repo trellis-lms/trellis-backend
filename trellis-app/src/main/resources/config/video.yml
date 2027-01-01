@@ -49,3 +49,14 @@ trellis:
       pending-timeout: ${TRELLIS_VIDEO_TRANSCRIPT_PENDING_TIMEOUT:PT30M}
       # How often the age of the oldest pending transcript is measured for its alert.
       backlog-interval: ${TRELLIS_VIDEO_TRANSCRIPT_BACKLOG_INTERVAL:PT30S}
+  dictionary:
+    # A tapped word is looked up on English Wiktionary when it is tapped (docs/guide/operations.md).
+    wiktionary:
+      base-url: ${TRELLIS_WIKTIONARY_BASE_URL:https://en.wiktionary.org}
+      # Wikimedia asks for a name and a way to reach us; without one it allows 10 requests a minute.
+      user-agent: ${TRELLIS_WIKTIONARY_USER_AGENT:TrellisLMS/1.0 (+${trellis.identity.web-uri:https://example.test})}
+      connect-timeout: ${TRELLIS_WIKTIONARY_CONNECT_TIMEOUT:PT1S}
+      # For all the requests of one tap together.
+      timeout: ${TRELLIS_WIKTIONARY_TIMEOUT:PT4S}
+      cache-size: ${TRELLIS_WIKTIONARY_CACHE_SIZE:2000}
+      cache-ttl: ${TRELLIS_WIKTIONARY_CACHE_TTL:PT24H}
