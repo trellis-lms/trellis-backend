@@ -104,6 +104,9 @@ SELECT jsonb_pretty(jsonb_build_object(
   'practiceRuns', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.practised_at) FROM (
       SELECT r.set_id, r.score, r.outcomes, r.practised_at FROM self_study_run r, me
        WHERE r.learner_id = me.uid) t),
+  'mockExams', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.started_at) FROM (
+      SELECT m.set_id, m.questions, m.answers, m.score, m.started_at, m.submitted_at
+        FROM self_study_mock m, me WHERE m.learner_id = me.uid) t),
   -- Exam mistakes are left out: which answer was wrong can give the key away.
   'mistakesOutsideExams', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.occurred_at) FROM (
       SELECT i.source, i.kind, e.correct, e.answer, e.context_title, e.occurred_at

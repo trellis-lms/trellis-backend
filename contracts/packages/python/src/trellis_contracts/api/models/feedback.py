@@ -19,7 +19,7 @@ class FeedbackReceiptView(BaseModel):
     id: str
 
 
-class Kind20(StrEnum):
+class Kind21(StrEnum):
     PROBLEM = "PROBLEM"
     IDEA = "IDEA"
     OTHER = "OTHER"
@@ -30,7 +30,7 @@ class SendFeedbackRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind20
+    kind: Kind21
     message: Annotated[str, Field(max_length=2000, min_length=0)]
     page_path: Annotated[str | None, Field(alias="pagePath", max_length=2048, min_length=0)] = None
     ui_language: Annotated[

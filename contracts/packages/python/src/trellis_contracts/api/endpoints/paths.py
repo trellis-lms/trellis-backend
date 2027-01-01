@@ -255,6 +255,16 @@ class MediaPaths:
     GET_MEDIA_URL: Final = "/api/media/{id}/url"
 
 
+class MockExamPaths:
+    """Paths of the ``mock-exam`` operations."""
+
+    LIST_MOCK_EXAMS: Final = "/api/me/practice-sets/{id}/mock-exams"
+    START_MOCK_EXAM: Final = "/api/me/practice-sets/{id}/mock-exams"
+    GET_MOCK_EXAM: Final = "/api/me/practice-sets/{id}/mock-exams/{examId}"
+    SAVE_MOCK_ANSWERS: Final = "/api/me/practice-sets/{id}/mock-exams/{examId}/answers"
+    SUBMIT_MOCK_EXAM: Final = "/api/me/practice-sets/{id}/mock-exams/{examId}/submit"
+
+
 class MyAssignmentPaths:
     """Paths of the ``my-assignment`` operations."""
 

@@ -210,6 +210,8 @@ WITH x AS (DELETE FROM media_ref
     WHERE owner_module = 'assessment' AND owner_type = 'PRACTICE_SET' AND owner_id IN
           (SELECT id FROM self_study_set WHERE learner_id = (SELECT uid FROM subject)) RETURNING 1)
 INSERT INTO changed SELECT 'media_ref of own practice sets deleted', count(*) FROM x;
+WITH x AS (DELETE FROM self_study_mock WHERE learner_id = (SELECT uid FROM subject) RETURNING 1)
+INSERT INTO changed SELECT 'self_study_mock deleted', count(*) FROM x;
 WITH x AS (DELETE FROM self_study_run WHERE learner_id = (SELECT uid FROM subject) RETURNING 1)
 INSERT INTO changed SELECT 'self_study_run deleted', count(*) FROM x;
 WITH x AS (DELETE FROM self_study_set WHERE learner_id = (SELECT uid FROM subject) RETURNING 1)

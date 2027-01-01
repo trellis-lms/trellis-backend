@@ -30,6 +30,7 @@ from trellis_contracts.api.resources.learner_course import LearnerCourseResource
 from trellis_contracts.api.resources.live_challenge import LiveChallengeResource
 from trellis_contracts.api.resources.maintenance import MaintenanceResource
 from trellis_contracts.api.resources.media import MediaResource
+from trellis_contracts.api.resources.mock_exam import MockExamResource
 from trellis_contracts.api.resources.my_assignment import MyAssignmentResource
 from trellis_contracts.api.resources.my_attempt import MyAttemptResource
 from trellis_contracts.api.resources.my_capabilities import MyCapabilitiesResource
@@ -182,6 +183,10 @@ class GeneratedResources:
     @cached_property
     def media(self) -> MediaResource:
         return MediaResource(self.http)
+
+    @cached_property
+    def mock_exam(self) -> MockExamResource:
+        return MockExamResource(self.http)
 
     @cached_property
     def my_assignment(self) -> MyAssignmentResource:

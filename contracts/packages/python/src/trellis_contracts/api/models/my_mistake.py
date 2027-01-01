@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
 
-from trellis_contracts.api.models.common import MistakeQuestionView
+from trellis_contracts.api.models.common import Kind12, MistakeQuestionView
 
 
 class Kind10(StrEnum):
@@ -79,21 +79,6 @@ class MistakeSentenceView(BaseModel):
     translation: str | None = None
     video_id: Annotated[str, Field(alias="videoId")]
     video_title: Annotated[str, Field(alias="videoTitle")]
-
-
-class Kind12(StrEnum):
-    SINGLE = "SINGLE"
-    MULTIPLE = "MULTIPLE"
-    TRUE_FALSE = "TRUE_FALSE"
-    STATEMENTS = "STATEMENTS"
-    FILL_BLANK = "FILL_BLANK"
-    ESSAY = "ESSAY"
-    MATCHING = "MATCHING"
-    ORDERING = "ORDERING"
-    VIDEO_FILL_BLANK = "VIDEO_FILL_BLANK"
-    DICTATION = "DICTATION"
-    SHADOWING = "SHADOWING"
-    LISTEN_REPEAT = "LISTEN_REPEAT"
 
 
 class State9(StrEnum):

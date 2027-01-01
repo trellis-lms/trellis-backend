@@ -589,6 +589,21 @@ class MistakeQuestionView(BaseModel):
     prompt: str
 
 
+class Kind12(StrEnum):
+    SINGLE = "SINGLE"
+    MULTIPLE = "MULTIPLE"
+    TRUE_FALSE = "TRUE_FALSE"
+    STATEMENTS = "STATEMENTS"
+    FILL_BLANK = "FILL_BLANK"
+    ESSAY = "ESSAY"
+    MATCHING = "MATCHING"
+    ORDERING = "ORDERING"
+    VIDEO_FILL_BLANK = "VIDEO_FILL_BLANK"
+    DICTATION = "DICTATION"
+    SHADOWING = "SHADOWING"
+    LISTEN_REPEAT = "LISTEN_REPEAT"
+
+
 class MyClassListItemView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -821,6 +836,10 @@ class ProblemCode(StrEnum):
     MISSING_PARAMETER = "MISSING_PARAMETER"
     MISTAKE_NOT_FOUND = "MISTAKE_NOT_FOUND"
     MISTAKE_RETRY_CONFLICT = "MISTAKE_RETRY_CONFLICT"
+    MOCK_EXAM_CLOSED = "MOCK_EXAM_CLOSED"
+    MOCK_EXAM_CONFLICT = "MOCK_EXAM_CONFLICT"
+    MOCK_EXAM_EMPTY = "MOCK_EXAM_EMPTY"
+    MOCK_EXAM_NOT_FOUND = "MOCK_EXAM_NOT_FOUND"
     NOTIFICATION_INVALID_PRECONDITION = "NOTIFICATION_INVALID_PRECONDITION"
     NOTIFICATION_INVALID_TRANSITION = "NOTIFICATION_INVALID_TRANSITION"
     NOTIFICATION_NOT_FOUND = "NOTIFICATION_NOT_FOUND"
@@ -961,7 +980,7 @@ class CaptionKind(StrEnum):
     GENERATED = "GENERATED"
 
 
-class Kind16(StrEnum):
+class Kind17(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -1016,7 +1035,7 @@ class PublicVideoView(BaseModel):
     caption_kind_known: Annotated[bool, Field(alias="captionKindKnown")]
     channel_name: Annotated[str | None, Field(alias="channelName")] = None
     duration_seconds: Annotated[int | None, Field(alias="durationSeconds")] = None
-    kind: Kind16 | None = None
+    kind: Kind17 | None = None
     language: str
     learners: int
     length_band: Annotated[LengthBand | None, Field(alias="lengthBand")] = None
@@ -1077,7 +1096,7 @@ class ReadingsView(BaseModel):
     zhuyin: str | None = None
 
 
-class Mark(StrEnum):
+class Mark1(StrEnum):
     RIGHT = "RIGHT"
     PARTLY = "PARTLY"
     WRONG = "WRONG"
@@ -1450,7 +1469,7 @@ class ResultQuestionView(BaseModel):
     content: QuestionContent
     explanation: str | None = None
     feedback: str | None = None
-    mark: Mark | None = None
+    mark: Mark1 | None = None
     max_points: Annotated[float, Field(alias="maxPoints")]
     points: float | None = None
     prompt: str

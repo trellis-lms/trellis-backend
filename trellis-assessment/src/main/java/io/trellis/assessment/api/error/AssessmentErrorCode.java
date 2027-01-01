@@ -18,6 +18,14 @@ public enum AssessmentErrorCode implements ErrorCode {
   MISTAKE_RETRY_CONFLICT(ErrorCategory.CONFLICT, "The retry id was used for another answer"),
   /** The client id of this run already names a different run. */
   PRACTICE_RUN_CONFLICT(ErrorCategory.CONFLICT, "The run id was used for another run"),
+  /** Missing, or of a set that is not the caller's: both answer the same. */
+  MOCK_EXAM_NOT_FOUND(ErrorCategory.NOT_FOUND, "Mock exam not found"),
+  /** Handed in, or its time ran out. */
+  MOCK_EXAM_CLOSED(ErrorCategory.CONFLICT, "The mock exam is over"),
+  /** The client id of this start already names a different exam. */
+  MOCK_EXAM_CONFLICT(ErrorCategory.CONFLICT, "The attempt id was used for another exam"),
+  /** The settings leave no question to ask. */
+  MOCK_EXAM_EMPTY(ErrorCategory.UNPROCESSABLE_ENTITY, "There is no question to ask"),
   /** A setting is outside its limits; the violations name each one. */
   LIVE_CHALLENGE_INVALID(ErrorCategory.UNPROCESSABLE_ENTITY, "The challenge is not valid"),
   LIVE_CHALLENGE_NO_QUESTION(

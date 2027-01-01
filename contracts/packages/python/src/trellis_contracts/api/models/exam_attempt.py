@@ -63,7 +63,7 @@ class GradeRequest(BaseModel):
     reason: str | None = None
 
 
-class Kind13(StrEnum):
+class Kind14(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
 
@@ -73,7 +73,7 @@ class PaperLeaveView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind13
+    kind: Kind14
     left_at: Annotated[AwareDatetime, Field(alias="leftAt")]
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 

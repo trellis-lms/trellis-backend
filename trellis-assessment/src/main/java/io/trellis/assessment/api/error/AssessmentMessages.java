@@ -35,6 +35,11 @@ public final class AssessmentMessages {
   public static final String MISTAKE_NOT_FOUND = "Mistake %s was not found";
   public static final String REVIEW_GAME_NOT_FOUND = "No review game for round %s";
   public static final String MISTAKE_RETRY_CONFLICT = "Retry %s was already recorded differently";
+  public static final String MOCK_EXAM_NOT_FOUND = "Mock exam %s not found";
+  public static final String MOCK_EXAM_CLOSED = "Mock exam %s is over";
+  public static final String MOCK_EXAM_CONFLICT = "Attempt %s was already started differently";
+  public static final String MOCK_EXAM_EMPTY = "The set has no question these settings can ask";
+  public static final String ANSWER_FOREIGN = "An answer names a question or choice the exam lacks";
   public static final String PRACTICE_RUN_CONFLICT = "Run %s was already recorded differently";
   public static final String FIELD_UNREADABLE = "%s holds a character that cannot be stored";
   public static final String FIELD_OUT_OF_RANGE = "%s is out of range";
@@ -220,6 +225,9 @@ public final class AssessmentMessages {
     public static final String QUESTIONS = "questions";
     public static final String OWNER_ID = "ownerId";
     public static final String CLIENT_RUN_ID = "clientRunId";
+    public static final String CLIENT_ATTEMPT_ID = "clientAttemptId";
+    public static final String QUESTION_COUNT = "questionCount";
+    public static final String TIME_LIMIT = "timeLimitMinutes";
     public static final String SCORE = "score";
     public static final String OUTCOMES = "outcomes";
     public static final String PRACTISED_AT = "practisedAt";

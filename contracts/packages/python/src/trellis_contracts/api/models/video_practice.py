@@ -33,7 +33,7 @@ class Context(StrEnum):
     LESSON = "LESSON"
 
 
-class Kind17(StrEnum):
+class Kind18(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -48,7 +48,7 @@ class RecordPracticeAnswerRequest(BaseModel):
     answers: list[str]
     context: Context | None = None
     correct_count: Annotated[int, Field(alias="correctCount")]
-    kind: Kind17
+    kind: Kind18
     language: str
     score: int
     segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]

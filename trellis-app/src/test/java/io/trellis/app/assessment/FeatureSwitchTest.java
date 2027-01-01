@@ -119,6 +119,7 @@ class FeatureSwitchTest {
           Map.entry("GradebookController", "[exams]"),
           Map.entry("GuestExamLinkController", "[exams]"),
           Map.entry("LiveChallengeController", "[exams]"),
+          Map.entry("MockExamController", "[exams]"),
           Map.entry("MyAttemptController", "[exams]"),
           Map.entry("MyExamLinkController", "[exams]"),
           Map.entry("MyLiveChallengeController", "[exams]"),

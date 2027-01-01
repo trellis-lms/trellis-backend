@@ -50,6 +50,7 @@ class RequestPathSecrecyTest {
           "cardId",
           "challengeId",
           "clientReviewId",
+          "examId",
           "guestId",
           "inviteId",
           "itemId",
