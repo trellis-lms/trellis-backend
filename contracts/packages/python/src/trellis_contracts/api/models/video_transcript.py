@@ -36,7 +36,7 @@ class FailureCode1(StrEnum):
     EMBED_DISABLED = "EMBED_DISABLED"
 
 
-class Source7(StrEnum):
+class Source8(StrEnum):
     YOUTUBE = "YOUTUBE"
     DAMI = "DAMI"
     SUPADATA = "SUPADATA"
@@ -215,7 +215,7 @@ class RecordTranscriptResultRequest(BaseModel):
     failure_code: Annotated[FailureCode1 | None, Field(alias="failureCode")] = None
     outcome: Outcome2
     segments: list[SegmentRequest] | None = None
-    source: Source7 | None = None
+    source: Source8 | None = None
     sources_changed_at: Annotated[AwareDatetime | None, Field(alias="sourcesChangedAt")] = None
     track: TrackRequest | None = None
     translation: list[SegmentRequest] | None = None

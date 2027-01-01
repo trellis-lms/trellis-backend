@@ -34,6 +34,12 @@ public interface CaptionUsageRepository {
 
   List<CaptionUsageRecord> between(LocalDate from, LocalDate to);
 
+  /**
+   * Each source's sums from {@code from} to {@code to} and from {@code recentFrom} to {@code to};
+   * only sources with a call since {@code from} are listed.
+   */
+  List<CaptionSourceTotalsRecord> totals(LocalDate from, LocalDate recentFrom, LocalDate to);
+
   /** The usage of each paying account per day; only days with a call are listed. */
   List<CaptionAccountUsageRecord> perAccount(LocalDate from, LocalDate to);
 

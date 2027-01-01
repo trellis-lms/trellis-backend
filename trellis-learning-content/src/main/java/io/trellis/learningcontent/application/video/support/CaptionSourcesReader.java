@@ -5,11 +5,13 @@ import io.trellis.learningcontent.api.dto.CaptionProvider;
 import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.application.video.mapper.CaptionSourceMapper;
 import io.trellis.learningcontent.application.video.port.CaptionSourceRepository;
+import io.trellis.learningcontent.application.video.port.CaptionSourceTotalsRecord;
 import io.trellis.learningcontent.application.video.port.CaptionUsageRecord;
 import io.trellis.learningcontent.application.video.port.CaptionUsageRepository;
 import io.trellis.learningcontent.application.video.port.ProviderKeyRecord;
 import io.trellis.learningcontent.application.video.port.ProviderKeyRepository;
 import io.trellis.learningcontent.application.video.view.CaptionSourceActivityView;
+import io.trellis.learningcontent.application.video.view.CaptionSourcePeriodsView;
 import io.trellis.learningcontent.application.video.view.CaptionSourcesView;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -27,6 +29,9 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class CaptionSourcesReader {
+  private static final int SHORT_PERIOD_DAYS = 7;
+  private static final int LONG_PERIOD_DAYS = 30;
+
   private final CaptionSourceRepository repository;
   private final ProviderKeyRepository providerKeys;
   private final UserDisplayNames names;
@@ -43,6 +48,7 @@ public class CaptionSourcesReader {
                 .map(ProviderKeyRecord::savedBy)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet()));
+    final LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
 
     return new CaptionSourcesView(
         repository.version(),
@@ -53,17 +59,32 @@ public class CaptionSourcesReader {
                     CaptionSourceMapper.toCaptionProviderKeyView(
                         provider, keys.get(provider), savers))
             .toList(),
-        activityToday(),
+        activity(today),
+        today.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant(),
+        periods(today),
         repository.dailyRequestsPerUser());
   }
 
-  private List<CaptionSourceActivityView> activityToday() {
-    final LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+  private List<CaptionSourceActivityView> activity(final LocalDate today) {
     final Map<CaptionSource, CaptionUsageRecord> used =
         usage.between(today, today).stream()
             .collect(Collectors.toMap(CaptionUsageRecord::source, Function.identity()));
     return Arrays.stream(CaptionSource.values())
         .map(source -> CaptionSourceMapper.toCaptionSourceActivityView(source, used.get(source)))
+        .toList();
+  }
+
+  private List<CaptionSourcePeriodsView> periods(final LocalDate today) {
+    final Map<CaptionSource, CaptionSourceTotalsRecord> totals =
+        usage
+            .totals(
+                today.minusDays(LONG_PERIOD_DAYS - 1L),
+                today.minusDays(SHORT_PERIOD_DAYS - 1L),
+                today)
+            .stream()
+            .collect(Collectors.toMap(CaptionSourceTotalsRecord::source, Function.identity()));
+    return Arrays.stream(CaptionSource.values())
+        .map(source -> CaptionSourceMapper.toCaptionSourcePeriodsView(source, totals.get(source)))
         .toList();
   }
 }

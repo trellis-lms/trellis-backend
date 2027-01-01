@@ -4670,6 +4670,14 @@ export interface components {
             /** @enum {string} */
             source?: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
         };
+        CaptionPeriodTotalsView: {
+            /** Format: int32 */
+            calls: number;
+            /** Format: int64 */
+            costMicros: number;
+            /** Format: int32 */
+            successes: number;
+        };
         CaptionPolicyView: {
             /** Format: date-time */
             changedAt: string;
@@ -4725,12 +4733,21 @@ export interface components {
             /** @enum {string} */
             source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
         };
+        CaptionSourcePeriodsView: {
+            last7Days: components["schemas"]["CaptionPeriodTotalsView"];
+            last30Days: components["schemas"]["CaptionPeriodTotalsView"];
+            /** @enum {string} */
+            source: "YOUTUBE" | "DAMI" | "SUPADATA" | "STREAMERS" | "DEAPI" | "AVAILABILITY";
+        };
         CaptionSourcesView: {
             /** Format: int32 */
             dailyRequestsPerUser: number;
             keys: components["schemas"]["CaptionProviderKeyView"][];
+            periods: components["schemas"]["CaptionSourcePeriodsView"][];
             sources: components["schemas"]["CaptionSourceView"][];
             today: components["schemas"]["CaptionSourceActivityView"][];
+            /** Format: date-time */
+            todayResetsAt: string;
             /** Format: int64 */
             version: number;
         };

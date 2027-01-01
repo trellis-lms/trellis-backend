@@ -4,13 +4,16 @@ import io.trellis.learningcontent.api.dto.CaptionProvider;
 import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.application.video.port.CaptionAccountUsageRecord;
 import io.trellis.learningcontent.application.video.port.CaptionChangeRecord;
+import io.trellis.learningcontent.application.video.port.CaptionSourceTotalsRecord;
 import io.trellis.learningcontent.application.video.port.CaptionUsageRecord;
 import io.trellis.learningcontent.application.video.port.ProviderKeyRecord;
 import io.trellis.learningcontent.application.video.view.CaptionChangeSetView;
 import io.trellis.learningcontent.application.video.view.CaptionChangeView;
+import io.trellis.learningcontent.application.video.view.CaptionPeriodTotalsView;
 import io.trellis.learningcontent.application.video.view.CaptionProviderKeyView;
 import io.trellis.learningcontent.application.video.view.CaptionProviderUsageView;
 import io.trellis.learningcontent.application.video.view.CaptionSourceActivityView;
+import io.trellis.learningcontent.application.video.view.CaptionSourcePeriodsView;
 import io.trellis.learningcontent.application.video.view.CaptionSourceView;
 import io.trellis.learningcontent.application.video.view.CaptionUsageDayView;
 import io.trellis.learningcontent.domain.video.model.CaptionPolicy;
@@ -68,6 +71,20 @@ public final class CaptionSourceMapper {
     }
     return new CaptionSourceActivityView(
         source, record.calls(), record.settled(), record.successes(), record.costMicros());
+  }
+
+  /** {@code record} is null when the source was not called in the longer period. */
+  public static CaptionSourcePeriodsView toCaptionSourcePeriodsView(
+      final CaptionSource source, final CaptionSourceTotalsRecord record) {
+    if (record == null) {
+      final CaptionPeriodTotalsView none = new CaptionPeriodTotalsView(0, 0, 0);
+      return new CaptionSourcePeriodsView(source, none, none);
+    }
+    return new CaptionSourcePeriodsView(
+        source,
+        new CaptionPeriodTotalsView(
+            record.recentCalls(), record.recentSuccesses(), record.recentCostMicros()),
+        new CaptionPeriodTotalsView(record.calls(), record.successes(), record.costMicros()));
   }
 
   /** One entry per account and day from {@code from} to {@code to}, days without a call as zero. */

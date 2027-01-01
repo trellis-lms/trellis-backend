@@ -71,6 +71,45 @@ public interface CaptionSourceUsageJpaRepository
   List<CaptionSourceUsageEntity> findBetween(
       @Param("from") LocalDate from, @Param("to") LocalDate to);
 
+  interface SourceTotals {
+    String getSource();
+
+    int getRecentCalls();
+
+    int getRecentSuccesses();
+
+    long getRecentCostMicros();
+
+    int getCalls();
+
+    int getSuccesses();
+
+    long getCostMicros();
+  }
+
+  @Query(
+      value =
+          """
+          SELECT u.source AS "source",
+                 CAST(COALESCE(SUM(u.calls) FILTER (WHERE u.usage_day >= :recentFrom), 0)
+                      AS integer) AS "recentCalls",
+                 CAST(COALESCE(SUM(u.successes) FILTER (WHERE u.usage_day >= :recentFrom), 0)
+                      AS integer) AS "recentSuccesses",
+                 CAST(COALESCE(SUM(u.cost_micros) FILTER (WHERE u.usage_day >= :recentFrom), 0)
+                      AS bigint) AS "recentCostMicros",
+                 CAST(SUM(u.calls) AS integer) AS "calls",
+                 CAST(SUM(u.successes) AS integer) AS "successes",
+                 CAST(SUM(u.cost_micros) AS bigint) AS "costMicros"
+            FROM caption_source_usage u
+           WHERE u.usage_day BETWEEN :from AND :to
+           GROUP BY u.source
+          """,
+      nativeQuery = true)
+  List<SourceTotals> sumPerSource(
+      @Param("from") LocalDate from,
+      @Param("recentFrom") LocalDate recentFrom,
+      @Param("to") LocalDate to);
+
   interface AccountDay {
     String getProvider();
 

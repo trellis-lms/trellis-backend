@@ -1,8 +1,10 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.api.dto.CaptionProvider;
+import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.application.video.port.CaptionAccountUsageRecord;
 import io.trellis.learningcontent.application.video.port.CaptionReservationRecord;
+import io.trellis.learningcontent.application.video.port.CaptionSourceTotalsRecord;
 import io.trellis.learningcontent.application.video.port.CaptionUsageRecord;
 import io.trellis.learningcontent.application.video.port.ProviderKeyCipher;
 import io.trellis.learningcontent.application.video.port.ProviderKeyRecord;
@@ -53,6 +55,18 @@ final class CaptionSourceEntityMapper {
         entity.getSettled(),
         entity.getSuccesses(),
         entity.getCostMicros());
+  }
+
+  static CaptionSourceTotalsRecord toCaptionSourceTotalsRecord(
+      final CaptionSourceUsageJpaRepository.SourceTotals row) {
+    return new CaptionSourceTotalsRecord(
+        CaptionSource.valueOf(row.getSource()),
+        row.getRecentCalls(),
+        row.getRecentSuccesses(),
+        row.getRecentCostMicros(),
+        row.getCalls(),
+        row.getSuccesses(),
+        row.getCostMicros());
   }
 
   static CaptionChangeView toCaptionChangeView(final CaptionSourceChangeEntity entity) {
