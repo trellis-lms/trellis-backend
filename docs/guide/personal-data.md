@@ -245,6 +245,7 @@ video, review and study-day tables are `video_learner` ids.
 | role_grant_removal | user_id, removed_by | DELETE | |
 | role_permission | | NONE | |
 | security_event | actor_id | KEEP | ids only |
+| self_study_mock | learner_id | DELETE | |
 | self_study_run | learner_id | DELETE | |
 | self_study_set | learner_id | DELETE | |
 | teaching_class | owner_id | KEEP | archived for a teacher |

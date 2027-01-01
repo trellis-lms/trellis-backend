@@ -3,6 +3,7 @@ package io.trellis.assessment.application.selfstudy.usecase.authoring;
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.mistake.support.MistakeRecorder;
+import io.trellis.assessment.application.selfstudy.port.MockExamRepository;
 import io.trellis.assessment.application.selfstudy.port.PracticeRunRepository;
 import io.trellis.assessment.application.selfstudy.port.PracticeSetRepository;
 import io.trellis.assessment.application.selfstudy.support.PracticeSetPictures;
@@ -23,6 +24,7 @@ public class DeletePracticeSetUseCase {
   private final MistakeRecorder mistakes;
   private final PracticeSetRepository sets;
   private final PracticeRunRepository runs;
+  private final MockExamRepository exams;
   private final PracticeSets practiceSets;
   private final PracticeSetPictures pictures;
 
@@ -35,6 +37,7 @@ public class DeletePracticeSetUseCase {
     final PracticeSet set = practiceSets.lockOwned(ctx, id);
     mistakes.forgetSet(set.id());
     runs.deleteOfSet(set.id());
+    exams.deleteOfSet(set.id());
     pictures.release(set);
     sets.delete(set.id());
   }

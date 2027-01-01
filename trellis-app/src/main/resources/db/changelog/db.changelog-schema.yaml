@@ -235,6 +235,8 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/030-mistake-video-titles.sql
   - include:
       file: db/changelog/schema/assessment/031-exam-result-marks.sql
+  - include:
+      file: db/changelog/schema/assessment/032-mock-exam.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

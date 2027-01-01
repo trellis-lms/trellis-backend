@@ -60,7 +60,7 @@ class RecordSortFailureRequest(BaseModel):
     ]
 
 
-class Kind18(StrEnum):
+class Kind19(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -103,7 +103,7 @@ class SortDetailRequest(BaseModel):
     topics: Annotated[list[ScoreRequest] | None, Field(max_length=3, min_length=0)] = None
 
 
-class Kind24(StrEnum):
+class Kind25(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -118,7 +118,7 @@ class VideoGroupsView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind24 | None = None
+    kind: Kind25 | None = None
     level: Level | None = None
     topic: Topic | None = None
     video_id: Annotated[str, Field(alias="videoId")]
@@ -163,7 +163,7 @@ class RecordVideoGroupsRequest(BaseModel):
     )
     availability: AvailabilityRequest | None = None
     detail: SortDetailRequest | None = None
-    kind: Kind18 | None = None
+    kind: Kind19 | None = None
     level: Level | None = None
     outcome: Outcome5 | None = None
     spoken_language: Annotated[

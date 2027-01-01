@@ -6425,6 +6425,304 @@
         ],
         "type": "object"
       },
+      "MockAnswerRequest": {
+        "properties": {
+          "choiceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "questionId": {
+            "type": "string"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/MockStatementRequest"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionId"
+        ],
+        "type": "object"
+      },
+      "MockAnswerView": {
+        "properties": {
+          "choiceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "questionId": {
+            "type": "string"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/MockStatementView"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "choiceIds",
+          "questionId",
+          "statements",
+          "text"
+        ],
+        "type": "object"
+      },
+      "MockAnswersRequest": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/MockAnswerRequest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "type": "object"
+      },
+      "MockChoiceView": {
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "MockExamListItemView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "markedCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rightCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "score": {
+            "type": "number"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "questionCount",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "MockExamPageView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MockExamListItemView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "type": "object"
+      },
+      "MockExamView": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/MockAnswerView"
+            },
+            "type": "array"
+          },
+          "deadlineAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "markedCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "practiceSetId": {
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/MockQuestionView"
+            },
+            "type": "array"
+          },
+          "remainingSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rightCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "score": {
+            "type": "number"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "timeLimitMinutes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answers",
+          "id",
+          "practiceSetId",
+          "questions",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "MockQuestionView": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/MockChoiceView"
+            },
+            "type": "array"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "SINGLE",
+              "MULTIPLE",
+              "TRUE_FALSE",
+              "STATEMENTS",
+              "FILL_BLANK",
+              "ESSAY",
+              "MATCHING",
+              "ORDERING",
+              "VIDEO_FILL_BLANK",
+              "DICTATION",
+              "SHADOWING",
+              "LISTEN_REPEAT"
+            ],
+            "type": "string"
+          },
+          "mark": {
+            "enum": [
+              "CORRECT",
+              "PARTIAL",
+              "WRONG",
+              "SELF_CHECK"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "choices",
+          "id",
+          "kind",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "MockStatementRequest": {
+        "properties": {
+          "choiceId": {
+            "type": "string"
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "choiceId",
+          "value"
+        ],
+        "type": "object"
+      },
+      "MockStatementView": {
+        "properties": {
+          "choiceId": {
+            "type": "string"
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "choiceId",
+          "value"
+        ],
+        "type": "object"
+      },
       "MyCapabilitiesView": {
         "properties": {
           "permissions": {
@@ -8383,6 +8681,10 @@
           "MISSING_PARAMETER",
           "MISTAKE_NOT_FOUND",
           "MISTAKE_RETRY_CONFLICT",
+          "MOCK_EXAM_CLOSED",
+          "MOCK_EXAM_CONFLICT",
+          "MOCK_EXAM_EMPTY",
+          "MOCK_EXAM_NOT_FOUND",
           "NOTIFICATION_INVALID_PRECONDITION",
           "NOTIFICATION_INVALID_TRANSITION",
           "NOTIFICATION_NOT_FOUND",
@@ -13086,6 +13388,34 @@
           "fixed",
           "open",
           "source"
+        ],
+        "type": "object"
+      },
+      "StartMockExamRequest": {
+        "properties": {
+          "clientAttemptId": {
+            "type": "string"
+          },
+          "onlyWrong": {
+            "type": "boolean"
+          },
+          "questionCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "retryOf": {
+            "type": "string"
+          },
+          "shuffle": {
+            "type": "boolean"
+          },
+          "timeLimitMinutes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clientAttemptId"
         ],
         "type": "object"
       },
@@ -22233,6 +22563,278 @@
         },
         "tags": [
           "practice-set"
+        ]
+      }
+    },
+    "/api/me/practice-sets/{id}/mock-exams": {
+      "get": {
+        "operationId": "listMockExams",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockExamPageView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "mock-exam"
+        ]
+      },
+      "post": {
+        "operationId": "startMockExam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartMockExamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockExamView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "mock-exam"
+        ]
+      }
+    },
+    "/api/me/practice-sets/{id}/mock-exams/{examId}": {
+      "get": {
+        "operationId": "getMockExam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockExamView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "mock-exam"
+        ]
+      }
+    },
+    "/api/me/practice-sets/{id}/mock-exams/{examId}/answers": {
+      "put": {
+        "operationId": "saveMockAnswers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MockAnswersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockExamView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "mock-exam"
+        ]
+      }
+    },
+    "/api/me/practice-sets/{id}/mock-exams/{examId}/submit": {
+      "post": {
+        "operationId": "submitMockExam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MockAnswersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockExamView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "mock-exam"
         ]
       }
     },

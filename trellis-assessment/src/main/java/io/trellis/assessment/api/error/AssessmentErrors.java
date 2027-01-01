@@ -56,6 +56,28 @@ public final class AssessmentErrors {
         AssessmentMessages.MISTAKE_RETRY_CONFLICT.formatted(clientRetryId));
   }
 
+  public static NotFoundException mockExamNotFound(final String id) {
+    return new NotFoundException(
+        AssessmentErrorCode.MOCK_EXAM_NOT_FOUND,
+        AssessmentMessages.MOCK_EXAM_NOT_FOUND.formatted(id));
+  }
+
+  public static TrellisException mockExamClosed(final String id) {
+    return new TrellisException(
+        AssessmentErrorCode.MOCK_EXAM_CLOSED, AssessmentMessages.MOCK_EXAM_CLOSED.formatted(id));
+  }
+
+  public static TrellisException mockExamConflict(final String clientAttemptId) {
+    return new TrellisException(
+        AssessmentErrorCode.MOCK_EXAM_CONFLICT,
+        AssessmentMessages.MOCK_EXAM_CONFLICT.formatted(clientAttemptId));
+  }
+
+  public static TrellisException mockExamEmpty() {
+    return new TrellisException(
+        AssessmentErrorCode.MOCK_EXAM_EMPTY, AssessmentMessages.MOCK_EXAM_EMPTY);
+  }
+
   public static TrellisException practiceRunConflict(final String clientRunId) {
     return new TrellisException(
         AssessmentErrorCode.PRACTICE_RUN_CONFLICT,

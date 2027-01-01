@@ -146,7 +146,7 @@ class TranslationPreviewView(BaseModel):
     outcome: Outcome7
 
 
-class Kind23(StrEnum):
+class Kind24(StrEnum):
     ENABLED = "ENABLED"
     DISABLED = "DISABLED"
     MOVED = "MOVED"
@@ -163,7 +163,7 @@ class TranslationProviderChangeView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind23
+    kind: Kind24
     provider: Provider4 | None = None
 
 

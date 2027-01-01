@@ -775,6 +775,30 @@ One practice of a set, stored once per client id; deleted with its set.
 '''
 }
 
+Table self_study_mock {
+  id bigint [pk, not null, default: `nextval('self_study_mock_id_seq')`]
+  set_id bigint [not null]
+  learner_id bigint [not null]
+  client_attempt_id varchar(100) [not null]
+  settings jsonb [not null]
+  questions jsonb [not null]
+  answers jsonb [not null]
+  started_at timestamptz [not null]
+  deadline_at timestamptz [null]
+  submitted_at timestamptz [null]
+  score numeric(4,2) [null]
+  right_count integer [null]
+  marked_count integer [null]
+  indexes {
+    (learner_id, client_attempt_id) [unique, name: 'ux_self_study_mock_client']
+    (set_id, started_at, id) [name: 'ix_self_study_mock_set']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/032-mock-exam.sql
+One mock exam of a set, with the questions and keys as they were at the start; deleted with its set.
+'''
+}
+
 Table mistake_item {
   id bigint [pk, not null, default: `nextval('mistake_item_id_seq')`]
   learner_id bigint [not null]
@@ -2651,6 +2675,8 @@ Ref logical_100: live_challenge_ticket.person_id > users.id
 Ref logical_108: self_study_set.learner_id > users.id
 Ref logical_109: self_study_run.set_id > self_study_set.id
 Ref logical_110: self_study_run.learner_id > users.id
+Ref logical_201: self_study_mock.set_id > self_study_set.id
+Ref logical_202: self_study_mock.learner_id > users.id
 Ref logical_111: practice_study_day.learner_id > video_learner.id
 Ref logical_119: user_guide_preference.user_id > users.id
 Ref logical_123: user_feedback.user_id > users.id

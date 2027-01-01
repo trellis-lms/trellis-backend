@@ -26,3 +26,16 @@ Status: backend implemented on `feat/TL-217-practice-sets`, in review.
   §4.11 asks for `assessment.practice-run.recorded`, which is what is built.
 - **404 vs 403:** another person's set is 404. An account without the `learner` role gets 403 on every
   set, existing or not.
+
+## Mock exams
+
+`/api/me/practice-sets/{id}/mock-exams` (changeset `assessment-032`, table `self_study_mock`).
+
+- **The exam keeps its own questions and keys**, copied from the set at the start, so a later edit
+  changes neither the marking nor the history. The server reads the browser's canonical question
+  string for this; a string it cannot read is shown as written and left to the learner.
+- **The server marks**, by the rules of a class exam with partial scale for statement groups; every
+  question weighs the same and the score is out of ten. Essays are self-checked and not counted.
+- **Time is the server's.** Saves and hand-ins later than the deadline (plus 5 s) are dropped; an
+  exam nobody handed in is closed at its deadline by the next read of the set's exams.
+- **A handed-in exam counts as a practice run** (progress, mistakes, streak), without a race score.

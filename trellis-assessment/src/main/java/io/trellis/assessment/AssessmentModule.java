@@ -3,8 +3,10 @@ package io.trellis.assessment;
 import io.trellis.assessment.application.bank.validation.BankDetails;
 import io.trellis.assessment.application.reviewgame.usecase.recording.SaveReviewGameScoreCommand;
 import io.trellis.assessment.application.round.validation.RoundCandidate;
+import io.trellis.assessment.application.selfstudy.validation.MockAnswersCommand;
 import io.trellis.assessment.application.selfstudy.validation.PracticeRunCommand;
 import io.trellis.assessment.application.selfstudy.validation.PracticeSetContent;
+import io.trellis.assessment.application.selfstudy.validation.StartMockExamCommand;
 import io.trellis.assessment.domain.question.model.QuestionBody;
 import io.trellis.assessment.domain.questionset.model.ExamContent;
 import io.trellis.common.validation.CommandValidator;
@@ -55,6 +57,18 @@ public class AssessmentModule {
   @Bean
   ValidationPipeline<PracticeRunCommand> practiceRunValidationPipeline(
       final List<CommandValidator<PracticeRunCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<StartMockExamCommand> mockExamStartValidationPipeline(
+      final List<CommandValidator<StartMockExamCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<MockAnswersCommand> mockAnswersValidationPipeline(
+      final List<CommandValidator<MockAnswersCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 

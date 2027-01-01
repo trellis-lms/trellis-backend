@@ -101,6 +101,9 @@ VALUES (:person, 'Set of ' || :'name', 'Maths', 'by ' || :'name', '[]', 1, 1, no
 RETURNING id AS own_set \gset
 INSERT INTO self_study_run (set_id, learner_id, client_run_id, outcomes, practised_at, recorded_at)
 VALUES (:own_set, :person, 'run', '[]', now(), now());
+INSERT INTO self_study_mock (set_id, learner_id, client_attempt_id, settings, questions, answers,
+                             started_at)
+VALUES (:own_set, :person, 'mock', '{}', '[]', '[]', now());
 INSERT INTO media (owner_id, object_key, status, content_type, size_bytes, created_at)
 VALUES (:person, 'media/' || :person || '/fixture', 'READY', 'image/png', 1, now())
 RETURNING id AS picture \gset
