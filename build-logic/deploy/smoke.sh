@@ -160,10 +160,11 @@ member() {
     bad "consumer $1 has no member: $2"
   fi
 }
-# A worker too big for the server may be left out, but only by name.
+# A worker too big for the server may be left out, but only by name. The embedding worker holds the
+# groups of both its consumers.
 model_member() {
   case " $(setting TRELLIS_SMOKE_WORKERS_OFF) " in
-    *" $1 "*) echo "warn  $1 is off on purpose: $2" ;;
+    *" embedding "*) echo "warn  $1 is off on purpose: $2" ;;
     *) member "$1" "$2 (add it to COMPOSE_PROFILES)" ;;
   esac
 }

@@ -3,8 +3,8 @@
 # one backend instance runs. Settings come from `.env` beside this file (see .env.example); server
 # size, limits and tuning are explained in docs/architecture/delivery.md.
 #
-# The two workers that load an embedding model (about 3.5 GB of memory each at the peak) are in the
-# profiles `public-sort` and `word-topics`; COMPOSE_PROFILES=models in .env turns both on.
+# The worker that loads an embedding model (about 3.5 GB of memory at the peak) is in the profile
+# `models`; COMPOSE_PROFILES=models in .env turns it on.
 #
 #   docker compose -f build-logic/deploy/compose.prod.yml up -d --wait
 #
@@ -392,28 +392,25 @@ services:
     mem_limit: 512m
     cpus: ${TRELLIS_READINGS_WORKER_CPUS:-0}
 
-  worker-video-public-sort:
+  # Two consumers, word-topics and video-public-sort, around one copy of the embedding model. Each acts
+  # as its own service account, so it reads two ids instead of one.
+  worker-embedding:
     <<: *worker
-    profiles: [models, public-sort]
-    image: trellis/worker-video-public-sort:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
+    profiles: [models]
+    image: trellis/worker-embedding:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        TRELLIS_WORD_TOPICS_DELEGATED_USER_ID="$$(cat /ids/word-topics)" &&
+        TRELLIS_VIDEO_PUBLIC_SORT_DELEGATED_USER_ID="$$(cat /ids/public-sort)" &&
+        export TRELLIS_WORD_TOPICS_DELEGATED_USER_ID TRELLIS_VIDEO_PUBLIC_SORT_DELEGATED_USER_ID &&
+        exec trellis worker run embedding
     environment:
       <<: *worker-env
-      TRELLIS_WORKER_NAME: video-public-sort
-      TRELLIS_WORKER_ACCOUNT: public-sort
+      TRELLIS_WORKER_NAME: embedding
       # Its language model is unpacked into a temporary file larger than the tmpfs.
       TMPDIR: /app/state
-    volumes: ["worker-ids:/ids:ro", "model-state:/app/state"]
-    mem_limit: ${TRELLIS_MODEL_WORKER_MEMORY:-4096m}
-    cpus: ${TRELLIS_MODEL_WORKER_CPUS:-0}
-
-  worker-word-topics:
-    <<: *worker
-    profiles: [models, word-topics]
-    image: trellis/worker-word-topics:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
-    environment:
-      <<: *worker-env
-      TRELLIS_WORKER_NAME: word-topics
-      TRELLIS_WORKER_ACCOUNT: word-topics
     volumes: ["worker-ids:/ids:ro", "model-state:/app/state"]
     mem_limit: ${TRELLIS_MODEL_WORKER_MEMORY:-4096m}
     cpus: ${TRELLIS_MODEL_WORKER_CPUS:-0}
@@ -570,7 +567,7 @@ volumes:
   worker-ids:
   transcript-state:
   translation-state:
-  # The downloaded embedding model, shared by the two workers that use it.
+  # The downloaded embedding model, used by the embedding worker.
   model-state:
   backup-state:
   backup-metrics:

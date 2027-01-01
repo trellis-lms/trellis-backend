@@ -118,21 +118,22 @@ elsewhere, or beside the backend on a [shared host](#shared-host). Encrypted bac
 | `video-transcript` | `video.transcript.requested` | `transcript-worker` | Caption source keys, entered in the admin screens (YouTube alone needs none, and often refuses a server) | Every new video stays pending |
 | `video-translation` | `...translation.requested` | `transcript-worker` | An AI provider key, entered in the admin screens | Translation requests stay pending; with no key they answer that translation is not set up |
 | `transcript-readings` | `...readings.requested` | `transcript-worker` | nothing | No furigana or pinyin |
-| `video-public-sort` | `video.public.sort-requested`, `...availability-requested` | `video-sort-worker` | Apify key in the admin screens for availability; model download | No video is ever listed in the public library |
-| `word-topics` | `review.word-saved` | `word-topic-worker` | model download | Saved words have no topic |
+| `embedding` | `review.word-saved`, `video.public.sort-requested`, `...availability-requested` | `word-topic-worker` and `video-sort-worker`, one per consumer | Apify key in the admin screens for availability; model download | Saved words have no topic; no video is ever listed in the public library |
 
-`notification-stats` is a sample and is left out. One process runs one worker, so there are five.
-`worker-accounts` creates the three service accounts (no password) and hands their ids to the
-workers. They call `http://backend:8080` with `TRELLIS_INTERNAL_KEY`; caption provider keys are read
-from the backend, never from the workers' environment. The last two workers download
+`notification-stats` is a sample and is left out. One process runs one worker, so there are four:
+`embedding` runs the `word-topics` and `video-public-sort` consumers around one copy of the model, and
+their Kafka groups carry those names. `worker-accounts` creates the three service accounts (no
+password) and hands their ids to the workers. They call `http://backend:8080` with `TRELLIS_INTERNAL_KEY`; caption provider keys are read
+from the backend, never from the workers' environment. `embedding` downloads
 `Qwen/Qwen3-Embedding-0.6B` (about 1.2 GB, from huggingface.co) once, into the volume `model-state`;
 `video-transcript` downloads a punctuation model (about 235 MB) at the first automatic track without
-punctuation. Those two are in compose profiles; `COMPOSE_PROFILES=models`, the default, runs both
-([Server size](#server-size)).
+punctuation. `embedding` is in the compose profile `models`; `COMPOSE_PROFILES=models`, the default,
+runs it ([Server size](#server-size)).
 
 ### Server size
 
-Memory measured on the rehearsal (arm64, almost no traffic):
+Memory measured on the rehearsal (arm64, almost no traffic). The `embedding` figures are those of one
+of the two single-model workers it replaced and have not been measured again:
 
 | Part | Idle | Peak seen |
 | --- | --- | --- |
@@ -141,14 +142,12 @@ Memory measured on the rehearsal (arm64, almost no traffic):
 | PostgreSQL, Redis, Caddy | 100 MiB | 100 MiB |
 | `transcript-readings`, `video-translation` | 390 MiB | 450 MiB |
 | `video-transcript` | 60 MiB | 550 MiB punctuating an automatic track; stays near 510 after |
-| `video-public-sort` | 3.1 GiB | 3.5 GiB while loading |
-| `word-topics` | 2.9 GiB | 3.5 GiB while loading |
+| `embedding` | about 3 GiB | about 3.5 GiB while loading |
 
 | Server | `COMPOSE_PROFILES` | Memory used | What is missing |
 | --- | --- | --- | --- |
 | 4 GB, the smallest | blank | about 2.4 GiB | No video reaches the public library; saved words have no topic |
-| 8 GB | `public-sort` | about 5.5 GiB | Saved words have no topic |
-| 12 GB or more | `models` (default) | about 8.5 GiB | nothing |
+| 8 GB or more | `models` (default) | about 5.5 GiB | nothing |
 
 Monitoring (`prometheus`, `alertmanager` and three exporters) takes about 100 MiB of the figures above
 at rest; its limits are 256, 96, 64, 64 and 64 MB.
@@ -202,7 +201,7 @@ behind one address shares that.
    docker build --platform linux/amd64 -f build-logic/docker/backend.Dockerfile -t trellis/backend:$TAG .
    AI_TAG=$(git -C ../trellis-ai rev-parse --short HEAD)
    build-logic/deploy/build-workers.sh ../trellis-ai $AI_TAG
-   docker save trellis/backend:$TAG trellis/worker-{video-transcript,transcript-readings,video-public-sort,word-topics}:$AI_TAG \
+   docker save trellis/backend:$TAG trellis/worker-{video-transcript,transcript-readings,embedding}:$AI_TAG \
      | gzip | ssh server 'gunzip | docker load'
    ```
 
@@ -231,6 +230,23 @@ The web app, at run time: `TRELLIS_BACKEND_URL=https://<api host>` and
 security policy: `TRELLIS_LIVE_ORIGINS=wss://<api host>` and `TRELLIS_MEDIA_ORIGINS=<origin of the
 object storage the browser uploads to and reads from>`. Changing either means building the web app
 again. `TRELLIS_WEB_PROXY_CIDRS` lists the ranges it calls from; `0.0.0.0/0` does not work.
+
+### Switching to the embedding worker
+
+Once, on a server that still runs `worker-video-public-sort` and `worker-word-topics`. Consumer groups,
+topics and service accounts are unchanged, so events published meanwhile wait in Kafka.
+
+1. Build and load `trellis/worker-embedding` (`build-workers.sh`).
+2. While the **old** compose files are still in place (the new ones no longer know these services), stop
+   and remove the two containers: `docker compose rm -sf worker-video-public-sort worker-word-topics`.
+3. Copy the new `build-logic/deploy/` and set `TRELLIS_AI_VERSION`. In `.env`, `COMPOSE_PROFILES` takes
+   `models` where it said `public-sort` or `word-topics`, and `TRELLIS_SMOKE_WORKERS_OFF` takes
+   `embedding` where it named either worker.
+4. Where `~/trellis-deploy/scripts/lib.sh` is used, replace `worker-video-public-sort` and
+   `worker-word-topics` in `WORKERS`, and their images in `WORKER_IMAGES`, with the `embedding` ones.
+5. `docker compose up -d --wait`, then `./smoke.sh`.
+
+Rolling back to an older trellis-ai tag also needs the old compose files and the old `lib.sh`.
 
 ### Shared host
 

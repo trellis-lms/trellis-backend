@@ -20,5 +20,4 @@ build() {
 
 build video-transcript "kafka punctuation" # also runs video-translation
 build transcript-readings "kafka"
-build video-public-sort "kafka model"
-build word-topics "kafka model"
+build embedding "kafka model"
