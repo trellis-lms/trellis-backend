@@ -4,6 +4,7 @@ import io.trellis.common.id.ReferenceCodeGenerator;
 import io.trellis.common.security.PermissionRegistry;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.identity.api.security.IdentityAuditActions;
 import io.trellis.identity.api.security.ServiceOnlyPermissions;
 import io.trellis.identity.application.port.GrantResourceLookup;
 import io.trellis.identity.application.port.PasswordHasher;
@@ -29,6 +30,7 @@ import io.trellis.identity.infrastructure.security.PermissionCatalogVerifier;
 import io.trellis.identity.infrastructure.security.RolePermissionVerifier;
 import io.trellis.identity.infrastructure.security.SecureTokenCodec;
 import io.trellis.identity.infrastructure.security.StoredPermissionResolver;
+import io.trellis.platform.audit.SecurityOnlyAuditActions;
 import io.trellis.platform.security.authz.PermissionResolver;
 import io.trellis.platform.security.authz.ResourceRoleRelationship;
 import java.security.SecureRandom;
@@ -71,6 +73,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 public class IdentityModule {
   public static final String NAME = "identity";
   private static final int MAX_DEFAULT_CONCURRENT_HASHES = 8;
+
+  /** A session renews itself every few minutes; only the security trail lists that. */
+  @Bean
+  SecurityOnlyAuditActions identitySecurityOnlyAuditActions() {
+    return () -> Set.of(IdentityAuditActions.REFRESH);
+  }
 
   @Bean
   SecureRandom identitySecureRandom() {

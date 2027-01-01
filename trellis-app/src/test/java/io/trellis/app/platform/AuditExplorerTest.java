@@ -153,6 +153,40 @@ class AuditExplorerTest {
   }
 
   @Test
+  void sessionRenewalsStayOutOfTheActivityTrailAndItsExport() throws Exception {
+    // Given: a person's action between two renewals of their session.
+    val aggregate = UUID.randomUUID().toString();
+    for (val action : List.of("identity.refresh", "identity.login", "identity.refresh")) {
+      fixtures.audit(
+          AuditFixtures.AuditRow.builder()
+              .occurredAt(Instant.parse("2001-01-01T00:00:00Z"))
+              .actorId("actor")
+              .action(action)
+              .aggregateType(aggregate)
+              .aggregateId("session")
+              .correlationId("corr")
+              .build());
+    }
+    val token = admin();
+    val query = "?aggregateType=" + aggregate;
+
+    // When
+    val page =
+        http.assertJsonBody(
+            http.request(
+                port, "GET", "/api/platform/audit-events" + query + "&first=1", token, null),
+            200);
+    val csv =
+        http.request(port, "GET", "/api/platform/audit-events/export" + query, token, null).body();
+
+    // Then: a hidden row takes no place on a page.
+    assertEquals("identity.login", page.path("items").get(0).path("action").asString());
+    assertFalse(page.path("hasNext").asBoolean());
+    assertEquals(2, csv.lines().count());
+    assertFalse(csv.contains("identity.refresh"), csv);
+  }
+
+  @Test
   void exportEscapesCsvAndRecordsTheDisclosure() throws Exception {
     // Given
     val aggregate = UUID.randomUUID().toString();
