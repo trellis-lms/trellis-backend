@@ -41,6 +41,11 @@ class JpaPracticeSetRepository implements PracticeSetRepository {
   }
 
   @Override
+  public Optional<PracticeSet> lockIfFree(final Long id) {
+    return sets.lockIfFree(id).map(mapper::toDomain);
+  }
+
+  @Override
   public void update(final PracticeSet next) {
     final int rows =
         sets.updateIfVersionMatches(

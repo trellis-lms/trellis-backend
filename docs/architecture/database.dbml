@@ -792,6 +792,7 @@ Table self_study_mock {
   indexes {
     (learner_id, client_attempt_id) [unique, name: 'ux_self_study_mock_client']
     (set_id, started_at, id) [name: 'ix_self_study_mock_set']
+    (set_id, deadline_at) [name: 'ix_self_study_mock_due', note: 'where submitted_at is null and deadline_at is not null']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/032-mock-exam.sql

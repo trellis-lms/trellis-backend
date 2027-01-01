@@ -53,6 +53,11 @@ class JpaMockExamRepository implements MockExamRepository {
   }
 
   @Override
+  public List<Long> setsWithExpired(final Instant limit, final long afterSetId, final int size) {
+    return exams.setsWithExpired(limit, afterSetId, size);
+  }
+
+  @Override
   public OffsetPage<MockExam> page(final Long setId, final int page, final int size) {
     return new OffsetPage<>(
         exams.page(setId, size, (long) page * size).stream().map(mapper::toDomain).toList(),

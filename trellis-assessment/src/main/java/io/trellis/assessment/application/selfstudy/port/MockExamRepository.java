@@ -20,6 +20,12 @@ public interface MockExamRepository {
   /** Open exams of the set whose deadline lies before {@code limit}. */
   List<MockExam> expired(Long setId, Instant limit);
 
+  /**
+   * Ids, ascending, of the sets after {@code afterSetId} with an open exam whose deadline lies
+   * before {@code limit}.
+   */
+  List<Long> setsWithExpired(Instant limit, long afterSetId, int size);
+
   /** The newest first. */
   OffsetPage<MockExam> page(Long setId, int page, int size);
 

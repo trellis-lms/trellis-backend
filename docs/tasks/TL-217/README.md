@@ -29,7 +29,7 @@ Status: backend implemented on `feat/TL-217-practice-sets`, in review.
 
 ## Mock exams
 
-`/api/me/practice-sets/{id}/mock-exams` (changeset `assessment-032`, table `self_study_mock`).
+`/api/me/practice-sets/{id}/mock-exams` (changesets `assessment-032`, `assessment-033`, table `self_study_mock`).
 
 - **The exam keeps its own questions and keys**, copied from the set at the start, so a later edit
   changes neither the marking nor the history. The server reads the browser's canonical question
@@ -37,5 +37,7 @@ Status: backend implemented on `feat/TL-217-practice-sets`, in review.
 - **The server marks**, by the rules of a class exam with partial scale for statement groups; every
   question weighs the same and the score is out of ten. Essays are self-checked and not counted.
 - **Time is the server's.** Saves and hand-ins later than the deadline (plus 5 s) are dropped; an
-  exam nobody handed in is closed at its deadline by the next read of the set's exams.
+  exam nobody handed in is closed, dated at its deadline, by the round schedule job (or by a read of
+  the set's exams that comes first). Both take the set's lock, so it is handed in once.
 - **A handed-in exam counts as a practice run** (progress, mistakes, streak), without a race score.
+  Essays count for the streak, never for the mistakes notebook, also when the exam has nothing else.

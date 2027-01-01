@@ -24,7 +24,7 @@ public class GetMockExamUseCase {
   private final MockExamSubmitter submitter;
   private final Clock clock;
 
-  /** An exam whose time ran out is handed in on the first read after it. */
+  /** An exam whose time ran out but that the clock job has not reached is handed in here. */
   @RequiresPermission(anyOf = AssessmentPermissions.PRACTICE_SET_USE)
   @Transactional
   @Observed(name = "mock-exam.get")

@@ -25,6 +25,11 @@ public interface SelfStudySetJpaRepository extends JpaRepository<SelfStudySetEnt
       nativeQuery = true)
   Optional<SelfStudySetEntity> lockOwned(@Param("id") Long id, @Param("learnerId") Long learnerId);
 
+  @Query(
+      value = "SELECT s.* FROM self_study_set s WHERE s.id = :id FOR UPDATE SKIP LOCKED",
+      nativeQuery = true)
+  Optional<SelfStudySetEntity> lockIfFree(@Param("id") Long id);
+
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =

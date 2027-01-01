@@ -21,8 +21,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Closes mock exams. The caller holds the set's lock, which keeps one exam from closing twice. What
- * was marked also counts as a practice of the set.
+ * Closes mock exams. The caller holds the set's lock, which keeps one exam from closing twice.
+ * Handing one in also counts as a practice of the set; only what was marked has an outcome, so
+ * essays count for the streak but never reach the mistakes notebook.
  */
 @Component
 @RequiredArgsConstructor
@@ -66,9 +67,6 @@ public class MockExamSubmitter {
                       : Stream.of(new PracticeOutcome(question.id(), mark == MockMark.CORRECT));
                 })
             .toList();
-    if (outcomes.isEmpty()) {
-      return;
-    }
     recorder.record(
         ctx,
         set,

@@ -4,6 +4,7 @@ import io.trellis.assessment.application.attempt.usecase.SettleDueAttemptsUseCas
 import io.trellis.assessment.application.grading.usecase.ScoreOlderAttemptsUseCase;
 import io.trellis.assessment.application.mistake.usecase.recording.RecordReleasedPapersUseCase;
 import io.trellis.assessment.application.round.usecase.scheduling.SettleDueRoundsUseCase;
+import io.trellis.assessment.application.selfstudy.usecase.examining.SettleDueMockExamsUseCase;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.PlatformErrorCode;
 import io.trellis.common.error.TrellisException;
@@ -16,8 +17,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Runs the round schedule, hands in expired papers and marks those handed in without a grade, each
- * on one instance at a time.
+ * Runs the round schedule, hands in expired papers and mock exams, and marks papers handed in
+ * without a grade, each on one instance at a time.
  */
 @Component
 @ConditionalOnProperty(
@@ -34,6 +35,7 @@ public class RoundScheduleWorker {
   private final SettleDueAttemptsUseCase settleDueAttempts;
   private final ScoreOlderAttemptsUseCase scoreOlderAttempts;
   private final RecordReleasedPapersUseCase recordReleasedPapers;
+  private final SettleDueMockExamsUseCase settleDueMockExams;
   private final Clock clock;
 
   @Scheduled(fixedDelayString = "${trellis.assessment.rounds.interval:PT30S}")
@@ -47,6 +49,12 @@ public class RoundScheduleWorker {
         });
     drain(scoreOlderAttempts::execute);
     drain(recordReleasedPapers::execute);
+    // Goes through every due exam itself.
+    drain(
+        ctx -> {
+          settleDueMockExams.execute(ctx);
+          return false;
+        });
   }
 
   private void drain(final Predicate<RequestContext> batch) {
