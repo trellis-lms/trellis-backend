@@ -237,6 +237,8 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/031-exam-result-marks.sql
   - include:
       file: db/changelog/schema/assessment/032-mock-exam.sql
+  - include:
+      file: db/changelog/schema/assessment/033-mock-exam-due-index.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql

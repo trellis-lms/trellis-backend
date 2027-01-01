@@ -13,6 +13,9 @@ public interface PracticeSetRepository {
   /** {@link #findOwned} holding the row until the transaction ends. */
   Optional<PracticeSet> lockOwned(Long id, Long learnerId);
 
+  /** Locks the set for a job acting for its learner; empty when another transaction holds it. */
+  Optional<PracticeSet> lockIfFree(Long id);
+
   /** Saves the content when the stored version is still the one before {@code next}'s. */
   void update(PracticeSet next);
 

@@ -65,6 +65,18 @@ public interface SelfStudyMockJpaRepository extends JpaRepository<SelfStudyMockE
   @Query(
       value =
           """
+          SELECT DISTINCT m.set_id FROM self_study_mock m
+           WHERE m.submitted_at IS NULL AND m.deadline_at < :limit AND m.set_id > :afterSetId
+           ORDER BY m.set_id
+           LIMIT :size
+          """,
+      nativeQuery = true)
+  List<Long> setsWithExpired(
+      @Param("limit") Instant limit, @Param("afterSetId") long afterSetId, @Param("size") int size);
+
+  @Query(
+      value =
+          """
           SELECT m.* FROM self_study_mock m
            WHERE m.set_id = :setId
            ORDER BY m.started_at DESC, m.id DESC

@@ -2,18 +2,30 @@ package io.trellis.app.assessment;
 
 import static io.trellis.app.assessment.AssessmentApi.LEARNER_ROLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
+import io.trellis.assessment.api.event.PracticeRunRecordedV1;
+import io.trellis.assessment.application.selfstudy.usecase.examining.SettleDueMockExamsUseCase;
+import io.trellis.common.context.RequestContext;
 import io.trellis.common.time.MutableClock;
+import io.trellis.platform.events.consumer.EventHandler;
+import io.trellis.platform.events.consumer.InboundEvent;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
@@ -22,12 +34,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Mock exams over a student's own set, against real HTTP and PostgreSQL. */
 @SecurityTestContext
 @RequiredArgsConstructor
 class MockExamApiTest {
   private static final String SETS = "/api/me/practice-sets";
+  private static final String ZONE = "Asia/Ho_Chi_Minh";
 
   // Single choice, statements, fill in the blank and essay, as the browser writes them.
   private static final String SINGLE = "[\"Capital?\",[[\"Hanoi\",true],[\"Hue\",false]],null]";
@@ -40,6 +54,9 @@ class MockExamApiTest {
   private final IdentityFixtures identities;
   private final MutableClock clock;
   private final JdbcClient jdbc;
+  private final SettleDueMockExamsUseCase settleDueMockExams;
+  private final List<EventHandler<?>> handlers;
+  private final JsonMapper json;
   private AssessmentApi api;
 
   @BeforeEach
@@ -109,6 +126,9 @@ class MockExamApiTest {
     val progress = read(author, SETS + "/" + setId + "/progress");
     assertEquals(List.of("KNOWN", "MISSED", "KNOWN", "NEW"), field(progress, "questions", "state"));
     assertTrue(progress.path("best").isNull());
+    // Only the statements were missed; the essay has no item at all.
+    assertEquals(List.of(ids.get(1)), mistakes(setId));
+    assertEquals(3, count("mistake_item", setId));
   }
 
   @Test
@@ -183,6 +203,114 @@ class MockExamApiTest {
   }
 
   @Test
+  void theClockHandsInADueExamOnTheDayOfItsDeadline() throws Exception {
+    // Given
+    val zone = ZoneId.of(ZONE);
+    val day = LocalDate.now(zone).minusDays(2);
+    clock.set(day.atTime(12, 0).atZone(zone).toInstant());
+    val author = api.person(LEARNER_ROLE);
+    http.assertJsonBody(
+        http.request(
+            port, "PUT", "/api/video-study/me/settings", author.token(), Map.of("timeZone", ZONE)),
+        200);
+    val setId = fourKinds(author);
+    val deadline = start(author, setId, "a", 1).path("deadlineAt").asString();
+
+    // When: two days later, with nobody reading it
+    clock.set(clock.instant().plus(Duration.ofDays(2)));
+    tick();
+    tick();
+    deliver(setId);
+
+    // Then
+    assertEquals(
+        Instant.parse(deadline),
+        jdbc.sql("SELECT submitted_at FROM self_study_mock WHERE set_id = :id")
+            .param("id", Long.parseLong(setId))
+            .query(OffsetDateTime.class)
+            .single()
+            .toInstant());
+    assertEquals(1, count("self_study_run", setId));
+    assertEquals(List.of(day), studyDays(author));
+  }
+
+  @Test
+  void theClockLeavesAnExamThatIsNotDue() throws Exception {
+    // Given
+    val author = api.person(LEARNER_ROLE);
+    val setId = fourKinds(author);
+    start(author, setId, "untimed", null);
+    start(author, setId, "long", 10);
+    start(author, setId, "grace", 1);
+
+    // When: the shortest is past its deadline but still within the grace
+    clock.set(clock.instant().plus(Duration.ofSeconds(63)));
+    tick();
+
+    // Then
+    assertEquals(3, open(setId));
+    assertEquals(0, count("self_study_run", setId));
+  }
+
+  @Test
+  void theClockAndTheLearnerHandInADueExamOnce() throws Exception {
+    // Given
+    val author = api.person(LEARNER_ROLE);
+    val sent = new HashMap<String, String>();
+    for (int index = 0; index < 5; index++) {
+      val setId = fourKinds(author);
+      sent.put(setId, start(author, setId, "race" + index, 1).path("id").asString());
+    }
+    clock.set(clock.instant().plus(Duration.ofMinutes(2)));
+
+    // When
+    try (val pool = Executors.newVirtualThreadPerTaskExecutor()) {
+      val job = CompletableFuture.runAsync(this::tick, pool);
+      val hands =
+          sent.entrySet().stream()
+              .map(
+                  exam ->
+                      CompletableFuture.supplyAsync(
+                          () -> handInStatus(author, exam.getKey(), exam.getValue()), pool))
+              .toList();
+      job.join();
+      hands.forEach(hand -> assertEquals(200, hand.join()));
+    }
+
+    // Then
+    for (val setId : sent.keySet()) {
+      assertEquals(0, open(setId));
+      assertEquals(1, count("self_study_run", setId));
+      assertEquals(1, announced(setId).size());
+    }
+  }
+
+  @Test
+  void anEssayOnlyExamCountsForTheStreakAndAddsNoMistake() throws Exception {
+    // Given
+    val author = api.person(LEARNER_ROLE);
+    val setId =
+        http.assertJsonBody(api.post(author, SETS, content(ESSAY)), 201).path("id").asString();
+    val started = start(author, setId, "a", null);
+
+    // When
+    http.assertJsonBody(
+        submit(
+            author,
+            setId,
+            started.path("id").asString(),
+            List.of(typed(questionIds(started).getFirst(), "Because."))),
+        200);
+    deliver(setId);
+
+    // Then
+    assertEquals(1, count("self_study_run", setId));
+    assertEquals(1, studyDays(author).size());
+    assertFalse(read(author, SETS + "/" + setId).path("lastPractisedAt").isNull());
+    assertEquals(0, count("mistake_item", setId));
+  }
+
+  @Test
   void theHistoryIsPagedNewestFirst() throws Exception {
     // Given
     val author = api.person(LEARNER_ROLE);
@@ -248,6 +376,73 @@ class MockExamApiTest {
     assertEquals(3, done.path("markedCount").asInt());
     assertEquals(204, deleted.statusCode(), deleted.body());
     assertEquals(0, count("self_study_mock", setId));
+  }
+
+  private void tick() {
+    settleDueMockExams.execute(RequestContext.system("test", clock));
+  }
+
+  private int handInStatus(final Person person, final String setId, final String examId) {
+    try {
+      return submit(person, setId, examId, List.of()).statusCode();
+    } catch (final Exception failure) {
+      throw new IllegalStateException(failure);
+    }
+  }
+
+  private List<String> announced(final String setId) {
+    return jdbc.sql(
+            "SELECT payload::text FROM outbox_event WHERE event_type = :type"
+                + " AND payload ->> 'practiceSetId' = :id ORDER BY id")
+        .param("type", PracticeRunRecordedV1.EVENT_TYPE)
+        .param("id", setId)
+        .query(String.class)
+        .list();
+  }
+
+  // The shared context keeps the relay off, so the announced events go to the consumer by hand.
+  @SuppressWarnings("unchecked")
+  private void deliver(final String setId) {
+    val consumer =
+        (EventHandler<PracticeRunRecordedV1>)
+            handlers.stream()
+                .filter(handler -> handler.eventType().equals(PracticeRunRecordedV1.EVENT_TYPE))
+                .findFirst()
+                .orElseThrow();
+    announced(setId)
+        .forEach(
+            payload ->
+                consumer.handle(
+                    RequestContext.system(consumer.consumerName(), clock),
+                    new InboundEvent<>(
+                        null, json.readValue(payload, PracticeRunRecordedV1.class))));
+  }
+
+  private List<LocalDate> studyDays(final Person person) {
+    return jdbc.sql(
+            "SELECT d.study_date FROM practice_study_day d JOIN video_learner l"
+                + " ON l.id = d.learner_id WHERE l.user_id = :user ORDER BY d.study_date")
+        .param("user", person.id())
+        .query(LocalDate.class)
+        .list();
+  }
+
+  private List<String> mistakes(final String setId) {
+    return jdbc.sql(
+            "SELECT i.question_id FROM mistake_item i WHERE i.set_id = :id AND EXISTS"
+                + " (SELECT 1 FROM mistake_event e WHERE e.item_id = i.id AND NOT e.correct)"
+                + " ORDER BY i.id")
+        .param("id", Long.parseLong(setId))
+        .query(String.class)
+        .list();
+  }
+
+  private int open(final String setId) {
+    return jdbc.sql(
+            "SELECT count(*) FROM self_study_mock WHERE set_id = :id AND submitted_at IS NULL")
+        .param("id", Long.parseLong(setId))
+        .query(Integer.class)
+        .single();
   }
 
   private static String exams(final String setId) {
