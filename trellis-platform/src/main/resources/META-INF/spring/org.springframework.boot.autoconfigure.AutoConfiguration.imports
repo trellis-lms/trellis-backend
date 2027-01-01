@@ -6,3 +6,4 @@ io.trellis.platform.events.EventsAutoConfiguration
 io.trellis.platform.web.WebAutoConfiguration
 io.trellis.platform.web.security.WebSecurityAutoConfiguration
 io.trellis.platform.media.MediaAutoConfiguration
+io.trellis.platform.erasure.ErasureAutoConfiguration

@@ -34,6 +34,15 @@ public interface UserRepository {
 
   void changeDisplayName(Long userId, String displayName, Instant changedAt);
 
+  /** Moves the account to a verified address; one still pending verification becomes active. */
+  void changeEmail(Long userId, String email, Instant changedAt);
+
+  /** Keeps the row, without what identifies the person, disabled. */
+  void anonymise(Long userId, String deletedName, Instant changedAt);
+
+  /** Removes the row. Only for an account nothing else points at. */
+  void delete(Long userId);
+
   /**
    * Locks the {@code users} row ({@code FOR UPDATE}) and returns its current state. Sign-in takes
    * this lock before touching {@code user_session}, never the other way round.
@@ -51,6 +60,10 @@ public interface UserRepository {
 
   void createActionToken(
       Long userId, UserActionType type, String tokenHash, Instant expiresAt, Instant createdAt);
+
+  /** A verification link that moves the account to {@code newEmail} when opened. */
+  void createEmailChangeToken(
+      Long userId, String newEmail, String tokenHash, Instant expiresAt, Instant createdAt);
 
   Optional<UserActionToken> lockActiveActionToken(
       String tokenHash, UserActionType type, Instant now);

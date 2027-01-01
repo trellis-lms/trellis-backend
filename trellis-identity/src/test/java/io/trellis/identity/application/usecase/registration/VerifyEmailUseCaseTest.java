@@ -9,7 +9,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.trellis.common.error.TrellisException;
+import io.trellis.identity.application.port.ExternalIdentityRepository;
 import io.trellis.identity.application.port.UserRepository;
+import io.trellis.identity.application.support.AccountAudit;
 import io.trellis.identity.application.support.ActionTokens;
 import io.trellis.identity.domain.action.UserActionToken;
 import io.trellis.identity.domain.action.UserActionType;
@@ -27,11 +29,16 @@ class VerifyEmailUseCaseTest {
 
   @Mock private ActionTokens actionTokens;
 
+  @Mock private ExternalIdentityRepository externalIdentities;
+
+  @Mock private AccountAudit accountAudit;
+
   private VerifyEmailUseCase verifyEmailUseCase;
 
   @BeforeEach
   void setUp() {
-    verifyEmailUseCase = new VerifyEmailUseCase(userRepository, actionTokens);
+    verifyEmailUseCase =
+        new VerifyEmailUseCase(userRepository, actionTokens, externalIdentities, accountAudit);
   }
 
   @Test
@@ -40,7 +47,7 @@ class VerifyEmailUseCaseTest {
     val user = user(UserStatus.PENDING_VERIFICATION);
     val actionId = 1L;
     when(actionTokens.lockActive("raw-action", UserActionType.VERIFY_EMAIL, NOW))
-        .thenReturn(new UserActionToken(actionId, user, UserActionType.VERIFY_EMAIL));
+        .thenReturn(new UserActionToken(actionId, user, UserActionType.VERIFY_EMAIL, null));
 
     // When
     verifyEmailUseCase.execute(anonymousContext(), "raw-action");

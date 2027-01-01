@@ -7,7 +7,14 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field
+
+
+class Protection(StrEnum):
+    SERVICE = "SERVICE"
+    RECOVERY = "RECOVERY"
+    DELETED = "DELETED"
+    LAST_ADMIN = "LAST_ADMIN"
 
 
 class Status(StrEnum):
@@ -30,11 +37,13 @@ class AdminUserDetailView(BaseModel):
     created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
     display_name: Annotated[str, Field(alias="displayName")]
     email: str | None = None
+    email_managed_externally: Annotated[bool, Field(alias="emailManagedExternally")]
     email_verified_at: Annotated[AwareDatetime | None, Field(alias="emailVerifiedAt")] = None
     emergency_account: Annotated[bool, Field(alias="emergencyAccount")]
     global_roles: Annotated[list[str], Field(alias="globalRoles")]
     id: str
     last_sign_in_at: Annotated[AwareDatetime | None, Field(alias="lastSignInAt")] = None
+    protection: Protection | None = None
     status: Status
     type: Type
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
@@ -74,8 +83,22 @@ class AdminUserView(BaseModel):
     email: str | None = None
     email_verified_at: Annotated[AwareDatetime | None, Field(alias="emailVerifiedAt")] = None
     id: str
+    protection: Protection | None = None
     status: Status
     type: Type
+
+
+class Outcome(StrEnum):
+    DELETED = "DELETED"
+    ANONYMISED = "ANONYMISED"
+
+
+class DeletedUserView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    outcome: Outcome
 
 
 class RevokedSessionsView(BaseModel):
@@ -93,6 +116,19 @@ class SetUserPasswordRequest(BaseModel):
     )
     new_password: Annotated[str, Field(alias="newPassword", max_length=128, min_length=8)]
     reason: Annotated[str, Field(max_length=500, min_length=0)]
+
+
+class UpdateUserRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    display_name: Annotated[
+        str | None, Field(alias="displayName", max_length=200, min_length=0, pattern="(?s).*\\S.*")
+    ] = None
+    email: Annotated[
+        EmailStr | None, Field(max_length=320, min_length=0, pattern="(?s).*\\S.*")
+    ] = None
 
 
 class UserAdminReasonRequest(BaseModel):

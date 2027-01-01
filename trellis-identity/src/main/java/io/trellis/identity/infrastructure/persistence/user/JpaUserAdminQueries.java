@@ -4,9 +4,12 @@ import io.trellis.common.page.Cursor;
 import io.trellis.common.page.CursorCodec;
 import io.trellis.common.page.CursorPage;
 import io.trellis.common.security.ResourceScope;
+import io.trellis.identity.api.security.IdentityPermissions;
 import io.trellis.identity.application.port.UserAdminQueries;
 import io.trellis.identity.application.port.UserDirectoryFilter;
+import io.trellis.identity.application.support.AccountProtections;
 import io.trellis.identity.application.support.BreakGlassAccounts;
+import io.trellis.identity.application.view.AccountProtection;
 import io.trellis.identity.application.view.AdminUserDetail;
 import io.trellis.identity.application.view.AdminUserSession;
 import io.trellis.identity.application.view.AdminUserSummary;
@@ -25,6 +28,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -38,7 +42,25 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 @RequiredArgsConstructor
 public class JpaUserAdminQueries implements UserAdminQueries {
-  private static final String LIST_SELECT = "SELECT u.* FROM users u WHERE TRUE";
+  // Uncorrelated, so it runs once per statement however many rows there are. Holders are resolved
+  // as
+  // in RoleGrantRepository#isOnlyActiveHolder, which the refusals themselves use.
+  private static final String ONLY_ADMINISTRATOR =
+      """
+      COALESCE(u.id = (SELECT min(g.user_id)
+                         FROM role_grant g
+                         JOIN role r ON r.id = g.role_id AND r.tenant_id IS NULL
+                         JOIN role_permission rp ON rp.role_id = r.id AND rp.permission = :manage
+                         JOIN users a ON a.id = g.user_id
+                                     AND a.status = :activeStatus
+                                     AND a.type = :personType
+                        WHERE g.scope_type = :global
+                          AND g.scope_id = :global
+                          AND (g.expires_at IS NULL OR g.expires_at > :now)
+                       HAVING count(DISTINCT g.user_id) = 1), FALSE) AS only_administrator
+      """;
+  private static final String LIST_SELECT =
+      "SELECT u.*, " + ONLY_ADMINISTRATOR + " FROM users u WHERE TRUE";
   private static final String STATUS_IS = "u.status = :status";
   private static final String TYPE_IS = "u.type = :type";
   // '!' is the escape character, so a typed '%', '_' or '!' is matched literally.
@@ -96,11 +118,13 @@ public class JpaUserAdminQueries implements UserAdminQueries {
                 FROM role_grant rg
                 JOIN role r ON r.id = rg.role_id AND r.tenant_id IS NULL
                WHERE rg.user_id = u.id
-                 AND %s) AS role_names
+                 AND %s) AS role_names,
+             EXISTS (SELECT 1 FROM user_identity i WHERE i.user_id = u.id) AS external_identity,
+             %s
         FROM users u
        WHERE u.id = :userId
       """
-          .formatted(EFFECTIVE_GLOBAL_GRANT);
+          .formatted(EFFECTIVE_GLOBAL_GRANT, ONLY_ADMINISTRATOR);
   // Role names are lower-case slugs, so a comma never occurs inside one.
   private static final String ROLE_SEPARATOR = ",";
 
@@ -125,6 +149,7 @@ public class JpaUserAdminQueries implements UserAdminQueries {
       """;
 
   private final BreakGlassAccounts breakGlassAccounts;
+  private final AccountProtections protections;
   @PersistenceContext private EntityManager entities;
   private final CursorCodec cursors;
   private final RoleRepository roles;
@@ -136,10 +161,11 @@ public class JpaUserAdminQueries implements UserAdminQueries {
     final Cursor cursor = after == null ? null : cursors.decode(after);
     final FilteredSelect select = select(filter, now).seek(USER_KEYSET, cursor, limit);
 
+    administratorParameters(now).forEach(select::bind);
     final List<AdminUserSummary> rows =
-        run(select, UserEntity.class).stream()
-            .map(UserEntity.class::cast)
-            .map(JpaUserAdminQueries::toSummary)
+        run(select, UserEntity.WITH_ADMINISTRATOR_FLAG).stream()
+            .map(Object[].class::cast)
+            .map(row -> toSummary((UserEntity) row[0], (Boolean) row[1]))
             .toList();
     return USER_KEYSET.page(rows, limit, user -> List.of(user.id()), cursors);
   }
@@ -150,9 +176,8 @@ public class JpaUserAdminQueries implements UserAdminQueries {
     final Query query =
         entities
             .createNativeQuery(DETAIL_SELECT, UserEntity.WITH_SECURITY_SUMMARY)
-            .setParameter("userId", userId)
-            .setParameter("now", now)
-            .setParameter("global", ResourceScope.GLOBAL);
+            .setParameter("userId", userId);
+    administratorParameters(now).forEach(query::setParameter);
     final List<?> rows = query.getResultList();
     return rows.stream().map(Object[].class::cast).findFirst().map(this::toDetail);
   }
@@ -224,16 +249,24 @@ public class JpaUserAdminQueries implements UserAdminQueries {
     return roles.systemRoleId(name);
   }
 
-  private List<?> run(final FilteredSelect select, final Class<?> resultClass) {
-    final Query query = entities.createNativeQuery(select.sql(), resultClass);
-    select.parameters().forEach(query::setParameter);
-    return query.getResultList();
-  }
-
   private List<?> run(final FilteredSelect select, final String mapping) {
     final Query query = entities.createNativeQuery(select.sql(), mapping);
     select.parameters().forEach(query::setParameter);
     return query.getResultList();
+  }
+
+  private static Map<String, Object> administratorParameters(final Instant now) {
+    return Map.of(
+        "manage",
+        IdentityPermissions.USER_MANAGE,
+        "activeStatus",
+        UserStatus.ACTIVE.name(),
+        "personType",
+        UserType.USER.name(),
+        "global",
+        ResourceScope.GLOBAL,
+        "now",
+        now);
   }
 
   private static String likePrefix(final String typed) {
@@ -247,7 +280,11 @@ public class JpaUserAdminQueries implements UserAdminQueries {
     return pattern.append(LIKE_ANY_RUN).toString();
   }
 
-  private static AdminUserSummary toSummary(final UserEntity user) {
+  private AccountProtection protectionOf(final UserEntity user, final boolean onlyAdministrator) {
+    return protections.ofAccount(UserEntities.toDomain(user), onlyAdministrator);
+  }
+
+  private AdminUserSummary toSummary(final UserEntity user, final boolean onlyAdministrator) {
     return new AdminUserSummary(
         user.getId(),
         user.getType(),
@@ -255,7 +292,8 @@ public class JpaUserAdminQueries implements UserAdminQueries {
         user.getDisplayName(),
         user.getStatus(),
         user.getEmailVerifiedAt(),
-        user.getCreatedAt());
+        user.getCreatedAt(),
+        protectionOf(user, onlyAdministrator));
   }
 
   private AdminUserDetail toDetail(final Object[] row) {
@@ -273,7 +311,9 @@ public class JpaUserAdminQueries implements UserAdminQueries {
         (Instant) row[1],
         (Long) row[2],
         roleNames == null ? List.of() : List.of(roleNames.split(ROLE_SEPARATOR)),
-        breakGlassAccounts.protects(UserEntities.toDomain(user)));
+        breakGlassAccounts.protects(UserEntities.toDomain(user)),
+        protectionOf(user, (Boolean) row[5]),
+        (Boolean) row[4]);
   }
 
   private static AdminUserSession toSession(final Object[] row) {

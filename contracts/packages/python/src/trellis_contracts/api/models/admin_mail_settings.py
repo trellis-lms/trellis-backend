@@ -67,7 +67,7 @@ class MailSettingsView(BaseModel):
     version: int
 
 
-class Outcome(StrEnum):
+class Outcome1(StrEnum):
     SENT = "SENT"
     CANNOT_CONNECT = "CANNOT_CONNECT"
     CERTIFICATE = "CERTIFICATE"
@@ -81,4 +81,4 @@ class MailTestResult(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    outcome: Outcome
+    outcome: Outcome1

@@ -12,7 +12,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from trellis_contracts.api.models.common import SelfRating
 
 
-class Outcome1(StrEnum):
+class Outcome2(StrEnum):
     MISSED = "MISSED"
     SHAKY = "SHAKY"
     FINE = "FINE"
@@ -69,5 +69,5 @@ class PracticeAnswerView(BaseModel):
     )
     answered_at: Annotated[AwareDatetime, Field(alias="answeredAt")]
     id: str
-    outcome: Outcome1
+    outcome: Outcome2
     sentence_card: Annotated[PracticeSentenceCardView | None, Field(alias="sentenceCard")] = None

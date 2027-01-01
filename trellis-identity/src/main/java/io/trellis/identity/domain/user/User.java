@@ -1,5 +1,6 @@
 package io.trellis.identity.domain.user;
 
+import io.trellis.platform.erasure.ErasureSubject;
 import java.time.Instant;
 
 /**
@@ -16,6 +17,20 @@ public record User(
     Instant emailVerifiedAt,
     Instant createdAt,
     Instant updatedAt) {
+
+  private static final String SERVICE_ADDRESS_SUFFIX = "@service.invalid";
+
+  /** A program's account, which only the deployment changes. */
+  public boolean isService() {
+    return type == UserType.SERVICE || email != null && email.endsWith(SERVICE_ADDRESS_SUFFIX);
+  }
+
+  /** What deleting an account leaves of a row that has to stay. */
+  public boolean isDeleted() {
+    return email == null
+        && status == UserStatus.DISABLED
+        && ErasureSubject.DELETED_NAME.equals(displayName);
+  }
 
   /**
    * The status a suspended account returns to: an address that was verified goes back to {@code

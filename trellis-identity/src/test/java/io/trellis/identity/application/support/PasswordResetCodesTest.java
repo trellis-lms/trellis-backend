@@ -69,7 +69,8 @@ class PasswordResetCodesTest {
   @Test
   void canonicalizesEmailAndCodeBeforeLookup() {
     // Given
-    val action = new UserActionToken(1L, user(UserStatus.ACTIVE), UserActionType.RESET_PASSWORD);
+    val action =
+        new UserActionToken(1L, user(UserStatus.ACTIVE), UserActionType.RESET_PASSWORD, null);
     when(tokenCodec.hash("learner@example.test:PW-1234-5678-9ABC")).thenReturn("scoped-code-hash");
     when(userRepository.lockActiveActionToken(
             "scoped-code-hash", UserActionType.RESET_PASSWORD, NOW))

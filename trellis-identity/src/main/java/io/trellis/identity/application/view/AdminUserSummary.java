@@ -12,4 +12,5 @@ public record AdminUserSummary(
     String displayName,
     UserStatus status,
     Instant emailVerifiedAt,
-    Instant createdAt) {}
+    Instant createdAt,
+    AccountProtection protection) {}

@@ -13,6 +13,9 @@ public interface UserMailSender {
    */
   void sendEmailVerification(String email, String token, Locale locale);
 
+  /** The link that moves an account to this address. Carries no name, as above. */
+  void sendEmailChangeVerification(String email, String token, Locale locale);
+
   void sendPasswordResetCode(String email, String displayName, String code, Locale locale);
 
   /**

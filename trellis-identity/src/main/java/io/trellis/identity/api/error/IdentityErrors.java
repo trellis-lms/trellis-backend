@@ -187,6 +187,38 @@ public final class IdentityErrors {
         "Sign-in method settings were updated by another administrator");
   }
 
+  public static TrellisException selfDelete() {
+    return new TrellisException(
+        IdentityErrorCode.SELF_DELETE, "You cannot delete your own account");
+  }
+
+  public static TrellisException accountReadOnly() {
+    return new TrellisException(
+        IdentityErrorCode.ACCOUNT_READ_ONLY, "A service account is changed by the deployment only");
+  }
+
+  public static TrellisException accountDeleted() {
+    return new TrellisException(
+        IdentityErrorCode.ACCOUNT_DELETED, "This account was already deleted");
+  }
+
+  public static TrellisException emailTaken() {
+    return new TrellisException(
+        IdentityErrorCode.EMAIL_TAKEN, "Another account already uses this address");
+  }
+
+  public static TrellisException emailManagedExternally() {
+    return new TrellisException(
+        IdentityErrorCode.EMAIL_MANAGED_EXTERNALLY,
+        "The address of this account comes from its sign-in provider");
+  }
+
+  public static TrellisException lastAdminDelete() {
+    return new TrellisException(
+        IdentityErrorCode.LAST_ADMIN_ACCOUNT,
+        "This is the last active account that can manage users, so it cannot be deleted");
+  }
+
   public static TrellisException lastAdminAccount() {
     return new TrellisException(
         IdentityErrorCode.LAST_ADMIN_ACCOUNT,
@@ -196,7 +228,7 @@ public final class IdentityErrors {
   public static TrellisException accountProtected() {
     return new TrellisException(
         IdentityErrorCode.ACCOUNT_PROTECTED,
-        "This is an emergency recovery account; an administrator cannot end its sessions, suspend it or set its password");
+        "This is an emergency recovery account; an administrator cannot change, suspend or delete it");
   }
 
   public static TrellisException selfSuspend() {

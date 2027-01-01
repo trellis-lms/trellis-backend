@@ -252,41 +252,10 @@ class PersonalDataErasureTest {
       assertEquals(0, applied.getExitCode(), applied.getStderr());
       assertTrue(applied.getStdout().contains("APPLIED"), applied.getStdout());
     }
-    val context = IdentityFixtures.context();
-    settleRounds.execute(context);
-    settleAttempts.execute(context);
-    recordReleasedPapers.execute(context);
+    settle();
 
     // Then
-    assertEquals(Map.of(), found(markers));
-    for (val row : tableMap().entrySet()) {
-      if (row.getValue().action().equals("DELETE")) {
-        for (val column : row.getValue().columns()) {
-          if (column.endsWith("_id")) {
-            val ids =
-                VIDEO_LEARNER_TABLES.contains(row.getKey())
-                    ? learners
-                    : List.of(student.id(), teacher.id());
-            assertEquals(0, rows(row.getKey(), column, ids), row.getKey() + "." + column);
-          }
-        }
-      }
-    }
-
-    val members = api.json(api.get(keeper, CLASSES + "/" + keptClass + "/members"), 200).toString();
-    assertTrue(members.contains(classmate.id().toString()), members);
-    assertFalse(members.contains(student.id().toString()), members);
-    val gradebook = api.json(api.get(keeper, "/api/gradebook?roundId=" + keptRound), 200);
-    assertTrue(gradebook.toString().contains("Deleted account"), gradebook.toString());
-    val result = api.get(classmate, AttemptApi.path(classmatePaper) + "/result");
-    assertEquals("RELEASED", api.json(result, 200).path("status").asString());
-    api.json(api.get(classmate, "/api/me/classes"), 200);
-    assertEquals(
-        "CLOSED",
-        jdbc.sql("SELECT state FROM exam_round WHERE id = :id")
-            .param("id", Long.parseLong(teacherRound))
-            .query(String.class)
-            .single());
+    assertErased(markers, learners);
 
     // And running it again does nothing
     val settled = snapshot();
@@ -295,6 +264,26 @@ class PersonalDataErasureTest {
       assertEquals(0, again.getExitCode(), again.getStderr());
     }
     assertEquals(settled, snapshot());
+  }
+
+  @Test
+  void deletingThroughTheApplicationLeavesNoTraceEitherAndKeepsOtherPeoplesWork() throws Exception {
+    // Given
+    val learners = List.of(learnerOf(student), learnerOf(teacher));
+    val markers = new ArrayList<String>(studentMarks.all());
+    markers.addAll(teacherMarks.all());
+    assertNotEquals(Map.of(), found(markers));
+
+    // When
+    for (val person : List.of(student, teacher)) {
+      val response = new UserAdminApi(http).delete(port, operatorToken, person.id());
+      assertEquals(200, response.statusCode(), response.body());
+      assertTrue(response.body().contains("ANONYMISED"), response.body());
+    }
+    settle();
+
+    // Then
+    assertErased(markers, learners);
   }
 
   @Test
@@ -434,6 +423,46 @@ class PersonalDataErasureTest {
           row.getValue().action().equals("NONE") && !row.getValue().columns().isEmpty(),
           row.getKey());
     }
+  }
+
+  private void settle() {
+    val context = IdentityFixtures.context();
+    settleRounds.execute(context);
+    settleAttempts.execute(context);
+    recordReleasedPapers.execute(context);
+  }
+
+  private void assertErased(final List<String> markers, final List<Long> learners)
+      throws Exception {
+    assertEquals(Map.of(), found(markers));
+    for (val row : tableMap().entrySet()) {
+      if (row.getValue().action().equals("DELETE")) {
+        for (val column : row.getValue().columns()) {
+          if (column.endsWith("_id")) {
+            val ids =
+                VIDEO_LEARNER_TABLES.contains(row.getKey())
+                    ? learners
+                    : List.of(student.id(), teacher.id());
+            assertEquals(0, rows(row.getKey(), column, ids), row.getKey() + "." + column);
+          }
+        }
+      }
+    }
+
+    val members = api.json(api.get(keeper, CLASSES + "/" + keptClass + "/members"), 200).toString();
+    assertTrue(members.contains(classmate.id().toString()), members);
+    assertFalse(members.contains(student.id().toString()), members);
+    val gradebook = api.json(api.get(keeper, "/api/gradebook?roundId=" + keptRound), 200);
+    assertTrue(gradebook.toString().contains("Deleted account"), gradebook.toString());
+    val result = api.get(classmate, AttemptApi.path(classmatePaper) + "/result");
+    assertEquals("RELEASED", api.json(result, 200).path("status").asString());
+    api.json(api.get(classmate, "/api/me/classes"), 200);
+    assertEquals(
+        "CLOSED",
+        jdbc.sql("SELECT state FROM exam_round WHERE id = :id")
+            .param("id", Long.parseLong(teacherRound))
+            .query(String.class)
+            .single());
   }
 
   private record Decision(List<String> columns, String action) {}

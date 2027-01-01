@@ -42,6 +42,10 @@ public class UserActionTokenEntity {
   @Column(name = "token_hash", nullable = false, length = 64)
   private String tokenHash;
 
+  /** The address a verification link moves the account to; null on every other token. */
+  @Column(name = "new_email", length = 320)
+  private String newEmail;
+
   @Column(name = "expires_at", nullable = false)
   private Instant expiresAt;
 

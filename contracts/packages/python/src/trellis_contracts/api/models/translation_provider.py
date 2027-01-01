@@ -125,7 +125,7 @@ class TranslationBookingClosedView(BaseModel):
     applied: bool
 
 
-class Outcome7(StrEnum):
+class Outcome8(StrEnum):
     OK = "OK"
     KEY_REFUSED = "KEY_REFUSED"
     QUOTA_EXHAUSTED = "QUOTA_EXHAUSTED"
@@ -143,7 +143,7 @@ class TranslationPreviewView(BaseModel):
     characters: int
     lines: list[str]
     millis: int
-    outcome: Outcome7
+    outcome: Outcome8
 
 
 class Kind24(StrEnum):
@@ -183,7 +183,7 @@ class TranslationProviderTestView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    outcome: Outcome7
+    outcome: Outcome8
 
 
 class TranslationProviderView(BaseModel):

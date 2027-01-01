@@ -11,8 +11,10 @@ from trellis_contracts.api.models.user_admin import (
     AdminUserDetailView,
     AdminUserPage,
     AdminUserSessionPage,
+    DeletedUserView,
     RevokedSessionsView,
     SetUserPasswordRequest,
+    UpdateUserRequest,
     UserAdminReasonRequest,
 )
 from trellis_contracts.transport import HttpTransport
@@ -66,10 +68,26 @@ class UserAdminResource:
         response = self._http.request(HttpMethod.GET, UserAdminPaths.LIST_1, params=params)
         return AdminUserPage.model_validate_json(response.content)
 
-    def get_1(self, id: int) -> AdminUserDetailView:
+    def get(self, id: int) -> AdminUserDetailView:
         """``GET /api/admin/users/{id}``."""
         response = self._http.request(
-            HttpMethod.GET, UserAdminPaths.GET_1.format(id=quote(str(id), safe=""))
+            HttpMethod.GET, UserAdminPaths.GET.format(id=quote(str(id), safe=""))
+        )
+        return AdminUserDetailView.model_validate_json(response.content)
+
+    def delete(self, id: int) -> DeletedUserView:
+        """``DELETE /api/admin/users/{id}``."""
+        response = self._http.request(
+            HttpMethod.DELETE, UserAdminPaths.DELETE.format(id=quote(str(id), safe=""))
+        )
+        return DeletedUserView.model_validate_json(response.content)
+
+    def update(self, id: int, body: UpdateUserRequest) -> AdminUserDetailView:
+        """``PATCH /api/admin/users/{id}``."""
+        response = self._http.request(
+            HttpMethod.PATCH,
+            UserAdminPaths.UPDATE.format(id=quote(str(id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
         return AdminUserDetailView.model_validate_json(response.content)
 

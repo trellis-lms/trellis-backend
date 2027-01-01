@@ -1,6 +1,7 @@
 package io.trellis.identity.infrastructure.persistence.user;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -27,4 +28,15 @@ public interface UserIdentityJpaRepository extends JpaRepository<UserIdentityEnt
       nativeQuery = true)
   boolean existsSince(
       @Param("userId") Long userId, @Param("issuer") String issuer, @Param("since") Instant since);
+
+  @Query(
+      value =
+          """
+          SELECT i.email
+            FROM user_identity i
+           WHERE i.user_id = :userId AND i.email IS NOT NULL
+           ORDER BY i.id
+          """,
+      nativeQuery = true)
+  List<String> findEmailsByUserId(@Param("userId") Long userId);
 }

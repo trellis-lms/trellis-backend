@@ -74,6 +74,16 @@ public class UserAdminApi {
     return post(port, bearer, USERS + "/" + userId + "/sessions/revoke", key, body);
   }
 
+  public HttpResponse<String> update(
+      final int port, final String bearer, final Long userId, final Object body) throws Exception {
+    return http.request(port, HttpMethod.PATCH.name(), USERS + "/" + userId, bearer, body);
+  }
+
+  public HttpResponse<String> delete(final int port, final String bearer, final Long userId)
+      throws Exception {
+    return http.request(port, HttpMethod.DELETE.name(), USERS + "/" + userId, bearer, null);
+  }
+
   /** The body every action takes: the reason is the only field. */
   public static Map<String, String> reason(final String text) {
     return Map.of("reason", text);

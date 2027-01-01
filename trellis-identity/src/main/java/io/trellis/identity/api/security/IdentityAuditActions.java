@@ -30,6 +30,11 @@ public final class IdentityAuditActions {
   public static final String USER_SUSPENDED = "identity.user.suspended";
   public static final String USER_RESTORED = "identity.user.restored";
   public static final String USER_PASSWORD_SET = "identity.user.password-set";
+  public static final String USER_NAME_CHANGED = "identity.user.name-changed";
+  public static final String USER_EMAIL_CHANGE_REQUESTED = "identity.user.email-change-requested";
+  public static final String USER_EMAIL_CHANGED = "identity.user.email-changed";
+  public static final String USER_DELETED = "identity.user.deleted";
+  public static final String USER_ANONYMISED = "identity.user.anonymised";
   public static final String PASSWORD_REPLACED = "identity.password-replaced";
   public static final String TEACHING_STARTED = "identity.teaching.started";
   public static final String SESSION_REVOKED = "identity.session.revoked";

@@ -1,6 +1,7 @@
 package io.trellis.identity.web.rest.mapper;
 
 import io.trellis.common.page.CursorPage;
+import io.trellis.identity.application.view.AccountDeletion;
 import io.trellis.identity.application.view.AdminUserDetail;
 import io.trellis.identity.application.view.AdminUserSession;
 import io.trellis.identity.application.view.AdminUserSummary;
@@ -9,6 +10,7 @@ import io.trellis.identity.web.rest.dto.useradmin.AdminUserPage;
 import io.trellis.identity.web.rest.dto.useradmin.AdminUserSessionPage;
 import io.trellis.identity.web.rest.dto.useradmin.AdminUserSessionView;
 import io.trellis.identity.web.rest.dto.useradmin.AdminUserView;
+import io.trellis.identity.web.rest.dto.useradmin.DeletedUserView;
 import io.trellis.identity.web.rest.dto.useradmin.RevokedSessionsView;
 
 /** Maps the administrator's user views to their REST response records; ids go out as text. */
@@ -23,7 +25,8 @@ public final class UserAdminResponseMapper {
         user.displayName(),
         user.status(),
         user.emailVerifiedAt(),
-        user.createdAt());
+        user.createdAt(),
+        user.protection());
   }
 
   public static AdminUserPage toAdminUserPage(final CursorPage<AdminUserSummary> page) {
@@ -44,7 +47,9 @@ public final class UserAdminResponseMapper {
         user.lastSignInAt(),
         user.activeSessionCount(),
         user.globalRoles(),
-        user.emergencyAccount());
+        user.emergencyAccount(),
+        user.protection(),
+        user.emailManagedExternally());
   }
 
   public static AdminUserSessionView toAdminUserSessionView(final AdminUserSession session) {
@@ -63,6 +68,10 @@ public final class UserAdminResponseMapper {
     final CursorPage<AdminUserSessionView> views =
         page.map(UserAdminResponseMapper::toAdminUserSessionView);
     return new AdminUserSessionPage(views.items(), views.nextCursor(), views.hasNext());
+  }
+
+  public static DeletedUserView toDeletedUserView(final AccountDeletion deletion) {
+    return new DeletedUserView(deletion);
   }
 
   public static RevokedSessionsView toRevokedSessionsView(final int revokedCount) {

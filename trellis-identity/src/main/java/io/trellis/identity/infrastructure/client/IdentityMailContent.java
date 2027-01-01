@@ -39,6 +39,20 @@ record IdentityMailContent(String subject, String text, String html) {
             Paragraph.words(words.getString("verify.ignore"))));
   }
 
+  static IdentityMailContent newEmail(
+      final Locale locale, final URI link, final Duration lifetime) {
+    final ResourceBundle words = words(locale);
+    return compose(
+        words,
+        "new-email.subject",
+        List.of(
+            Paragraph.words(words.getString("greeting.anonymous")),
+            Paragraph.words(words.getString("new-email.intro")),
+            Paragraph.link(words.getString("verify.button"), link),
+            validity(words, "new-email.validity", lifetime),
+            Paragraph.words(words.getString("ignore"))));
+  }
+
   static IdentityMailContent passwordReset(
       final Locale locale, final String displayName, final String code, final Duration lifetime) {
     final ResourceBundle words = words(locale);
@@ -128,8 +142,13 @@ record IdentityMailContent(String subject, String text, String html) {
   }
 
   private static Paragraph validity(final ResourceBundle words, final Duration lifetime) {
+    return validity(words, "validity", lifetime);
+  }
+
+  private static Paragraph validity(
+      final ResourceBundle words, final String key, final Duration lifetime) {
     return Paragraph.words(
-        MessageFormat.format(words.getString("validity"), String.valueOf(lifetime.toMinutes())));
+        MessageFormat.format(words.getString(key), String.valueOf(lifetime.toMinutes())));
   }
 
   private static IdentityMailContent compose(

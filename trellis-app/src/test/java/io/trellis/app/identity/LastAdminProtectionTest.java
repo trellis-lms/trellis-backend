@@ -26,9 +26,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.AfterEach;
@@ -107,6 +109,23 @@ class LastAdminProtectionTest {
     assertEquals(HttpStatus.CONFLICT.value(), response.statusCode(), response.body());
     assertEquals(IdentityErrorCode.LAST_ADMIN_ACCOUNT.code(), code(response));
     assertEquals("ACTIVE", status(only));
+  }
+
+  @Test
+  void theOnlyActiveAdministratorCannotBeDeletedAndIsListedAsSuch() throws Exception {
+    // Given
+    val only = administrator();
+    val outsider = jwt(UUID.randomUUID().toString(), RoleFixtures.ADMINISTRATOR_ROLE);
+
+    // When
+    val response = api.delete(port, outsider, only);
+    val detail = api.detail(port, outsider, only);
+
+    // Then
+    assertEquals(HttpStatus.CONFLICT.value(), response.statusCode(), response.body());
+    assertEquals(IdentityErrorCode.LAST_ADMIN_ACCOUNT.code(), code(response));
+    assertEquals("ACTIVE", status(only));
+    assertEquals("LAST_ADMIN", json.readTree(detail.body()).path("protection").asString());
   }
 
   @Test
@@ -281,6 +300,72 @@ class LastAdminProtectionTest {
   }
 
   @Test
+  void twoConcurrentDeletesOfTheLastTwoAdministratorsLeaveExactlyOne() throws Exception {
+    val pool = Executors.newFixedThreadPool(2);
+    try {
+      for (int round = 0; round < RACE_ROUNDS; round++) {
+        // Given
+        deleteStoredHolders();
+        val first = administrator();
+        val second = administrator();
+
+        // When
+        val statuses = together(pool, () -> delete(first), () -> delete(second));
+
+        // Then
+        assertEquals(
+            List.of(HttpStatus.OK.value(), HttpStatus.CONFLICT.value()),
+            statuses.stream().sorted().toList(),
+            "round " + round);
+        assertEquals(
+            List.of("ACTIVE", "DISABLED"),
+            List.of(status(first), status(second)).stream().sorted().toList(),
+            "round " + round);
+        readdress(first);
+        readdress(second);
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
+  void concurrentDeleteAndGrantRevocationOfTheLastTwoAdministratorsLeaveOne() throws Exception {
+    val pool = Executors.newFixedThreadPool(2);
+    try {
+      for (int round = 0; round < RACE_ROUNDS; round++) {
+        // Given
+        deleteStoredHolders();
+        val deleted = administrator();
+        val revoked = administrator();
+
+        // When
+        val statuses =
+            together(pool, () -> delete(deleted), () -> revokeGrant(revoked).statusCode());
+
+        // Then
+        assertEquals(
+            1,
+            statuses.stream().filter(code -> code == HttpStatus.CONFLICT.value()).count(),
+            "round " + round + " statuses " + statuses);
+        val remaining =
+            jdbc.sql(
+                    """
+                    SELECT count(*) FROM role_grant rg JOIN users u ON u.id = rg.user_id
+                     WHERE rg.id IN (:grants) AND u.status = 'ACTIVE'
+                    """)
+                .param("grants", List.of(grantOf.get(deleted), grantOf.get(revoked)))
+                .query(Integer.class)
+                .single();
+        assertEquals(1, remaining, "round " + round + " statuses " + statuses);
+        readdress(deleted);
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
   void theHolderLockMakesASecondTransactionWaitUntilTheFirstEnds() throws Exception {
     // Given
     administrator();
@@ -321,6 +406,47 @@ class LastAdminProtectionTest {
     } finally {
       pool.shutdownNow();
     }
+  }
+
+  /** Runs both requests from the same starting line and gives their statuses in order. */
+  private List<Integer> together(
+      final ExecutorService pool, final Callable<Integer> one, final Callable<Integer> other)
+      throws Exception {
+    val start = new CountDownLatch(1);
+    val ready = new CountDownLatch(2);
+    val requests =
+        Stream.of(one, other)
+            .map(
+                request ->
+                    pool.submit(
+                        (Callable<Integer>)
+                            () -> {
+                              ready.countDown();
+                              start.await();
+                              return request.call();
+                            }))
+            .toList();
+    assertTrue(ready.await(WAIT_SECONDS, TimeUnit.SECONDS));
+    start.countDown();
+    val statuses = new ArrayList<Integer>();
+    for (val request : requests) {
+      statuses.add(request.get(WAIT_SECONDS, TimeUnit.SECONDS));
+    }
+    return statuses;
+  }
+
+  private int delete(final Long target) throws Exception {
+    return api.delete(
+            port, jwt(UUID.randomUUID().toString(), RoleFixtures.ADMINISTRATOR_ROLE), target)
+        .statusCode();
+  }
+
+  // Other tests of the shared database count a native account without an address as a fault.
+  private void readdress(final Long user) {
+    jdbc.sql(
+            "UPDATE users SET email = 'erased.' || id || '@example.test' WHERE id = :id AND email IS NULL")
+        .param("id", user)
+        .update();
   }
 
   private Callable<Integer> raced(

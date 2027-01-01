@@ -37,6 +37,15 @@ public class ActionTokens {
     return actionToken;
   }
 
+  /** A verification token that moves the account to {@code newEmail} when it is used. */
+  public SecretToken issueEmailChange(
+      final User user, final String newEmail, final Duration ttl, final Instant now) {
+    final SecretToken actionToken = tokenCodec.issue(TokenType.ACTION);
+    userRepository.createEmailChangeToken(
+        user.id(), newEmail, actionToken.hash(), now.plus(ttl), now);
+    return actionToken;
+  }
+
   /**
    * Locks the row behind a raw token so it can be consumed exactly once.
    *

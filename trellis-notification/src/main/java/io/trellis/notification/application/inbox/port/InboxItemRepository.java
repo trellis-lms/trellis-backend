@@ -4,6 +4,7 @@ import io.trellis.notification.api.dto.InboxItemKind;
 import io.trellis.notification.api.dto.InboxTargetType;
 import io.trellis.notification.domain.inbox.model.InboxDelivery;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 /** Writes of the {@code inbox_item} table. */
@@ -31,6 +32,11 @@ public interface InboxItemRepository {
       Instant readAt);
 
   boolean exists(Long recipientId, Long itemId);
+
+  void renameByKeys(InboxItemKind kind, Collection<String> dedupeKeys, String subject);
+
+  void renameByTargets(
+      InboxItemKind kind, InboxTargetType targetType, Collection<Long> targetIds, String subject);
 
   /**
    * Marks this person's unread items that had arrived by {@code until}.
