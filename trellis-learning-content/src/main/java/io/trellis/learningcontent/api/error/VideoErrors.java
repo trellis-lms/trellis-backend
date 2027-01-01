@@ -37,6 +37,11 @@ public final class VideoErrors {
         VideoErrorCode.VIDEO_PUBLIC_NOT_FOUND, "Public video " + videoId + " not found");
   }
 
+  public static ConflictException publicVideoSortRunning(final String videoId) {
+    return new ConflictException(
+        VideoErrorCode.VIDEO_PUBLIC_SORT_RUNNING, "Video " + videoId + " is still being sorted");
+  }
+
   public static NotFoundException transcriptNotFound(final String id) {
     return new NotFoundException(
         VideoErrorCode.VIDEO_TRANSCRIPT_NOT_FOUND, "Video transcript " + id + " not found");

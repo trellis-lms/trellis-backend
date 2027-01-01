@@ -35,6 +35,19 @@ the web screens come in a later round.
 - One sort request per video. Videos stored before this are counted and given their transcript by
   changeset `029`; `PublicVideoSortBackfillWorker` then sends their requests in batches.
 
+## Groups, outcomes and the admin's choice
+
+- Every listed video is in one topic group: those without a topic are `OTHER`, read last
+  (`/api/videos/public/sections`, `?topic=OTHER` and the topic facet).
+- The worker gives a topic and a kind whenever there is anything to read, and reports how each
+  attempt ended (`sort_outcome`: `SORTED`, `GUESSED`, `NOT_SORTABLE`, `FAILED`) with the scores or
+  the error's class. A failure goes to `PUT /api/videos/public/{videoId}/sort-failure` and leaves
+  the groups alone. `GET /api/admin/videos/review` lists the `GUESSED`, `NOT_SORTABLE` and `FAILED`
+  ones no admin has chosen a topic for.
+- A topic or kind an admin set (`PUT /api/admin/videos/{videoId}/groups`) is `ADMIN` and no sort
+  replaces it. `POST /api/admin/videos/{videoId}/sort` asks again; while one request is out (up to
+  an hour) it answers 409.
+
 ## Availability checked again
 
 A listed video can turn private or stop allowing embedding, and a check can be wrong. The

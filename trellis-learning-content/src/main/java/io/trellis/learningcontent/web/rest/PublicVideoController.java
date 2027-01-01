@@ -12,13 +12,15 @@ import io.trellis.learningcontent.application.video.usecase.publiclibrary.ListPu
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.PublicVideoPageRequest;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RecordVideoAvailabilityUseCase;
 import io.trellis.learningcontent.application.video.usecase.publiclibrary.RecordVideoGroupsUseCase;
+import io.trellis.learningcontent.application.video.usecase.publiclibrary.RecordVideoSortFailureUseCase;
 import io.trellis.learningcontent.application.video.view.PublicVideoPageView;
 import io.trellis.learningcontent.application.video.view.PublicVideoSectionsView;
 import io.trellis.learningcontent.application.video.view.VideoGroupsView;
-import io.trellis.learningcontent.domain.review.model.WordTopic;
 import io.trellis.learningcontent.domain.video.value.PublicVideoFilter;
 import io.trellis.learningcontent.domain.video.value.PublicVideoSort;
+import io.trellis.learningcontent.domain.video.value.PublicVideoTopic;
 import io.trellis.learningcontent.domain.video.value.SpokenLanguage;
+import io.trellis.learningcontent.web.rest.dto.publiclibrary.RecordSortFailureRequest;
 import io.trellis.learningcontent.web.rest.dto.publiclibrary.RecordVideoGroupsRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +45,7 @@ class PublicVideoController {
   private final ListPublicVideosUseCase listVideos;
   private final ListPublicVideoSectionsUseCase listSections;
   private final RecordVideoGroupsUseCase recordGroups;
+  private final RecordVideoSortFailureUseCase recordSortFailure;
   private final RecordVideoAvailabilityUseCase recordAvailability;
   private final DeferVideoAvailabilityUseCase deferAvailability;
 
@@ -54,7 +57,7 @@ class PublicVideoController {
       @RequestParam(required = false) final String q,
       @RequestParam(required = false) final String language,
       @RequestParam(required = false) final VideoKind kind,
-      @RequestParam(required = false) final WordTopic topic,
+      @RequestParam(required = false) final PublicVideoTopic topic,
       @RequestParam(required = false) final CefrLevel level,
       @RequestParam(required = false) final LengthBand length,
       @RequestParam(required = false) final CaptionTrackKind captionKind,
@@ -95,12 +98,28 @@ class PublicVideoController {
     deferAvailability.execute(ctx, videoId);
   }
 
+  /** A sort attempt that ended in an error; the groups stay as they were. */
+  @PutMapping("/{videoId}/sort-failure")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void recordVideoSortFailure(
+      final RequestContext ctx,
+      @PathVariable final String videoId,
+      @Valid @RequestBody final RecordSortFailureRequest request) {
+    recordSortFailure.execute(ctx, videoId, request.errorClass());
+  }
+
   @PutMapping("/{videoId}/groups")
   public VideoGroupsView recordVideoGroups(
       final RequestContext ctx,
       @PathVariable final String videoId,
       @Valid @RequestBody final RecordVideoGroupsRequest request) {
     return recordGroups.execute(
-        ctx, videoId, request.toGroups(), request.toAvailability(), request.toSpokenLanguage());
+        ctx,
+        videoId,
+        request.toGroups(),
+        request.toAvailability(),
+        request.toSpokenLanguage(),
+        request.outcome(),
+        request.toDetail());
   }
 }

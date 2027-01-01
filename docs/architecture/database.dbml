@@ -1332,6 +1332,12 @@ Table video_source {
   listed_at timestamptz [null]
   sort_requested_at timestamptz [null]
   availability_due_at timestamptz [null]
+  topic_choice varchar(16) [not null, default: `'AUTOMATIC'`]
+  kind_choice varchar(16) [not null, default: `'AUTOMATIC'`]
+  sort_outcome varchar(20) [null]
+  sort_detail jsonb [null]
+  sorted_at timestamptz [null]
+  sort_queued_at timestamptz [null]
   kind varchar(16) [null]
   topic varchar(32) [null]
   level varchar(2) [null]
@@ -1357,6 +1363,11 @@ INDEX ix_video_source_hidden: (visibility_changed_at DESC, id DESC) WHERE hidden
 INDEX ix_video_source_unsorted: (id) WHERE sort_requested_at IS NULL AND public_transcript_id IS NOT NULL
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/031-public-video-spoken-language.sql
 spoken_language is the base language subtag heard in the video (regions and scripts folded), reported by the sorting worker or taken from automatic captions; NULL is unknown: listed, in no language group. The public search ignores accents through the unaccent extension (032-public-video-search-unaccent.sql).
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/039-public-video-sort-outcome.sql
+sort_outcome, sort_detail and sorted_at are how the worker's last attempt ended; sort_queued_at is set while a sort request is out. topic_choice and kind_choice ADMIN keep automatic sorting off a value an admin set.
+CONSTRAINT ck_video_source_topic_choice CHECK (topic_choice IN ('AUTOMATIC', 'ADMIN'))
+CONSTRAINT ck_video_source_kind_choice CHECK (kind_choice IN ('AUTOMATIC', 'ADMIN'))
+CONSTRAINT ck_video_source_sort_outcome CHECK (sort_outcome IS NULL OR sort_outcome IN ('SORTED', 'GUESSED', 'NOT_SORTABLE', 'FAILED'))
 '''
 }
 

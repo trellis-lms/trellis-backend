@@ -263,3 +263,5 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/039-translation-provider-limit.sql
   - include:
       file: db/changelog/schema/learning-content/040-translation-google.sql
+  - include:
+      file: db/changelog/schema/learning-content/041-public-video-sort-outcome.sql
