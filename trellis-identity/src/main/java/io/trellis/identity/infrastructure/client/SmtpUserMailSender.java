@@ -30,6 +30,17 @@ public class SmtpUserMailSender implements IdentityMailDelivery {
   }
 
   @Override
+  public void sendEmailChangeVerification(
+      final String email, final String token, final Locale locale) {
+    send(
+        email,
+        IdentityMailContent.newEmail(
+            locale,
+            actionUri(properties.verifyEmailUri(), token),
+            properties.verifyEmailTokenTtl()));
+  }
+
+  @Override
   public void sendPasswordResetCode(String email, String displayName, String code, Locale locale) {
     send(
         email,

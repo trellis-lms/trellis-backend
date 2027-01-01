@@ -1,10 +1,14 @@
 # Personal data: map and requests for a copy or deletion
 
-Until there is a self-service screen, an administrator answers these requests by hand. This page is
-the map of what is held, the decisions, and the procedure. It is not legal advice.
+There is no self-service screen yet, so an administrator answers these requests: a deletion with
+**Delete account** on the Users screen, a copy by script. This page is the map of what is held, the
+decisions, and the procedure. It is not legal advice.
 
 Scripts: `build-logic/scripts/ops/personal-data/`. `PersonalDataErasureTest` runs them on a
-disposable database and fails when a table or a user column is missing from the [table map](#table-map).
+disposable database, deletes through the API as well, and fails when a table or a user column is
+missing from the [table map](#table-map). Each module does its part of a deletion in an
+`AccountDataEraser`, all in one transaction: a new table or user column is added there, to
+`erase-account.sql` and to the map.
 
 ## 1. What is held
 
@@ -14,7 +18,7 @@ disposable database and fails when a table or a user column is missing from the 
 | Password hash, Google or other provider subject and email | sign-in | until erased by hand | nobody (database only) |
 | Live sessions (token hashes) | stay signed in | purged within 15 min of expiry (refresh token: 30 days) | the person, administrators |
 | Sign-in history: time, IP address, browser | security | **for ever** | administrators |
-| Verification and reset token hashes | account mail | **for ever** (tokens stop working after 30 or 15 min) | database only |
+| Verification and reset token hashes (an address change also holds the new address) | account mail | **for ever** (tokens stop working after 30 or 15 min) | database only |
 | Account mail queue (encrypted address, name, code) | deliver mail | payload cleared when the job ends; row removed after 1 day | database only |
 | Audit and security events (account id, action; no name or address) | accountability | **for ever**; `TRELLIS_AUDIT_RETENTION` is only shown on screen, no job deletes | administrators |
 | Administrator actions with a typed reason | accountability | **for ever** | administrators |
@@ -65,7 +69,8 @@ No analytics or error-reporting service is in the code.
 
 ## 2. Decisions
 
-**OWNER** marks a choice the owner has to confirm. The scripts do the recommended default.
+**OWNER** marks a choice the owner has to confirm. The button and the scripts do the recommended
+default.
 
 | Question | Default | Reason |
 | --- | --- | --- |
@@ -109,9 +114,25 @@ Send it to the checked address only, then delete your file. Pictures are listed 
 download them from the bucket and attach them. A teacher's authored content is listed by title.
 Administrators' notes are left out (**OWNER**).
 
-Deletion, in this order:
+Deletion:
 
 1. Offer the copy first: after deletion it cannot be made.
+2. Where others may have written the person's name or address (a teacher, a student of many
+   classes), run the dry run of `erase-account.sql` below and read `still_mentions` **before**
+   deleting: the button does not list these, and afterwards the script can no longer find them.
+3. In the administration screen open the account and choose **Delete account** (permission
+   `user:delete`), then type the account's address to confirm. An account that never confirmed its
+   address, never signed in and owns nothing is removed with its row. Any other is anonymised by the
+   defaults of section 2, including closing a teacher's classes and rounds. The button refuses your
+   own account, the last active administrator, recovery and service accounts, and an account already
+   deleted. Nothing undoes it.
+4. Do steps 6 and 7 of the script procedure, and note the request reference in the register: the
+   button records who deleted which account, not the reference.
+
+By script, when the button cannot be used (it also needs a suspended account and refuses every
+administrator):
+
+1. Offer the copy first, as above.
 2. In the administration screen **suspend** the account. That ends every session. It refuses your
    own account, the last administrator and recovery accounts.
 3. Dry run, and read the account line, the counts and `still_mentions`:
@@ -143,7 +164,7 @@ psql "$DB_URL" -v email=person@example.test -v operator_id=1 -v request_ref=PD-2
 The browser they used keeps their name and address until they clear the site's data; say so.
 
 **Backups.** A restore brings erased data back. After any restore, before opening the application,
-go through the register: suspend each erased account again and run the script again; for guests the
+go through the register: delete each erased account again (button or script); for guests the
 restored rows are found by the guest ids in the register.
 
 **Answer**, in the person's language:

@@ -82,6 +82,30 @@ public class AccountAudit {
         userId.toString());
   }
 
+  public void nameChanged(final RequestContext ctx, final Long userId) {
+    recordAccount(ctx, IdentityAuditActions.USER_NAME_CHANGED, userId);
+  }
+
+  public void emailChangeRequested(final RequestContext ctx, final Long userId) {
+    recordAccount(ctx, IdentityAuditActions.USER_EMAIL_CHANGE_REQUESTED, userId);
+  }
+
+  /** The link sent to the new address was opened. */
+  public void emailChanged(final RequestContext ctx, final Long userId) {
+    recordAccount(ctx, IdentityAuditActions.USER_EMAIL_CHANGED, userId);
+  }
+
+  public void deleted(final RequestContext ctx, final Long userId, final boolean rowKept) {
+    recordAccount(
+        ctx,
+        rowKept ? IdentityAuditActions.USER_ANONYMISED : IdentityAuditActions.USER_DELETED,
+        userId);
+  }
+
+  private void recordAccount(final RequestContext ctx, final String action, final Long userId) {
+    record(ctx, action, IdentityAuditActions.USER_AGGREGATE_TYPE, userId.toString());
+  }
+
   public void signedIn(final RequestContext ctx, final IssuedSession session) {
     record(
         ctx.withActor(session.actor()),

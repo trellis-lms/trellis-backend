@@ -150,6 +150,9 @@
           "email": {
             "type": "string"
           },
+          "emailManagedExternally": {
+            "type": "boolean"
+          },
           "emailVerifiedAt": {
             "format": "date-time",
             "type": "string"
@@ -168,6 +171,15 @@
           },
           "lastSignInAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "protection": {
+            "enum": [
+              "SERVICE",
+              "RECOVERY",
+              "DELETED",
+              "LAST_ADMIN"
+            ],
             "type": "string"
           },
           "status": {
@@ -194,6 +206,7 @@
           "activeSessionCount",
           "createdAt",
           "displayName",
+          "emailManagedExternally",
           "emergencyAccount",
           "globalRoles",
           "id",
@@ -304,6 +317,15 @@
             "type": "string"
           },
           "id": {
+            "type": "string"
+          },
+          "protection": {
+            "enum": [
+              "SERVICE",
+              "RECOVERY",
+              "DELETED",
+              "LAST_ADMIN"
+            ],
             "type": "string"
           },
           "status": {
@@ -2752,6 +2774,21 @@
           "id",
           "kind",
           "total"
+        ],
+        "type": "object"
+      },
+      "DeletedUserView": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "DELETED",
+              "ANONYMISED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
         ],
         "type": "object"
       },
@@ -7969,6 +8006,7 @@
           "translation-provider-key:manage",
           "translation-provider-key:read",
           "translation-provider:manage",
+          "user:delete",
           "user:manage",
           "user:read",
           "user:set-password",
@@ -8616,7 +8654,9 @@
         "description": "Every code a Problem of this server can carry.",
         "enum": [
           "ACCESS_DENIED",
+          "ACCOUNT_DELETED",
           "ACCOUNT_PROTECTED",
+          "ACCOUNT_READ_ONLY",
           "ACTION_TOKEN_INVALID",
           "ASSESSMENT_INVALID_PRECONDITION",
           "ASSESSMENT_OWNER_REQUIRED",
@@ -8660,7 +8700,9 @@
           "COURSE_NOT_FOUND",
           "COURSE_VERSION_MISMATCH",
           "DEVICE_MONITOR_FILTER_INVALID",
+          "EMAIL_MANAGED_EXTERNALLY",
           "EMAIL_NOT_VERIFIED",
+          "EMAIL_TAKEN",
           "EXAM_ATTEMPT_DEVICE_MISMATCH",
           "EXAM_ATTEMPT_NOT_BOUND",
           "EXAM_DEVICE_IN_USE",
@@ -8796,6 +8838,7 @@
           "REVIEW_UNDO_REFUSED",
           "ROLE_GRANT_NOT_FOUND",
           "ROUTE_NOT_FOUND",
+          "SELF_DELETE",
           "SELF_PASSWORD_SET",
           "SELF_SUSPEND",
           "SERVER_OVERLOADED",
@@ -14517,6 +14560,24 @@
         ],
         "type": "object"
       },
+      "UpdateUserRequest": {
+        "properties": {
+          "displayName": {
+            "maxLength": 200,
+            "minLength": 0,
+            "pattern": "(?s).*\\S.*",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "minLength": 0,
+            "pattern": "(?s).*\\S.*",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateVideoLearnerSettingsRequest": {
         "properties": {
           "timeZone": {
@@ -15800,8 +15861,8 @@
       }
     },
     "/api/admin/users/{id}": {
-      "get": {
-        "operationId": "get_1",
+      "delete": {
+        "operationId": "delete",
         "parameters": [
           {
             "in": "path",
@@ -15813,6 +15874,94 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedUserView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "user-admin"
+        ]
+      },
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "user-admin"
+        ]
+      },
+      "patch": {
+        "operationId": "update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -25187,7 +25336,7 @@
         ]
       },
       "get": {
-        "operationId": "get",
+        "operationId": "get_1",
         "parameters": [
           {
             "in": "path",

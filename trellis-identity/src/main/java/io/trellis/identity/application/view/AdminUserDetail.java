@@ -12,6 +12,8 @@ import java.util.List;
  * @param activeSessionCount live sessions that can still refresh
  * @param globalRoles names of the unexpired roles granted at the global scope, sorted
  * @param emergencyAccount a recovery account, which administrators cannot act on
+ * @param protection why the account cannot be deleted, null when it can
+ * @param emailManagedExternally an identity provider owns the address, so it cannot be changed here
  */
 public record AdminUserDetail(
     Long id,
@@ -25,4 +27,6 @@ public record AdminUserDetail(
     Instant lastSignInAt,
     long activeSessionCount,
     List<String> globalRoles,
-    boolean emergencyAccount) {}
+    boolean emergencyAccount,
+    AccountProtection protection,
+    boolean emailManagedExternally) {}

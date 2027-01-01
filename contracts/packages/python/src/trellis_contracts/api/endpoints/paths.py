@@ -419,7 +419,7 @@ class PreviewPaths:
     """Paths of the ``preview`` operations."""
 
     START: Final = "/api/previews"
-    GET: Final = "/api/previews/{id}"
+    GET_1: Final = "/api/previews/{id}"
     END: Final = "/api/previews/{id}"
 
 
@@ -560,7 +560,9 @@ class UserAdminPaths:
     """Paths of the ``user-admin`` operations."""
 
     LIST_1: Final = "/api/admin/users"
-    GET_1: Final = "/api/admin/users/{id}"
+    GET: Final = "/api/admin/users/{id}"
+    DELETE: Final = "/api/admin/users/{id}"
+    UPDATE: Final = "/api/admin/users/{id}"
     SET_PASSWORD: Final = "/api/admin/users/{id}/password"
     RESTORE: Final = "/api/admin/users/{id}/restore"
     SESSIONS: Final = "/api/admin/users/{id}/sessions"

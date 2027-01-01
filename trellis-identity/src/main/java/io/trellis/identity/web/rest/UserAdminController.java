@@ -7,6 +7,7 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.common.http.HttpHeaderNames;
 import io.trellis.common.page.PageSize;
 import io.trellis.identity.api.security.IdentityRateLimitPolicies;
+import io.trellis.identity.application.usecase.useradmin.DeleteUserUseCase;
 import io.trellis.identity.application.usecase.useradmin.GetUserUseCase;
 import io.trellis.identity.application.usecase.useradmin.ListUserSessionsUseCase;
 import io.trellis.identity.application.usecase.useradmin.ListUsersQuery;
@@ -16,19 +17,24 @@ import io.trellis.identity.application.usecase.useradmin.RevokeUserSessionUseCas
 import io.trellis.identity.application.usecase.useradmin.RevokeUserSessionsUseCase;
 import io.trellis.identity.application.usecase.useradmin.SetUserPasswordUseCase;
 import io.trellis.identity.application.usecase.useradmin.SuspendUserUseCase;
+import io.trellis.identity.application.usecase.useradmin.UpdateUserUseCase;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
 import io.trellis.identity.web.rest.dto.useradmin.AdminUserDetailView;
 import io.trellis.identity.web.rest.dto.useradmin.AdminUserPage;
 import io.trellis.identity.web.rest.dto.useradmin.AdminUserSessionPage;
+import io.trellis.identity.web.rest.dto.useradmin.DeletedUserView;
 import io.trellis.identity.web.rest.dto.useradmin.RevokedSessionsView;
 import io.trellis.identity.web.rest.dto.useradmin.SetUserPasswordRequest;
+import io.trellis.identity.web.rest.dto.useradmin.UpdateUserRequest;
 import io.trellis.identity.web.rest.dto.useradmin.UserAdminReasonRequest;
 import io.trellis.identity.web.rest.mapper.UserAdminResponseMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -51,6 +57,8 @@ class UserAdminController {
   private final RevokeUserSessionUseCase revokeUserSession;
   private final RevokeUserSessionsUseCase revokeUserSessions;
   private final SetUserPasswordUseCase setUserPassword;
+  private final UpdateUserUseCase updateUser;
+  private final DeleteUserUseCase deleteUser;
 
   @GetMapping
   AdminUserPage list(
@@ -105,6 +113,22 @@ class UserAdminController {
       @RequestParam(required = false) final String after) {
     return UserAdminResponseMapper.toAdminUserSessionPage(
         listUserSessions.execute(ctx, id, after, first));
+  }
+
+  @PatchMapping("/{id}")
+  @RateLimited(policy = IdentityRateLimitPolicies.USER_ADMIN)
+  public AdminUserDetailView update(
+      final RequestContext ctx,
+      @PathVariable final long id,
+      @Valid @RequestBody final UpdateUserRequest request) {
+    return UserAdminResponseMapper.toAdminUserDetailView(
+        updateUser.execute(ctx, id, request.displayName(), request.email()));
+  }
+
+  @DeleteMapping("/{id}")
+  @RateLimited(policy = IdentityRateLimitPolicies.USER_ADMIN)
+  public DeletedUserView delete(final RequestContext ctx, @PathVariable final long id) {
+    return UserAdminResponseMapper.toDeletedUserView(deleteUser.execute(ctx, id));
   }
 
   @PostMapping("/{id}/suspend")

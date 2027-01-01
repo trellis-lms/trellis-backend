@@ -25,10 +25,10 @@ class PreviewResource:
         )
         return PreviewResponse.model_validate_json(response.content)
 
-    def get(self, id: int) -> PreviewResponse:
+    def get_1(self, id: int) -> PreviewResponse:
         """``GET /api/previews/{id}``."""
         response = self._http.request(
-            HttpMethod.GET, PreviewPaths.GET.format(id=quote(str(id), safe=""))
+            HttpMethod.GET, PreviewPaths.GET_1.format(id=quote(str(id), safe=""))
         )
         return PreviewResponse.model_validate_json(response.content)
 

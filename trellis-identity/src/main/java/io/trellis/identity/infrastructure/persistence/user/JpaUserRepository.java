@@ -121,10 +121,44 @@ public class JpaUserRepository implements UserRepository {
       final String tokenHash,
       final Instant expiresAt,
       final Instant createdAt) {
-    lockUser(userId);
-    actionTokens.consumeOutstanding(userId, type.name(), createdAt);
-    actionTokens.save(
-        UserEntities.toActionTokenEntity(userId, type, tokenHash, expiresAt, createdAt));
+    saveToken(UserEntities.toActionTokenEntity(userId, type, tokenHash, expiresAt, createdAt));
+  }
+
+  @Override
+  public void createEmailChangeToken(
+      final Long userId,
+      final String newEmail,
+      final String tokenHash,
+      final Instant expiresAt,
+      final Instant createdAt) {
+    final UserActionTokenEntity token =
+        UserEntities.toActionTokenEntity(
+            userId, UserActionType.VERIFY_EMAIL, tokenHash, expiresAt, createdAt);
+    token.setNewEmail(newEmail);
+    saveToken(token);
+  }
+
+  private void saveToken(final UserActionTokenEntity token) {
+    lockUser(token.getUserId());
+    actionTokens.consumeOutstanding(
+        token.getUserId(), token.getTokenType().name(), token.getCreatedAt());
+    actionTokens.save(token);
+  }
+
+  @Override
+  public void changeEmail(final Long userId, final String email, final Instant changedAt) {
+    users.changeEmail(
+        userId, email, changedAt, UserStatus.ACTIVE.name(), UserStatus.PENDING_VERIFICATION.name());
+  }
+
+  @Override
+  public void anonymise(final Long userId, final String deletedName, final Instant changedAt) {
+    users.anonymise(userId, deletedName, UserStatus.DISABLED.name(), changedAt);
+  }
+
+  @Override
+  public void delete(final Long userId) {
+    users.deleteRow(userId);
   }
 
   @Override
@@ -184,7 +218,10 @@ public class JpaUserRepository implements UserRepository {
 
   private Optional<UserActionToken> toActionToken(final UserActionTokenEntity token) {
     return userById(token.getUserId())
-        .map(user -> new UserActionToken(token.getId(), user, token.getTokenType()));
+        .map(
+            user ->
+                new UserActionToken(
+                    token.getId(), user, token.getTokenType(), token.getNewEmail()));
   }
 
   private UserEntity lockUser(final Long id) {

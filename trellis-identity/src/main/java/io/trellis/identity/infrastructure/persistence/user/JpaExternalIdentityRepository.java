@@ -8,6 +8,7 @@ import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserStatus;
 import io.trellis.identity.domain.user.UserType;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,11 @@ public class JpaExternalIdentityRepository implements ExternalIdentityRepository
     return users
         .findByExternalIdentity(issuer, kind.name(), externalId)
         .map(UserEntities::toDomain);
+  }
+
+  @Override
+  public List<String> emails(final Long userId) {
+    return identities.findEmailsByUserId(userId);
   }
 
   @Override

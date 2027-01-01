@@ -26,15 +26,24 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @SqlResultSetMapping(
+    name = UserEntity.WITH_ADMINISTRATOR_FLAG,
+    entities = @EntityResult(entityClass = UserEntity.class),
+    columns = @ColumnResult(name = "only_administrator", type = Boolean.class))
+@SqlResultSetMapping(
     name = UserEntity.WITH_SECURITY_SUMMARY,
     entities = @EntityResult(entityClass = UserEntity.class),
     columns = {
       @ColumnResult(name = "last_sign_in_at", type = Instant.class),
       @ColumnResult(name = "active_sessions", type = Long.class),
-      @ColumnResult(name = "role_names", type = String.class)
+      @ColumnResult(name = "role_names", type = String.class),
+      @ColumnResult(name = "external_identity", type = Boolean.class),
+      @ColumnResult(name = "only_administrator", type = Boolean.class)
     })
 public class UserEntity {
-  /** The user plus the three aggregates of the administrator's detail, from one statement. */
+  /** The user plus whether they are the only active administrator, for the directory's rows. */
+  public static final String WITH_ADMINISTRATOR_FLAG = "UserWithAdministratorFlag";
+
+  /** The user plus the aggregates of the administrator's detail, from one statement. */
   public static final String WITH_SECURITY_SUMMARY = "UserWithSecuritySummary";
 
   @Id

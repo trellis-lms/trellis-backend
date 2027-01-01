@@ -5,12 +5,16 @@ import io.trellis.identity.domain.user.NewUser;
 import io.trellis.identity.domain.user.User;
 import io.trellis.identity.domain.user.UserType;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 /** Persistence boundary for principals that sign in through an external identity provider. */
 public interface ExternalIdentityRepository {
   /** One indexed read; the whole cost of a repeat sign-in. */
   Optional<User> findUser(String issuer, UserType kind, String externalId);
+
+  /** The addresses the providers of this account reported. */
+  List<String> emails(Long userId);
 
   /**
    * The kind of external identity behind a user row, or empty for a native account. An external

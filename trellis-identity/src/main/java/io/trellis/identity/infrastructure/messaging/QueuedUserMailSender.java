@@ -33,6 +33,15 @@ public class QueuedUserMailSender implements UserMailSender {
   }
 
   @Override
+  public void sendEmailChangeVerification(
+      final String email, final String token, final Locale locale) {
+    enqueue(
+        new IdentityMail(
+            IdentityMailKind.VERIFY_NEW_EMAIL, email, null, token, locale.toLanguageTag()),
+        tokens.hash(token));
+  }
+
+  @Override
   public void sendPasswordResetCode(String email, String displayName, String code, Locale locale) {
     enqueue(
         new IdentityMail(

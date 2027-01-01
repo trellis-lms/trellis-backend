@@ -55,6 +55,10 @@ public class RestoreUserUseCase {
         userRepository
             .findAndLockUserById(userId)
             .orElseThrow(() -> new NotFoundException(IdentityMessages.USER_NOT_FOUND));
+    // Deleting is final: an anonymised row is disabled, but it is nobody's account any more.
+    if (user.isDeleted()) {
+      throw IdentityErrors.accountDeleted();
+    }
     if (user.status() != UserStatus.DISABLED) {
       throw IdentityErrors.userNotDisabled();
     }

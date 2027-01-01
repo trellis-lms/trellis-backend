@@ -106,6 +106,9 @@ public class IdentityMailWorker {
       case VERIFY_EMAIL ->
           identityMailDelivery.sendEmailVerification(mail.email(), mail.secret(), locale);
 
+      case VERIFY_NEW_EMAIL ->
+          identityMailDelivery.sendEmailChangeVerification(mail.email(), mail.secret(), locale);
+
       case RESET_PASSWORD ->
           identityMailDelivery.sendPasswordResetCode(
               mail.email(), mail.displayName(), mail.secret(), locale);

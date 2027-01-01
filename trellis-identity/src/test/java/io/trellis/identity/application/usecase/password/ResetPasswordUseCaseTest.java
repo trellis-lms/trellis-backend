@@ -84,7 +84,7 @@ class ResetPasswordUseCaseTest {
     val user = user(UserStatus.ACTIVE);
     val actionId = 1L;
     when(passwordResetCodes.lockActive(user.email(), "PW-1234-5678-9ABC", NOW))
-        .thenReturn(new UserActionToken(actionId, user, UserActionType.RESET_PASSWORD));
+        .thenReturn(new UserActionToken(actionId, user, UserActionType.RESET_PASSWORD, null));
     when(passwordHasher.hash("new-password")).thenReturn("new-password-hash");
 
     // When

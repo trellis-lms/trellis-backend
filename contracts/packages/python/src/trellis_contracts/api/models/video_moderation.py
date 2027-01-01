@@ -69,7 +69,7 @@ class KindChoice(StrEnum):
     ADMIN = "ADMIN"
 
 
-class Outcome9(StrEnum):
+class Outcome10(StrEnum):
     SORTED = "SORTED"
     GUESSED = "GUESSED"
     NOT_SORTABLE = "NOT_SORTABLE"
@@ -134,7 +134,7 @@ class VideoSortingView(BaseModel):
     detail: SortDetail | None = None
     is_sorting: Annotated[bool, Field(alias="isSorting")]
     kind_choice: Annotated[KindChoice, Field(alias="kindChoice")]
-    outcome: Outcome9 | None = None
+    outcome: Outcome10 | None = None
     sorted_at: Annotated[AwareDatetime | None, Field(alias="sortedAt")] = None
     topic_choice: Annotated[TopicChoice1, Field(alias="topicChoice")]
     video_id: Annotated[str, Field(alias="videoId")]

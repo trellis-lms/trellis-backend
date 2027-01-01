@@ -8,5 +8,7 @@ public enum IdentityMailKind {
   FINISH_SIGN_UP,
   ACCOUNT_EXISTS,
   ACCOUNT_EXISTS_GOOGLE,
-  PASSWORD_SET
+  PASSWORD_SET,
+  /** A verification link for the address an account is to move to. */
+  VERIFY_NEW_EMAIL
 }

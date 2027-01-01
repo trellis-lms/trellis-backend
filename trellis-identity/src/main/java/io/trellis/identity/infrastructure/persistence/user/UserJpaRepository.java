@@ -118,4 +118,46 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
       @Param("verifiedAt") Instant verifiedAt,
       @Param("activeStatus") String activeStatus,
       @Param("pendingStatus") String pendingStatus);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE users
+             SET email = :email,
+                 email_verified_at = :changedAt,
+                 status = CASE WHEN status = :pendingStatus THEN :activeStatus ELSE status END,
+                 updated_at = :changedAt
+           WHERE id = :userId
+          """,
+      nativeQuery = true)
+  int changeEmail(
+      @Param("userId") Long userId,
+      @Param("email") String email,
+      @Param("changedAt") Instant changedAt,
+      @Param("activeStatus") String activeStatus,
+      @Param("pendingStatus") String pendingStatus);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE users
+             SET email = NULL,
+                 display_name = :deletedName,
+                 status = :disabledStatus,
+                 email_verified_at = NULL,
+                 updated_at = :changedAt
+           WHERE id = :userId
+          """,
+      nativeQuery = true)
+  int anonymise(
+      @Param("userId") Long userId,
+      @Param("deletedName") String deletedName,
+      @Param("disabledStatus") String disabledStatus,
+      @Param("changedAt") Instant changedAt);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(value = "DELETE FROM users WHERE id = :userId", nativeQuery = true)
+  void deleteRow(@Param("userId") Long userId);
 }

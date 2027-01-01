@@ -6,6 +6,7 @@ import io.trellis.notification.api.dto.InboxTargetType;
 import io.trellis.notification.application.inbox.port.InboxItemRepository;
 import io.trellis.notification.application.inbox.port.InboxSignals;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,21 @@ public class InboxItemsDone implements InboxItems {
   private final InboxItemRepository inboxItemRepository;
   private final InboxSignals inboxSignals;
   private final Clock clock;
+
+  @Override
+  public void renameByKeys(
+      final InboxItemKind kind, final Collection<String> dedupeKeys, final String subject) {
+    inboxItemRepository.renameByKeys(kind, dedupeKeys, subject);
+  }
+
+  @Override
+  public void renameByTargets(
+      final InboxItemKind kind,
+      final InboxTargetType targetType,
+      final Collection<Long> targetIds,
+      final String subject) {
+    inboxItemRepository.renameByTargets(kind, targetType, targetIds, subject);
+  }
 
   @Override
   public void markRead(

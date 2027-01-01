@@ -85,7 +85,8 @@ class ActionTokensTest {
   void returnsLockedActiveAction() {
     // Given
     val action =
-        new UserActionToken(1L, user(UserStatus.PENDING_VERIFICATION), UserActionType.VERIFY_EMAIL);
+        new UserActionToken(
+            1L, user(UserStatus.PENDING_VERIFICATION), UserActionType.VERIFY_EMAIL, null);
     when(tokenCodec.isType("raw-action", TokenType.ACTION)).thenReturn(true);
     when(tokenCodec.hash("raw-action")).thenReturn("action-hash");
     when(userRepository.lockActiveActionToken("action-hash", UserActionType.VERIFY_EMAIL, NOW))

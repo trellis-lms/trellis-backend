@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PracticeSetPictures {
   /** {@code media_ref.owner_type} of a practice set. */
-  private static final String OWNER_TYPE = "PRACTICE_SET";
+  public static final String OWNER_TYPE = "PRACTICE_SET";
 
   private final MediaReferences mediaReferences;
 

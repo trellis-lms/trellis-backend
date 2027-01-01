@@ -5,6 +5,7 @@ import io.trellis.notification.api.dto.InboxTargetType;
 import io.trellis.notification.application.inbox.port.InboxItemRepository;
 import io.trellis.notification.domain.inbox.model.InboxDelivery;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Repository;
 class JpaInboxItemRepository implements InboxItemRepository {
 
   private final InboxItemJpaRepository inboxItems;
+  private final InboxErasureRepository erasure;
 
   @Override
   public List<Long> deliver(final InboxDelivery delivery, final Instant createdAt) {
@@ -53,5 +55,20 @@ class JpaInboxItemRepository implements InboxItemRepository {
   @Override
   public int markReadUntil(final Long recipientId, final Instant until, final Instant readAt) {
     return inboxItems.markReadUntil(recipientId, until, readAt);
+  }
+
+  @Override
+  public void renameByKeys(
+      final InboxItemKind kind, final Collection<String> dedupeKeys, final String subject) {
+    erasure.renameByKeys(kind.name(), dedupeKeys, subject);
+  }
+
+  @Override
+  public void renameByTargets(
+      final InboxItemKind kind,
+      final InboxTargetType targetType,
+      final Collection<Long> targetIds,
+      final String subject) {
+    erasure.renameByTargets(kind.name(), targetType.name(), targetIds, subject);
   }
 }
