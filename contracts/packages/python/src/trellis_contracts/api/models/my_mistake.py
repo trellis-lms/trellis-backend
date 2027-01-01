@@ -45,7 +45,7 @@ class MistakeAnswerView(BaseModel):
     text: str | None = None
 
 
-class Source5(StrEnum):
+class Source6(StrEnum):
     EXAM = "EXAM"
     VIDEO = "VIDEO"
     OWN_SET = "OWN_SET"
@@ -62,7 +62,7 @@ class MistakeOriginView(BaseModel):
     key: str
     note: str
     set_id: Annotated[str | None, Field(alias="setId")] = None
-    source: Source5
+    source: Source6
     title: str
 
 
@@ -102,7 +102,7 @@ class MistakeView(BaseModel):
     question_id: Annotated[str | None, Field(alias="questionId")] = None
     sentence: MistakeSentenceView | None = None
     set_id: Annotated[str | None, Field(alias="setId")] = None
-    source: Source5
+    source: Source6
     state: State9
 
 
@@ -122,7 +122,7 @@ class RetryMistakeRequest(BaseModel):
     text: Annotated[str | None, Field(max_length=2000, min_length=0)] = None
 
 
-class Source8(StrEnum):
+class Source9(StrEnum):
     EXAM = "EXAM"
     VIDEO = "VIDEO"
     OWN_SET = "OWN_SET"
@@ -135,7 +135,7 @@ class SourceCountView(BaseModel):
     )
     fixed: int
     open: int
-    source: Source8
+    source: Source9
 
 
 class MistakeOriginPageView(BaseModel):

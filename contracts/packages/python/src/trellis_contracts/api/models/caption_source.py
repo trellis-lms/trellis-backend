@@ -45,6 +45,16 @@ class CaptionChangeView(BaseModel):
     source: Source | None = None
 
 
+class CaptionPeriodTotalsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    calls: int
+    cost_micros: Annotated[int, Field(alias="costMicros")]
+    successes: int
+
+
 class CaptionProviderKeyView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -105,6 +115,16 @@ class CaptionSourceItem(BaseModel):
     source: Source
 
 
+class CaptionSourcePeriodsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    last30_days: Annotated[CaptionPeriodTotalsView, Field(alias="last30Days")]
+    last7_days: Annotated[CaptionPeriodTotalsView, Field(alias="last7Days")]
+    source: Source
+
+
 class CaptionSourceView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -125,8 +145,10 @@ class CaptionSourcesView(BaseModel):
     )
     daily_requests_per_user: Annotated[int, Field(alias="dailyRequestsPerUser")]
     keys: list[CaptionProviderKeyView]
+    periods: list[CaptionSourcePeriodsView]
     sources: list[CaptionSourceView]
     today: list[CaptionSourceActivityView]
+    today_resets_at: Annotated[AwareDatetime, Field(alias="todayResetsAt")]
     version: int
 
 

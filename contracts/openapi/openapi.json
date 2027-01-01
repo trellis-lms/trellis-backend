@@ -1454,6 +1454,28 @@
         ],
         "type": "object"
       },
+      "CaptionPeriodTotalsView": {
+        "properties": {
+          "calls": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "costMicros": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "successes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "costMicros",
+          "successes"
+        ],
+        "type": "object"
+      },
       "CaptionPolicyView": {
         "properties": {
           "changedAt": {
@@ -1646,6 +1668,33 @@
         ],
         "type": "object"
       },
+      "CaptionSourcePeriodsView": {
+        "properties": {
+          "last30Days": {
+            "$ref": "#/components/schemas/CaptionPeriodTotalsView"
+          },
+          "last7Days": {
+            "$ref": "#/components/schemas/CaptionPeriodTotalsView"
+          },
+          "source": {
+            "enum": [
+              "YOUTUBE",
+              "DAMI",
+              "SUPADATA",
+              "STREAMERS",
+              "DEAPI",
+              "AVAILABILITY"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "last30Days",
+          "last7Days",
+          "source"
+        ],
+        "type": "object"
+      },
       "CaptionSourceView": {
         "properties": {
           "available": {
@@ -1697,6 +1746,12 @@
             },
             "type": "array"
           },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionSourcePeriodsView"
+            },
+            "type": "array"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/CaptionSourceView"
@@ -1709,6 +1764,10 @@
             },
             "type": "array"
           },
+          "todayResetsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "version": {
             "format": "int64",
             "type": "integer"
@@ -1717,8 +1776,10 @@
         "required": [
           "dailyRequestsPerUser",
           "keys",
+          "periods",
           "sources",
           "today",
+          "todayResetsAt",
           "version"
         ],
         "type": "object"

@@ -131,7 +131,7 @@ Base path `/api/video-caption-sources`.
 
 | Method and path | Caller | Permission |
 | --- | --- | --- |
-| `GET /` : policy, today's figures, key states | admin | `caption-source:manage` |
+| `GET /` : policy, the current UTC day's figures and when it ends, per-source sums of the last 7 and 30 UTC days, key states | admin | `caption-source:manage` |
 | `PUT /` with `If-Match` : the whole ordered list; a stale version is 409 | admin | `caption-source:manage` |
 | `GET /usage?days=7` or `30` : per provider and UTC day, today included | admin | `caption-source:manage` |
 | `GET /changes?first&after` : keyset page | admin | `caption-source:manage` |

@@ -783,6 +783,63 @@ class CaptionSourceApiTest {
   }
 
   @Test
+  void thePeriodsCountTheLastSevenAndThirtyUtcDaysUpToTodayOnly() throws Exception {
+    // Given: a call on each side of both period edges, on days no other test reaches.
+    val admin = admin();
+    val today = LocalDate.of(2100, 3, 31);
+    recordDay("STREAMERS", today.plusDays(1), 64);
+    recordDay("STREAMERS", today, 1);
+    recordDay("STREAMERS", today.minusDays(6), 2);
+    recordDay("STREAMERS", today.minusDays(7), 4);
+    recordDay("STREAMERS", today.minusDays(29), 8);
+    recordDay("STREAMERS", today.minusDays(30), 16);
+
+    // When: read in the last minute of that UTC day.
+    clock.set(today.atTime(23, 59).toInstant(ZoneOffset.UTC));
+    final JsonNode view;
+    try {
+      view = read(admin);
+    } finally {
+      clock.set(Instant.now());
+    }
+
+    // Then
+    assertEquals("2100-04-01T00:00:00Z", view.path("todayResetsAt").asString());
+    val streamers = ofSource(view.path("periods"), "STREAMERS");
+    assertEquals(3, streamers.path("last7Days").path("calls").asInt());
+    assertEquals(3, streamers.path("last7Days").path("successes").asInt());
+    assertEquals(300, streamers.path("last7Days").path("costMicros").asLong());
+    assertEquals(15, streamers.path("last30Days").path("calls").asInt());
+    assertEquals(15, streamers.path("last30Days").path("successes").asInt());
+    assertEquals(1_500, streamers.path("last30Days").path("costMicros").asLong());
+    assertEquals(1, ofSource(view.path("today"), "STREAMERS").path("calls").asInt());
+    val unused = ofSource(view.path("periods"), "DEAPI");
+    assertEquals(0, unused.path("last30Days").path("calls").asInt());
+  }
+
+  // Past days cannot be written through the reservation route without moving the clock per row.
+  private void recordDay(final String source, final LocalDate day, final int calls) {
+    jdbc.sql(
+            """
+            INSERT INTO caption_source_usage
+                   (source, usage_day, calls, settled, successes, cost_micros)
+            VALUES (:source, :day, :calls, :calls, :calls, :calls * 100)
+            """)
+        .param("source", source)
+        .param("day", day)
+        .param("calls", calls)
+        .update();
+  }
+
+  private static JsonNode ofSource(final JsonNode items, final String source) {
+    return items
+        .valueStream()
+        .filter(item -> item.path("source").asString().equals(source))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  @Test
   void theAvailabilityCheckSpendsUnderItsOwnCapAndOnlyTheSortingWorkerMay() throws Exception {
     // Given
     val sorter = serviceJwt(UUID.randomUUID().toString(), "video-sort-worker");

@@ -4,6 +4,7 @@ import io.trellis.learningcontent.api.dto.CaptionCallOutcome;
 import io.trellis.learningcontent.api.dto.CaptionSource;
 import io.trellis.learningcontent.application.video.port.CaptionAccountUsageRecord;
 import io.trellis.learningcontent.application.video.port.CaptionReservationRecord;
+import io.trellis.learningcontent.application.video.port.CaptionSourceTotalsRecord;
 import io.trellis.learningcontent.application.video.port.CaptionUsageRecord;
 import io.trellis.learningcontent.application.video.port.CaptionUsageRepository;
 import java.time.Instant;
@@ -70,6 +71,14 @@ class JpaCaptionUsageRepository implements CaptionUsageRepository {
   public List<CaptionUsageRecord> between(final LocalDate from, final LocalDate to) {
     return usage.findBetween(from, to).stream()
         .map(CaptionSourceEntityMapper::toCaptionUsageRecord)
+        .toList();
+  }
+
+  @Override
+  public List<CaptionSourceTotalsRecord> totals(
+      final LocalDate from, final LocalDate recentFrom, final LocalDate to) {
+    return usage.sumPerSource(from, recentFrom, to).stream()
+        .map(CaptionSourceEntityMapper::toCaptionSourceTotalsRecord)
         .toList();
   }
 
