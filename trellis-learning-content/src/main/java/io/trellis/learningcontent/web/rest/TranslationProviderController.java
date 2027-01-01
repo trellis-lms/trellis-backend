@@ -8,26 +8,38 @@ import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
 import io.trellis.learningcontent.application.video.support.PolicyChangesRequest;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.GetTranslationProvidersUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ListTranslationProviderChangesUseCase;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.PreviewTranslationCommand;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.PreviewTranslationUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ReadTranslationProviderKeysUseCase;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.ReleaseTranslationCharactersUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.RemoveTranslationKeyUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ReportTranslationKeyAnsweredUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ReportTranslationKeyLimitedUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ReportTranslationKeyRefusedUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.ReportTranslationTokensUseCase;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.ReserveTranslationCharactersUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationKeyCommand;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationKeyUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationProvidersUseCase;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.SettleTranslationCharactersUseCase;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.TestTranslationProviderCommand;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.TestTranslationProviderUseCase;
+import io.trellis.learningcontent.application.video.view.TranslationBookingClosedView;
+import io.trellis.learningcontent.application.video.view.TranslationPreviewView;
 import io.trellis.learningcontent.application.video.view.TranslationProviderTestView;
 import io.trellis.learningcontent.application.video.view.TranslationProvidersView;
+import io.trellis.learningcontent.application.video.view.TranslationReservationView;
 import io.trellis.learningcontent.application.video.view.WorkerTranslationProviderView;
+import io.trellis.learningcontent.web.rest.dto.translationprovider.PreviewTranslationRequest;
+import io.trellis.learningcontent.web.rest.dto.translationprovider.ReleaseTranslationCharactersRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.ReportTranslationKeyAnsweredRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.ReportTranslationKeyLimitedRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.ReportTranslationKeyRefusedRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.ReportTranslationTokensRequest;
+import io.trellis.learningcontent.web.rest.dto.translationprovider.ReserveTranslationCharactersRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.SaveTranslationKeyRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.SaveTranslationProvidersRequest;
+import io.trellis.learningcontent.web.rest.dto.translationprovider.SettleTranslationCharactersRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.TestTranslationProviderRequest;
 import io.trellis.learningcontent.web.rest.dto.translationprovider.TranslationProviderChangePage;
 import io.trellis.learningcontent.web.rest.mapper.TranslationProviderResponseMapper;
@@ -51,8 +63,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The AI services that translate subtitles. Admin routes manage them; {@code /worker}, {@code
- * /rejected-keys}, {@code /limited-keys}, {@code /answering-keys} and {@code /token-usage} are the
- * translation worker's. The ETag is the version of the whole policy.
+ * /rejected-keys}, {@code /limited-keys}, {@code /answering-keys}, {@code /token-usage} and the
+ * {@code /character-*} routes are the translation worker's. The ETag is the version of the whole
+ * policy.
  */
 @RestController
 @RequestMapping("/api/translation-providers")
@@ -69,6 +82,10 @@ class TranslationProviderController {
   private final ReportTranslationKeyLimitedUseCase reportLimited;
   private final ReportTranslationKeyAnsweredUseCase reportAnswered;
   private final ReportTranslationTokensUseCase reportTokens;
+  private final ReserveTranslationCharactersUseCase reserveCharacters;
+  private final SettleTranslationCharactersUseCase settleCharacters;
+  private final ReleaseTranslationCharactersUseCase releaseCharacters;
+  private final PreviewTranslationUseCase previewTranslation;
 
   @GetMapping
   public ResponseEntity<TranslationProvidersView> getTranslationProviders(
@@ -122,6 +139,23 @@ class TranslationProviderController {
     return testProvider.execute(ctx, new TestTranslationProviderCommand(provider, request.model()));
   }
 
+  /** Limited like a test: every press is a call to a provider. */
+  @PostMapping("/{provider}/preview")
+  @RateLimited(policy = VideoRateLimitPolicies.TRANSLATION_TEST)
+  public TranslationPreviewView previewTranslation(
+      final RequestContext ctx,
+      @PathVariable final TranslationAiProvider provider,
+      @Valid @RequestBody final PreviewTranslationRequest request) {
+    return previewTranslation.execute(
+        ctx,
+        new PreviewTranslationCommand(
+            provider,
+            request.model(),
+            request.sourceLanguage(),
+            request.targetLanguage(),
+            request.text()));
+  }
+
   /** The worker's read; no cache may keep a key. */
   @GetMapping("/worker")
   public ResponseEntity<List<WorkerTranslationProviderView>> readTranslationProviderKeys(
@@ -158,6 +192,27 @@ class TranslationProviderController {
       final RequestContext ctx, @Valid @RequestBody final ReportTranslationTokensRequest request) {
     reportTokens.execute(ctx, request.toCommand());
     return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/character-reservations")
+  public TranslationReservationView reserveTranslationCharacters(
+      final RequestContext ctx,
+      @Valid @RequestBody final ReserveTranslationCharactersRequest request) {
+    return reserveCharacters.execute(ctx, request.key(), request.provider(), request.characters());
+  }
+
+  @PostMapping("/character-settlements")
+  public TranslationBookingClosedView settleTranslationCharacters(
+      final RequestContext ctx,
+      @Valid @RequestBody final SettleTranslationCharactersRequest request) {
+    return settleCharacters.execute(ctx, request.key(), request.characters());
+  }
+
+  @PostMapping("/character-releases")
+  public TranslationBookingClosedView releaseTranslationCharacters(
+      final RequestContext ctx,
+      @Valid @RequestBody final ReleaseTranslationCharactersRequest request) {
+    return releaseCharacters.execute(ctx, request.key());
   }
 
   private static ResponseEntity<TranslationProvidersView> withETag(

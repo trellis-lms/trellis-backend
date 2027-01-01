@@ -7,6 +7,8 @@ public enum TranslationProviderChangeKind {
   MOVED,
   MODEL,
   LIMITS,
+  CHARACTER_LIMIT,
+  ROUTING,
   KEY_SAVED,
   KEY_REMOVED
 }

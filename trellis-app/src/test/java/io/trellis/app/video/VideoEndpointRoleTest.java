@@ -52,6 +52,19 @@ class VideoEndpointRoleTest {
             Map.of("provider", "GEMINI", "revision", "1", "limit", "RATE_LIMIT")),
         Arguments.of(
             "PUT", PROVIDERS + "/answering-keys", Map.of("provider", "GEMINI", "revision", "1")),
+        Arguments.of(
+            "POST",
+            PROVIDERS + "/character-reservations",
+            Map.of("key", "booking-0001", "provider", "GOOGLE_TRANSLATE", "characters", 1)),
+        Arguments.of(
+            "POST",
+            PROVIDERS + "/character-settlements",
+            Map.of("key", "booking-0001", "characters", 1)),
+        Arguments.of("POST", PROVIDERS + "/character-releases", Map.of("key", "booking-0001")),
+        Arguments.of(
+            "POST",
+            PROVIDERS + "/GOOGLE_TRANSLATE/preview",
+            Map.of("sourceLanguage", "en", "targetLanguage", "vi", "text", "the tide")),
         Arguments.of("GET", "/api/admin/videos/hidden", null));
   }
 
@@ -77,7 +90,8 @@ class VideoEndpointRoleTest {
         path.endsWith("/result")
             || path.endsWith("/policy")
             || path.endsWith("keys")
-            || path.endsWith("/worker");
+            || path.endsWith("/worker")
+            || path.contains("/character-");
     val outsider =
         workerRoute
             ? jwt(id(), RoleFixtures.ADMINISTRATOR_ROLE)

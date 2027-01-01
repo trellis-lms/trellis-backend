@@ -33,6 +33,7 @@ import io.trellis.learningcontent.application.video.usecase.recording.RecordTran
 import io.trellis.learningcontent.application.video.usecase.requesting.RequestVideoTranscriptCommand;
 import io.trellis.learningcontent.application.video.usecase.translating.RequestServerTranslationCommand;
 import io.trellis.learningcontent.application.video.usecase.translating.SaveTranscriptTranslationCommand;
+import io.trellis.learningcontent.application.video.usecase.translationprovider.PreviewTranslationCommand;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationKeyCommand;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.SaveTranslationProvidersCommand;
 import io.trellis.learningcontent.application.video.usecase.translationprovider.TestTranslationProviderCommand;
@@ -184,6 +185,12 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<SaveTranslationKeyCommand> saveTranslationKeyValidationPipeline(
       final List<CommandValidator<SaveTranslationKeyCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<PreviewTranslationCommand> previewTranslationValidationPipeline(
+      final List<CommandValidator<PreviewTranslationCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 

@@ -1,7 +1,11 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.api.dto.OnDeviceRoute;
+import io.trellis.learningcontent.api.dto.OtherBrowserRoute;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -35,4 +39,15 @@ public class TranslationProviderPolicyEntity {
 
   @Column(name = "max_transcript_chars", nullable = false)
   private int maxTranscriptChars;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "on_device_route", nullable = false, length = 24)
+  private OnDeviceRoute onDeviceRoute;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "other_browser_route", nullable = false, length = 8)
+  private OtherBrowserRoute otherBrowserRoute;
+
+  @Column(name = "share_browser_translations", nullable = false)
+  private boolean shareBrowserTranslations;
 }

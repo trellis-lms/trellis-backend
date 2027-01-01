@@ -10,6 +10,7 @@ public final class VideoLimits {
   public static final int MAX_DAILY_TRANSLATION_REQUESTS_PER_USER = 10_000;
   public static final int MAX_DAILY_TRANSLATION_REQUESTS_TOTAL = 100_000;
   public static final int MAX_TRANSLATED_TRANSCRIPT_CHARS = 1_000_000;
+  public static final long MAX_MONTHLY_TRANSLATION_CHARACTERS = 100_000_000L;
 
   public static final long MAX_TIMELINE_MS = 24L * 60 * 60 * 1000;
   public static final int MAX_TITLE = 500;

@@ -35,6 +35,22 @@ public interface TranslationProviderPolicyJpaRepository
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
       value =
+          """
+          UPDATE translation_provider_policy
+             SET on_device_route = :onDevice,
+                 other_browser_route = :otherBrowsers,
+                 share_browser_translations = :share
+           WHERE id = 1
+          """,
+      nativeQuery = true)
+  int setRouting(
+      @Param("onDevice") String onDevice,
+      @Param("otherBrowsers") String otherBrowsers,
+      @Param("share") boolean share);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
           "UPDATE translation_provider_policy SET updated_at = :at, updated_by = :by WHERE id = 1",
       nativeQuery = true)
   int touch(@Param("at") Instant at, @Param("by") Long by);

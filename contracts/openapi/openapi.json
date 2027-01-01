@@ -591,12 +591,16 @@
           },
           "mailAvailable": {
             "type": "boolean"
+          },
+          "translation": {
+            "$ref": "#/components/schemas/TranslationRouting"
           }
         },
         "required": [
           "authMethods",
           "featureFlags",
-          "mailAvailable"
+          "mailAvailable",
+          "translation"
         ],
         "type": "object"
       },
@@ -8156,6 +8160,36 @@
         ],
         "type": "object"
       },
+      "PreviewTranslationRequest": {
+        "properties": {
+          "model": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "sourceLanguage": {
+            "maxLength": 35,
+            "minLength": 0,
+            "type": "string"
+          },
+          "targetLanguage": {
+            "maxLength": 35,
+            "minLength": 0,
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceLanguage",
+          "targetLanguage",
+          "text"
+        ],
+        "type": "object"
+      },
       "Problem": {
         "description": "RFC 7807 problem details plus Trellis extensions",
         "properties": {
@@ -8434,6 +8468,8 @@
           "VIDEO_TRANSLATION_NOT_FOUND",
           "VIDEO_TRANSLATION_PLATFORM_LIMIT",
           "VIDEO_TRANSLATION_REQUEST_NOT_FOUND",
+          "VIDEO_TRANSLATION_SERVER_OFF",
+          "VIDEO_TRANSLATION_SHARING_OFF",
           "VIDEO_TRANSLATION_TOO_LONG"
         ],
         "type": "string"
@@ -9947,6 +9983,17 @@
         ],
         "type": "object"
       },
+      "ReleaseTranslationCharactersRequest": {
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
       "RemindVideoAssignmentRequest": {
         "properties": {
           "studentIds": {
@@ -10003,7 +10050,8 @@
             "enum": [
               "GEMINI",
               "ANTHROPIC",
-              "OPENAI"
+              "OPENAI",
+              "GOOGLE_TRANSLATE"
             ],
             "type": "string"
           },
@@ -10032,7 +10080,8 @@
             "enum": [
               "GEMINI",
               "ANTHROPIC",
-              "OPENAI"
+              "OPENAI",
+              "GOOGLE_TRANSLATE"
             ],
             "type": "string"
           },
@@ -10054,7 +10103,8 @@
             "enum": [
               "GEMINI",
               "ANTHROPIC",
-              "OPENAI"
+              "OPENAI",
+              "GOOGLE_TRANSLATE"
             ],
             "type": "string"
           },
@@ -10083,7 +10133,8 @@
             "enum": [
               "GEMINI",
               "ANTHROPIC",
-              "OPENAI"
+              "OPENAI",
+              "GOOGLE_TRANSLATE"
             ],
             "type": "string"
           }
@@ -10154,6 +10205,34 @@
         "required": [
           "costMicros",
           "key"
+        ],
+        "type": "object"
+      },
+      "ReserveTranslationCharactersRequest": {
+        "properties": {
+          "characters": {
+            "format": "int64",
+            "maximum": 30000,
+            "type": "integer"
+          },
+          "key": {
+            "pattern": "[A-Za-z0-9-]{8,64}",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "GEMINI",
+              "ANTHROPIC",
+              "OPENAI",
+              "GOOGLE_TRANSLATE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "characters",
+          "key",
+          "provider"
         ],
         "type": "object"
       },
@@ -12198,6 +12277,9 @@
             "maxItems": 20,
             "minItems": 0,
             "type": "array"
+          },
+          "routing": {
+            "$ref": "#/components/schemas/TranslationRouting"
           }
         },
         "required": [
@@ -12691,6 +12773,23 @@
           "costMicros",
           "durationMs",
           "outcome"
+        ],
+        "type": "object"
+      },
+      "SettleTranslationCharactersRequest": {
+        "properties": {
+          "characters": {
+            "format": "int64",
+            "maximum": 30000,
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "characters",
+          "key"
         ],
         "type": "object"
       },
@@ -13285,6 +13384,54 @@
         ],
         "type": "object"
       },
+      "TranslationBookingClosedView": {
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "applied"
+        ],
+        "type": "object"
+      },
+      "TranslationPreviewView": {
+        "properties": {
+          "characters": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "millis": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "OK",
+              "KEY_REFUSED",
+              "QUOTA_EXHAUSTED",
+              "MODEL_UNKNOWN",
+              "UNREACHABLE",
+              "FAILED",
+              "CAP_REACHED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "characters",
+          "lines",
+          "millis",
+          "outcome"
+        ],
+        "type": "object"
+      },
       "TranslationProviderChangePage": {
         "properties": {
           "hasNext": {
@@ -13341,6 +13488,8 @@
               "MOVED",
               "MODEL",
               "LIMITS",
+              "CHARACTER_LIMIT",
+              "ROUTING",
               "KEY_SAVED",
               "KEY_REMOVED"
             ],
@@ -13350,7 +13499,8 @@
             "enum": [
               "GEMINI",
               "ANTHROPIC",
-              "OPENAI"
+              "OPENAI",
+              "GOOGLE_TRANSLATE"
             ],
             "type": "string"
           }
@@ -13368,11 +13518,16 @@
           "model": {
             "type": "string"
           },
+          "monthlyCharLimit": {
+            "format": "int64",
+            "type": "integer"
+          },
           "provider": {
             "enum": [
               "GEMINI",
               "ANTHROPIC",
-              "OPENAI"
+              "OPENAI",
+              "GOOGLE_TRANSLATE"
             ],
             "type": "string"
           }
@@ -13393,7 +13548,8 @@
               "QUOTA_EXHAUSTED",
               "MODEL_UNKNOWN",
               "UNREACHABLE",
-              "FAILED"
+              "FAILED",
+              "CAP_REACHED"
             ],
             "type": "string"
           }
@@ -13405,6 +13561,17 @@
       },
       "TranslationProviderView": {
         "properties": {
+          "capReached": {
+            "type": "boolean"
+          },
+          "charactersReserved": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "charactersThisMonth": {
+            "format": "int64",
+            "type": "integer"
+          },
           "defaultModel": {
             "type": "string"
           },
@@ -13433,6 +13600,10 @@
           "model": {
             "type": "string"
           },
+          "monthlyCharLimit": {
+            "format": "int64",
+            "type": "integer"
+          },
           "outputTokensToday": {
             "format": "int64",
             "type": "integer"
@@ -13441,7 +13612,8 @@
             "enum": [
               "GEMINI",
               "ANTHROPIC",
-              "OPENAI"
+              "OPENAI",
+              "GOOGLE_TRANSLATE"
             ],
             "type": "string"
           },
@@ -13457,6 +13629,9 @@
           }
         },
         "required": [
+          "capReached",
+          "charactersReserved",
+          "charactersThisMonth",
           "defaultModel",
           "enabled",
           "inputTokensToday",
@@ -13494,6 +13669,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "routing": {
+            "$ref": "#/components/schemas/TranslationRouting"
+          },
           "version": {
             "format": "int64",
             "type": "integer"
@@ -13506,6 +13684,7 @@
           "maxTranscriptChars",
           "providers",
           "requestsToday",
+          "routing",
           "version"
         ],
         "type": "object"
@@ -13543,6 +13722,45 @@
           "status",
           "targetLanguage",
           "transcriptId"
+        ],
+        "type": "object"
+      },
+      "TranslationReservationView": {
+        "properties": {
+          "granted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "granted"
+        ],
+        "type": "object"
+      },
+      "TranslationRouting": {
+        "properties": {
+          "onDevice": {
+            "enum": [
+              "ON_DEVICE_THEN_SERVER",
+              "ON_DEVICE_ONLY",
+              "SERVER_ONLY"
+            ],
+            "type": "string"
+          },
+          "otherBrowsers": {
+            "enum": [
+              "SERVER",
+              "OFF"
+            ],
+            "type": "string"
+          },
+          "shareBrowserTranslations": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "onDevice",
+          "otherBrowsers",
+          "shareBrowserTranslations"
         ],
         "type": "object"
       },
@@ -14443,7 +14661,8 @@
             "enum": [
               "GEMINI",
               "ANTHROPIC",
-              "OPENAI"
+              "OPENAI",
+              "GOOGLE_TRANSLATE"
             ],
             "type": "string"
           },
@@ -26183,6 +26402,126 @@
         ]
       }
     },
+    "/api/translation-providers/character-releases": {
+      "post": {
+        "operationId": "releaseTranslationCharacters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseTranslationCharactersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationBookingClosedView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "translation-provider"
+        ]
+      }
+    },
+    "/api/translation-providers/character-reservations": {
+      "post": {
+        "operationId": "reserveTranslationCharacters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveTranslationCharactersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationReservationView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "translation-provider"
+        ]
+      }
+    },
+    "/api/translation-providers/character-settlements": {
+      "post": {
+        "operationId": "settleTranslationCharacters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleTranslationCharactersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationBookingClosedView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "translation-provider"
+        ]
+      }
+    },
     "/api/translation-providers/limited-keys": {
       "put": {
         "operationId": "reportTranslationKeyLimited",
@@ -26327,7 +26666,8 @@
               "enum": [
                 "GEMINI",
                 "ANTHROPIC",
-                "OPENAI"
+                "OPENAI",
+                "GOOGLE_TRANSLATE"
               ],
               "type": "string"
             }
@@ -26370,7 +26710,8 @@
               "enum": [
                 "GEMINI",
                 "ANTHROPIC",
-                "OPENAI"
+                "OPENAI",
+                "GOOGLE_TRANSLATE"
               ],
               "type": "string"
             }
@@ -26413,6 +26754,62 @@
         ]
       }
     },
+    "/api/translation-providers/{provider}/preview": {
+      "post": {
+        "operationId": "previewTranslation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "enum": [
+                "GEMINI",
+                "ANTHROPIC",
+                "OPENAI",
+                "GOOGLE_TRANSLATE"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewTranslationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationPreviewView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "translation-provider"
+        ]
+      }
+    },
     "/api/translation-providers/{provider}/test": {
       "post": {
         "operationId": "testTranslationProvider",
@@ -26425,7 +26822,8 @@
               "enum": [
                 "GEMINI",
                 "ANTHROPIC",
-                "OPENAI"
+                "OPENAI",
+                "GOOGLE_TRANSLATE"
               ],
               "type": "string"
             }

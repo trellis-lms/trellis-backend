@@ -1493,11 +1493,15 @@ Table translation_provider_policy {
   daily_requests_per_user integer [not null]
   daily_requests_total integer [not null]
   max_transcript_chars integer [not null]
+  on_device_route varchar(24) [not null, default: 'ON_DEVICE_THEN_SERVER']
+  other_browser_route varchar(8) [not null, default: 'SERVER']
+  share_browser_translations boolean [not null, default: true]
   Note: '''
-Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql, 040-translation-google.sql
 Singleton row: the version that guards the AI translation screen and the limits on what providers are asked.
 CONSTRAINT ck_translation_provider_policy_singleton CHECK (id = 1)
 CONSTRAINT ck_translation_provider_policy_limits: no limit is negative
+CONSTRAINT ck_translation_provider_policy_routes: on_device_route and other_browser_route are known routes
 '''
 }
 
@@ -1507,13 +1511,15 @@ Table translation_provider_setting {
   position integer [not null]
   enabled boolean [not null]
   model varchar(100) [not null]
+  monthly_char_limit bigint [null]
   indexes {
     (provider) [unique, name: 'uq_translation_provider_setting_provider']
     (position) [unique, name: 'uq_translation_provider_setting_position']
   }
   Note: '''
-Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
-One AI provider: its place in the order of use (checked at commit), its switch and model.
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql, 040-translation-google.sql
+One translation provider: its place in the order of use (checked at commit), its switch and model.
+monthly_char_limit is set for a provider billed by the character (ck_translation_provider_setting_char_limit: not negative).
 '''
 }
 
@@ -1531,7 +1537,7 @@ Table translation_provider_change {
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql
 Who changed what; the rows of one save share a change set.
-CONSTRAINT ck_translation_provider_change_subject CHECK ((kind = 'LIMITS') = (provider IS NULL))
+CONSTRAINT ck_translation_provider_change_subject CHECK ((kind IN ('LIMITS', 'ROUTING')) = (provider IS NULL))
 '''
 }
 
@@ -1554,6 +1560,43 @@ Table translation_provider_key {
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/037-translation-provider.sql, 039-translation-provider-limit.sql
 An AI provider key, sealed like caption_provider_key. Replacing it inserts a new row, whose id is the key's revision.
 limit_kind and limited_at are both null or both set (ck_translation_provider_key_limit).
+'''
+}
+
+Table translation_provider_character_usage {
+  id bigint [pk, not null, default: `nextval('translation_provider_character_usage_id_seq')`]
+  provider varchar(16) [not null]
+  usage_month date [not null]
+  used bigint [not null]
+  reserved bigint [not null]
+  refused_limit bigint [null]
+  indexes {
+    (provider, usage_month) [unique, name: 'uq_translation_provider_character_usage']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/040-translation-google.sql
+Characters of one billing month (calendar month in America/Los_Angeles; usage_month is its first day):
+used were sent or may have been, reserved are booked for requests not yet told about.
+refused_limit is the limit a booking was last refused at.
+CONSTRAINT ck_translation_provider_character_usage CHECK (used >= 0 AND reserved >= 0)
+'''
+}
+
+Table translation_provider_character_reservation {
+  id bigint [pk, not null, default: `nextval('translation_provider_character_reservation_id_seq')`]
+  idempotency_key varchar(64) [not null]
+  provider varchar(16) [not null]
+  usage_month date [not null]
+  characters bigint [not null]
+  state varchar(8) [not null]
+  reserved_at timestamptz [not null]
+  indexes {
+    (idempotency_key) [unique, name: 'uq_translation_provider_character_reservation']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/040-translation-google.sql
+One request's booking. It leaves RESERVED once, for SETTLED (spent) or RELEASED (never sent).
+CONSTRAINT ck_translation_provider_character_reservation CHECK (characters > 0 AND state is known)
 '''
 }
 
@@ -2446,6 +2489,8 @@ TableGroup learning_content {
   translation_provider_change
   translation_provider_key
   translation_provider_token_usage
+  translation_provider_character_usage
+  translation_provider_character_reservation
   video_translation_request_usage
   video_translation_platform_usage
   review_card

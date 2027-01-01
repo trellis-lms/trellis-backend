@@ -15,6 +15,7 @@ import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.mapper.TranslationRequestMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
+import io.trellis.learningcontent.application.video.port.TranslationProviderRepository;
 import io.trellis.learningcontent.application.video.port.TranslationRequestRepository;
 import io.trellis.learningcontent.application.video.support.TranslationBudget;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
@@ -55,6 +56,7 @@ public class RequestServerTranslationUseCase {
   private final TranslationRequestRepository requestRepository;
   private final ValidationPipeline<RequestServerTranslationCommand> validationPipeline;
   private final WorkerRequestRetryPolicy retryPolicy;
+  private final TranslationProviderRepository providerRepository;
   private final TranslationBudget budget;
   private final OutboxWriter outboxWriter;
   private final Clock clock;
@@ -84,6 +86,10 @@ public class RequestServerTranslationUseCase {
         translationRepository.find(transcript.id(), target);
     if (stored.filter(TranscriptTranslation::isServerMade).isPresent()) {
       return TranslationRequestMapper.toTranslationRequestView(transcript.id(), target.value());
+    }
+
+    if (!providerRepository.routing().allowsServer()) {
+      throw VideoErrors.translationServerOff();
     }
 
     final Instant now = clock.instant();

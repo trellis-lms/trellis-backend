@@ -12,6 +12,7 @@ import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.mapper.TranscriptMapper;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
+import io.trellis.learningcontent.application.video.port.TranslationProviderRepository;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
 import io.trellis.learningcontent.application.video.view.TranslationView;
@@ -42,6 +43,7 @@ public class SaveTranscriptTranslationUseCase {
   private final VideoLearners learners;
   private final VideoTranscriptLoader transcriptLoader;
   private final TranscriptTranslationRepository translationRepository;
+  private final TranslationProviderRepository providerRepository;
   private final ValidationPipeline<SaveTranscriptTranslationCommand> validationPipeline;
   private final Clock clock;
 
@@ -52,6 +54,9 @@ public class SaveTranscriptTranslationUseCase {
   public TranslationView execute(
       final RequestContext ctx, final String id, final SaveTranscriptTranslationCommand command) {
     validationPipeline.validate(ctx, command);
+    if (!providerRepository.routing().shareBrowserTranslations()) {
+      throw VideoErrors.translationSharingOff();
+    }
 
     final VideoTranscript transcript = transcriptLoader.load(id);
     if (!transcript.isReady()) {

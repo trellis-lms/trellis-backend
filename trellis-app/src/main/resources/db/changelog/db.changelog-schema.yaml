@@ -261,3 +261,5 @@ databaseChangeLog:
   # Translation providers again: files added after the consolidated order above go last.
   - include:
       file: db/changelog/schema/learning-content/039-translation-provider-limit.sql
+  - include:
+      file: db/changelog/schema/learning-content/040-translation-google.sql
