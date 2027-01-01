@@ -21,7 +21,8 @@ public interface TranslationProviderSettingJpaRepository
           UPDATE translation_provider_setting
              SET position = :position,
                  enabled = :enabled,
-                 model = :model
+                 model = :model,
+                 monthly_char_limit = :monthlyCharLimit
            WHERE provider = :provider
           """,
       nativeQuery = true)
@@ -29,5 +30,6 @@ public interface TranslationProviderSettingJpaRepository
       @Param("provider") String provider,
       @Param("position") int position,
       @Param("enabled") boolean enabled,
-      @Param("model") String model);
+      @Param("model") String model,
+      @Param("monthlyCharLimit") Long monthlyCharLimit);
 }

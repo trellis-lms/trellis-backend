@@ -30,6 +30,8 @@ public class SaveTranslationProvidersValidator
         "every provider must be listed once");
     command.settings().forEach(setting -> TranslationModelName.check(setting.model(), violations));
 
+    command.settings().forEach(setting -> checkCharacterLimit(setting, violations));
+
     within(
         command.dailyRequestsPerUser(),
         VideoLimits.MAX_DAILY_TRANSLATION_REQUESTS_PER_USER,
@@ -45,6 +47,19 @@ public class SaveTranslationProvidersValidator
         VideoLimits.MAX_TRANSLATED_TRANSCRIPT_CHARS,
         "maxTranscriptChars",
         violations);
+  }
+
+  private static void checkCharacterLimit(
+      final TranslationProviderSetting setting, final Violations violations) {
+    final Long limit = setting.monthlyCharLimit();
+    violations.check(
+        limit == null
+            || (setting.provider().meteredByCharacter()
+                && limit >= 0
+                && limit <= VideoLimits.MAX_MONTHLY_TRANSLATION_CHARACTERS),
+        "monthlyCharLimit",
+        VideoValidationCodes.OUT_OF_RANGE,
+        "monthlyCharLimit is out of range");
   }
 
   private static void within(

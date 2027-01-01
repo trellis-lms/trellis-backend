@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Keeps the key's refused flag in step with what a test just found. */
+/** Keeps what is noted about the key in step with what a test just found. */
 @Service
 @RequiredArgsConstructor
 public class RecordTranslationProviderTestUseCase {
@@ -42,6 +42,7 @@ public class RecordTranslationProviderTestUseCase {
       providerKeys.markRejected(provider, revision, now);
     } else if (outcome == TranslationProviderTestOutcome.OK) {
       providerKeys.clearRejected(provider, revision);
+      providerKeys.clearLimit(provider, revision);
     }
     auditRecorder.record(
         new AuditEntry(

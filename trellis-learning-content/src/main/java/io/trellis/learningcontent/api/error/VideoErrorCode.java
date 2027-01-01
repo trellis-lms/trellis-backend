@@ -36,6 +36,12 @@ public enum VideoErrorCode implements ErrorCode {
   /** The platform has queued as many translations today as it may. */
   VIDEO_TRANSLATION_PLATFORM_LIMIT(
       ErrorCategory.RATE_LIMITED, "Daily limit of translations of this platform reached"),
+  /** No route of the translation policy lets a browser ask the server. */
+  VIDEO_TRANSLATION_SERVER_OFF(
+      ErrorCategory.FORBIDDEN, "Translation by the server is switched off"),
+  /** The translation policy keeps browser translations to their own browser. */
+  VIDEO_TRANSLATION_SHARING_OFF(
+      ErrorCategory.FORBIDDEN, "Sharing browser translations is switched off"),
   /** The transcript is longer than what is sent to a translation provider. */
   VIDEO_TRANSLATION_TOO_LONG(
       ErrorCategory.UNPROCESSABLE_ENTITY, "Video transcript is too long to translate"),

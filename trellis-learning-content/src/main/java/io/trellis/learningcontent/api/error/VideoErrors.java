@@ -65,6 +65,18 @@ public final class VideoErrors {
         null);
   }
 
+  public static TrellisException translationServerOff() {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_TRANSLATION_SERVER_OFF,
+        LearningContentMessages.VIDEO_TRANSLATION_SERVER_OFF);
+  }
+
+  public static TrellisException translationSharingOff() {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_TRANSLATION_SHARING_OFF,
+        LearningContentMessages.VIDEO_TRANSLATION_SHARING_OFF);
+  }
+
   public static TrellisException translationTooLong(final int maxCharacters) {
     return new TrellisException(
         VideoErrorCode.VIDEO_TRANSLATION_TOO_LONG,

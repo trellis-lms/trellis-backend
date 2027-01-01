@@ -7,5 +7,7 @@ public enum TranslationProviderTestOutcome {
   QUOTA_EXHAUSTED,
   MODEL_UNKNOWN,
   UNREACHABLE,
-  FAILED
+  FAILED,
+  /** Nothing was sent: this month's character limit would be passed. */
+  CAP_REACHED
 }

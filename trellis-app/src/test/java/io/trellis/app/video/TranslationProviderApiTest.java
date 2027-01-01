@@ -61,17 +61,24 @@ class TranslationProviderApiTest {
   void leaveNothingBehind() {
     jdbc.sql("DELETE FROM translation_provider_key").update();
     jdbc.sql("DELETE FROM translation_provider_token_usage").update();
+    jdbc.sql("DELETE FROM translation_provider_character_reservation").update();
+    jdbc.sql("DELETE FROM translation_provider_character_usage").update();
     jdbc.sql("DELETE FROM video_translation_request_usage").update();
     jdbc.sql("DELETE FROM video_translation_platform_usage").update();
     jdbc.sql(
             "UPDATE translation_provider_policy SET daily_requests_per_user = 10,"
-                + " daily_requests_total = 200, max_transcript_chars = 60000")
+                + " daily_requests_total = 200, max_transcript_chars = 60000,"
+                + " on_device_route = 'ON_DEVICE_THEN_SERVER', other_browser_route = 'SERVER',"
+                + " share_browser_translations = TRUE")
         .update();
     jdbc.sql(
             "UPDATE translation_provider_setting SET enabled = TRUE,"
-                + " position = CASE provider WHEN 'GEMINI' THEN 1 WHEN 'ANTHROPIC' THEN 2 ELSE 3 END,"
+                + " position = CASE provider WHEN 'GEMINI' THEN 1 WHEN 'ANTHROPIC' THEN 2"
+                + " WHEN 'OPENAI' THEN 3 ELSE 4 END,"
+                + " monthly_char_limit = CASE provider WHEN 'GOOGLE_TRANSLATE' THEN 490000 END,"
                 + " model = CASE provider WHEN 'GEMINI' THEN 'gemini-3.5-flash-lite'"
-                + " WHEN 'ANTHROPIC' THEN 'claude-haiku-5-5' ELSE 'gpt-6-luna' END")
+                + " WHEN 'ANTHROPIC' THEN 'claude-haiku-5-5' WHEN 'OPENAI' THEN 'gpt-6-luna'"
+                + " ELSE 'nmt' END")
         .update();
   }
 
@@ -140,11 +147,12 @@ class TranslationProviderApiTest {
     saveKey(admin, "GEMINI", secret());
     saveKey(admin, "ANTHROPIC", secret());
     saveKey(admin, "OPENAI", secret());
+    saveKey(admin, "GOOGLE_TRANSLATE", secret());
     val opened = read(admin);
     val items = items(opened);
     Collections.reverse(items);
-    items.get(1).put("enabled", false);
-    items.get(0).put("model", "gpt-other");
+    items.get(2).put("enabled", false);
+    items.get(1).put("model", "gpt-other");
 
     // When
     val saved = save(admin, opened.path("version").asLong(), items, Map.of());
@@ -157,9 +165,9 @@ class TranslationProviderApiTest {
     val problem = body(stale, HttpStatus.CONFLICT);
     assertEquals("TRANSLATION_PROVIDER_CONFLICT", problem.path("code").asString());
     assertEquals(
-        List.of("OPENAI", "GEMINI"),
+        List.of("GOOGLE_TRANSLATE", "OPENAI", "GEMINI"),
         worker.valueStream().map(item -> item.path("provider").asString()).toList());
-    assertEquals("gpt-other", worker.get(0).path("model").asString());
+    assertEquals("gpt-other", worker.get(1).path("model").asString());
     assertEquals("External user", history.path("items").get(0).path("author").asString());
   }
 
@@ -226,6 +234,59 @@ class TranslationProviderApiTest {
     assertTrue(refused);
     assertEquals(0, whileRefused.size());
     assertFalse(provider(read(admin), "ANTHROPIC").path("rejected").asBoolean());
+  }
+
+  @Test
+  void aKeyAtItsLimitIsShownAndStillUsedUntilItAnswersAgain() throws Exception {
+    // Given
+    val admin = admin();
+    saveKey(admin, "GEMINI", secret());
+    val revision =
+        body(send("GET", PROVIDERS + "/worker", worker(), null), HttpStatus.OK)
+            .get(0)
+            .path("revision")
+            .asString();
+    val about = Map.of("provider", "GEMINI", "revision", revision);
+
+    // When
+    val byAdmin = report(admin, "/limited-keys", limited(revision, "RATE_LIMIT"));
+    report(worker(), "/limited-keys", limited(revision, "NO_CREDIT"));
+    val shown = provider(read(admin), "GEMINI");
+    val used = body(send("GET", PROVIDERS + "/worker", worker(), null), HttpStatus.OK);
+    clock.advance(Duration.ofMinutes(1));
+    report(worker(), "/limited-keys", limited(revision, "OVERLOADED"));
+    val latest = provider(read(admin), "GEMINI");
+    report(worker(), "/answering-keys", about);
+    val afterAnswer = provider(read(admin), "GEMINI");
+
+    // Then
+    assertEquals(HttpStatus.FORBIDDEN.value(), byAdmin.statusCode());
+    assertEquals("NO_CREDIT", shown.path("limit").asString());
+    assertEquals(NOON.toString(), shown.path("limitedAt").asString());
+    assertTrue(used.get(0).path("limited").asBoolean());
+    assertEquals("OVERLOADED", latest.path("limit").asString());
+    assertEquals(NOON.plusSeconds(60).toString(), latest.path("limitedAt").asString());
+    assertTrue(afterAnswer.path("limit").isNull() || afterAnswer.path("limit").isMissingNode());
+  }
+
+  @Test
+  void aPassedTestClearsTheLimit() throws Exception {
+    // Given
+    val admin = admin();
+    saveKey(admin, "GEMINI", secret());
+    val revision =
+        body(send("GET", PROVIDERS + "/worker", worker(), null), HttpStatus.OK)
+            .get(0)
+            .path("revision")
+            .asString();
+    report(worker(), "/limited-keys", limited(revision, "RATE_LIMIT"));
+
+    // When
+    test(admin, "GEMINI");
+
+    // Then
+    val worker = body(send("GET", PROVIDERS + "/worker", worker(), null), HttpStatus.OK);
+    assertFalse(worker.get(0).path("limited").asBoolean());
   }
 
   @Test
@@ -455,6 +516,319 @@ class TranslationProviderApiTest {
     assertEquals(60, provider(screen, "ANTHROPIC").path("outputTokensToday").asInt());
   }
 
+  @Test
+  void twentyBookingsAtOnceTakeExactlyTheRoomThereIs() throws Exception {
+    // Given: room for three of 300.
+    val admin = admin();
+    saveKey(admin, "GOOGLE_TRANSLATE", secret());
+    characterLimit(admin, 1_000);
+    val calls = new ArrayList<Callable<Boolean>>();
+    for (int job = 0; job < 20; job++) {
+      calls.add(() -> reserve(UUID.randomUUID().toString(), 300));
+    }
+
+    // When
+    final List<Boolean> granted = together(calls);
+
+    // Then
+    assertEquals(3, Collections.frequency(granted, true));
+    val google = provider(read(admin), "GOOGLE_TRANSLATE");
+    assertEquals(900, google.path("charactersReserved").asInt());
+    assertEquals(0, google.path("charactersThisMonth").asInt());
+    assertTrue(google.path("capReached").asBoolean());
+  }
+
+  @Test
+  void aRepeatedKeyIsBookedSettledAndReleasedOnlyOnce() throws Exception {
+    // Given
+    val admin = admin();
+    saveKey(admin, "GOOGLE_TRANSLATE", secret());
+    val first = UUID.randomUUID().toString();
+    val second = UUID.randomUUID().toString();
+    val calls = new ArrayList<Callable<Boolean>>();
+    for (int copy = 0; copy < 8; copy++) {
+      calls.add(() -> reserve(first, 100));
+    }
+
+    // When
+    final List<Boolean> granted = together(calls);
+    reserve(second, 50);
+    val settled = settle(first, 90);
+    val settledAgain = settle(first, 90);
+    val freed = release(second);
+    val freedAgain = release(second);
+    val google = provider(read(admin), "GOOGLE_TRANSLATE");
+
+    // Then
+    assertEquals(Collections.nCopies(8, true), granted);
+    assertTrue(settled);
+    assertFalse(settledAgain);
+    assertTrue(freed);
+    assertFalse(freedAgain);
+    assertEquals(90, google.path("charactersThisMonth").asInt());
+    assertEquals(0, google.path("charactersReserved").asInt());
+  }
+
+  @Test
+  void aSettledBookingCannotBeReleased() throws Exception {
+    // Given: a request that got no answer is settled as spent.
+    val admin = admin();
+    saveKey(admin, "GOOGLE_TRANSLATE", secret());
+    val key = UUID.randomUUID().toString();
+    reserve(key, 100);
+    settle(key, 100);
+
+    // When
+    val freed = release(key);
+
+    // Then
+    assertFalse(freed);
+    assertEquals(
+        100, provider(read(admin), "GOOGLE_TRANSLATE").path("charactersThisMonth").asInt());
+  }
+
+  @Test
+  void aLimitLoweredBelowWhatIsSpentRefusesEveryBooking() throws Exception {
+    // Given
+    val admin = admin();
+    saveKey(admin, "GOOGLE_TRANSLATE", secret());
+    val key = UUID.randomUUID().toString();
+    reserve(key, 400);
+    settle(key, 400);
+
+    // When
+    characterLimit(admin, 100);
+    val granted = reserve(UUID.randomUUID().toString(), 1);
+    val google = provider(read(admin), "GOOGLE_TRANSLATE");
+
+    // Then
+    assertFalse(granted);
+    assertEquals(400, google.path("charactersThisMonth").asInt());
+    assertEquals(0, google.path("charactersReserved").asInt());
+    assertTrue(google.path("capReached").asBoolean());
+    assertEquals(List.of(), workersProviders());
+  }
+
+  @Test
+  void theMonthIsTheProvidersBillingMonthInPacificTime() throws Exception {
+    // Given: used up on 31 March.
+    val admin = admin();
+    saveKey(admin, "GOOGLE_TRANSLATE", secret());
+    characterLimit(admin, 100);
+    clock.set(Instant.parse("2030-03-31T20:00:00Z"));
+    reserve(UUID.randomUUID().toString(), 100);
+
+    // When: April by UTC is still March in Los Angeles.
+    clock.set(Instant.parse("2030-04-01T06:59:00Z"));
+    val stillMarch = reserve(UUID.randomUUID().toString(), 100);
+    clock.set(Instant.parse("2030-04-01T07:00:00Z"));
+    val april = reserve(UUID.randomUUID().toString(), 100);
+
+    // Then
+    assertFalse(stillMarch);
+    assertTrue(april);
+  }
+
+  @Test
+  void aBookingOfNothingOrOfMoreThanOneRequestHoldsIsRefused() throws Exception {
+    // When
+    val nothing = reservation(UUID.randomUUID().toString(), 0);
+    val tooMany = reservation(UUID.randomUUID().toString(), 30_001);
+
+    // Then
+    body(nothing, HttpStatus.BAD_REQUEST);
+    body(tooMany, HttpStatus.BAD_REQUEST);
+  }
+
+  @Test
+  void aCharacterLimitIsKeptOnlyOnAProviderBilledByTheCharacterAndIsLogged() throws Exception {
+    // Given
+    val admin = admin();
+    val opened = read(admin);
+    val items = items(opened);
+    items.get(0).put("monthlyCharLimit", 10);
+
+    // When
+    val refused = save(admin, opened.path("version").asLong(), items, Map.of());
+    characterLimit(admin, 1_000);
+    val history = body(send("GET", PROVIDERS + "/changes?first=1", admin, null), HttpStatus.OK);
+
+    // Then
+    body(refused, HttpStatus.BAD_REQUEST);
+    assertEquals(
+        "CHARACTER_LIMIT",
+        history.path("items").get(0).path("changes").get(0).path("kind").asString());
+  }
+
+  @Test
+  void aTrialTranslationCountsItsCharactersAndStoresNothing() throws Exception {
+    // Given
+    val admin = admin();
+    val secret = secret();
+    saveKey(admin, "GOOGLE_TRANSLATE", secret);
+    val storedBefore = storedTranslations();
+    provider.answer(
+        200,
+        "{\"data\":{\"translations\":[{\"translatedText\":\"b\u1ebfn c\u1ea3ng\"},"
+            + "{\"translatedText\":\"thu\u1ef7 tri\u1ec1u\"}]}}");
+
+    // When
+    val tried = body(preview(admin, "the harbour\n\nthe tide"), HttpStatus.OK);
+    characterLimit(admin, 20);
+    provider.answer(200, "{}");
+    val overLimit = body(preview(admin, "the harbour"), HttpStatus.OK);
+
+    // Then
+    assertEquals("OK", tried.path("outcome").asString());
+    assertEquals(2, tried.path("lines").size());
+    assertEquals(19, tried.path("characters").asInt());
+    assertEquals("CAP_REACHED", overLimit.path("outcome").asString());
+    assertEquals(0, provider.calls().size());
+    assertEquals(19, provider(read(admin), "GOOGLE_TRANSLATE").path("charactersThisMonth").asInt());
+    assertEquals(storedBefore, storedTranslations());
+  }
+
+  @Test
+  void aTrialTheProviderRefusedStillCounts() throws Exception {
+    // Given: the request reached Google, which is the only thing that is known about its bill.
+    val admin = admin();
+    saveKey(admin, "GOOGLE_TRANSLATE", secret());
+    provider.answer(403, "{\"error\":{\"errors\":[{\"reason\":\"userRateLimitExceeded\"}]}}");
+
+    // When
+    val tried = body(preview(admin, "the harbour"), HttpStatus.OK);
+
+    // Then
+    assertEquals("QUOTA_EXHAUSTED", tried.path("outcome").asString());
+    assertEquals(11, provider(read(admin), "GOOGLE_TRANSLATE").path("charactersThisMonth").asInt());
+    assertEquals("/language/translate/v2", provider.calls().get(0).path());
+  }
+
+  @Test
+  void theServerIsRefusedOnlyWhenNoRouteAllowsIt() throws Exception {
+    // Given
+    val admin = admin();
+    saveKey(admin, "GEMINI", secret());
+
+    // When
+    route(admin, "ON_DEVICE_ONLY", "SERVER", true);
+    val forOtherBrowsers = ask(learner(), readyTranscript());
+    route(admin, "ON_DEVICE_ONLY", "OFF", true);
+    val nobody = ask(learner(), readyTranscript());
+    route(admin, "SERVER_ONLY", "OFF", true);
+    val forServerOnly = ask(learner(), readyTranscript());
+    val publicConfig = body(send("GET", "/api/app-config", null, null), HttpStatus.OK);
+    val history = body(send("GET", PROVIDERS + "/changes?first=1", admin, null), HttpStatus.OK);
+
+    // Then
+    body(forOtherBrowsers, HttpStatus.ACCEPTED);
+    assertEquals(
+        "VIDEO_TRANSLATION_SERVER_OFF", body(nobody, HttpStatus.FORBIDDEN).path("code").asString());
+    body(forServerOnly, HttpStatus.ACCEPTED);
+    assertEquals("SERVER_ONLY", publicConfig.path("translation").path("onDevice").asString());
+    assertEquals("OFF", publicConfig.path("translation").path("otherBrowsers").asString());
+    assertEquals(
+        "ROUTING", history.path("items").get(0).path("changes").get(0).path("kind").asString());
+  }
+
+  @Test
+  void aBrowsersTranslationIsKeptOnlyWhileSharingIsOn() throws Exception {
+    // Given
+    val admin = admin();
+    val id = readyTranscript();
+    val browsers =
+        Map.of("engine", "BROWSER_ON_DEVICE", "segments", segments("bến cảng", "thủy triều"));
+    val path = TRANSCRIPTS + "/" + id + "/translations/" + TARGET;
+
+    // When
+    route(admin, "ON_DEVICE_THEN_SERVER", "SERVER", false);
+    val refused = send("PUT", path, learner(), browsers);
+    route(admin, "ON_DEVICE_THEN_SERVER", "SERVER", true);
+    val kept = send("PUT", path, learner(), browsers);
+
+    // Then
+    assertEquals(
+        "VIDEO_TRANSLATION_SHARING_OFF",
+        body(refused, HttpStatus.FORBIDDEN).path("code").asString());
+    body(kept, HttpStatus.OK);
+  }
+
+  private int storedTranslations() {
+    return jdbc.sql("SELECT count(*) FROM video_transcript_translation")
+        .query(Integer.class)
+        .single();
+  }
+
+  private void route(
+      final String token, final String onDevice, final String others, final boolean share)
+      throws Exception {
+    limit(
+        token,
+        Map.of(
+            "routing",
+            Map.of(
+                "onDevice", onDevice,
+                "otherBrowsers", others,
+                "shareBrowserTranslations", share)));
+  }
+
+  private void characterLimit(final String token, final long limit) throws Exception {
+    val opened = read(token);
+    val items = items(opened);
+    items.stream()
+        .filter(item -> item.get("provider").equals("GOOGLE_TRANSLATE"))
+        .forEach(item -> item.put("monthlyCharLimit", limit));
+    body(save(token, opened.path("version").asLong(), items, Map.of()), HttpStatus.OK);
+  }
+
+  private HttpResponse<String> reservation(final String key, final int characters)
+      throws Exception {
+    return send(
+        "POST",
+        PROVIDERS + "/character-reservations",
+        worker(),
+        Map.of("key", key, "provider", "GOOGLE_TRANSLATE", "characters", characters));
+  }
+
+  private boolean reserve(final String key, final int characters) throws Exception {
+    return body(reservation(key, characters), HttpStatus.OK).path("granted").asBoolean();
+  }
+
+  private boolean settle(final String key, final int characters) throws Exception {
+    return body(
+            send(
+                "POST",
+                PROVIDERS + "/character-settlements",
+                worker(),
+                Map.of("key", key, "characters", characters)),
+            HttpStatus.OK)
+        .path("applied")
+        .asBoolean();
+  }
+
+  private boolean release(final String key) throws Exception {
+    return body(
+            send("POST", PROVIDERS + "/character-releases", worker(), Map.of("key", key)),
+            HttpStatus.OK)
+        .path("applied")
+        .asBoolean();
+  }
+
+  private HttpResponse<String> preview(final String token, final String text) throws Exception {
+    return send(
+        "POST",
+        PROVIDERS + "/GOOGLE_TRANSLATE/preview",
+        token,
+        Map.of("sourceLanguage", "en", "targetLanguage", TARGET, "text", text));
+  }
+
+  private List<String> workersProviders() throws Exception {
+    return body(send("GET", PROVIDERS + "/worker", worker(), null), HttpStatus.OK)
+        .valueStream()
+        .map(item -> item.path("provider").asString())
+        .toList();
+  }
+
   private <T> List<T> together(final List<Callable<T>> calls) throws Exception {
     try (val executor = Executors.newFixedThreadPool(calls.size())) {
       val results = new ArrayList<T>();
@@ -550,6 +924,15 @@ class TranslationProviderApiTest {
     return send("PUT", PROVIDERS + "/" + name + "/key", token, Map.of("key", key));
   }
 
+  private HttpResponse<String> report(
+      final String token, final String path, final Map<String, String> about) throws Exception {
+    return send("PUT", PROVIDERS + path, token, about);
+  }
+
+  private static Map<String, String> limited(final String revision, final String limit) {
+    return Map.of("provider", "GEMINI", "revision", revision, "limit", limit);
+  }
+
   private HttpResponse<String> test(final String token, final String name) throws Exception {
     return send("POST", PROVIDERS + "/" + name + "/test", token, Map.of());
   }
@@ -584,6 +967,10 @@ class TranslationProviderApiTest {
               item.put("provider", node.path("provider").asString());
               item.put("enabled", node.path("enabled").asBoolean());
               item.put("model", node.path("model").asString());
+              if (!node.path("monthlyCharLimit").isNull()
+                  && !node.path("monthlyCharLimit").isMissingNode()) {
+                item.put("monthlyCharLimit", node.path("monthlyCharLimit").asLong());
+              }
               items.add(item);
             });
     return items;

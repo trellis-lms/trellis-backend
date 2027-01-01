@@ -3,6 +3,8 @@ package io.trellis.learningcontent.application.video.support;
 import io.trellis.identity.api.UserDisplayNames;
 import io.trellis.learningcontent.api.dto.TranslationAiProvider;
 import io.trellis.learningcontent.application.video.mapper.TranslationProviderMapper;
+import io.trellis.learningcontent.application.video.port.TranslationCharacterRecord;
+import io.trellis.learningcontent.application.video.port.TranslationCharacterRepository;
 import io.trellis.learningcontent.application.video.port.TranslationProviderKeyRecord;
 import io.trellis.learningcontent.application.video.port.TranslationProviderKeyRepository;
 import io.trellis.learningcontent.application.video.port.TranslationProviderRepository;
@@ -28,6 +30,7 @@ public class TranslationProvidersReader {
   private final TranslationProviderKeyRepository providerKeys;
   private final TranslationAvailability availability;
   private final TranslationUsageRepository usage;
+  private final TranslationCharacterRepository characterUsage;
   private final UserDisplayNames names;
   private final Clock clock;
 
@@ -46,6 +49,9 @@ public class TranslationProvidersReader {
         usage.tokens(today).stream()
             .collect(Collectors.toMap(TranslationTokenRecord::provider, Function.identity()));
     final TranslationLimits limits = repository.limits();
+    final Map<TranslationAiProvider, TranslationCharacterRecord> characters =
+        characterUsage.characters(TranslationMonth.of(clock.instant())).stream()
+            .collect(Collectors.toMap(TranslationCharacterRecord::provider, Function.identity()));
 
     return new TranslationProvidersView(
         repository.version(),
@@ -56,12 +62,14 @@ public class TranslationProvidersReader {
                         setting,
                         keys.get(setting.provider()),
                         savers,
-                        tokens.get(setting.provider())))
+                        tokens.get(setting.provider()),
+                        characters.get(setting.provider())))
             .toList(),
         limits.dailyRequestsPerUser(),
         limits.dailyRequestsTotal(),
         limits.maxTranscriptChars(),
         usage.platformRequests(today),
-        availability.isAvailable());
+        availability.isAvailable(),
+        repository.routing());
   }
 }

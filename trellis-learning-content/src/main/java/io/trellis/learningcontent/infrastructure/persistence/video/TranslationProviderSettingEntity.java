@@ -32,4 +32,7 @@ public class TranslationProviderSettingEntity {
 
   @Column(name = "model", nullable = false, length = 100)
   private String model;
+
+  @Column(name = "monthly_char_limit")
+  private Long monthlyCharLimit;
 }

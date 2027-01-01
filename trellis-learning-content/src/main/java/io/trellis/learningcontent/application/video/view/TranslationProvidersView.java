@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.application.video.view;
 
+import io.trellis.learningcontent.api.dto.TranslationRouting;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
@@ -17,4 +18,5 @@ public record TranslationProvidersView(
     @NotNull int dailyRequestsTotal,
     @NotNull int maxTranscriptChars,
     @NotNull int requestsToday,
-    @NotNull boolean available) {}
+    @NotNull boolean available,
+    @NotNull TranslationRouting routing) {}

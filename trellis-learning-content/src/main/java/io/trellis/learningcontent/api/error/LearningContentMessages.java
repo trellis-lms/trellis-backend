@@ -21,6 +21,12 @@ public final class LearningContentMessages {
       "No more translations on this platform today; translations already made still open";
   public static final String VIDEO_TRANSLATION_TOO_LONG =
       "The transcript is longer than the %s characters that are translated";
+  public static final String VIDEO_TRANSLATION_SERVER_OFF =
+      "Translation by the server is switched off on this platform";
+  public static final String VIDEO_TRANSLATION_SHARING_OFF =
+      "Browser translations are not shared on this platform";
+  public static final String TRANSLATION_NOT_A_CHAT_PROVIDER =
+      "Google Cloud Translation takes lines, not a prompt";
   public static final String TRANSLATION_PROVIDER_CONFLICT =
       "The translation providers were saved by someone else; load their version and try again";
   public static final String TRANSLATION_PROVIDER_KEY_MISSING = "No key is saved for %s";

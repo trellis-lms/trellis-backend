@@ -1,7 +1,10 @@
 package io.trellis.learningcontent.infrastructure.persistence.video;
 
+import io.trellis.learningcontent.api.dto.TranslationRouting;
 import io.trellis.learningcontent.application.video.port.ProviderKeyCipher;
+import io.trellis.learningcontent.application.video.port.TranslationCharacterRecord;
 import io.trellis.learningcontent.application.video.port.TranslationProviderKeyRecord;
+import io.trellis.learningcontent.application.video.port.TranslationReservationRecord;
 import io.trellis.learningcontent.application.video.port.TranslationTokenRecord;
 import io.trellis.learningcontent.application.video.view.TranslationProviderChangeView;
 import io.trellis.learningcontent.domain.video.value.TranslationLimits;
@@ -13,7 +16,7 @@ final class TranslationProviderEntityMapper {
   static TranslationProviderSetting toTranslationProviderSetting(
       final TranslationProviderSettingEntity entity) {
     return new TranslationProviderSetting(
-        entity.getProvider(), entity.isEnabled(), entity.getModel());
+        entity.getProvider(), entity.isEnabled(), entity.getModel(), entity.getMonthlyCharLimit());
   }
 
   static TranslationLimits toTranslationLimits(final TranslationProviderPolicyEntity entity) {
@@ -21,6 +24,29 @@ final class TranslationProviderEntityMapper {
         entity.getDailyRequestsPerUser(),
         entity.getDailyRequestsTotal(),
         entity.getMaxTranscriptChars());
+  }
+
+  static TranslationRouting toTranslationRouting(final TranslationProviderPolicyEntity entity) {
+    return new TranslationRouting(
+        entity.getOnDeviceRoute(),
+        entity.getOtherBrowserRoute(),
+        entity.isShareBrowserTranslations());
+  }
+
+  static TranslationCharacterRecord toTranslationCharacterRecord(
+      final TranslationCharacterUsageEntity entity) {
+    return new TranslationCharacterRecord(
+        entity.getProvider(), entity.getUsed(), entity.getReserved(), entity.getRefusedLimit());
+  }
+
+  static TranslationReservationRecord toTranslationReservationRecord(
+      final TranslationCharacterReservationEntity entity) {
+    return new TranslationReservationRecord(
+        entity.getKey(),
+        entity.getProvider(),
+        entity.getUsageMonth(),
+        entity.getCharacters(),
+        entity.getState());
   }
 
   static TranslationProviderKeyRecord toTranslationProviderKeyRecord(
@@ -31,6 +57,8 @@ final class TranslationProviderEntityMapper {
         new ProviderKeyCipher.Sealed(entity.getKeyId(), entity.getNonce(), entity.getCiphertext()),
         entity.getLastFour(),
         entity.getRejectedAt(),
+        entity.getLimit(),
+        entity.getLimitedAt(),
         entity.getSavedBy(),
         entity.getSavedAt());
   }

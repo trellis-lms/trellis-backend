@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.application.video.port;
 
 import io.trellis.learningcontent.api.dto.TranslationAiProvider;
+import io.trellis.learningcontent.api.dto.TranslationProviderLimit;
 import java.time.Instant;
 import java.util.List;
 
@@ -17,6 +18,12 @@ public interface TranslationProviderKeyRepository {
   void markRejected(TranslationAiProvider provider, long revision, Instant at);
 
   void clearRejected(TranslationAiProvider provider, long revision);
+
+  /** Notes the latest limit of the key of that revision. */
+  void markLimited(
+      TranslationAiProvider provider, long revision, TranslationProviderLimit limit, Instant at);
+
+  void clearLimit(TranslationAiProvider provider, long revision);
 
   /** False when the provider had no key. */
   boolean remove(TranslationAiProvider provider);

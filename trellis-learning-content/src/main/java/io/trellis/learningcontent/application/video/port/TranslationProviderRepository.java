@@ -1,5 +1,6 @@
 package io.trellis.learningcontent.application.video.port;
 
+import io.trellis.learningcontent.api.dto.TranslationRouting;
 import io.trellis.learningcontent.application.video.view.TranslationProviderChangeView;
 import io.trellis.learningcontent.domain.video.value.TranslationLimits;
 import io.trellis.learningcontent.domain.video.value.TranslationProviderSetting;
@@ -16,6 +17,10 @@ public interface TranslationProviderRepository {
   TranslationLimits limits();
 
   void setLimits(TranslationLimits limits);
+
+  TranslationRouting routing();
+
+  void setRouting(TranslationRouting routing);
 
   /** In the order they are asked. */
   List<TranslationProviderSetting> settings();
