@@ -107,10 +107,123 @@ sys.exit(1 if failed else 0)
 ' "$BACKEND_NON_HEAP" "$SETUP_NON_HEAP" "$KAFKA_NON_HEAP"
 }
 
+# A part that switches without downtime is a pair of services, <part>-blue and <part>-green, behind
+# Caddy. versions.env says which colour runs.
+pair() { services "$1" | grep -x "$1-blue" >/dev/null; }
+profile_on() { case ,$(setting COMPOSE_PROFILES), in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
+containers() {
+  project=$(setting TRELLIS_COMPOSE_PROJECT)
+  docker ps -aq --filter "label=com.docker.compose.project=${project:-trellis-prod}" \
+    --filter "label=com.docker.compose.service=$1"
+}
+replicas() { echo "TRELLIS_$(echo "$1" | tr 'a-z-' 'A-Z_')"; }
+active_colour() {
+  if [ "$(version "$(replicas "$1-green")")" = 1 ]; then echo green; else echo blue; fi
+}
+
+# A config Caddy cannot load would take the site down once it restarts.
+check_edge() {
+  out=$(compose run --rm --no-deps -T --entrypoint caddy caddy \
+    validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1) && return 0
+  echo "LỖI: cấu hình Caddy không hợp lệ: $out" >&2
+  return 1
+}
+
+# Starts Caddy as the stack files describe it and has it read its config again.
+load_edge() {
+  compose up -d --no-deps --no-build caddy || return 1
+  # A Caddy that has just started does not take a reload yet.
+  for _ in 1 2 3 4 5 6 7 8 9; do
+    compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+}
+edge() { check_edge && load_edge; }
+
+# A second copy needs its whole memory limit free on the host.
+room_for() {
+  config=$(compose --profile '*' config --format json) || return 1
+  printf '%s' "$config" | python3 -I -c '
+import json, sys
+
+service = sys.argv[1]
+need = int(json.load(sys.stdin)["services"][service].get("mem_limit") or 0) >> 20
+free = next(int(l.split()[1]) for l in open("/proc/meminfo") if l.startswith("MemAvailable:")) >> 10
+ok = need <= free
+print("ok  " if ok else "FAIL", f"{service}: second copy {need} MiB, host has {free} MiB free")
+sys.exit(0 if ok else 1)
+' "$1"
+}
+
+SWITCH_WAIT=${SWITCH_WAIT:-120}
+# Caddy checks its upstreams every second; give it a few before the old copy drains.
+SWITCH_SETTLE=${SWITCH_SETTLE:-3}
+
+# Runs version $3 of part $1 (version key $2) beside the running copy, then stops that one. A copy
+# that does not become healthy is removed and the running one keeps serving.
+roll() {
+  from=$(active_colour "$1")
+  to=green
+  [ "$from" = blue ] || to=blue
+  # A single service from before the pair still holds the published port.
+  legacy=$(containers "$1")
+  # Nothing of the pair runs yet: fill the active colour.
+  if [ -z "$(containers "$1-$from")" ]; then to=$from; fi
+  if [ -n "$legacy" ]; then check_edge || return 1; else edge || return 1; fi
+  room_for "$1-$to" || return 1
+  say "Khởi động $1-$to bản $3 cạnh bản đang chạy"
+  if ! (
+    export "$2=$3" "$(replicas "$1-$to")=1"
+    compose up -d --wait --wait-timeout "$SWITCH_WAIT" --no-deps --no-build "$1-$to"
+  ); then
+    echo "LỖI: $1-$to không khoẻ sau ${SWITCH_WAIT}s; bản cũ vẫn phục vụ" >&2
+    [ -n "${TRELLIS_PREBUILT:-}" ] || compose logs --no-color --tail 40 "$1-$to" >&2 || true
+    compose rm -sf "$1-$to" >/dev/null || true
+    return 1
+  fi
+  sleep "$SWITCH_SETTLE"
+  if [ -n "$legacy" ]; then
+    # Kept until Caddy has the port, so that it can be started again.
+    # shellcheck disable=SC2086
+    docker stop $legacy >/dev/null || return 1
+    # Checked above; checking again here would lengthen the gap.
+    if ! load_edge; then
+      compose rm -sf "$1-$to" >/dev/null || true
+      return 1
+    fi
+    # shellcheck disable=SC2086
+    docker rm $legacy >/dev/null || true
+  fi
+  set_version "$2" "$3"
+  set_version "$(replicas "$1-blue")" "$([ "$to" = blue ] && echo 1 || echo 0)"
+  set_version "$(replicas "$1-green")" "$([ "$to" = green ] && echo 1 || echo 0)"
+  if [ "$from" != "$to" ]; then
+    say "Dừng $1-$from (chờ request đang chạy xong)"
+    compose rm -sf "$1-$from" >/dev/null || return 1
+  fi
+}
+
+# Moves a running stack between the single web service and the pair, whichever the stack files name.
+handover() {
+  profile_on web || return 0
+  if pair web; then
+    [ -z "$(containers web)" ] || roll web TRELLIS_WEB_VERSION "$(version TRELLIS_WEB_VERSION)"
+  else
+    # Older files: Caddy gives the port back before the single service takes it.
+    edge || return 1
+    colours="$(containers web-blue) $(containers web-green)"
+    # shellcheck disable=SC2086
+    [ "$colours" = " " ] || docker rm -f $colours >/dev/null
+  fi
+}
+
 apply() {
   before=$(compose ps -a --format '{{.Service}} {{.ID}}' | sort)
   result=0
-  compose up -d --wait --no-build || result=$?
+  handover && compose up -d --wait --no-build || result=$?
+  # A changed Caddyfile is only read on reload.
+  [ "$result" != 0 ] || edge || result=$?
   changed=$(compose ps -a --format '{{.Service}} {{.ID}}' | sort |
     BEFORE=$before awk 'BEGIN { split(ENVIRON["BEFORE"], l, "\n"); for (i in l) old[l[i]] = 1 }
       !($0 in old) { printf "%s ", $1 }')
@@ -328,7 +441,24 @@ switch_part() {
   finish "$1" "$old" "$3"
 }
 switch_ai() { switch_part ai TRELLIS_AI_VERSION "$1"; }
-switch_web() { switch_part web TRELLIS_WEB_VERSION "$1"; }
+# The web app switches with no downtime. Stack files older than the pair: like the other parts.
+switch_web() {
+  old=$(version TRELLIS_WEB_VERSION)
+  backup
+  snapshot_stack
+  install_stack "$(version TRELLIS_VERSION)"
+  if ! { profile_on web && pair web; }; then
+    set_version TRELLIS_WEB_VERSION "$1"
+    { check_sizes && apply; } || revert TRELLIS_WEB_VERSION "$old"
+  elif ! { check_sizes && roll web TRELLIS_WEB_VERSION "$1"; }; then
+    restore_stack
+    legacy=$(containers web)
+    # shellcheck disable=SC2086
+    [ -z "$legacy" ] || { edge && docker start $legacy >/dev/null; } || echo "KHÔNG chạy lại được web: xem log ngay" >&2
+    die "web $1 không chạy được, vẫn là $old. Lần triển khai này THẤT BẠI."
+  fi
+  finish web "$old" "$1"
+}
 
 switch_back() {
   case $1 in
@@ -346,12 +476,19 @@ switch_back() {
       compose up --no-deps --no-build --exit-code-from setup setup || die "setup của $2 lỗi, backend đang DỪNG"
       apply || die "backend $2 không lên"
       ;;
-    ai | web)
-      key=TRELLIS_AI_VERSION
-      [ "$1" = ai ] || key=TRELLIS_WEB_VERSION
-      old=$(version $key)
-      set_version $key "$2"
-      apply || die "$1 $2 không lên"
+    web)
+      old=$(version TRELLIS_WEB_VERSION)
+      if profile_on web && pair web; then
+        roll web TRELLIS_WEB_VERSION "$2" || die "web $2 không lên, vẫn là $old"
+      else
+        set_version TRELLIS_WEB_VERSION "$2"
+        apply || die "web $2 không lên"
+      fi
+      ;;
+    ai)
+      old=$(version TRELLIS_AI_VERSION)
+      set_version TRELLIS_AI_VERSION "$2"
+      apply || die "ai $2 không lên"
       ;;
   esac
   finish "$1" "$old" "$2"

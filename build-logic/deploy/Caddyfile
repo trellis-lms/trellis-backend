@@ -9,6 +9,8 @@
 	# (guest key, device token, WebSocket ticket) and the path (an exam link code). The backend logs
 	# the path itself, masked.
 	log {
+		# The idle web copy does not exist, so its check would log every second.
+		exclude http.handlers.reverse_proxy.health_checker
 		format filter {
 			wrap json
 			fields {
@@ -62,3 +64,5 @@
 		}
 	}
 }
+
+import sites/*.caddy
