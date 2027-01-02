@@ -94,13 +94,25 @@ A broken release is not deleted: mark the GitHub Release with a warning and publ
 
 ## Production on one server
 
-`build-logic/deploy/` runs everything on one server: `compose.prod.yml` (Caddy, backend, PostgreSQL 17,
-Redis, Kafka, the trellis-ai workers, monitoring, one-shot `setup` and `worker-accounts`), `Caddyfile`,
-`alerts/`,
-`.env.example` (every setting), `smoke.sh`, `build-workers.sh` and `backup/`. The web app runs
-elsewhere, or beside the backend on a [shared host](#shared-host). Encrypted backups go off the server
-([Backups](#backups)). `COMPOSE_FILE` in `.env` names the compose files, so `docker compose` and
-`smoke.sh` run without `-f` in that directory.
+`build-logic/deploy/` is the only source of what runs in production: `compose.prod.yml` (Caddy,
+backend, PostgreSQL 17, Redis, Kafka, the trellis-ai workers, monitoring, backup, one-shot `setup` and
+`worker-accounts`), `Caddyfile`, `alerts/`, `.env.example` (every setting), `smoke.sh`,
+`build-workers.sh`, `backup/` and [`tool/`](#deploy-tool). The web app runs elsewhere, or beside the
+backend on a [shared host](#shared-host). Encrypted backups go off the server ([Backups](#backups)).
+`COMPOSE_FILE` in `.env` names the compose files.
+
+Where the deploy tool runs, the running image tags are in `versions.env` beside `.env`, so every
+`docker compose` command there names both files:
+
+```sh
+dc() { docker compose --env-file .env --env-file versions.env "$@"; }
+```
+
+Without the tool the tags go in `.env` and `dc` is plain `docker compose`. Each service carries the
+label `trellis.part` (`edge`, `backend`, `web`, `ai`, `data`, `monitor`, `backup`): the deploy tool and
+`build-workers.sh` read services and images from that, so a new worker is one service here (with
+`trellis.build.extras` if it has its own image) plus its package in trellis-ai. Compose does not notice
+an edit inside a mounted file (`Caddyfile`, `alerts/`): restart that service after changing one.
 
 - Redis is there because the `prod` profile refuses any other rate-limit store (ADR 0005).
 - One backend instance. Events go through a single-node Kafka (KRaft, no replicas, internal network
@@ -110,6 +122,31 @@ elsewhere, or beside the backend on a [shared host](#shared-host). Encrypted bac
   `X-User-Id` from outside.
 - The `prod` profile stops at once and names every required setting that is missing, and refuses video
   study without Kafka.
+
+### Outside the server
+
+Set up by hand at the provider; nothing here creates them.
+
+| Resource | Set in |
+| --- | --- |
+| DNS records (Cloudflare) for the API, web app and deploy tool | `TRELLIS_API_DOMAIN`, `TRELLIS_APP_ORIGIN`; `TRELLIS_DEPLOY_DOMAIN` (tool `.env`) |
+| R2 media bucket, its CORS rule and a token for it | `TRELLIS_S3_*` |
+| R2 backup bucket for the database, token, restic password | `TRELLIS_BACKUP_REPOSITORY`, `..._ACCESS_KEY`, `..._SECRET_KEY`, `..._PASSWORD` |
+| R2 backup bucket for the pictures and a token for it | `TRELLIS_BACKUP_MEDIA_*` |
+| Google OAuth client | `TRELLIS_GOOGLE_*` |
+| Heartbeat checks for backup and alerting | `TRELLIS_BACKUP_HEARTBEAT_URL`, `TRELLIS_ALERT_HEARTBEAT_URL` |
+| Caption and translation provider keys | admin screens |
+
+Variables without a file named are in the server's `~/trellis/.env`.
+
+Settings `.env.example` leaves out, with their defaults: `TRELLIS_BACKEND_IMAGE` (`trellis/backend`),
+`TRELLIS_WEB_IMAGE` (`trellis/web`), `TRELLIS_DB_NAME` and `TRELLIS_DB_USER` (`trellis`),
+`TRELLIS_DB_POOL_SIZE` (16), `TRELLIS_HTTP_PORT`/`TRELLIS_HTTPS_PORT` (80/443), `TRELLIS_EDGE_SUBNET`
+and `..._GATEWAY` (172.31.250.0/24, .1), `TRELLIS_HOST_PROXY_CIDR`, `TRELLIS_LOCAL_API_PORT`/`..._WEB_PORT`
+(4100/3100), `TRELLIS_WEB_CLIENT_IP_HEADER` (`x-real-ip`), `TRELLIS_SETUP_S3_BUCKET` (`false`),
+`TRELLIS_SMOKE_WORKERS_OFF`, `TRELLIS_BACKUP_INTERVAL_SECONDS` (86400), `..._KEEP_DAILY` (7),
+`..._KEEP_WEEKLY` (4), `..._MEDIA_KEEP_REMOVED_DAYS` (30), `TRELLIS_*_CPUS` (no limit). A secret is
+`openssl rand -base64 32`; a database or backup password `openssl rand -hex 24`.
 
 ### Workers
 
@@ -157,19 +194,21 @@ video study. Images take about 6 GB of disk and the embedding model 1.1 GB.
 
 ### Tuning
 
-Starting values, not yet measured under load. The sizes that depend on RAM are settings of `.env`.
+Starting values, not yet measured under load. Sizes are set in `.env` only; the defaults in the compose
+files suit 4 GB and 8 GB. A JVM heap and its container limit belong together: the deploy tool refuses a
+deploy when heap plus what the process needs beside it (backend 512 MB, setup and Kafka 256 MB) exceeds
+the limit.
 
-| Setting | 4 GB and 8 GB (defaults) | 16 GB | Why |
+| Setting | Default | Large (shared host, 62 GB) | Why |
 | --- | --- | --- | --- |
-| `TRELLIS_BACKEND_HEAP` / `..._MEMORY` | 640m / 1152m | 1g / 1792m | The rest of the limit is metaspace, threads, direct and native memory |
-| `TRELLIS_DB_SHARED_BUFFERS` / `..._EFFECTIVE_CACHE_SIZE` / `..._MEMORY` | 256MB / 768MB / 640m | 512MB / 2GB / 1g | A quarter of what the database may count on |
+| `TRELLIS_BACKEND_HEAP` / `..._MEMORY` | 640m / 1152m | 2g / 3072m | The rest of the limit is metaspace, threads, direct and native memory |
+| `TRELLIS_DB_SHARED_BUFFERS` / `..._EFFECTIVE_CACHE_SIZE` / `..._MEMORY` | 256MB / 768MB / 640m | 1GB / 4GB / 3g | A quarter of what the database may count on |
 | `TRELLIS_DB_POOL_SIZE` | 16 | 16 | Cores, not memory, decide it |
-| `TRELLIS_KAFKA_HEAP` / `..._MEMORY` | 384m / 768m | 384m / 768m | 60 partitions and a few events a second need no more |
+| `TRELLIS_KAFKA_HEAP` / `..._MEMORY` | 384m / 768m | 512m / 1024m | 60 partitions and a few events a second need little |
 | `TRELLIS_MODEL_WORKER_MEMORY` | 4096m | 4096m | The model is loaded as 32-bit floats |
 
-At 8 GB the memory beyond the defaults goes to the model worker, not to the backend or the database.
-Other limits are fixed: Caddy 128 MB, Redis 96, `video-transcript` 1024, `video-translation` 384,
-`transcript-readings` 512. `setup` (768) runs while the backend is stopped. Add 2 GB of swap.
+Every other limit is `TRELLIS_<SERVICE>_MEMORY` (see `.env.example`). `setup` runs while the backend is
+stopped when there is a migration. Add 2 GB of swap.
 
 | Setting | Value | Why |
 | --- | --- | --- |
@@ -209,12 +248,12 @@ behind one address shares that.
    set `TRELLIS_VERSION=$TAG` and `TRELLIS_AI_VERSION=$AI_TAG`. Store the encryption keys and peppers outside the server.
 4. Object storage: create the bucket and its CORS rule for the web origin (`PUT`, `GET`), or set
    `TRELLIS_SETUP_S3_BUCKET=true` for one run with a token allowed to.
-5. `docker compose up -d --wait`, then
-   `docker compose exec backup trellis-backup init` once,
-   `... exec backup trellis-backup run`, then `./smoke.sh`.
+5. `docker build -t trellis/backup:$TAG build-logic/deploy/backup` (save and load it like the others),
+   then `dc up -d --wait`, `dc exec backup trellis-backup init` once,
+   `dc exec backup trellis-backup run`, then `./smoke.sh`.
 6. First accounts: before step 5, set `TRELLIS_FIRST_ADMIN_EMAIL` and `TRELLIS_FIRST_ADMIN_PASSWORD`
    in `.env` (and, if wanted, the `TEACHER` and `STUDENT` pairs). The `setup` job creates the missing
-   accounts and logs each address with its outcome (`docker compose logs setup`). The administrator
+   accounts and logs each address with its outcome (`dc logs setup`). The administrator
    gets `platform-admin` and `notification-admin`, the teacher `instructor`, the student nothing
    beyond what sign-up gives. Each password is temporary: the first sign-in asks for a new one.
    Then sign in as the administrator, set up the mail server under Admin > Email and send a test,
@@ -231,22 +270,41 @@ security policy: `TRELLIS_LIVE_ORIGINS=wss://<api host>` and `TRELLIS_MEDIA_ORIG
 object storage the browser uploads to and reads from>`. Changing either means building the web app
 again. `TRELLIS_WEB_PROXY_CIDRS` lists the ranges it calls from; `0.0.0.0/0` does not work.
 
-### Switching to the embedding worker
+### Deploy tool
 
-Once, on a server that still runs `worker-video-public-sort` and `worker-word-topics`. Consumer groups,
-topics and service accounts are unchanged, so events published meanwhile wait in Kafka.
+On a server with Trellis Deploy (`tool/`: a web UI in front of `tool/scripts/`), a deploy builds on the
+server and installs the stack files of exactly one backend commit into `~/trellis`: the new one for a
+backend deploy or rollback, the running one (`TRELLIS_VERSION`) for AI workers and web. It then runs
+`up -d --wait` for the whole stack, prints the recreated containers, and goes back by itself (files and
+version) if the stack does not come up. Server-specific values live only in `~/trellis/.env` and
+`~/trellis-deploy/.env` (`tool/.env.example`: the tool's settings and the web build arguments). The
+tool's nginx site is `nginx/trellis-deploy.conf.example`.
 
-1. Build and load `trellis/worker-embedding` (`build-workers.sh`).
-2. While the **old** compose files are still in place (the new ones no longer know these services), stop
-   and remove the two containers: `docker compose rm -sf worker-video-public-sort worker-word-topics`.
-3. Copy the new `build-logic/deploy/` and set `TRELLIS_AI_VERSION`. In `.env`, `COMPOSE_PROFILES` takes
-   `models` where it said `public-sort` or `word-topics`, and `TRELLIS_SMOKE_WORKERS_OFF` takes
-   `embedding` where it named either worker.
-4. Where `~/trellis-deploy/scripts/lib.sh` is used, replace `worker-video-public-sort` and
-   `worker-word-topics` in `WORKERS`, and their images in `WORKER_IMAGES`, with the `embedding` ones.
-5. `docker compose up -d --wait`, then `./smoke.sh`.
+**Install or update**, on the server, from a commit on `origin`:
 
-Rolling back to an older trellis-ai tag also needs the old compose files and the old `lib.sh`.
+```sh
+git -C ~/trellis-deploy/repos/trellis-backend fetch
+git -C ~/trellis-deploy/repos/trellis-backend switch --detach <commit>
+~/trellis-deploy/repos/trellis-backend/build-logic/deploy/tool/install.sh --dry-run
+~/trellis-deploy/repos/trellis-backend/build-logic/deploy/tool/install.sh
+```
+
+It records the commit in `~/trellis-deploy/state/deploy-commit`, deploys no version, and changes the env
+files only once: the three version keys move from `~/trellis/.env` to `versions.env` (copy kept in
+`state/env.before-versions`), and `~/trellis-deploy/build.env` is appended to the tool's `.env`.
+Do not run it while a build runs.
+
+- The tool's UI is not part of this repository (private source). `--ui-src <dir>` builds the image from
+  an assembled source directory; without it the existing image stays.
+- A first install also needs `TRELLIS_DEPLOY_ADMIN_PIN_HASH`, made where the PIN is kept, in the format
+  `scrypt$<salt>$<hash>` of the tool.
+
+**First switch to this layout** (a server still running the hand-copied stack): run the installer, then
+deploy the backend at the installed commit. Until that deploy, AI and web deploys refuse. The switch
+recreates every container once (they gain labels), so expect a short outage.
+
+**Accepted dead letters.** `kafka.sh dlq-ack "<why>"` records the current end of each dead-letter topic in
+`state/dlq-ack.json`; `smoke.sh` then warns about those and fails only on newer ones.
 
 ### Shared host
 
@@ -271,8 +329,11 @@ the edge network. A process of the host that can open `127.0.0.1:4100` or `:3100
 application's container on the host network, can name any client address: on a shared host the
 per-address limits protect against the internet, not against the neighbours.
 
-**Sizes.** The commented block at the end of `.env.example` suits 32 CPUs and 62 GB: CPU limits that
-add up to at most half the CPUs, and memory limits of about 19 GB in all. The disk and memory alerts
+**Sizes.** The large sizes above and these CPU limits suit 32 CPUs and 62 GB: `TRELLIS_BACKEND_CPUS=4`,
+`..._DB_CPUS=2.25`, `..._KAFKA_CPUS=1`, `..._WEB_CPUS=1.5`, `..._MODEL_WORKER_CPUS=1.5`,
+`..._TRANSCRIPT_WORKER_CPUS=1`, `..._TRANSLATION_WORKER_CPUS=0.25`, `..._READINGS_WORKER_CPUS=0.5`,
+`..._CADDY_CPUS=0.5`, `..._REDIS_CPUS=0.25`, `..._MONITOR_CPUS=0.15`, `..._BACKUP_CPUS=1`,
+`TRELLIS_WORKER_THREADS=2`. CPU limits that add up to at most half the CPUs, and memory limits of about 19 GB in all. The disk and memory alerts
 measure the whole host, so a neighbour can fire them.
 
 **First start.** After [First deploy](#first-deploy) steps 2 and 3, with these differences:
@@ -299,8 +360,7 @@ measure the whole host, so a neighbour can fire them.
    docker save trellis/web:$WEB_TAG | gzip | ssh server 'gunzip | docker load'
    ```
 
-3. In `.env` set `COMPOSE_FILE=compose.prod.yml:compose.shared-host.yml`, uncomment the shared-host
-   block and set `TRELLIS_WEB_VERSION=$WEB_TAG` and `TRELLIS_SESSION_SECRET`. `TRELLIS_ACME_EMAIL` and
+3. In `.env` set `COMPOSE_FILE=compose.prod.yml:compose.shared-host.yml`, `COMPOSE_PROFILES=models,web`, `TRELLIS_WEB_VERSION=$WEB_TAG` and `TRELLIS_SESSION_SECRET`. `TRELLIS_ACME_EMAIL` and
    `TRELLIS_WEB_PROXY_CIDRS` stay blank.
 4. Certificate and nginx, as root. Point the app name, `www.` of it and the API name at the host, then
    get one certificate for the three, before enabling the file made from `nginx/trellis.conf.example`,
@@ -313,7 +373,7 @@ measure the whole host, so a neighbour can fire them.
 
    The hook makes nginx read a renewed certificate. nginx redirects `http://` to `https://` and `www.`
    to the bare name, keeping path and query.
-5. `docker compose up -d --wait`, the backup commands of step 5 above, then `./smoke.sh`.
+5. `dc up -d --wait`, the backup commands of step 5 above, then `./smoke.sh`.
 6. Check the client address once: send 61 sign-ins with a wrong password from one network (the last
    answers 429), then one from another network, which must answer 401. A 429 there means Caddy does
    not see nginx at `TRELLIS_EDGE_GATEWAY`; set `TRELLIS_HOST_PROXY_CIDR` to the address it arrives
@@ -337,21 +397,24 @@ Not covered: a restart loop of Caddy or of the monitoring itself is seen only wh
 
 ### Upgrade
 
-Short downtime, about one minute. Load the new images, set `TRELLIS_VERSION` and `TRELLIS_AI_VERSION`, then
+Short downtime, about one minute. With the deploy tool: deploy the backend, then AI workers and web; it
+dumps, installs the commit's files, stops the backend when there is a migration, and runs `smoke.sh`.
+By hand: load the new images, copy that commit's `build-logic/deploy/`, set the versions, then
 
 ```sh
-docker compose exec -T postgres pg_dump -U trellis -Fc trellis > before-upgrade.dump
-docker compose stop backend
-docker compose up -d --wait   # runs the migrations, then starts the backend
+dc exec -T postgres pg_dump -U trellis -Fc trellis > before-upgrade.dump
+dc stop backend
+dc up -d --wait   # runs the migrations, then starts the backend
 ./smoke.sh
 ```
 
-The old backend is stopped first so it never serves a schema it was not built for. Keep the previous
-image on the server.
+The old backend is stopped first so it never serves a schema it was not built for.
 
 ### Rollback
 
-Set `TRELLIS_VERSION` (and `TRELLIS_AI_VERSION`) back and repeat `stop backend` and `up -d --wait`.
+With the deploy tool, `Rollback - <part>` (or `rollback.sh <part> [tag]`); a backend rollback also
+installs that commit's stack files, unless the commit predates the part labels. By hand, set the old versions
+(with that commit's files) and repeat `stop backend` and `up -d --wait`.
 
 - No migration ran: nothing else to do.
 - A migration only added things: the old image still starts (it ignores extra changelog rows and
@@ -392,9 +455,9 @@ the backup buckets a retention lock at the provider if it offers one (not checke
 On a new server: the images, this directory and the saved `.env`, then
 
 ```sh
-docker compose up -d --wait postgres
-docker compose run --rm --build backup restore   # or: restore <snapshot id>
-docker compose up -d --wait
+dc up -d --wait postgres
+dc run --rm --build backup restore   # or: restore <snapshot id>
+dc up -d --wait
 ./smoke.sh
 rclone copy <copy>/current <media bucket>                            # only if the pictures are gone too
 ```
@@ -412,7 +475,7 @@ to running stack 85 s, same row counts, the graded paper and its answer keys rea
 
 ### Rotating a secret
 
-Edit `.env`, then `docker compose up -d --wait`.
+Edit `.env`, then `dc up -d --wait`.
 
 | Secret | What else |
 | --- | --- |

@@ -23,6 +23,7 @@ services:
   # TRELLIS_WEB_CLIENT_IP_HEADER.
   web:
     profiles: [web]
+    labels: {trellis.part: web}
     image: ${TRELLIS_WEB_IMAGE:-trellis/web}:${TRELLIS_WEB_VERSION:-unset}
     pull_policy: never
     restart: unless-stopped

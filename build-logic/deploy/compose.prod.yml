@@ -27,15 +27,22 @@ x-hardening: &hardening
 # The monitoring services hold no data worth keeping and run without any privilege.
 x-monitor: &monitor
   <<: *hardening
+  labels: {trellis.part: monitor}
   read_only: true
   tmpfs: ["/tmp:size=16m,mode=1777"]
   cap_drop: [ALL]
 
+x-db-client: &db-client
+  PGHOST: postgres
+  PGUSER: ${TRELLIS_DB_USER:-trellis}
+  PGDATABASE: ${TRELLIS_DB_NAME:-trellis}
+  PGPASSWORD: ${TRELLIS_DB_PASSWORD:?set TRELLIS_DB_PASSWORD in .env}
+
 x-backend-env: &backend-env
   TRELLIS_PROFILE: prod
   TZ: UTC
-  TRELLIS_DB_URL: jdbc:postgresql://postgres:5432/trellis
-  TRELLIS_DB_USER: trellis
+  TRELLIS_DB_URL: jdbc:postgresql://postgres:5432/${TRELLIS_DB_NAME:-trellis}
+  TRELLIS_DB_USER: ${TRELLIS_DB_USER:-trellis}
   TRELLIS_DB_PASSWORD: ${TRELLIS_DB_PASSWORD:?set TRELLIS_DB_PASSWORD in .env}
   TRELLIS_DB_POOL_SIZE: ${TRELLIS_DB_POOL_SIZE:-16}
   # The workers only receive events through the broker, so neither is a setting of .env.
@@ -83,6 +90,7 @@ x-backend-env: &backend-env
 
 x-worker: &worker
   <<: *hardening
+  labels: &ai-labels {trellis.part: ai}
   pull_policy: never
   user: "10001:10001"
   read_only: true
@@ -127,6 +135,7 @@ x-backend-image: &backend-image
 
 services:
   caddy:
+    labels: {trellis.part: edge}
     <<: *hardening
     image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     cap_drop: [ALL]
@@ -155,7 +164,7 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     networks: [edge]
-    mem_limit: 128m
+    mem_limit: ${TRELLIS_CADDY_MEMORY:-128m}
     cpus: ${TRELLIS_CADDY_CPUS:-0}
     depends_on:
       backend:
@@ -167,6 +176,7 @@ services:
       retries: 3
 
   backend:
+    labels: {trellis.part: backend}
     <<: [*hardening, *backend-image]
     user: "10001:10001"
     read_only: true
@@ -193,6 +203,7 @@ services:
         condition: service_healthy
 
   setup:
+    labels: {trellis.part: backend}
     <<: *backend-image
     logging: *logging
     restart: "no"
@@ -215,12 +226,12 @@ services:
       TRELLIS_FIRST_STUDENT_PASSWORD: ${TRELLIS_FIRST_STUDENT_PASSWORD:-}
       SPRING_MAIN_WEB_APPLICATION_TYPE: none
       JAVA_TOOL_OPTIONS: >-
-        -Xmx384m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/app/tmp
+        -Xmx${TRELLIS_SETUP_HEAP:-384m} -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/app/tmp
         -Dfile.encoding=UTF-8
     healthcheck:
       disable: true
     networks: [data, egress]
-    mem_limit: 768m
+    mem_limit: ${TRELLIS_SETUP_MEMORY:-768m}
     cpus: ${TRELLIS_BACKEND_CPUS:-0}
     depends_on:
       postgres:
@@ -231,11 +242,12 @@ services:
         condition: service_healthy
 
   postgres:
+    labels: {trellis.part: data}
     <<: *hardening
     image: postgres:17.12-alpine3.24@sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f
     environment:
-      POSTGRES_DB: trellis
-      POSTGRES_USER: trellis
+      POSTGRES_DB: ${TRELLIS_DB_NAME:-trellis}
+      POSTGRES_USER: ${TRELLIS_DB_USER:-trellis}
       POSTGRES_PASSWORD: ${TRELLIS_DB_PASSWORD:?set TRELLIS_DB_PASSWORD in .env}
       POSTGRES_INITDB_ARGS: --data-checksums
     command:
@@ -272,13 +284,14 @@ services:
     stop_grace_period: 60s
     healthcheck:
       # Over TCP: the temporary server of the first initialisation listens on the socket only.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U trellis -d trellis"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${TRELLIS_DB_USER:-trellis} -d ${TRELLIS_DB_NAME:-trellis}"]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 20s
 
   redis:
+    labels: {trellis.part: data}
     <<: *hardening
     image: redis:8.8.4-alpine3.23@sha256:1273af45b299d2b8b60d0e400d90aa6c2c5b1794f01d6a7ca60ff3ba6e65efb5
     user: "999:1000"
@@ -287,7 +300,7 @@ services:
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "48mb",
               "--maxmemory-policy", "allkeys-lru"]
     networks: [data]
-    mem_limit: 96m
+    mem_limit: ${TRELLIS_REDIS_MEMORY:-96m}
     cpus: ${TRELLIS_REDIS_CPUS:-0}
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -297,6 +310,7 @@ services:
 
   # One broker, no replicas: events also stay in the database outbox until it has taken them.
   kafka:
+    labels: {trellis.part: data}
     <<: *hardening
     image: apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
     cap_drop: [ALL]
@@ -336,28 +350,26 @@ services:
       start_period: 30s
 
   worker-accounts:
+    labels: {trellis.part: data}
     image: postgres:17.12-alpine3.24@sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f
     logging: *logging
     restart: "no"
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     entrypoint: ["/bin/sh", "/worker-accounts.sh"]
-    environment:
-      PGHOST: postgres
-      PGUSER: trellis
-      PGDATABASE: trellis
-      PGPASSWORD: ${TRELLIS_DB_PASSWORD:?set TRELLIS_DB_PASSWORD in .env}
+    environment: *db-client
     volumes:
       - ./worker-accounts.sh:/worker-accounts.sh:ro
       - worker-ids:/ids
     networks: [data]
-    mem_limit: 64m
+    mem_limit: ${TRELLIS_WORKER_ACCOUNTS_MEMORY:-64m}
     depends_on:
       setup:
         condition: service_completed_successfully
 
   worker-video-transcript:
     <<: *worker
+    labels: {<<: *ai-labels, trellis.build.extras: "kafka punctuation"}
     image: trellis/worker-video-transcript:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
     environment:
       <<: *worker-env
@@ -365,7 +377,7 @@ services:
       TRELLIS_WORKER_ACCOUNT: transcript
     volumes: ["worker-ids:/ids:ro", "transcript-state:/app/state"]
     # Peaks near 0.7 GB while punctuating a long automatic track.
-    mem_limit: 1024m
+    mem_limit: ${TRELLIS_TRANSCRIPT_WORKER_MEMORY:-1024m}
     cpus: ${TRELLIS_TRANSCRIPT_WORKER_CPUS:-0}
 
   worker-video-translation:
@@ -379,24 +391,26 @@ services:
       TRELLIS_KAFKA_MAX_POLL_INTERVAL_MS: "600000"
     # The batches already translated of an unfinished job.
     volumes: ["worker-ids:/ids:ro", "translation-state:/app/state"]
-    mem_limit: 384m
+    mem_limit: ${TRELLIS_TRANSLATION_WORKER_MEMORY:-384m}
     cpus: ${TRELLIS_TRANSLATION_WORKER_CPUS:-0}
 
   worker-transcript-readings:
     <<: *worker
+    labels: {<<: *ai-labels, trellis.build.extras: "kafka"}
     image: trellis/worker-transcript-readings:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
     environment:
       <<: *worker-env
       TRELLIS_WORKER_NAME: transcript-readings
       TRELLIS_WORKER_ACCOUNT: transcript
     volumes: ["worker-ids:/ids:ro"]
-    mem_limit: 512m
+    mem_limit: ${TRELLIS_READINGS_WORKER_MEMORY:-512m}
     cpus: ${TRELLIS_READINGS_WORKER_CPUS:-0}
 
   # Two consumers, word-topics and video-public-sort, around one copy of the embedding model. Each acts
   # as its own service account, so it reads two ids instead of one.
   worker-embedding:
     <<: *worker
+    labels: {<<: *ai-labels, trellis.build.extras: "kafka model"}
     profiles: [models]
     image: trellis/worker-embedding:${TRELLIS_AI_VERSION:?set TRELLIS_AI_VERSION in .env}
     entrypoint:
@@ -430,7 +444,7 @@ services:
       - ./alerts:/etc/trellis:ro
       - prometheus-data:/prometheus
     networks: [data, monitor]
-    mem_limit: 256m
+    mem_limit: ${TRELLIS_PROMETHEUS_MEMORY:-256m}
     cpus: ${TRELLIS_MONITOR_CPUS:-0}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
@@ -457,7 +471,7 @@ services:
       # Silences and what was already sent.
       - alertmanager-data:/alertmanager
     networks: [monitor, egress]
-    mem_limit: 96m
+    mem_limit: ${TRELLIS_ALERTMANAGER_MEMORY:-96m}
     cpus: ${TRELLIS_MONITOR_CPUS:-0}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/healthy"]
@@ -482,7 +496,7 @@ services:
       - /:/host:ro,rslave
       - backup-metrics:/textfile:ro
     networks: [monitor]
-    mem_limit: 64m
+    mem_limit: ${TRELLIS_NODE_EXPORTER_MEMORY:-64m}
     cpus: ${TRELLIS_MONITOR_CPUS:-0}
 
   blackbox-exporter:
@@ -492,7 +506,7 @@ services:
     volumes: ["./alerts:/etc/trellis:ro"]
     # `egress` to probe the public address the way a browser reaches it.
     networks: [monitor, data, egress]
-    mem_limit: 64m
+    mem_limit: ${TRELLIS_BLACKBOX_MEMORY:-64m}
     cpus: ${TRELLIS_MONITOR_CPUS:-0}
 
   # Consumer groups and dead-letter offsets, seen from the broker: also while the backend is down.
@@ -501,7 +515,7 @@ services:
     image: danielqsj/kafka-exporter:v1.12.0@sha256:c3e9a1ee6bdaea3f912e59d6faf2acde71264fa6182823bdd4626dd67fbc3451
     command: ["--kafka.server=kafka:29092"]
     networks: [monitor, data]
-    mem_limit: 64m
+    mem_limit: ${TRELLIS_KAFKA_EXPORTER_MEMORY:-64m}
     cpus: ${TRELLIS_MONITOR_CPUS:-0}
     depends_on:
       kafka:
@@ -509,16 +523,13 @@ services:
 
   # Encrypted database dumps and a copy of the pictures, to storage off this server.
   backup:
+    labels: {trellis.part: backup}
     <<: *hardening
-    image: trellis/backup:1
+    image: trellis/backup:${TRELLIS_VERSION:?set TRELLIS_VERSION in .env}
     build: ./backup
-    pull_policy: build
     cap_drop: [ALL]
     environment:
-      PGHOST: postgres
-      PGUSER: trellis
-      PGDATABASE: trellis
-      PGPASSWORD: ${TRELLIS_DB_PASSWORD:?set TRELLIS_DB_PASSWORD in .env}
+      <<: *db-client
       RESTIC_REPOSITORY: ${TRELLIS_BACKUP_REPOSITORY:?set TRELLIS_BACKUP_REPOSITORY in .env}
       RESTIC_PASSWORD: ${TRELLIS_BACKUP_PASSWORD:?set TRELLIS_BACKUP_PASSWORD in .env}
       AWS_ACCESS_KEY_ID: ${TRELLIS_BACKUP_ACCESS_KEY:?set TRELLIS_BACKUP_ACCESS_KEY in .env}
@@ -541,7 +552,7 @@ services:
       GOMEMLIMIT: 160MiB
     volumes: [backup-state:/state, backup-metrics:/metrics]
     networks: [data, egress]
-    mem_limit: 256m
+    mem_limit: ${TRELLIS_BACKUP_MEMORY:-256m}
     cpus: ${TRELLIS_BACKUP_CPUS:-1.0}
     depends_on:
       postgres:

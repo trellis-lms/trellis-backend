@@ -1,0 +1,44 @@
+name: trellis-deploy
+services:
+  tool:
+    build: ./src
+    image: trellis-deploy:latest
+    container_name: trellis-deploy
+    restart: unless-stopped
+    mem_limit: 1g
+    network_mode: host # steps run on the host over SSH to 127.0.0.1:22; BIND_HOST keeps :9810 private
+    environment:
+      APP_NAME: "Trellis Deploy"
+      PORT: "9810"
+      BIND_HOST: 127.0.0.1
+      PGHOST: 127.0.0.1
+      PGPORT: "5434"
+      PGDATABASE: buildtool
+      PGUSER: buildtool
+      PGPASSWORD: ${PGPASSWORD:?set PGPASSWORD in .env}
+      DB_TARGETS: ""
+      NO_LOCAL_SERVER: "1" # the tool's own container is not a build target
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine@sha256:4e6e670bb069649261c9c18031f0aded7bb249a5b6664ddec29c013a89310d50
+    container_name: trellis-deploy-db
+    restart: unless-stopped
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:5434:5432"
+    environment:
+      POSTGRES_DB: buildtool
+      POSTGRES_USER: buildtool
+      POSTGRES_PASSWORD: ${PGPASSWORD:?set PGPASSWORD in .env}
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U buildtool -d buildtool"]
+      interval: 3s
+      timeout: 3s
+      retries: 30

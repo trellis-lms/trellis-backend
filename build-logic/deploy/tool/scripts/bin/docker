@@ -1,0 +1,15 @@
+#!/bin/sh
+# First in PATH while build-workers.sh (from trellis-backend) runs: "docker build" gets the local
+# layer cache of the image it tags (cached_build in lib.sh). Everything else is plain docker.
+PATH=$REAL_PATH
+export PATH
+[ "${1:-}" = build ] || exec docker "$@"
+shift
+name='' prev=''
+for a; do
+  [ "$prev" != -t ] || name=${a%:*}
+  prev=$a
+done
+. "$TRELLIS_LIB"
+[ -n "$name" ] || die "docker build không có -t"
+cached_build "${name##*/}" "$@"

@@ -5,10 +5,10 @@ server is built, deployed, upgraded and backed up is in [delivery](../architectu
 requests for a copy or deletion of personal data are in [personal data](personal-data.md).
 
 Commands run on the server, in the directory that holds `compose.prod.yml` and `.env` (which names the
-compose files in `COMPOSE_FILE`):
+compose files in `COMPOSE_FILE`; the deploy tool keeps the running tags in `versions.env`):
 
 ```sh
-dc() { docker compose "$@"; }
+dc() { docker compose --env-file .env --env-file versions.env "$@"; }
 sql() { dc exec -T postgres psql -U trellis -d trellis -c "$1" </dev/null; }
 dc ps                               # what runs and whether it is healthy
 dc logs --since 15m backend         # one JSON line per event
@@ -132,7 +132,9 @@ replay (the event type is the topic without `.dlq`):
 curl -X POST "$API/api/ops/events/<event type>/dlq/replay?max=100" -H "Authorization: Bearer $TOKEN"
 ```
 
-The alert stays until no new dead letter arrives for its window.
+The alert stays until no new dead letter arrives for its window. Records that will never be replayed
+stay in the topic for its retention; accept them with
+[`kafka.sh dlq-ack`](../architecture/delivery.md#deploy-tool) so `smoke.sh` fails only on new ones.
 
 ### Transcripts failing
 
@@ -232,7 +234,7 @@ after sending it.
 | Google sign-in fails for everyone | Password sign-in stays on. Fix the client id, secret and redirect URI, or switch Google off in the administration screens |
 | Password sign-in was switched off in the database | `sql "update auth_method_setting set password_enabled=true, version=version+1 where id=1"` |
 | An administrator forgot the password | The reset page, which needs mail. With no mail, another administrator sets a temporary one (Users, the account, "Set a new password") |
-| No administrator is left | Set `TRELLIS_FIRST_ADMIN_EMAIL` to an address with no account and a temporary password, then `docker compose up -d`; or insert the `platform-admin` grant for an existing account |
+| No administrator is left | Set `TRELLIS_FIRST_ADMIN_EMAIL` to an address with no account and a temporary password, then `dc up -d`; or insert the `platform-admin` grant for an existing account |
 | "Too many attempts" | The limit expires within minutes; a school behind one address shares it (`TRELLIS_RATE_LIMIT_HTTP_AUTH`) |
 
 The application never lets an administrator switch password sign-in off.
@@ -277,8 +279,8 @@ Do this once a month.
 ### Upgrade and rollback
 
 Follow [delivery, upgrade](../architecture/delivery.md#upgrade) and
-[rollback](../architecture/delivery.md#rollback). In short: dump first, stop the backend, set the tags,
-`up -d --wait`, `./smoke.sh`; to roll back set the old tags and repeat.
+[rollback](../architecture/delivery.md#rollback). In short: use the deploy tool; it dumps first and runs
+`./smoke.sh`.
 
 ## Dictionary lookup
 
@@ -348,7 +350,8 @@ All of these, or do not invite anybody:
 Names only; values live in the server's `.env` (see `build-logic/deploy/.env.example`) and in your
 password manager.
 
-- Release and addresses: `COMPOSE_FILE`, `TRELLIS_VERSION`, `TRELLIS_AI_VERSION`, `COMPOSE_PROFILES`,
+- Release and addresses: `COMPOSE_FILE`, `TRELLIS_VERSION`, `TRELLIS_AI_VERSION` (in
+  `versions.env` with the deploy tool), `COMPOSE_PROFILES`,
   `TRELLIS_API_DOMAIN`, `TRELLIS_ACME_EMAIL`, `TRELLIS_APP_ORIGIN`, `TRELLIS_WEB_PROXY_CIDRS`
 - Secrets: `TRELLIS_DB_PASSWORD`, `TRELLIS_RATE_LIMIT_NAMESPACE`, `TRELLIS_RATE_LIMIT_KEY_SECRET`,
   `TRELLIS_CURSOR_SECRET`, `TRELLIS_INTERNAL_KEY`, `TRELLIS_ASSESSMENT_ANSWER_KEYS`,
