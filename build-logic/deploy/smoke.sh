@@ -117,7 +117,7 @@ case "$files" in
       *,web,*)
         web_port=$(setting TRELLIS_LOCAL_WEB_PORT)
         local_web="http://127.0.0.1:${web_port:-3100}"
-        web_image=$(docker inspect --format '{{.Config.Image}}' "$(compose ps -q web)" 2>/dev/null)
+        web_image=$(docker inspect --format '{{.Config.Image}}' "$(compose ps -q web-blue web-green | head -1)" 2>/dev/null)
         if [ "${web_image##*:}" = "$(setting TRELLIS_WEB_VERSION)" ] &&
           curl --silent --fail --max-time 8 -o /dev/null "$local_web/api/health"; then
           ok "web app $web_image answers on $local_web"

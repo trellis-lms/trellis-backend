@@ -4,7 +4,7 @@
 #   COMPOSE_FILE=compose.prod.yml:compose.shared-host.yml
 #
 # Nothing is published except on the loopback address: the API proxy on 4100 and, with the `web`
-# profile, the web app on 3100. Needs Compose 2.24.4 or later (`!override`).
+# profile, the web app on 3100 (Caddy, in front of whichever copy runs). Needs Compose 2.24.4 or later (`!override`).
 
 services:
   caddy:
@@ -17,11 +17,18 @@ services:
         ${TRELLIS_HOST_PROXY_CIDR:-${TRELLIS_EDGE_GATEWAY:-172.31.250.1}/32} ${TRELLIS_WEB_PROXY_CIDRS:-}
     ports: !override
       - "127.0.0.1:${TRELLIS_LOCAL_API_PORT:-4100}:80"
+      - "127.0.0.1:${TRELLIS_LOCAL_WEB_PORT:-3100}:3000"
+    volumes:
+      - ./sites:/etc/caddy/sites:ro
 
   # The web app (trellis-web image), when it runs here and not on a hosting platform. It calls the
   # backend inside Docker, which trusts the edge network, and names the client that nginx put in
   # TRELLIS_WEB_CLIENT_IP_HEADER.
-  web:
+  # Two copies of one service: a version switch starts the idle colour beside the running one.
+  # versions.env says which colour runs (TRELLIS_WEB_BLUE, TRELLIS_WEB_GREEN).
+  web-blue: &web
+    deploy:
+      replicas: ${TRELLIS_WEB_BLUE:-1}
     profiles: [web]
     labels: {trellis.part: web}
     image: ${TRELLIS_WEB_IMAGE:-trellis/web}:${TRELLIS_WEB_VERSION:-unset}
@@ -51,14 +58,24 @@ services:
       TRELLIS_SESSION_SECRET_PREVIOUS: ${TRELLIS_SESSION_SECRET_PREVIOUS:-}
       # nginx overwrites X-Real-IP with the address that connected to it.
       TRELLIS_CLIENT_IP_HEADER: ${TRELLIS_WEB_CLIENT_IP_HEADER:-x-real-ip}
-    ports:
-      - "127.0.0.1:${TRELLIS_LOCAL_WEB_PORT:-3100}:3000"
+    # Longer than the web app takes to drain and finish its open requests.
+    stop_grace_period: 30s
+    healthcheck:
+      interval: 2s
+      timeout: 3s
+      retries: 5
+      start_period: 40s
     networks: [edge]
     mem_limit: ${TRELLIS_WEB_MEMORY:-768m}
     cpus: ${TRELLIS_WEB_CPUS:-0}
     depends_on:
       backend:
         condition: service_healthy
+
+  web-green:
+    <<: *web
+    deploy:
+      replicas: ${TRELLIS_WEB_GREEN:-0}
 
   # Without this the model libraries start a thread for every CPU of the host and then wait on their
   # CPU limit.

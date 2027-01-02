@@ -112,7 +112,8 @@ Without the tool the tags go in `.env` and `dc` is plain `docker compose`. Each 
 label `trellis.part` (`edge`, `backend`, `web`, `ai`, `data`, `monitor`, `backup`): the deploy tool and
 `build-workers.sh` read services and images from that, so a new worker is one service here (with
 `trellis.build.extras` if it has its own image) plus its package in trellis-ai. Compose does not notice
-an edit inside a mounted file (`Caddyfile`, `alerts/`): restart that service after changing one.
+an edit inside a mounted file (`alerts/`): restart that service after changing one. The deploy tool has
+Caddy reload the `Caddyfile` itself.
 
 - Redis is there because the `prod` profile refuses any other rate-limit store (ADR 0005).
 - One backend instance. Events go through a single-node Kafka (KRaft, no replicas, internal network
@@ -361,11 +362,25 @@ other service are the same. Nothing needs root except nginx and certbot.
 | Published | Service | For |
 | --- | --- | --- |
 | `127.0.0.1:4100` | Caddy, plain HTTP | nginx, API host name |
-| `127.0.0.1:3100` | web app, profile `web` | nginx, app host name (`www.` of it redirects there) |
+| `127.0.0.1:3100` | Caddy, plain HTTP, in front of the web app (profile `web`) | nginx, app host name (`www.` of it redirects there) |
 
 Not published, inside Docker only: backend 8080 and management 8081, PostgreSQL 5432, Redis 6379,
 Kafka 29092/29093, Caddy admin 2019, Prometheus 9090, Alertmanager 9093, the exporters (9100, 9115,
 9308). Outgoing only: SMTP, object and backup storage, providers, heartbeat.
+
+**Web switch without downtime.** The web app is two services, `web-blue` and `web-green`, of which one
+runs (`versions.env`: `TRELLIS_WEB_BLUE`, `TRELLIS_WEB_GREEN`). Caddy publishes the web port and sends
+requests to whichever answers `/api/health` ([sites/web.caddy](../../build-logic/deploy/sites/web.caddy)). A
+deploy or rollback starts the idle colour with the new tag, waits until it is healthy, then stops the old
+one, which answers 503 to Caddy's health check (and only to it) for 5 s, finishes its open requests and exits (30 s at most). A copy that
+never becomes healthy is removed and the old one keeps serving. The host needs the web memory limit free
+for the second copy. Open pages keep working except for scripts of the old version they had not loaded
+yet. Not covered: a backend deploy, and a change to Caddy's service definition, which recreates Caddy.
+`roll` in [lib.sh](../../build-logic/deploy/tool/scripts/lib.sh) works for any such pair behind Caddy.
+
+A stack that still has the single `web` service is moved over by the next backend deploy: the new copy
+starts first, then there are a few seconds without the web app while the port passes to Caddy. Run
+`tool/install.sh` with the same commit before it, so the tool has the new scripts.
 
 **Client address.** nginx appends the address it sees to `X-Forwarded-For`. Caddy believes that header
 from the gateway of the edge network (where nginx arrives from) and from `TRELLIS_WEB_PROXY_CIDRS`
@@ -443,7 +458,7 @@ Not covered: a restart loop of Caddy or of the monitoring itself is seen only wh
 
 ### Upgrade
 
-Short downtime, about one minute. From GitHub or with the deploy tool: deploy the backend, then AI workers and web; it
+Short downtime, about one minute; a web deploy has [none](#shared-host) on a shared host. From GitHub or with the deploy tool: deploy the backend, then AI workers and web; it
 dumps, installs the commit's files, stops the backend when there is a migration, and runs `smoke.sh`.
 By hand: load the new images, copy that commit's `build-logic/deploy/`, set the versions, then
 
