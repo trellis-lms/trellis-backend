@@ -2,6 +2,7 @@ package io.trellis.learningcontent.application.video.port;
 
 import io.trellis.learningcontent.domain.video.model.PracticeAnswer;
 import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,4 +14,7 @@ public interface PracticeAnswerRepository {
   /** Outcomes of the learner's newest answers to one sentence of one video, newest first. */
   List<PracticeOutcome> newestOutcomes(
       long learnerId, String videoId, String sentenceKey, int limit);
+
+  /** Outcome of the learner's newest exercise done for a review card at or after {@code since}. */
+  Optional<PracticeOutcome> newestOutcomeForCard(long learnerId, long cardId, Instant since);
 }

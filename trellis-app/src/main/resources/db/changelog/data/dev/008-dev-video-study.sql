@@ -1,6 +1,7 @@
 --liquibase formatted sql
 
 --changeset tam.nguyenthanh:dev-008-video-study
+--validCheckSum: ANY
 --comment: LOCAL ONLY. Two weeks of video study for reader@example.test: a library with resume positions,
 --comment: one shared transcript (the official English cues of Sprite Fright, CC BY 4.0, Blender Studio),
 --comment: notes and practice answers on those cues. Practice is dated by the study day, which starts at
@@ -33,9 +34,10 @@ ON CONFLICT ON CONSTRAINT uq_video_transcript_request DO NOTHING;
 
 INSERT INTO video_practice_answer
        (learner_id, youtube_video_id, transcript_id, language, exercise_kind, segment_start_ms,
-        segment_end_ms, sentence, answers, correct_count, total_count, score, answered_at, study_date,
+        segment_end_ms, sentence, typed_text, correct_count, total_count, score, answered_at, study_date,
         self_rating, outcome)
-SELECT me.id, '_cMxraX_5RE', t.id, 'en', v.kind, v.start_ms, v.end_ms, v.sentence, v.answers::jsonb,
+SELECT me.id, '_cMxraX_5RE', t.id, 'en', v.kind, v.start_ms, v.end_ms, v.sentence,
+       CASE WHEN v.kind = 'DICTATION' THEN v.answers::jsonb ->> 0 END,
        v.correct, v.total, v.score, x.answered_at,
        CAST((x.answered_at AT TIME ZONE me.zone) - INTERVAL '4 hours' AS date),
        CASE WHEN v.kind = 'SHADOWING' THEN upper(v.answers::jsonb ->> 0) END,
@@ -81,6 +83,27 @@ SELECT me.id, '_cMxraX_5RE', t.id, 'en', v.kind, v.start_ms, v.end_ms, v.sentenc
   JOIN video_source s ON s.youtube_video_id = '_cMxraX_5RE'
   JOIN video_transcript t ON t.video_source_id = s.id AND t.requested_language = 'en' AND t.translate_to IS NULL;
 
+INSERT INTO video_practice_blank
+       (answer_id, position, start_offset, end_offset, expected, typed, is_correct)
+SELECT a.id, v.position, strpos(a.sentence, v.expected) - 1,
+       strpos(a.sentence, v.expected) - 1 + length(v.expected), v.expected, v.typed,
+       v.expected = v.typed
+  FROM (VALUES
+    (17375, 0, 'Snail', 'Snail'),
+    (44250, 0, 'team', 'team'), (44250, 1, 'nature', 'nature'),
+    (53667, 0, 'group', 'group'), (53667, 1, 'fun', 'fun'),
+    (177375, 0, 'adorable', 'adorable'),
+    (189875, 0, 'disrupt', 'disturb'), (189875, 1, 'habitat', 'habitat'),
+    (206250, 0, 'interest', 'interest'), (206250, 1, 'tea', 'tea'),
+    (231542, 0, 'friend', 'friend'), (231542, 1, 'sprites', 'spirits')
+  ) AS v(start_ms, position, expected, typed)
+  JOIN video_practice_answer a
+    ON a.youtube_video_id = '_cMxraX_5RE' AND a.exercise_kind = 'FILL_BLANK'
+   AND a.segment_start_ms = v.start_ms
+   AND (extract(microseconds FROM a.answered_at)::bigint % 1000000) = 707
+  JOIN video_learner l ON l.id = a.learner_id
+  JOIN users u ON u.id = l.user_id AND u.email = 'reader@example.test';
+
 INSERT INTO video_library_entry
        (learner_id, youtube_video_id, title, channel_name, duration_seconds, language, transcript_id,
         resume_position_ms, last_opened_at, created_at, updated_at)
@@ -108,6 +131,7 @@ SELECT (SELECT l.id FROM video_learner l JOIN users u ON u.id = l.user_id WHERE 
 ON CONFLICT DO NOTHING;
 --rollback DELETE FROM video_note WHERE learner_id = (SELECT l.id FROM video_learner l JOIN users u ON u.id = l.user_id WHERE u.email = 'reader@example.test') AND (extract(microseconds FROM created_at)::bigint % 1000000) = 707;
 --rollback DELETE FROM video_library_entry WHERE learner_id = (SELECT l.id FROM video_learner l JOIN users u ON u.id = l.user_id WHERE u.email = 'reader@example.test') AND (extract(microseconds FROM created_at)::bigint % 1000000) = 707;
+--rollback DELETE FROM video_practice_blank WHERE answer_id IN (SELECT a.id FROM video_practice_answer a JOIN video_learner l ON l.id = a.learner_id JOIN users u ON u.id = l.user_id WHERE u.email = 'reader@example.test' AND (extract(microseconds FROM a.answered_at)::bigint % 1000000) = 707);
 --rollback DELETE FROM video_practice_answer WHERE learner_id = (SELECT l.id FROM video_learner l JOIN users u ON u.id = l.user_id WHERE u.email = 'reader@example.test') AND (extract(microseconds FROM answered_at)::bigint % 1000000) = 707;
 --rollback DELETE FROM video_transcript t WHERE (extract(microseconds FROM t.requested_at)::bigint % 1000000) = 707 AND t.video_source_id IN (SELECT id FROM video_source WHERE youtube_video_id = '_cMxraX_5RE') AND NOT EXISTS (SELECT 1 FROM video_practice_answer a WHERE a.transcript_id = t.id) AND NOT EXISTS (SELECT 1 FROM video_library_entry e WHERE e.transcript_id = t.id);
 --rollback DELETE FROM video_source s WHERE s.youtube_video_id = '_cMxraX_5RE' AND (extract(microseconds FROM s.created_at)::bigint % 1000000) = 707 AND NOT EXISTS (SELECT 1 FROM video_transcript t WHERE t.video_source_id = s.id);

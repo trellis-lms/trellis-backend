@@ -8,18 +8,18 @@ import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
 import io.trellis.learningcontent.application.review.support.SentenceCards;
 import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
 import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
-import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import io.trellis.learningcontent.domain.review.model.CardSentence;
 import io.trellis.learningcontent.domain.review.policy.SentenceCardRule;
 import io.trellis.learningcontent.domain.review.policy.SentenceKeys;
 import io.trellis.learningcontent.domain.video.model.PracticeAnswer;
+import io.trellis.learningcontent.domain.video.model.PracticeGrade;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
+import io.trellis.learningcontent.domain.video.policy.PracticeGrading;
 import io.trellis.learningcontent.domain.video.policy.PracticeOutcomes;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -40,61 +40,83 @@ public class PracticeAnswerLog {
   private final VideoTranscriptRepository videos;
 
   /**
+   * @param grade how the server graded the answer
    * @param card null when no card was called for
    */
-  public record Logged(PracticeAnswer answer, SentenceCards.Saved card) {
+  public record Logged(PracticeAnswer answer, PracticeGrade grade, SentenceCards.Saved card) {
     public boolean cardCreated() {
       return card != null && card.created();
     }
   }
 
-  /** Empty when this client answer id is already stored; then nothing else happens either. */
+  /**
+   * Grades the attempt against the sentence the server holds and appends it. Empty when this client
+   * answer id is already stored; then nothing else happens either.
+   */
   public Optional<Logged> append(
       final VideoLearner learner,
-      final RecordPracticeAnswerCommand command,
-      final Long transcriptId,
+      final PracticeAttempt attempt,
       final String clientAnswerId,
       final Instant now) {
-    final LocalDate studyDate = learner.studyDayAt(now);
+    final PracticeSentence sentence = attempt.sentence();
+    final PracticeGrade grade = gradeOf(attempt);
     final PracticeOutcome outcome =
-        PracticeOutcomes.of(command.kind(), command.score(), command.selfRating());
+        PracticeOutcomes.of(attempt.kind(), grade.score(), attempt.selfRating());
 
     final Optional<PracticeAnswer> saved =
         answerRepository.append(
             new PracticeAnswer(
                 null,
                 learner.id(),
-                new YoutubeVideoId(command.videoId()),
-                transcriptId,
-                new LanguageCode(command.language()),
-                command.kind(),
-                command.segmentStartMs(),
-                command.segmentEndMs(),
-                command.sentence(),
-                command.answers(),
-                command.correctCount(),
-                command.totalCount(),
-                command.score(),
+                new YoutubeVideoId(sentence.videoId()),
+                sentence.transcriptId(),
+                new LanguageCode(sentence.language()),
+                attempt.kind(),
+                sentence.startMs(),
+                sentence.endMs(),
+                sentence.text(),
+                grade.correctCount(),
+                grade.totalCount(),
+                grade.score(),
                 now,
-                studyDate,
+                learner.studyDayAt(now),
                 outcome,
-                command.selfRating(),
-                command.context(),
-                SentenceKeys.of(command.sentence()),
-                clientAnswerId));
+                attempt.selfRating(),
+                attempt.context(),
+                SentenceKeys.of(sentence.text()),
+                clientAnswerId,
+                attempt.kind() == PracticeExerciseKind.DICTATION ? attempt.typed() : null,
+                PracticeGrading.GRADER_VERSION,
+                sentence.reviewCardId(),
+                grade.blanks()));
 
     return saved.map(
         answer -> {
-          noteMistake(learner, answer, command);
-          return new Logged(answer, sentenceCardIfDue(learner, answer, command, now));
+          noteMistake(learner, answer, attempt);
+          return new Logged(answer, grade, sentenceCardIfDue(learner, answer, attempt, now));
         });
+  }
+
+  /**
+   * Only a sentence the server holds is graded; a typed kind on any other is refused before it gets
+   * here, and a self-rated kind is graded by its rating alone.
+   */
+  private static PracticeGrade gradeOf(final PracticeAttempt attempt) {
+    final PracticeSentence sentence = attempt.sentence();
+    return switch (attempt.kind()) {
+      case DICTATION ->
+          PracticeGrading.dictation(
+              attempt.typed(), sentence.text(), sentence.language(), sentence.pieces());
+      case FILL_BLANK ->
+          PracticeGrading.fillBlank(
+              attempt.blanks(), sentence.text(), sentence.language(), sentence.pieces());
+      case SHADOWING, LISTEN_REPEAT -> PracticeGrading.selfRated(attempt.selfRating());
+    };
   }
 
   /** A shaky answer neither counts against the sentence nor clears it. */
   private void noteMistake(
-      final VideoLearner learner,
-      final PracticeAnswer answer,
-      final RecordPracticeAnswerCommand command) {
+      final VideoLearner learner, final PracticeAnswer answer, final PracticeAttempt attempt) {
     if (answer.outcome() == PracticeOutcome.SHAKY) {
       return;
     }
@@ -105,15 +127,15 @@ public class PracticeAnswerLog {
         new VideoAnswer(
             learner.userId(),
             answer.id(),
-            command.videoId(),
-            ownTitleOf(answer, command),
-            command.language(),
+            answer.videoId().value(),
+            ownTitleOf(answer, attempt),
+            answer.language().value(),
             answer.transcriptId(),
-            command.segmentStartMs(),
-            command.segmentEndMs(),
-            command.sentence(),
-            SentenceKeys.of(command.sentence()),
-            command.translation(),
+            answer.segmentStartMs(),
+            answer.segmentEndMs(),
+            answer.sentence(),
+            answer.sentenceKey(),
+            attempt.translation(),
             mistakeKindOf(answer.kind()),
             answer.outcome() == PracticeOutcome.FINE,
             typed ? String.join(" ", answer.answers()) : null,
@@ -125,12 +147,11 @@ public class PracticeAnswerLog {
    * leaves report the lesson's title, which one video can have several of, so only self-study's
    * report stands in.
    */
-  private String ownTitleOf(
-      final PracticeAnswer answer, final RecordPracticeAnswerCommand command) {
+  private String ownTitleOf(final PracticeAnswer answer, final PracticeAttempt attempt) {
     final boolean lessonNamed =
         answer.context() == PracticeContext.LESSON || answer.context() == PracticeContext.REVIEW;
 
-    return videos.titleOf(answer.videoId()).orElse(lessonNamed ? null : command.videoTitle());
+    return videos.titleOf(answer.videoId()).orElse(lessonNamed ? null : attempt.videoTitle());
   }
 
   private static MistakeKind mistakeKindOf(final PracticeExerciseKind kind) {
@@ -146,7 +167,7 @@ public class PracticeAnswerLog {
   private SentenceCards.Saved sentenceCardIfDue(
       final VideoLearner learner,
       final PracticeAnswer answer,
-      final RecordPracticeAnswerCommand command,
+      final PracticeAttempt attempt,
       final Instant now) {
     if (!learner.sentenceCardsAutomatic()) {
       return null;
@@ -154,23 +175,23 @@ public class PracticeAnswerLog {
     final List<PracticeOutcome> newest =
         answerRepository.newestOutcomes(
             learner.id(),
-            command.videoId(),
-            SentenceKeys.of(command.sentence()),
+            answer.videoId().value(),
+            answer.sentenceKey(),
             SentenceCardRule.ANSWERS_READ);
     if (!SentenceCardRule.needsCard(newest)) {
       return null;
     }
     return sentenceCards.saveIfAbsent(
         learner.id(),
-        new LanguageCode(command.language()),
-        command.sentence(),
-        command.translation(),
+        answer.language(),
+        answer.sentence(),
+        attempt.translation(),
         new CardSentence(
-            new YoutubeVideoId(command.videoId()),
+            answer.videoId(),
             answer.transcriptId(),
-            command.segmentStartMs(),
-            command.segmentEndMs(),
-            ownTitleOf(answer, command),
+            answer.segmentStartMs(),
+            answer.segmentEndMs(),
+            ownTitleOf(answer, attempt),
             true,
             null),
         now);

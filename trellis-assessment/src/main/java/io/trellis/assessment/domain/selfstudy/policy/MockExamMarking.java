@@ -44,7 +44,7 @@ public final class MockExamMarking {
         continue;
       }
       marked++;
-      if (markOf(share.get()) == MockMark.CORRECT) {
+      if (MockMark.of(share.get()) == MockMark.CORRECT) {
         right++;
       }
       earned =
@@ -63,19 +63,12 @@ public final class MockExamMarking {
   }
 
   public static MockMark mark(final MockQuestion question, final MockAnswer answer) {
-    return share(question, answer).map(MockExamMarking::markOf).orElse(MockMark.SELF_CHECK);
+    return share(question, answer).map(MockMark::of).orElse(MockMark.SELF_CHECK);
   }
 
   public static Map<String, MockAnswer> byQuestion(final List<MockAnswer> answers) {
     return answers.stream()
         .collect(Collectors.toMap(MockAnswer::questionId, Function.identity(), (a, b) -> b));
-  }
-
-  private static MockMark markOf(final Share share) {
-    if (share.earned() == share.of()) {
-      return MockMark.CORRECT;
-    }
-    return share.earned() == 0 ? MockMark.WRONG : MockMark.PARTIAL;
   }
 
   private static Optional<Share> share(final MockQuestion question, final MockAnswer answer) {

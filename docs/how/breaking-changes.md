@@ -12,6 +12,31 @@ environment variable, changes a URL, or requires a manual migration step.
 ```markdown
 ## Next release
 
+### The server grades practice answers
+
+- **What changed:** answers to video practice and lesson dictation no longer take `score`,
+  `correctCount`, `totalCount` or `answers`; they say where the sentence is (`transcriptId` or
+  `reviewCardId`) and what was typed (`typed`, `blanks`, `selfRating`), and the reply adds `grading`.
+  A typed answer on a line the server does not hold is refused (`PRACTICE_SENTENCE_UNKNOWN`). Runs of
+  a student's own question set send `answers` and `mode` (`QUIZ`, `RACE` or `FLASHCARD`) instead of
+  `score` and `outcomes`. The server marks quiz and race answers and scores races; flashcard runs keep
+  the student's own verdicts. A
+  true/false group may be answered one statement at a time (`statementId`). New: `POST /api/review/cards/{id}/check` and
+  `POST /api/me/practice-sets/{id}/questions/{questionId}/check`. A sentence card can no longer be
+  rated better or worse than its exercise went. A released paper's game no longer takes a score:
+  `PUT /api/me/review-games/{roundId}/best` is removed. The game sends its answers to
+  `POST /api/me/review-games/{roundId}/runs`, and the server marks and scores them; one answer is
+  checked with `POST /api/me/review-games/{roundId}/questions/{questionId}/check`. The game's
+  questions (`GET /api/me/review-games/{roundId}`) no longer carry `accepted` or `correct` on their
+  options; only the check reply says what is right.
+  Two stored JSON columns are gone (`video_practice_answer.answers`, `self_study_run.outcomes`); the
+  upgrade moves practice turns into rows. Reports reading them directly must read the rows. Fill-in
+  answers recorded before the upgrade list no typed words.
+- **Who is affected:** every client of these endpoints. Until the web app is updated, video dictation
+  and fill in the blank are refused or lack their text, runs of own sets are recorded as practice
+  without marks, and a released paper's game cannot save its best score.
+- **What to do:** upgrade the web app together with the backend.
+
 ### The mail server is set in the admin screens
 
 - **What changed:** `TRELLIS_SMTP_HOST`, `TRELLIS_SMTP_PORT`, `TRELLIS_SMTP_USERNAME`,

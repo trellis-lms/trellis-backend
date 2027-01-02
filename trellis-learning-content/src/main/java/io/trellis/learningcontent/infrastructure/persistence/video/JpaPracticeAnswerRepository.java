@@ -2,19 +2,20 @@ package io.trellis.learningcontent.infrastructure.persistence.video;
 
 import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
 import io.trellis.learningcontent.domain.video.model.PracticeAnswer;
+import io.trellis.learningcontent.domain.video.model.PracticeBlank;
 import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import tools.jackson.databind.json.JsonMapper;
 
-/** Implements the practice-answer port as an append-only native insert. */
+/** Implements the practice-answer port as an append-only native insert, blanks as their rows. */
 @Repository
 @RequiredArgsConstructor
 class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
   private final VideoPracticeAnswerJpaRepository answers;
-  private final JsonMapper json;
+  private final VideoPracticeBlankJpaRepository blanks;
 
   @Override
   public Optional<PracticeAnswer> append(final PracticeAnswer answer) {
@@ -28,7 +29,6 @@ class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
             answer.segmentStartMs(),
             answer.segmentEndMs(),
             answer.sentence(),
-            json.writeValueAsString(answer.answers()),
             answer.correctCount(),
             answer.totalCount(),
             answer.score(),
@@ -38,32 +38,33 @@ class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
             answer.selfRating() == null ? null : answer.selfRating().name(),
             answer.context().name(),
             answer.sentenceKey(),
-            answer.clientAnswerId());
+            answer.clientAnswerId(),
+            answer.typedText(),
+            answer.graderVersion(),
+            answer.reviewCardId());
     if (id == null) {
       return Optional.empty();
     }
-    return Optional.of(
-        new PracticeAnswer(
-            id,
-            answer.learnerId(),
-            answer.videoId(),
-            answer.transcriptId(),
-            answer.language(),
-            answer.kind(),
-            answer.segmentStartMs(),
-            answer.segmentEndMs(),
-            answer.sentence(),
-            answer.answers(),
-            answer.correctCount(),
-            answer.totalCount(),
-            answer.score(),
-            answer.answeredAt(),
-            answer.studyDate(),
-            answer.outcome(),
-            answer.selfRating(),
-            answer.context(),
-            answer.sentenceKey(),
-            answer.clientAnswerId()));
+    blanks.saveAll(answer.blanks().stream().map(blank -> toEntity(id, blank)).toList());
+    return Optional.of(answer.withId(id));
+  }
+
+  @Override
+  public Optional<PracticeOutcome> newestOutcomeForCard(
+      final long learnerId, final long cardId, final Instant since) {
+    return answers.newestOutcomeForCard(learnerId, cardId, since).map(PracticeOutcome::valueOf);
+  }
+
+  private static VideoPracticeBlankEntity toEntity(final long answerId, final PracticeBlank blank) {
+    final VideoPracticeBlankEntity entity = new VideoPracticeBlankEntity();
+    entity.setAnswerId(answerId);
+    entity.setPosition(blank.position());
+    entity.setStartOffset(blank.start());
+    entity.setEndOffset(blank.end());
+    entity.setExpected(blank.expected());
+    entity.setTyped(blank.typed());
+    entity.setCorrect(blank.correct());
+    return entity;
   }
 
   @Override

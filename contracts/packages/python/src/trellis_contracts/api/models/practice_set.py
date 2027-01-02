@@ -19,13 +19,26 @@ class MissedQuestionView(BaseModel):
     misses: int
 
 
-class PracticeOutcomeRequest(BaseModel):
+class PracticeAnswerRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    is_known: Annotated[bool, Field(alias="isKnown")]
+    choice_ids: Annotated[list[str] | None, Field(alias="choiceIds")] = None
+    is_known: Annotated[bool | None, Field(alias="isKnown")] = None
     question_id: Annotated[str, Field(alias="questionId")]
+    statement_id: Annotated[str | None, Field(alias="statementId")] = None
+    typed: str | None = None
+
+
+class PracticeCheckRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choice_ids: Annotated[list[str] | None, Field(alias="choiceIds")] = None
+    statement_id: Annotated[str | None, Field(alias="statementId")] = None
+    typed: str | None = None
 
 
 class PracticeOutcomeView(BaseModel):
@@ -71,15 +84,21 @@ class PracticeQuestionView(BaseModel):
     id: str
 
 
+class Mode2(StrEnum):
+    QUIZ = "QUIZ"
+    RACE = "RACE"
+    FLASHCARD = "FLASHCARD"
+
+
 class PracticeRunRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
+    answers: list[PracticeAnswerRequest] | None = None
     client_run_id: Annotated[str, Field(alias="clientRunId")]
-    outcomes: list[PracticeOutcomeRequest]
+    mode: Mode2 | None = None
     practised_at: Annotated[AwareDatetime | None, Field(alias="practisedAt")] = None
-    score: int | None = None
 
 
 class PracticeRunView(BaseModel):

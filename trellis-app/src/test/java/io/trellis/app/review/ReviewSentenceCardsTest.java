@@ -4,6 +4,7 @@ import static io.trellis.app.support.TestJwtIssuer.jwt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.trellis.app.support.ReadyTranscripts;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
 import java.net.http.HttpResponse;
@@ -27,14 +28,15 @@ class ReviewSentenceCardsTest {
   private static final String ANSWERS = "/api/video-practice/answers";
   private static final String SENTENCES = "/api/review/sentences";
   private static final String SETTINGS = "/api/review/settings";
-  private static final String VIDEO = "aaaaaaaaaaa";
-  private static final String SAVED = "/api/review/videos/" + VIDEO + "/saved";
   private static final String SENTENCE = "The harbor was quiet at dawn.";
+  private static final String SAME_SENTENCE = "the harbor was quiet, at dawn";
+  private static final long SENTENCE_MS = 12_000;
+  private static final long SAME_SENTENCE_MS = 20_000;
+  private static final long DURATION_MS = 3_500;
   private static final String DICTATION = "DICTATION";
   private static final String SHADOWING = "SHADOWING";
-  private static final int MISSED_SCORE = 30;
-  private static final int SHAKY_SCORE = 70;
-  private static final int FINE_SCORE = 95;
+  private static final String MISSED_TYPED = "nothing";
+  private static final String SHAKY_TYPED = "the harbor was quiet";
 
   @LocalServerPort private int port;
 
@@ -42,14 +44,17 @@ class ReviewSentenceCardsTest {
   private final JsonMapper json;
   private final JdbcClient jdbc;
 
+  private final String video = UUID.randomUUID().toString().replace("-", "").substring(0, 11);
+  private String transcriptId;
+
   @Test
   void aMissMakesOneSentenceCardHoweverOftenItIsMissed() throws Exception {
     // Given
     val learner = learner();
 
     // When
-    val first = answer(learner, DICTATION, MISSED_SCORE, null, SENTENCE);
-    val again = answer(learner, DICTATION, MISSED_SCORE, null, "the harbor was quiet, at dawn");
+    val first = answer(learner, DICTATION, MISSED_TYPED, null, SENTENCE);
+    val again = answer(learner, DICTATION, MISSED_TYPED, null, SAME_SENTENCE);
 
     // Then
     assertEquals("MISSED", first.path("outcome").asString());
@@ -58,7 +63,9 @@ class ReviewSentenceCardsTest {
         first.path("sentenceCard").path("cardId").asString(),
         again.path("sentenceCard").path("cardId").asString());
     assertEquals(false, again.path("sentenceCard").path("created").asBoolean());
-    val saved = body(send("GET", SAVED, learner, null)).path("sentences");
+    val saved =
+        body(send("GET", "/api/review/videos/" + video + "/saved", learner, null))
+            .path("sentences");
     assertEquals(1, saved.size());
     assertEquals("Bến cảng.", saved.get(0).path("translation").asString());
   }
@@ -95,11 +102,11 @@ class ReviewSentenceCardsTest {
     val other = learner();
 
     // When
-    val shaky = answer(learner, SHADOWING, 0, "OK", SENTENCE);
-    val fine = answer(learner, SHADOWING, 0, "GOOD", SENTENCE);
-    val shakyAgain = answer(learner, DICTATION, SHAKY_SCORE, null, SENTENCE);
-    answer(other, DICTATION, SHAKY_SCORE, null, SENTENCE);
-    val second = answer(other, "LISTEN_REPEAT", 0, "OK", SENTENCE);
+    val shaky = answer(learner, SHADOWING, null, "OK", SENTENCE);
+    val fine = answer(learner, SHADOWING, null, "GOOD", SENTENCE);
+    val shakyAgain = answer(learner, DICTATION, SHAKY_TYPED, null, SENTENCE);
+    answer(other, DICTATION, SHAKY_TYPED, null, SENTENCE);
+    val second = answer(other, "LISTEN_REPEAT", null, "OK", SENTENCE);
 
     // Then
     assertEquals("SHAKY", shaky.path("outcome").asString());
@@ -124,7 +131,7 @@ class ReviewSentenceCardsTest {
             HttpHeaders.IF_MATCH, settings.headers().firstValue(HttpHeaders.ETAG).orElseThrow()));
 
     // When
-    val missed = answer(learner, DICTATION, MISSED_SCORE, null, SENTENCE);
+    val missed = answer(learner, DICTATION, MISSED_TYPED, null, SENTENCE);
     val saved = send("POST", SENTENCES, learner, sentence());
 
     // Then
@@ -136,11 +143,11 @@ class ReviewSentenceCardsTest {
   void aSentenceThePracticeWouldMakeAgainCannotBeUnsaved() throws Exception {
     // Given
     val learner = learner();
-    val card = answer(learner, DICTATION, MISSED_SCORE, null, SENTENCE).path("sentenceCard");
+    val card = answer(learner, DICTATION, MISSED_TYPED, null, SENTENCE).path("sentenceCard");
 
     // When
     val kept = send("DELETE", SENTENCES + "/" + card.path("cardId").asString(), learner, null);
-    answer(learner, DICTATION, FINE_SCORE, null, SENTENCE);
+    answer(learner, DICTATION, SENTENCE, null, SENTENCE);
     val removed = send("DELETE", SENTENCES + "/" + card.path("cardId").asString(), learner, null);
 
     // Then
@@ -154,8 +161,8 @@ class ReviewSentenceCardsTest {
     val learner = learner();
 
     // When
-    val unrated = send("POST", ANSWERS, learner, practice(SHADOWING, 0, null, SENTENCE));
-    val rated = send("POST", ANSWERS, learner, practice(DICTATION, FINE_SCORE, "GOOD", SENTENCE));
+    val unrated = send("POST", ANSWERS, learner, practice(SHADOWING, null, null, SENTENCE));
+    val rated = send("POST", ANSWERS, learner, practice(DICTATION, SENTENCE, "GOOD", SENTENCE));
 
     // Then
     assertEquals(HttpStatus.BAD_REQUEST.value(), unrated.statusCode(), unrated.body());
@@ -165,37 +172,50 @@ class ReviewSentenceCardsTest {
   private JsonNode answer(
       final String learner,
       final String kind,
-      final int score,
+      final String typed,
       final String selfRating,
       final String sentence)
       throws Exception {
-    val response = send("POST", ANSWERS, learner, practice(kind, score, selfRating, sentence));
+    val response = send("POST", ANSWERS, learner, practice(kind, typed, selfRating, sentence));
     assertEquals(HttpStatus.CREATED.value(), response.statusCode(), response.body());
     return body(response);
   }
 
-  private static Map<String, Object> practice(
-      final String kind, final int score, final String selfRating, final String sentence) {
+  private Map<String, Object> practice(
+      final String kind, final String typed, final String selfRating, final String sentence)
+      throws Exception {
+    val startMs = sentence.equals(SENTENCE) ? SENTENCE_MS : SAME_SENTENCE_MS;
     val body = new HashMap<String, Object>();
-    body.put("videoId", VIDEO);
+    body.put("videoId", video);
     body.put("language", "en");
     body.put("kind", kind);
-    body.put("segmentStartMs", 12_000);
-    body.put("segmentEndMs", 15_500);
-    body.put("sentence", sentence);
-    body.put("answers", List.of(selfRating == null ? "typed" : selfRating.toLowerCase()));
-    body.put("correctCount", 0);
-    body.put("totalCount", 1);
-    body.put("score", score);
+    body.put("transcriptId", transcript());
+    body.put("segmentStartMs", startMs);
+    body.put("segmentEndMs", startMs + DURATION_MS);
+    body.put("typed", typed);
     body.put("selfRating", selfRating);
     body.put("translation", "Bến cảng.");
     body.put("videoTitle", "A walk by the sea");
     return body;
   }
 
-  private static Map<String, Object> sentence() {
+  private String transcript() throws Exception {
+    if (transcriptId == null) {
+      transcriptId =
+          ReadyTranscripts.create(
+              http,
+              port,
+              video,
+              new ReadyTranscripts.Line(SENTENCE_MS, SENTENCE_MS + DURATION_MS, SENTENCE),
+              new ReadyTranscripts.Line(
+                  SAME_SENTENCE_MS, SAME_SENTENCE_MS + DURATION_MS, SAME_SENTENCE));
+    }
+    return transcriptId;
+  }
+
+  private Map<String, Object> sentence() {
     val body = new HashMap<String, Object>();
-    body.put("videoId", VIDEO);
+    body.put("videoId", video);
     body.put("startMs", 12_000);
     body.put("endMs", 15_500);
     body.put("sentence", SENTENCE);

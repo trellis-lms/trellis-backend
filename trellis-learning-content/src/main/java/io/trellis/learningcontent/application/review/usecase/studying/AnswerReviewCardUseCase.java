@@ -5,6 +5,7 @@ import io.trellis.common.aop.RequiresFeature;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.common.validation.Violations;
 import io.trellis.learningcontent.api.error.ReviewErrors;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.learningcontent.api.security.VideoPermissions;
@@ -13,15 +14,20 @@ import io.trellis.learningcontent.application.review.port.ReviewCardRepository;
 import io.trellis.learningcontent.application.review.port.ReviewLogRepository;
 import io.trellis.learningcontent.application.review.support.ReviewCardLoader;
 import io.trellis.learningcontent.application.review.view.ReviewAnswerView;
+import io.trellis.learningcontent.application.video.port.PracticeAnswerRepository;
 import io.trellis.learningcontent.application.video.support.DatabaseInstants;
 import io.trellis.learningcontent.application.video.support.VideoLearners;
+import io.trellis.learningcontent.application.video.validation.VideoValidationCodes;
 import io.trellis.learningcontent.domain.review.fsrs.FsrsParameters;
 import io.trellis.learningcontent.domain.review.fsrs.FsrsScheduler;
 import io.trellis.learningcontent.domain.review.model.CardSchedule;
+import io.trellis.learningcontent.domain.review.model.Rating;
 import io.trellis.learningcontent.domain.review.model.ReviewCard;
 import io.trellis.learningcontent.domain.review.model.ReviewLog;
 import io.trellis.learningcontent.domain.review.policy.ReviewLimits;
+import io.trellis.learningcontent.domain.review.policy.SentenceRatings;
 import io.trellis.learningcontent.domain.video.model.VideoLearner;
+import io.trellis.learningcontent.domain.video.value.PracticeOutcome;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -42,6 +48,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AnswerReviewCardUseCase {
   private static final int ELAPSED_DECIMALS = 2;
+  private static final String FIELD_RATING = "rating";
   private static final BigDecimal SECONDS_PER_DAY =
       BigDecimal.valueOf(Duration.ofDays(1).toSeconds());
 
@@ -49,6 +56,7 @@ public class AnswerReviewCardUseCase {
   private final ReviewCardLoader cardLoader;
   private final ReviewCardRepository cards;
   private final ReviewLogRepository logs;
+  private final PracticeAnswerRepository practiceAnswers;
   private final ValidationPipeline<AnswerReviewCardCommand> validationPipeline;
   private final Clock clock;
 
@@ -78,8 +86,10 @@ public class AnswerReviewCardUseCase {
       throw ReviewErrors.cardChanged(card.id(), card.version(), command.expectedVersion());
     }
 
-    final Instant now = DatabaseInstants.now(clock);
     final CardSchedule before = card.schedule();
+    checkSentenceRating(learner.id(), card, before, command.rating());
+
+    final Instant now = DatabaseInstants.now(clock);
     final CardSchedule after = FsrsScheduler.review(before, command.rating(), now);
     final ReviewCard next = card.rescheduled(after, now);
 
@@ -137,6 +147,28 @@ public class AnswerReviewCardUseCase {
     return Optional.of(
         new ReviewAnswerView(
             ReviewCardMapper.toQueueView(current, DatabaseInstants.now(clock)), answerView(log)));
+  }
+
+  /**
+   * A sentence card's exercise was graded by the server; since the card was last rated, its newest
+   * outcome bounds the rating. A card rated without an exercise (given up) is left to the learner.
+   */
+  private void checkSentenceRating(
+      final long learnerId, final ReviewCard card, final CardSchedule before, final Rating rating) {
+    if (card.sentence() == null) {
+      return;
+    }
+    final Instant since =
+        before.lastReviewedAt() == null ? card.createdAt() : before.lastReviewedAt();
+    final Optional<PracticeOutcome> outcome =
+        practiceAnswers.newestOutcomeForCard(learnerId, card.id(), since);
+    final Violations violations = new Violations();
+    violations.check(
+        outcome.map(graded -> SentenceRatings.allows(graded, rating)).orElse(true),
+        FIELD_RATING,
+        VideoValidationCodes.NOT_ALLOWED,
+        "the rating does not match how the sentence exercise went");
+    violations.throwIfAny();
   }
 
   private static ReviewAnswerView.AnswerView answerView(final ReviewLog log) {

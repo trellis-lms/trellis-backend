@@ -356,7 +356,8 @@ class MyReviewGamePaths:
 
     LIST_REVIEW_GAMES: Final = "/api/me/review-games"
     GET_REVIEW_GAME: Final = "/api/me/review-games/{roundId}"
-    SAVE_REVIEW_GAME_SCORE: Final = "/api/me/review-games/{roundId}/best"
+    CHECK_REVIEW_GAME_ANSWER: Final = "/api/me/review-games/{roundId}/questions/{questionId}/check"
+    SAVE_REVIEW_GAME_RUN: Final = "/api/me/review-games/{roundId}/runs"
 
 
 class MyTeachingPaths:
@@ -412,6 +413,7 @@ class PracticeSetPaths:
     UPDATE_PRACTICE_SET: Final = "/api/me/practice-sets/{id}"
     DELETE_PRACTICE_SET: Final = "/api/me/practice-sets/{id}"
     GET_PRACTICE_PROGRESS: Final = "/api/me/practice-sets/{id}/progress"
+    CHECK_PRACTICE_ANSWER: Final = "/api/me/practice-sets/{id}/questions/{questionId}/check"
     RECORD_PRACTICE_RUN: Final = "/api/me/practice-sets/{id}/runs"
 
 
@@ -519,6 +521,7 @@ class ReviewStudyPaths:
 
     ANSWER_REVIEW_CARD: Final = "/api/review/answers"
     UNDO_REVIEW_ANSWER: Final = "/api/review/answers/{clientReviewId}/undo"
+    CHECK_REVIEW_CARD_ANSWER: Final = "/api/review/cards/{id}/check"
     REVIEW_QUEUE: Final = "/api/review/queue"
 
 

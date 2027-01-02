@@ -5,17 +5,20 @@ import io.trellis.assessment.api.security.AssessmentRateLimitPolicies;
 import io.trellis.assessment.application.selfstudy.usecase.authoring.CreatePracticeSetUseCase;
 import io.trellis.assessment.application.selfstudy.usecase.authoring.DeletePracticeSetUseCase;
 import io.trellis.assessment.application.selfstudy.usecase.authoring.UpdatePracticeSetUseCase;
+import io.trellis.assessment.application.selfstudy.usecase.practising.CheckPracticeAnswerUseCase;
 import io.trellis.assessment.application.selfstudy.usecase.practising.RecordPracticeRunUseCase;
 import io.trellis.assessment.application.selfstudy.usecase.reading.GetPracticeProgressUseCase;
 import io.trellis.assessment.application.selfstudy.usecase.reading.GetPracticeSetUseCase;
 import io.trellis.assessment.application.selfstudy.usecase.reading.GetPracticeSummaryUseCase;
 import io.trellis.assessment.application.selfstudy.usecase.reading.ListPracticeSetsQuery;
 import io.trellis.assessment.application.selfstudy.usecase.reading.ListPracticeSetsUseCase;
+import io.trellis.assessment.application.selfstudy.view.PracticeCheckView;
 import io.trellis.assessment.application.selfstudy.view.PracticeProgressView;
 import io.trellis.assessment.application.selfstudy.view.PracticeRunView;
 import io.trellis.assessment.application.selfstudy.view.PracticeSetListItemView;
 import io.trellis.assessment.application.selfstudy.view.PracticeSetView;
 import io.trellis.assessment.application.selfstudy.view.PracticeSummaryView;
+import io.trellis.assessment.web.rest.dto.selfstudy.PracticeCheckRequest;
 import io.trellis.assessment.web.rest.dto.selfstudy.PracticeRunRequest;
 import io.trellis.assessment.web.rest.dto.selfstudy.PracticeSetPage;
 import io.trellis.assessment.web.rest.dto.selfstudy.PracticeSetRequest;
@@ -58,6 +61,7 @@ class PracticeSetController {
   private final UpdatePracticeSetUseCase updatePracticeSet;
   private final DeletePracticeSetUseCase deletePracticeSet;
   private final RecordPracticeRunUseCase recordRun;
+  private final CheckPracticeAnswerUseCase checkAnswer;
 
   @GetMapping
   public PracticeSetPage listPracticeSets(
@@ -118,6 +122,16 @@ class PracticeSetController {
   @RateLimited(policy = AssessmentRateLimitPolicies.WRITE)
   public void deletePracticeSet(final RequestContext ctx, @PathVariable final String id) {
     deletePracticeSet.execute(ctx, id);
+  }
+
+  @PostMapping("/{id}/questions/{questionId}/check")
+  @RateLimited(policy = AssessmentRateLimitPolicies.WRITE)
+  public PracticeCheckView checkPracticeAnswer(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @PathVariable final String questionId,
+      @Valid @RequestBody final PracticeCheckRequest request) {
+    return checkAnswer.execute(ctx, id, request.toReply(questionId));
   }
 
   @PostMapping("/{id}/runs")

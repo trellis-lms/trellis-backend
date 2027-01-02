@@ -49,6 +49,8 @@ public final class LearningContentMessages {
       "A card cannot be answered before its last answer";
   public static final String REVIEW_CARD_NOT_FOUND = "Review card %s not found";
   public static final String REVIEW_CARD_CHANGED = "Review card %s is at version %s, not %s";
+  public static final String PRACTICE_SENTENCE_UNKNOWN =
+      "No sentence the server holds matches the practised %s";
   public static final String REVIEW_CARD_SUSPENDED = "Review card %s is suspended";
   public static final String REVIEW_CARD_VERSION_CONFLICT =
       "Review card %s is at version %s, not %s";

@@ -8,6 +8,7 @@ import io.trellis.app.assessment.AssessmentApi.Person;
 import io.trellis.app.support.IdentityFixtures;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
+import io.trellis.assessment.api.dto.PracticeRunMode;
 import io.trellis.assessment.api.event.PracticeRunRecordedV1;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.time.MutableClock;
@@ -77,7 +78,10 @@ class PracticeSetApiTest {
       assertEquals(404, api.get(stranger, path).statusCode());
       assertEquals(404, api.get(stranger, path + "/progress").statusCode());
       assertEquals(404, api.put(stranger, path, 1, content("Changed", "q1")).statusCode());
-      assertEquals(404, run(stranger, id, "run-x", 1, List.of(), null).statusCode());
+      assertEquals(
+          404, run(stranger, id, "run-x", PracticeRunMode.QUIZ, List.of(), null).statusCode());
+      assertEquals(
+          404, api.post(stranger, path + "/questions/1/check", Map.of("typed", "x")).statusCode());
       assertEquals(404, delete(stranger, path).statusCode());
       assertEquals(0, read(stranger, SETS).path("items").size());
     }
@@ -97,10 +101,16 @@ class PracticeSetApiTest {
         author,
         id,
         "first",
-        40,
-        List.of(outcome(ids.get(0), true), outcome(ids.get(1), false), outcome(ids.get(2), false)),
+        PracticeRunMode.RACE,
+        List.of(verdict(ids.get(0), true), verdict(ids.get(1), false), verdict(ids.get(2), false)),
         clock.instant().minusSeconds(60));
-    run(author, id, "second", 70, List.of(outcome(ids.get(2), false)), null);
+    run(
+        author,
+        id,
+        "second",
+        PracticeRunMode.RACE,
+        List.of(verdict(ids.get(0), true), verdict(ids.get(0), true), verdict(ids.get(2), false)),
+        null);
 
     // When
     val saved =
@@ -114,13 +124,13 @@ class PracticeSetApiTest {
     assertEquals(List.of(ids.get(2), "4", ids.get(0)), ids(saved));
     assertEquals(List.of("MISSED", "NEW", "KNOWN"), field(progress.path("questions"), "state"));
     assertEquals(1, progress.path("mastered").asInt());
-    assertEquals(70, progress.path("best").asInt());
-    assertEquals(30, progress.path("lastChange").asInt());
+    assertEquals(20, progress.path("best").asInt());
+    assertEquals(10, progress.path("lastChange").asInt());
     assertEquals(List.of(ids.get(2)), field(progress.path("weak"), "id"));
     assertEquals(2, progress.path("weak").get(0).path("misses").asInt());
     assertEquals(1, row.path("mastered").asInt());
     assertEquals(3, row.path("questionCount").asInt());
-    assertEquals(70, row.path("bestScore").asInt());
+    assertEquals(20, row.path("bestScore").asInt());
     assertEquals(1, summary.path("sets").asInt());
     assertEquals(1, summary.path("mastered").asInt());
     assertEquals(3, summary.path("total").asInt());
@@ -133,20 +143,25 @@ class PracticeSetApiTest {
     val author = api.person(LEARNER_ROLE);
     val created = create(author, "Once", "q1");
     val id = created.path("id").asString();
-    val outcomes = List.of(outcome(ids(created).getFirst(), true));
+    val answers = List.of(verdict(ids(created).getFirst(), true));
     val runId = UUID.randomUUID().toString();
 
     // When
     try (val pool = Executors.newVirtualThreadPerTaskExecutor()) {
       Stream.generate(
-              () ->
-                  CompletableFuture.supplyAsync(
-                      () -> status(author, id, runId, 10, outcomes), pool))
+              () -> CompletableFuture.supplyAsync(() -> status(author, id, runId, answers), pool))
           .limit(5)
           .toList()
           .forEach(sent -> assertEquals(200, sent.join()));
     }
-    val reused = run(author, id, runId, 11, outcomes, null);
+    val reused =
+        run(
+            author,
+            id,
+            runId,
+            PracticeRunMode.RACE,
+            List.of(verdict(ids(created).getFirst(), false)),
+            null);
 
     // Then
     assertEquals(409, reused.statusCode(), reused.body());
@@ -168,7 +183,7 @@ class PracticeSetApiTest {
     val author = api.person(LEARNER_ROLE);
     val created = create(author, "All or nothing", "q1");
     val id = created.path("id").asString();
-    val outcomes = List.of(outcome(ids(created).getFirst(), true));
+    val answers = List.of(verdict(ids(created).getFirst(), true));
     jdbc.sql(
             "CREATE FUNCTION refuse_run_notice() RETURNS trigger LANGUAGE plpgsql AS"
                 + " $$ BEGIN RAISE EXCEPTION 'refused'; END $$")
@@ -182,7 +197,7 @@ class PracticeSetApiTest {
                   + " WHEN (NEW.payload ->> 'practiceSetId' = '%s')".formatted(Long.parseLong(id))
                   + " EXECUTE FUNCTION refuse_run_notice()")
           .update();
-      failed = run(author, id, "once", 10, outcomes, null);
+      failed = run(author, id, "once", PracticeRunMode.RACE, answers, null);
     } finally {
       jdbc.sql("DROP FUNCTION refuse_run_notice() CASCADE").update();
     }
@@ -191,7 +206,7 @@ class PracticeSetApiTest {
     assertTrue(failed.statusCode() >= 500, failed.body());
     assertEquals(0, count("self_study_run", "set_id", id));
     assertTrue(read(author, SETS + "/" + id).path("bestScore").isNull());
-    assertEquals(200, run(author, id, "once", 10, outcomes, null).statusCode());
+    assertEquals(200, run(author, id, "once", PracticeRunMode.RACE, answers, null).statusCode());
     assertEquals(1, count("self_study_run", "set_id", id));
   }
 
@@ -206,12 +221,12 @@ class PracticeSetApiTest {
         http.request(port, "PUT", STUDY_SETTINGS, author.token(), Map.of("timeZone", ZONE)), 200);
     val created = create(author, "Streak", "q1");
     val id = created.path("id").asString();
-    val outcomes = List.of(outcome(ids(created).getFirst(), true));
+    val answers = List.of(verdict(ids(created).getFirst(), true));
 
     // When: two days ago before midnight, then 03:30 after it, both the same study day
-    run(author, id, "evening", 1, outcomes, at(today.minusDays(2), 23, 30, zone));
-    run(author, id, "night", 1, outcomes, at(today.minusDays(1), 3, 30, zone));
-    run(author, id, "morning", 1, outcomes, at(today.minusDays(1), 4, 30, zone));
+    run(author, id, "evening", PracticeRunMode.QUIZ, answers, at(today.minusDays(2), 23, 30, zone));
+    run(author, id, "night", PracticeRunMode.QUIZ, answers, at(today.minusDays(1), 3, 30, zone));
+    run(author, id, "morning", PracticeRunMode.QUIZ, answers, at(today.minusDays(1), 4, 30, zone));
 
     // The shared context keeps the relay off, so the announced events go to the consumer by hand,
     // each twice as a redelivery would, and on a later day than the runs.
@@ -241,8 +256,22 @@ class PracticeSetApiTest {
     // When
     val ahead =
         http.assertJsonBody(
-            run(author, id, "ahead", 1, List.of(), clock.instant().plus(Duration.ofDays(3))), 200);
-    val old = run(author, id, "old", 1, List.of(), clock.instant().minus(Duration.ofDays(8)));
+            run(
+                author,
+                id,
+                "ahead",
+                PracticeRunMode.QUIZ,
+                List.of(),
+                clock.instant().plus(Duration.ofDays(3))),
+            200);
+    val old =
+        run(
+            author,
+            id,
+            "old",
+            PracticeRunMode.QUIZ,
+            List.of(),
+            clock.instant().minus(Duration.ofDays(8)));
 
     // Then
     assertEquals(
@@ -297,7 +326,7 @@ class PracticeSetApiTest {
     val first = create(author, "Alpha 100%", "q1").path("id").asString();
     create(author, "Beta", "q1");
     create(author, "Gamma", "q1");
-    run(author, first, "bump", 1, List.of(), null);
+    run(author, first, "bump", PracticeRunMode.QUIZ, List.of(), null);
 
     // When
     val page = read(author, SETS + "?first=2");
@@ -315,10 +344,17 @@ class PracticeSetApiTest {
   void deletingASetDeletesItsRuns() throws Exception {
     // Given
     val author = api.person(LEARNER_ROLE);
-    val id = create(author, "Gone", "q1").path("id").asString();
+    val gone = create(author, "Gone", "q1");
+    val id = gone.path("id").asString();
     val kept = create(author, "Kept", "q1").path("id").asString();
-    run(author, id, "a", 1, List.of(), null);
-    run(author, kept, "b", 1, List.of(), null);
+    run(author, id, "a", PracticeRunMode.QUIZ, List.of(verdict(ids(gone).getFirst(), true)), null);
+    run(author, kept, "b", PracticeRunMode.QUIZ, List.of(), null);
+
+    val runs =
+        jdbc.sql("SELECT id FROM self_study_run WHERE set_id = :set")
+            .param("set", Long.parseLong(id))
+            .query(Long.class)
+            .list();
 
     // When
     val deleted = delete(author, SETS + "/" + id);
@@ -329,6 +365,12 @@ class PracticeSetApiTest {
     assertEquals(0, count("self_study_set", "id", id));
     assertEquals(0, count("self_study_run", "set_id", id));
     assertEquals(1, count("self_study_run", "set_id", kept));
+    assertEquals(
+        0,
+        jdbc.sql("SELECT count(*) FROM self_study_run_answer WHERE run_id IN (:runs)")
+            .param("runs", runs)
+            .query(Integer.class)
+            .single());
   }
 
   private void deliver(final String setId) {
@@ -385,7 +427,8 @@ class PracticeSetApiTest {
     return body;
   }
 
-  private static Map<String, Object> outcome(final String questionId, final boolean known) {
+  /** The learner's own verdict, which counts for a question without a key. */
+  private static Map<String, Object> verdict(final String questionId, final boolean known) {
     return Map.of("questionId", questionId, "isKnown", known);
   }
 
@@ -406,14 +449,14 @@ class PracticeSetApiTest {
       final Person person,
       final String setId,
       final String clientRunId,
-      final Integer score,
-      final List<Map<String, Object>> outcomes,
+      final PracticeRunMode mode,
+      final List<Map<String, Object>> answers,
       final Instant practisedAt)
       throws Exception {
     val body = new HashMap<String, Object>();
     body.put("clientRunId", clientRunId);
-    body.put("score", score);
-    body.put("outcomes", outcomes);
+    body.put("mode", mode.name());
+    body.put("answers", answers);
     body.put("practisedAt", practisedAt == null ? null : practisedAt.toString());
     return api.post(person, SETS + "/" + setId + "/runs", body);
   }
@@ -422,10 +465,9 @@ class PracticeSetApiTest {
       final Person person,
       final String setId,
       final String clientRunId,
-      final int score,
-      final List<Map<String, Object>> outcomes) {
+      final List<Map<String, Object>> answers) {
     try {
-      return run(person, setId, clientRunId, score, outcomes, null).statusCode();
+      return run(person, setId, clientRunId, PracticeRunMode.RACE, answers, null).statusCode();
     } catch (Exception failure) {
       throw new IllegalStateException(failure);
     }

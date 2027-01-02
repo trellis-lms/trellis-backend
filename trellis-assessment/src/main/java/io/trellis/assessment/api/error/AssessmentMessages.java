@@ -32,8 +32,11 @@ public final class AssessmentMessages {
   public static final String DEFAULT_BANK_MISSING = "The default question bank was not created";
 
   public static final String PRACTICE_SET_NOT_FOUND = "Practice set %s not found";
+  public static final String PRACTICE_QUESTION_NOT_FOUND = "Question %s is not in this set";
   public static final String MISTAKE_NOT_FOUND = "Mistake %s was not found";
   public static final String REVIEW_GAME_NOT_FOUND = "No review game for round %s";
+  public static final String REVIEW_GAME_QUESTION_NOT_FOUND =
+      "The review game does not ask question %s";
   public static final String MISTAKE_RETRY_CONFLICT = "Retry %s was already recorded differently";
   public static final String MOCK_EXAM_NOT_FOUND = "Mock exam %s not found";
   public static final String MOCK_EXAM_CLOSED = "Mock exam %s is over";
@@ -43,7 +46,8 @@ public final class AssessmentMessages {
   public static final String PRACTICE_RUN_CONFLICT = "Run %s was already recorded differently";
   public static final String FIELD_UNREADABLE = "%s holds a character that cannot be stored";
   public static final String FIELD_OUT_OF_RANGE = "%s is out of range";
-  public static final String RUN_EMPTY = "%s must hold a question when the run has no score";
+  public static final String FLASHCARD_VERDICT_REQUIRED =
+      "%s must each hold isKnown in a flashcard run";
   public static final String RUN_TOO_OLD = "%s is more than %s days ago";
   public static final String FIELD_REQUIRED = "%s is required";
   public static final String FIELD_TOO_LONG = "%s must be at most %s characters";
@@ -215,7 +219,6 @@ public final class AssessmentMessages {
     public static final String PAIRS = "answerKey.pairs";
     public static final String ORDER = "answerKey.order";
     public static final String ID = "id";
-    public static final String SCORE_POINTS = "score";
     public static final String TITLE = "title";
     public static final String DESCRIPTION = "description";
     public static final String ESSAY_RUBRIC_LABEL = "essayRubricLabel";

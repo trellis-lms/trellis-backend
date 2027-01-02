@@ -9,9 +9,11 @@ import java.time.Instant;
  *
  * @param outcome how the answer went, decided by the server
  * @param sentenceCard the sentence's review card when this answer called for one, else null
+ * @param grading how the server graded it
  */
 public record PracticeAnswerView(
     @NotNull String id,
     @NotNull Instant answeredAt,
     @NotNull PracticeOutcome outcome,
-    PracticeSentenceCardView sentenceCard) {}
+    PracticeSentenceCardView sentenceCard,
+    @NotNull PracticeGradingView grading) {}

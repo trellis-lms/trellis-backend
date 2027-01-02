@@ -14,6 +14,7 @@ dependencies {
   implementation(libs.spring.boot.starter.data.jpa)
   implementation(libs.swagger.annotations)
   implementation(libs.caffeine)
+  implementation(libs.icu4j)
   implementation("tools.jackson.core:jackson-databind")
   implementation("io.micrometer:micrometer-observation")
   implementation("org.springframework:spring-tx")

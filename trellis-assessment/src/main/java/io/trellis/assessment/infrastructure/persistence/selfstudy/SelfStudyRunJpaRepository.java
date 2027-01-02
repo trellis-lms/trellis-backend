@@ -14,8 +14,8 @@ public interface SelfStudyRunJpaRepository extends JpaRepository<SelfStudyRunEnt
       value =
           """
           INSERT INTO self_study_run
-                 (set_id, learner_id, client_run_id, score, outcomes, practised_at, recorded_at)
-          VALUES (:setId, :learnerId, :clientRunId, :score, CAST(:outcomes AS jsonb),
+                 (set_id, learner_id, client_run_id, score, practised_at, recorded_at)
+          VALUES (:setId, :learnerId, :clientRunId, :score,
                   :practisedAt, :recordedAt)
           ON CONFLICT (learner_id, client_run_id) DO NOTHING
           RETURNING id
@@ -26,7 +26,6 @@ public interface SelfStudyRunJpaRepository extends JpaRepository<SelfStudyRunEnt
       @Param("learnerId") Long learnerId,
       @Param("clientRunId") String clientRunId,
       @Param("score") Integer score,
-      @Param("outcomes") String outcomes,
       @Param("practisedAt") Instant practisedAt,
       @Param("recordedAt") Instant recordedAt);
 

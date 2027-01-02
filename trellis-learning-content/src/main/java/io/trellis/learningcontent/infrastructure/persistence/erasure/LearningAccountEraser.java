@@ -30,6 +30,7 @@ class LearningAccountEraser implements AccountDataEraser {
     rows.deleteReviewLog(userId);
     rows.deleteCardSources(userId);
     rows.deleteCards(userId);
+    rows.deletePracticeBlanks(userId);
     rows.deletePracticeAnswers(userId);
     rows.deleteNotes(userId);
     rows.deleteLibrary(userId);

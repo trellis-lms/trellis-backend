@@ -551,6 +551,16 @@ class ReviewCardsTest {
         .single();
   }
 
+  @Test
+  void aFirstVisitorCheckingAMissingCardIsToldItIsNotFound() throws Exception {
+    // When: nothing of this learner is stored yet.
+    val missing = send("POST", CARDS + "/999999/check", learner(), Map.of("typed", "harbor"));
+
+    // Then
+    assertEquals(HttpStatus.NOT_FOUND.value(), missing.statusCode(), missing.body());
+    assertTrue(missing.body().contains("REVIEW_CARD_NOT_FOUND"), missing.body());
+  }
+
   private HttpResponse<String> send(
       final String method, final String path, final String bearer, final Object body)
       throws Exception {

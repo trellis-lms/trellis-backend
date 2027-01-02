@@ -10,6 +10,18 @@ import org.springframework.data.repository.query.Param;
 
 /** Native SQL over {@code self_study_set} (ADR 0004). */
 public interface SelfStudySetJpaRepository extends JpaRepository<SelfStudySetEntity, Long> {
+  /**
+   * The turns of every run: the statements of one question answered apart count as one, known only
+   * when every one was, as {@code PracticeRun.outcomes} has them.
+   */
+  String TURNS =
+      """
+      SELECT t.run_id, t.question_id, bool_and(t.is_known) AS is_known, max(t.position) AS position
+        FROM self_study_run_answer t
+       GROUP BY t.run_id, t.question_id,
+                CASE WHEN t.statement_id IS NULL THEN t.position ELSE -1 END
+      """;
+
   @Query(
       value = "SELECT s.* FROM self_study_set s WHERE s.id = :id AND s.learner_id = :learnerId",
       nativeQuery = true)
@@ -93,16 +105,18 @@ public interface SelfStudySetJpaRepository extends JpaRepository<SelfStudySetEnt
       value =
           """
           WITH latest AS (
-              SELECT DISTINCT ON (r.set_id, o.value ->> 'questionId')
+              SELECT DISTINCT ON (r.set_id, a.question_id)
                      r.set_id,
-                     o.value ->> 'questionId' AS question_id,
-                     CAST(o.value ->> 'known' AS boolean) AS known
+                     a.question_id,
+                     a.is_known AS known
                 FROM self_study_run r
-                     CROSS JOIN LATERAL jsonb_array_elements(r.outcomes)
-                     WITH ORDINALITY AS o(value, position)
+                     JOIN ("""
+              + TURNS
+              + """
+              ) a ON a.run_id = r.id
                WHERE r.learner_id = :learnerId
-               ORDER BY r.set_id, o.value ->> 'questionId',
-                        r.practised_at DESC, r.id DESC, o.position DESC
+               ORDER BY r.set_id, a.question_id,
+                        r.practised_at DESC, r.id DESC, a.position DESC
           ), current AS (
               SELECT s.id AS set_id, q.value ->> 'id' AS question_id
                 FROM self_study_set s
@@ -121,16 +135,18 @@ public interface SelfStudySetJpaRepository extends JpaRepository<SelfStudySetEnt
       value =
           """
           SELECT r.set_id AS "setId",
-                 o.value ->> 'questionId' AS "questionId",
-                 (array_agg(CAST(o.value ->> 'known' AS boolean)
-                            ORDER BY r.practised_at DESC, r.id DESC, o.position DESC))[1]
+                 a.question_id AS "questionId",
+                 (array_agg(a.is_known
+                            ORDER BY r.practised_at DESC, r.id DESC, a.position DESC))[1]
                      AS "latestKnown",
-                 count(*) FILTER (WHERE NOT CAST(o.value ->> 'known' AS boolean)) AS "misses"
+                 count(*) FILTER (WHERE NOT a.is_known) AS "misses"
             FROM self_study_run r
-                 CROSS JOIN LATERAL jsonb_array_elements(r.outcomes)
-                 WITH ORDINALITY AS o(value, position)
+                 JOIN ("""
+              + TURNS
+              + """
+                 ) a ON a.run_id = r.id
            WHERE r.set_id IN (:setIds)
-           GROUP BY r.set_id, o.value ->> 'questionId'
+           GROUP BY r.set_id, a.question_id
           """,
       nativeQuery = true)
   List<QuestionRecordRow> questionRecords(@Param("setIds") List<Long> setIds);

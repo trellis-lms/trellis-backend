@@ -62,6 +62,17 @@ public interface LearningErasureRepository extends Repository<VideoLearnerEntity
       nativeQuery = true,
       value =
           """
+          DELETE FROM video_practice_blank WHERE answer_id IN
+            (SELECT a.id FROM video_practice_answer a JOIN video_learner l ON l.id = a.learner_id
+              WHERE l.user_id = :userId)
+          """)
+  void deletePracticeBlanks(long userId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      nativeQuery = true,
+      value =
+          """
           DELETE FROM video_practice_answer WHERE learner_id IN (SELECT id FROM video_learner WHERE user_id = :userId)
           """)
   void deletePracticeAnswers(long userId);

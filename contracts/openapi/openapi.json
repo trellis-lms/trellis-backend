@@ -353,6 +353,29 @@
         ],
         "type": "object"
       },
+      "Answer": {
+        "properties": {
+          "choiceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "questionId": {
+            "type": "string"
+          },
+          "statementId": {
+            "type": "string"
+          },
+          "typed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionId"
+        ],
+        "type": "object"
+      },
       "AnswerKey": {
         "properties": {
           "acceptedAnswers": {
@@ -396,10 +419,6 @@
           "clientAnswerId": {
             "type": "string"
           },
-          "correctCount": {
-            "format": "int32",
-            "type": "integer"
-          },
           "kind": {
             "enum": [
               "FILL_BLANK",
@@ -409,10 +428,6 @@
             ],
             "type": "string"
           },
-          "score": {
-            "format": "int32",
-            "type": "integer"
-          },
           "selfRating": {
             "enum": [
               "HARD",
@@ -420,10 +435,6 @@
               "GOOD"
             ],
             "type": "string"
-          },
-          "totalCount": {
-            "format": "int32",
-            "type": "integer"
           },
           "typed": {
             "type": "string"
@@ -1391,6 +1402,30 @@
         },
         "type": "object"
       },
+      "BlankView": {
+        "properties": {
+          "accentSlip": {
+            "type": "boolean"
+          },
+          "correct": {
+            "type": "boolean"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accentSlip",
+          "correct",
+          "expected",
+          "position"
+        ],
+        "type": "object"
+      },
       "CaptionChangePage": {
         "properties": {
           "hasNext": {
@@ -1951,6 +1986,17 @@
         },
         "required": [
           "dueAt"
+        ],
+        "type": "object"
+      },
+      "CheckReviewCardAnswerRequest": {
+        "properties": {
+          "typed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "typed"
         ],
         "type": "object"
       },
@@ -2868,6 +2914,25 @@
           "personName",
           "roundId",
           "roundName"
+        ],
+        "type": "object"
+      },
+      "DictationView": {
+        "properties": {
+          "accuracy": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/TokenView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "accuracy",
+          "tokens"
         ],
         "type": "object"
       },
@@ -4463,6 +4528,9 @@
       },
       "LessonAnswerView": {
         "properties": {
+          "grading": {
+            "$ref": "#/components/schemas/PracticeGradingView"
+          },
           "progress": {
             "$ref": "#/components/schemas/MyLessonProgressView"
           },
@@ -8088,11 +8156,40 @@
         ],
         "type": "object"
       },
+      "PracticeAnswerRequest": {
+        "properties": {
+          "choiceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "isKnown": {
+            "type": "boolean"
+          },
+          "questionId": {
+            "type": "string"
+          },
+          "statementId": {
+            "type": "string"
+          },
+          "typed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionId"
+        ],
+        "type": "object"
+      },
       "PracticeAnswerView": {
         "properties": {
           "answeredAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "grading": {
+            "$ref": "#/components/schemas/PracticeGradingView"
           },
           "id": {
             "type": "string"
@@ -8111,8 +8208,94 @@
         },
         "required": [
           "answeredAt",
+          "grading",
           "id",
           "outcome"
+        ],
+        "type": "object"
+      },
+      "PracticeCheckRequest": {
+        "properties": {
+          "choiceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "statementId": {
+            "type": "string"
+          },
+          "typed": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PracticeCheckView": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "correctChoiceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mark": {
+            "enum": [
+              "CORRECT",
+              "PARTIAL",
+              "WRONG",
+              "SELF_CHECK"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "correctChoiceIds",
+          "mark"
+        ],
+        "type": "object"
+      },
+      "PracticeGradingView": {
+        "properties": {
+          "blanks": {
+            "items": {
+              "$ref": "#/components/schemas/BlankView"
+            },
+            "type": "array"
+          },
+          "correctCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dictation": {
+            "$ref": "#/components/schemas/DictationView"
+          },
+          "outcome": {
+            "enum": [
+              "MISSED",
+              "SHAKY",
+              "FINE"
+            ],
+            "type": "string"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "blanks",
+          "correctCount",
+          "outcome",
+          "score",
+          "totalCount"
         ],
         "type": "object"
       },
@@ -8207,21 +8390,6 @@
         "required": [
           "hasNext",
           "items"
-        ],
-        "type": "object"
-      },
-      "PracticeOutcomeRequest": {
-        "properties": {
-          "isKnown": {
-            "type": "boolean"
-          },
-          "questionId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "isKnown",
-          "questionId"
         ],
         "type": "object"
       },
@@ -8327,27 +8495,30 @@
       },
       "PracticeRunRequest": {
         "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeAnswerRequest"
+            },
+            "type": "array"
+          },
           "clientRunId": {
             "type": "string"
           },
-          "outcomes": {
-            "items": {
-              "$ref": "#/components/schemas/PracticeOutcomeRequest"
-            },
-            "type": "array"
+          "mode": {
+            "enum": [
+              "QUIZ",
+              "RACE",
+              "FLASHCARD"
+            ],
+            "type": "string"
           },
           "practisedAt": {
             "format": "date-time",
             "type": "string"
-          },
-          "score": {
-            "format": "int32",
-            "type": "integer"
           }
         },
         "required": [
-          "clientRunId",
-          "outcomes"
+          "clientRunId"
         ],
         "type": "object"
       },
@@ -8831,7 +9002,9 @@
           "PASSWORD_NOT_SUPPORTED",
           "PASSWORD_UNCHANGED",
           "PAYLOAD_TOO_LARGE",
+          "PRACTICE_QUESTION_NOT_FOUND",
           "PRACTICE_RUN_CONFLICT",
+          "PRACTICE_SENTENCE_UNKNOWN",
           "PRACTICE_SET_NOT_FOUND",
           "PRECONDITION_FAILED",
           "PREVIEW_NOT_ACTIVE",
@@ -8858,6 +9031,7 @@
           "REVIEW_CARD_NOT_FOUND",
           "REVIEW_CARD_VERSION_MISMATCH",
           "REVIEW_GAME_NOT_FOUND",
+          "REVIEW_GAME_QUESTION_NOT_FOUND",
           "REVIEW_INVALID_PRECONDITION",
           "REVIEW_SENTENCE_KEPT",
           "REVIEW_SETTINGS_VERSION_MISMATCH",
@@ -10014,9 +10188,9 @@
       },
       "RecordPracticeAnswerRequest": {
         "properties": {
-          "answers": {
+          "blanks": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/TypedBlankRequest"
             },
             "type": "array"
           },
@@ -10027,10 +10201,6 @@
               "LESSON"
             ],
             "type": "string"
-          },
-          "correctCount": {
-            "format": "int32",
-            "type": "integer"
           },
           "kind": {
             "enum": [
@@ -10044,9 +10214,8 @@
           "language": {
             "type": "string"
           },
-          "score": {
-            "format": "int32",
-            "type": "integer"
+          "reviewCardId": {
+            "type": "string"
           },
           "segmentEndMs": {
             "format": "int64",
@@ -10067,14 +10236,13 @@
           "sentence": {
             "type": "string"
           },
-          "totalCount": {
-            "format": "int32",
-            "type": "integer"
-          },
           "transcriptId": {
             "type": "string"
           },
           "translation": {
+            "type": "string"
+          },
+          "typed": {
             "type": "string"
           },
           "videoId": {
@@ -10085,15 +10253,10 @@
           }
         },
         "required": [
-          "answers",
-          "correctCount",
           "kind",
           "language",
-          "score",
           "segmentEndMs",
           "segmentStartMs",
-          "sentence",
-          "totalCount",
           "videoId"
         ],
         "type": "object"
@@ -11254,16 +11417,42 @@
         ],
         "type": "object"
       },
-      "ReviewGameBestView": {
+      "ReviewGameAskedView": {
         "properties": {
-          "bestScore": {
-            "format": "int32",
-            "type": "integer"
+          "explanation": {
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewGameOptionView"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
           }
         },
         "required": [
-          "bestScore"
+          "options",
+          "prompt"
         ],
+        "type": "object"
+      },
+      "ReviewGameCheckRequest": {
+        "properties": {
+          "choiceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "statementId": {
+            "type": "string"
+          },
+          "typed": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ReviewGameDeckView": {
@@ -11281,6 +11470,21 @@
         "required": [
           "game",
           "questions"
+        ],
+        "type": "object"
+      },
+      "ReviewGameOptionView": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
         ],
         "type": "object"
       },
@@ -11343,7 +11547,7 @@
             "type": "integer"
           },
           "question": {
-            "$ref": "#/components/schemas/MistakeQuestionView"
+            "$ref": "#/components/schemas/ReviewGameAskedView"
           }
         },
         "required": [
@@ -11352,6 +11556,23 @@
           "kind",
           "number",
           "question"
+        ],
+        "type": "object"
+      },
+      "ReviewGameRunView": {
+        "properties": {
+          "bestScore": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bestScore",
+          "score"
         ],
         "type": "object"
       },
@@ -12679,15 +12900,21 @@
         ],
         "type": "object"
       },
-      "SaveReviewGameScoreRequest": {
+      "SaveReviewGameRunRequest": {
         "properties": {
-          "score": {
-            "format": "int32",
-            "type": "integer"
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/Answer"
+            },
+            "type": "array"
+          },
+          "clientRunId": {
+            "type": "string"
           }
         },
         "required": [
-          "score"
+          "answers",
+          "clientRunId"
         ],
         "type": "object"
       },
@@ -13906,6 +14133,29 @@
         },
         "type": "object"
       },
+      "TokenView": {
+        "properties": {
+          "state": {
+            "enum": [
+              "CORRECT",
+              "WRONG",
+              "MISSING",
+              "EXTRA",
+              "UNCHECKED",
+              "ACCENT"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "text"
+        ],
+        "type": "object"
+      },
       "TopicView": {
         "properties": {
           "count": {
@@ -14618,6 +14868,43 @@
           "lineIndex",
           "meaning",
           "word"
+        ],
+        "type": "object"
+      },
+      "TypedAnswerCheckView": {
+        "properties": {
+          "result": {
+            "enum": [
+              "RIGHT",
+              "NEAR",
+              "WRONG"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object"
+      },
+      "TypedBlankRequest": {
+        "properties": {
+          "end": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "start": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "typed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "end",
+          "start",
+          "typed"
         ],
         "type": "object"
       },
@@ -23367,6 +23654,64 @@
         ]
       }
     },
+    "/api/me/practice-sets/{id}/questions/{questionId}/check": {
+      "post": {
+        "operationId": "checkPracticeAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeCheckView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "practice-set"
+        ]
+      }
+    },
     "/api/me/practice-sets/{id}/runs": {
       "post": {
         "operationId": "recordPracticeRun",
@@ -23637,9 +23982,67 @@
         ]
       }
     },
-    "/api/me/review-games/{roundId}/best": {
-      "put": {
-        "operationId": "saveReviewGameScore",
+    "/api/me/review-games/{roundId}/questions/{questionId}/check": {
+      "post": {
+        "operationId": "checkReviewGameAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewGameCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeCheckView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "my-review-game"
+        ]
+      }
+    },
+    "/api/me/review-games/{roundId}/runs": {
+      "post": {
+        "operationId": "saveReviewGameRun",
         "parameters": [
           {
             "in": "path",
@@ -23654,7 +24057,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveReviewGameScoreRequest"
+                "$ref": "#/components/schemas/SaveReviewGameRunRequest"
               }
             }
           },
@@ -23665,7 +24068,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewGameBestView"
+                  "$ref": "#/components/schemas/ReviewGameRunView"
                 }
               }
             },
@@ -27173,6 +27576,56 @@
         },
         "tags": [
           "review-card"
+        ]
+      }
+    },
+    "/api/review/cards/{id}/check": {
+      "post": {
+        "operationId": "checkReviewCardAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckReviewCardAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypedAnswerCheckView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "review-study"
         ]
       }
     },

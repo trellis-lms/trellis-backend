@@ -47,6 +47,13 @@ public final class VideoErrors {
         VideoErrorCode.VIDEO_TRANSCRIPT_NOT_FOUND, "Video transcript " + id + " not found");
   }
 
+  /** {@code where} says which sentence was asked for, without its text. */
+  public static TrellisException practiceSentenceUnknown(final String where) {
+    return new TrellisException(
+        VideoErrorCode.PRACTICE_SENTENCE_UNKNOWN,
+        LearningContentMessages.PRACTICE_SENTENCE_UNKNOWN.formatted(where));
+  }
+
   public static TrellisException transcriptDailyLimit() {
     return new TrellisException(
         VideoErrorCode.VIDEO_TRANSCRIPT_DAILY_LIMIT,

@@ -70,7 +70,7 @@ class Kind19(StrEnum):
     SONG = "SONG"
 
 
-class Outcome6(StrEnum):
+class Outcome7(StrEnum):
     SORTED = "SORTED"
     GUESSED = "GUESSED"
     NOT_SORTABLE = "NOT_SORTABLE"
@@ -165,7 +165,7 @@ class RecordVideoGroupsRequest(BaseModel):
     detail: SortDetailRequest | None = None
     kind: Kind19 | None = None
     level: Level | None = None
-    outcome: Outcome6 | None = None
+    outcome: Outcome7 | None = None
     spoken_language: Annotated[
         str | None,
         Field(

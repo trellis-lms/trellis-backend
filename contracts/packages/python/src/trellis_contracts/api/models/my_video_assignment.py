@@ -12,6 +12,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from trellis_contracts.api.models.common import (
     LessonContentView,
     LessonWordView,
+    PracticeGradingView,
     SelfRating,
     SentenceProgressView,
     Step,
@@ -31,11 +32,8 @@ class AnswerLessonSentenceRequest(BaseModel):
         populate_by_name=True,
     )
     client_answer_id: Annotated[str, Field(alias="clientAnswerId")]
-    correct_count: Annotated[int | None, Field(alias="correctCount")] = None
     kind: Kind1
-    score: int | None = None
     self_rating: Annotated[SelfRating | None, Field(alias="selfRating")] = None
-    total_count: Annotated[int | None, Field(alias="totalCount")] = None
     typed: str | None = None
 
 
@@ -74,6 +72,7 @@ class LessonAnswerView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    grading: PracticeGradingView | None = None
     progress: MyLessonProgressView
     sentence_card_created: Annotated[bool, Field(alias="sentenceCardCreated")]
 

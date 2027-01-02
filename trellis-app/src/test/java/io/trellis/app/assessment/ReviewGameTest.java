@@ -88,11 +88,15 @@ class ReviewGameTest {
     val single = questions.path(0);
     assertFalse(single.path("correct").asBoolean(true));
     assertEquals(1, single.path("number").asInt());
-    assertTrue(single.path("question").path("options").path(0).path("correct").asBoolean(false));
+    assertEquals("A", single.path("question").path("options").path(0).path("id").asString());
     assertEquals(AttemptApi.EXPLANATION, single.path("question").path("explanation").asString());
-    assertEquals(
-        AttemptApi.ACCEPTED_ANSWER,
-        questions.path(4).path("question").path("accepted").path(0).asString());
+    questions.forEach(
+        question -> {
+          val asked = question.path("question");
+          assertFalse(asked.has("accepted"));
+          asked.path("options").forEach(option -> assertEquals(2, option.size()));
+        });
+    assertFalse(questions.toString().contains(AttemptApi.ACCEPTED_ANSWER));
   }
 
   @Test
@@ -109,7 +113,7 @@ class ReviewGameTest {
     assertEquals(List.of("Unexplained"), names(student, ""));
     assertEquals(404, api.get(student, deckPath(never)).statusCode());
     assertEquals(404, api.get(student, deckPath(closed)).statusCode());
-    assertEquals(404, save(student, closed, 10).statusCode());
+    assertEquals(404, save(student, closed).statusCode());
     val before = deck(student, unexplained).path("questions").path(0).path("question");
     assertFalse(before.hasNonNull("explanation"));
 
@@ -159,7 +163,7 @@ class ReviewGameTest {
     // Given
     val round = assign("Taken back", "PRACTICE", "FINAL", "FINAL", false);
     handedIn(round, "A");
-    assertEquals(200, save(student, round, 50).statusCode());
+    assertEquals(200, save(student, round).statusCode());
 
     // When
     if (action.equals("cancel")) {
@@ -171,10 +175,10 @@ class ReviewGameTest {
     // Then
     assertEquals(0, games(student, "").path("total").asInt());
     assertEquals(404, api.get(student, deckPath(round)).statusCode());
-    assertEquals(404, save(student, round, 100).statusCode());
+    assertEquals(404, save(student, round).statusCode());
     if (action.equals("restrict")) {
       participants(round, "restore");
-      assertEquals(50, games(student, "").path("items").path(0).path("bestScore").asInt());
+      assertEquals(0, games(student, "").path("items").path(0).path("bestScore").asInt());
     }
   }
 
@@ -184,7 +188,8 @@ class ReviewGameTest {
     val wanted = wanted("Retaken", "PRACTICE", "FINAL", "FINAL", false);
     val round = assign(wanted);
     val first = handedIn(round, "B");
-    assertEquals(200, save(student, round, 80).statusCode());
+    val single = deck(student, round).path("questions").path(0).path("id").asString();
+    assertEquals(10, run(round, "best", List.of(chosen(single, "A"))).path("score").asInt());
 
     // When: a newer hand-in that shows no answer
     update(round, with(wanted, "release", release("FINAL", "NEVER", "NEVER")));
@@ -200,7 +205,7 @@ class ReviewGameTest {
     // Then
     val row = games(student, "").path("items").path(0);
     assertEquals(0, row.path("missed").asInt());
-    assertEquals(80, row.path("bestScore").asInt());
+    assertEquals(10, row.path("bestScore").asInt());
   }
 
   @Test
@@ -231,7 +236,7 @@ class ReviewGameTest {
     // Then
     assertEquals(0, games(student, "").path("total").asInt());
     assertEquals(404, api.get(student, deckPath(round)).statusCode());
-    assertEquals(404, save(student, round, 10).statusCode());
+    assertEquals(404, save(student, round).statusCode());
   }
 
   @Test
@@ -245,10 +250,10 @@ class ReviewGameTest {
     // When & Then
     assertEquals(0, games(classmate, "").path("total").asInt());
     assertEquals(404, api.get(classmate, deckPath(round)).statusCode());
-    assertEquals(404, save(classmate, round, 10).statusCode());
+    assertEquals(404, save(classmate, round).statusCode());
     assertEquals(403, api.get(teacher, GAMES).statusCode());
     assertEquals(403, api.get(teacher, deckPath(round)).statusCode());
-    assertEquals(403, save(teacher, round, 10).statusCode());
+    assertEquals(403, save(teacher, round).statusCode());
     assertEquals(401, http.request(port, "GET", GAMES, null, null).statusCode());
 
     assertEquals(
@@ -261,32 +266,87 @@ class ReviewGameTest {
                 null)
             .statusCode());
     assertTrue(games(student, "").path("items").path(0).path("formerClass").asBoolean(false));
-    assertEquals(200, save(student, round, 10).statusCode());
+    assertEquals(200, save(student, round).statusCode());
   }
 
   @Test
-  void theBestScoreIsKeptWithinWhatAGameCanReachAndTouchesNothingElse() throws Exception {
+  void theServerMarksAndScoresARunKeepsTheBestAndTouchesNothingElse() throws Exception {
     // Given
     val round = assign("Scores", "PRACTICE", "FINAL", "FINAL", false);
     handedIn(round, "B");
+    val questions = deck(student, round).path("questions");
+    val single = questions.path(0).path("id").asString();
+    val blank = questions.path(4).path("id").asString();
     val before = traces();
 
-    // When & Then
-    assertEquals(70, best(round, 70));
-    assertEquals(70, best(round, 70));
-    assertEquals(70, best(round, 40));
-    assertEquals(70, best(round, 0));
-    for (final Object wrong : new Object[] {-10, 3010, 15, 10.5, "100", 99999999999L}) {
-      val status = save(student, round, wrong).statusCode();
-      assertTrue(status == 400 || status == 422, wrong + " answered " + status);
-    }
-    assertEquals(
-        400,
-        http.request(port, "PUT", deckPath(round) + "/best", student.token(), Map.of())
-            .statusCode());
-    assertEquals(70, games(student, "").path("items").path(0).path("bestScore").asInt());
-    assertEquals(3000, best(round, 3000));
+    // When
+    val run =
+        run(
+            round,
+            "first",
+            List.of(
+                chosen(single, "A"),
+                chosen(single, "B"),
+                Map.of("questionId", blank),
+                Map.of("questionId", blank, "typed", AttemptApi.ACCEPTED_ANSWER),
+                chosen(questions.path(1).path("id").asString(), "A"),
+                chosen("999999", "A")));
+
+    // Then
+    assertEquals(20, run.path("score").asInt());
+    assertEquals(20, run.path("bestScore").asInt());
+    val again = run(round, "first", List.of(chosen(single, "A"), chosen(single, "A")));
+    assertEquals(20, again.path("score").asInt());
+    val worse = run(round, "second", List.of(chosen(single, "A")));
+    assertEquals(10, worse.path("score").asInt());
+    assertEquals(20, worse.path("bestScore").asInt());
+    val forged = with(Map.of("clientRunId", "forged", "answers", List.of()), "score", 3000);
+    assertEquals(0, api.json(send(student, round, "/runs", forged), 200).path("score").asInt());
+    assertEquals(20, games(student, "").path("items").path(0).path("bestScore").asInt());
     assertEquals(before, traces());
+  }
+
+  @Test
+  void anAnswerIsCheckedByTheKeyOfThePaperOnlyForAQuestionTheDeckShows() throws Exception {
+    // Given
+    val round = assign("Checked", "PRACTICE", "FINAL", "FINAL", true);
+    handedIn(round, "B");
+    val questions = deck(student, round).path("questions");
+    val statements = questions.path(2);
+    val statementId = statements.path("question").path("options").path(0).path("id").asString();
+    val id = statements.path("id").asString();
+
+    // When
+    val nothing = api.json(send(student, round, "/questions/" + id + "/check", Map.of()), 200);
+    val whole = nothing.path("correctChoiceIds");
+    val truth =
+        api.json(
+                send(
+                    student,
+                    round,
+                    "/questions/" + id + "/check",
+                    Map.of("statementId", statementId)),
+                200)
+            .path("correctChoiceIds")
+            .path(0)
+            .asString();
+    val right =
+        api.json(
+            send(
+                student,
+                round,
+                "/questions/" + id + "/check",
+                Map.of("statementId", statementId, "choiceIds", List.of(truth))),
+            200);
+
+    // Then
+    assertEquals("STATEMENTS", statements.path("kind").asString());
+    assertEquals("CORRECT", right.path("mark").asString());
+    assertEquals(truth.equals("true"), whole.toString().contains("\"" + statementId + "\""));
+    assertEquals("WRONG", nothing.path("mark").asString());
+    assertEquals(404, send(student, round, "/questions/999999/check", Map.of()).statusCode());
+    val classmate = api.student();
+    assertEquals(404, send(classmate, round, "/questions/" + id + "/check", Map.of()).statusCode());
   }
 
   @Test
@@ -317,7 +377,7 @@ class ReviewGameTest {
     // Then
     assertEquals(List.of("Cards only"), names(student, ""));
     assertEquals(0, games(student, "").path("items").path(0).path("raceable").asInt());
-    assertEquals(404, save(student, cards, 10).statusCode());
+    assertEquals(404, save(student, cards).statusCode());
   }
 
   @Test
@@ -462,14 +522,25 @@ class ReviewGameTest {
     return api.json(api.get(who, deckPath(round)), 200);
   }
 
-  private HttpResponse<String> save(final Person who, final JsonNode round, final Object score)
-      throws Exception {
-    return http.request(
-        port, "PUT", deckPath(round) + "/best", who.token(), Map.of("score", score));
+  /** A finished run with one right answer, as the removed score save was used. */
+  private HttpResponse<String> save(final Person who, final JsonNode round) throws Exception {
+    return send(who, round, "/runs", Map.of("clientRunId", "save", "answers", List.of()));
   }
 
-  private int best(final JsonNode round, final int score) throws Exception {
-    return api.json(save(student, round, score), 200).path("bestScore").asInt();
+  private HttpResponse<String> send(
+      final Person who, final JsonNode round, final String path, final Object body)
+      throws Exception {
+    return http.request(port, "POST", deckPath(round) + path, who.token(), body);
+  }
+
+  private JsonNode run(final JsonNode round, final String clientRunId, final List<?> answers)
+      throws Exception {
+    return api.json(
+        send(student, round, "/runs", Map.of("clientRunId", clientRunId, "answers", answers)), 200);
+  }
+
+  private static Map<String, Object> chosen(final String questionId, final String choice) {
+    return Map.of("questionId", questionId, "choiceIds", List.of(choice));
   }
 
   /** What playing must leave alone: grades, the notebook and messages to others. */

@@ -8,13 +8,7 @@ import io.trellis.learningcontent.api.dto.SelfRating;
  *
  * @param clientAnswerId the browser's id of this try, so a resend counts once
  * @param selfRating for {@code SHADOWING} only
- * @param typed for {@code DICTATION} only, with the counts and the score the browser graded
+ * @param typed for {@code DICTATION} only; the server grades it against the lesson's sentence
  */
 public record AnswerLessonSentenceCommand(
-    String clientAnswerId,
-    PracticeExerciseKind kind,
-    SelfRating selfRating,
-    String typed,
-    Integer correctCount,
-    Integer totalCount,
-    Integer score) {}
+    String clientAnswerId, PracticeExerciseKind kind, SelfRating selfRating, String typed) {}

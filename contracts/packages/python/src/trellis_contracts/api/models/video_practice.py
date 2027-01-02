@@ -9,13 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import SelfRating
-
-
-class Outcome2(StrEnum):
-    MISSED = "MISSED"
-    SHAKY = "SHAKY"
-    FINE = "FINE"
+from trellis_contracts.api.models.common import Outcome2, PracticeGradingView, SelfRating
 
 
 class PracticeSentenceCardView(BaseModel):
@@ -40,24 +34,33 @@ class Kind18(StrEnum):
     LISTEN_REPEAT = "LISTEN_REPEAT"
 
 
+class TypedBlankRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    end: int
+    start: int
+    typed: str
+
+
 class RecordPracticeAnswerRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    answers: list[str]
+    blanks: list[TypedBlankRequest] | None = None
     context: Context | None = None
-    correct_count: Annotated[int, Field(alias="correctCount")]
     kind: Kind18
     language: str
-    score: int
+    review_card_id: Annotated[str | None, Field(alias="reviewCardId")] = None
     segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]
     segment_start_ms: Annotated[int, Field(alias="segmentStartMs")]
     self_rating: Annotated[SelfRating | None, Field(alias="selfRating")] = None
-    sentence: str
-    total_count: Annotated[int, Field(alias="totalCount")]
+    sentence: str | None = None
     transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
     translation: str | None = None
+    typed: str | None = None
     video_id: Annotated[str, Field(alias="videoId")]
     video_title: Annotated[str | None, Field(alias="videoTitle")] = None
 
@@ -68,6 +71,7 @@ class PracticeAnswerView(BaseModel):
         populate_by_name=True,
     )
     answered_at: Annotated[AwareDatetime, Field(alias="answeredAt")]
+    grading: PracticeGradingView
     id: str
     outcome: Outcome2
     sentence_card: Annotated[PracticeSentenceCardView | None, Field(alias="sentenceCard")] = None

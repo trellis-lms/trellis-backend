@@ -98,11 +98,19 @@ SELECT jsonb_pretty(jsonb_build_object(
        WHERE p.student_id = me.uid) t),
   'reviewGameBest', (SELECT jsonb_agg(to_jsonb(t)) FROM (
       SELECT b.best_score, b.updated_at FROM review_game_best b, me WHERE b.learner_id = me.uid) t),
+  'reviewGameRuns', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.played_at) FROM (
+      SELECT g.score, g.played_at FROM review_game_run g, me WHERE g.learner_id = me.uid) t),
   'practiceSets', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.id) FROM (
       SELECT s.id, s.title, s.subject, s.exam_text, s.questions, s.created_at, s.best_score
         FROM self_study_set s, me WHERE s.learner_id = me.uid) t),
   'practiceRuns', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.practised_at) FROM (
-      SELECT r.set_id, r.score, r.outcomes, r.practised_at FROM self_study_run r, me
+      SELECT r.id AS run_id, r.set_id, r.score, r.practised_at FROM self_study_run r, me
+       WHERE r.learner_id = me.uid) t),
+  'practiceRunAnswers', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.run_id, t.position) FROM (
+      SELECT a.run_id, a.position, a.question_id, a.statement_id, a.typed, a.mark, a.is_known,
+             (SELECT jsonb_agg(c.choice_id ORDER BY c.id) FROM self_study_run_choice c
+               WHERE c.run_id = a.run_id AND c.position = a.position) AS choice_ids
+        FROM self_study_run_answer a JOIN self_study_run r ON r.id = a.run_id, me
        WHERE r.learner_id = me.uid) t),
   'mockExams', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.started_at) FROM (
       SELECT m.set_id, m.questions, m.answers, m.score, m.started_at, m.submitted_at
@@ -130,8 +138,11 @@ SELECT jsonb_pretty(jsonb_build_object(
       SELECT v.youtube_video_id, v.at_ms, v.body, v.created_at FROM video_note v
        WHERE v.learner_id IN (SELECT id FROM learner)) t),
   'videoPractice', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.answered_at) FROM (
-      SELECT v.youtube_video_id, v.exercise_kind, v.sentence, v.answers, v.score, v.self_rating,
-             v.answered_at
+      SELECT v.youtube_video_id, v.exercise_kind, v.sentence, v.typed_text, v.score, v.self_rating,
+             v.answered_at,
+             (SELECT jsonb_agg(jsonb_build_object('expected', b.expected, 'typed', b.typed,
+                     'correct', b.is_correct) ORDER BY b.position)
+                FROM video_practice_blank b WHERE b.answer_id = v.id) AS blanks
         FROM video_practice_answer v
        WHERE v.learner_id IN (SELECT id FROM learner)) t),
   'watchedTime', (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.study_date) FROM (

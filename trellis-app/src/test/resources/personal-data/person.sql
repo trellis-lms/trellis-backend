@@ -65,10 +65,14 @@ INSERT INTO review_log (learner_id, card_id, client_review_id, card_type, word, 
 VALUES (:learner, :card, 'c1', 'WORD', 'word', 'GOOD', 'NEW', 'NEW', now(), current_date, 0, 0,
     now(), 1, 'v', '{}', 1);
 INSERT INTO video_practice_answer (learner_id, youtube_video_id, language, exercise_kind,
-    segment_start_ms, segment_end_ms, sentence, answers, correct_count, total_count, score,
+    segment_start_ms, segment_end_ms, sentence, typed_text, correct_count, total_count, score,
     answered_at, study_date, outcome, context)
 VALUES (:learner, 'markervideo', 'en', 'DICTATION', 0, 1, 'sentence',
-    jsonb_build_array(CAST(:'name' AS text)), 0, 0, 0, now(), current_date, 'FINE', 'SELF_STUDY');
+    :'name', 0, 0, 0, now(), current_date, 'FINE', 'SELF_STUDY')
+RETURNING id AS answer \gset
+INSERT INTO video_practice_blank (answer_id, position, start_offset, end_offset, expected, typed,
+                                  is_correct)
+VALUES (:answer, 0, 0, 1, 's', :'name', FALSE);
 INSERT INTO video_note (learner_id, youtube_video_id, at_ms, body, created_at, updated_at)
 VALUES (:learner, 'markervideo', 0, 'note of ' || :'name', now(), now());
 INSERT INTO video_source (youtube_video_id, learner_count, created_at, updated_at)
@@ -95,12 +99,19 @@ INSERT INTO mistake_event (item_id, learner_id, event_key, correct, answer, occu
 VALUES (:mistake, :person, 'e1', FALSE, jsonb_build_array(CAST(:'name' AS text)), now(), TRUE);
 INSERT INTO review_game_best (learner_id, round_id, best_score, updated_at)
 VALUES (:person, 900000, 3, now());
+INSERT INTO review_game_run (learner_id, round_id, client_run_id, score, played_at)
+VALUES (:person, 900000, 'r1', 3, now());
 INSERT INTO self_study_set (learner_id, title, subject, exam_text, questions, next_question_number,
                             version, created_at, updated_at, activity_at)
 VALUES (:person, 'Set of ' || :'name', 'Maths', 'by ' || :'name', '[]', 1, 1, now(), now(), now())
 RETURNING id AS own_set \gset
-INSERT INTO self_study_run (set_id, learner_id, client_run_id, outcomes, practised_at, recorded_at)
-VALUES (:own_set, :person, 'run', '[]', now(), now());
+INSERT INTO self_study_run (set_id, learner_id, client_run_id, practised_at, recorded_at)
+VALUES (:own_set, :person, 'run', now(), now())
+RETURNING id AS run \gset
+INSERT INTO self_study_run_answer (run_id, position, question_id, typed, mark, is_known)
+VALUES (:run, 0, '1', :'name', 'WRONG', FALSE);
+INSERT INTO self_study_run_choice (run_id, position, choice_id)
+VALUES (:run, 0, '1');
 INSERT INTO self_study_mock (set_id, learner_id, client_attempt_id, settings, questions, answers,
                              started_at)
 VALUES (:own_set, :person, 'mock', '{}', '[]', '[]', now());

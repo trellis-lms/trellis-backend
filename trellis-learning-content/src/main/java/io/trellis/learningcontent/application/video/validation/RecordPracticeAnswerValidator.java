@@ -3,24 +3,23 @@ package io.trellis.learningcontent.application.video.validation;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.Violations;
+import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
 import io.trellis.learningcontent.application.review.validation.ReviewTextLimits;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
+import io.trellis.learningcontent.domain.video.policy.PracticeBlankRules;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.VideoLimits;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import org.springframework.stereotype.Component;
 
 /**
- * Rules of an answered exercise. Sizes are bounded and only a real answer (at least one non-blank
- * entry) is accepted: an exercise the learner skipped or only revealed is not recorded.
+ * Rules of an answered exercise, before its sentence is read. Sizes are bounded and only a real
+ * answer is accepted.
  */
 @Component
 public class RecordPracticeAnswerValidator
     implements CommandValidator<RecordPracticeAnswerCommand> {
-  static final int MAX_ANSWERS = 20;
-  static final int MAX_ANSWER_LENGTH = 1_000;
-  static final int MAX_COUNT = 100;
-  static final int MAX_SCORE = 100;
+  static final int MAX_TYPED_LENGTH = 1_000;
 
   @Override
   public void validate(
@@ -40,8 +39,7 @@ public class RecordPracticeAnswerValidator
     violations.check(
         command.kind() != null, "kind", VideoValidationCodes.REQUIRED, "kind is required");
     validateSegment(command, violations);
-    validateAnswers(command, violations);
-    validateCounts(command, violations);
+    validateAnswer(command, violations);
     validateSelfRating(command, violations);
     validateCardText(command, violations);
   }
@@ -95,12 +93,13 @@ public class RecordPracticeAnswerValidator
         "segmentStartMs",
         VideoValidationCodes.OUT_OF_RANGE,
         "the segment must be a non-empty range on the video timeline");
+    // The server's own text is practised wherever it holds one; only a browser line sends its text.
     final String sentence = command.sentence();
     violations.check(
-        sentence != null && !sentence.isBlank(),
+        command.namesHeldSentence() || (sentence != null && !sentence.isBlank()),
         "sentence",
         VideoValidationCodes.REQUIRED,
-        "sentence is required");
+        "sentence is required for a line the server does not hold");
     violations.check(
         sentence == null || sentence.length() <= RecordTranscriptResultValidator.MAX_SEGMENT_TEXT,
         "sentence",
@@ -108,39 +107,42 @@ public class RecordPracticeAnswerValidator
         "sentence is too long");
   }
 
-  private static void validateAnswers(
+  /**
+   * Only a real answer is recorded: an exercise the learner skipped or only revealed is not. Where
+   * the blanks lie is checked once the sentence is known.
+   */
+  private static void validateAnswer(
       final RecordPracticeAnswerCommand command, final Violations violations) {
-    violations.check(
-        command.answers().size() <= MAX_ANSWERS,
-        "answers",
-        VideoValidationCodes.TOO_MANY,
-        "too many answers");
-    violations.check(
-        command.answers().stream().allMatch(a -> a != null && a.length() <= MAX_ANSWER_LENGTH),
-        "answers",
-        VideoValidationCodes.TOO_LONG,
-        "an answer is too long");
-    violations.check(
-        command.answers().stream().anyMatch(a -> a != null && !a.isBlank()),
-        "answers",
-        VideoValidationCodes.UNANSWERED,
-        "only answered exercises are recorded");
-  }
-
-  private static void validateCounts(
-      final RecordPracticeAnswerCommand command, final Violations violations) {
-    final Integer correct = command.correctCount();
-    final Integer total = command.totalCount();
-    violations.check(
-        correct != null && total != null && correct >= 0 && correct <= total && total <= MAX_COUNT,
-        "correctCount",
-        VideoValidationCodes.OUT_OF_RANGE,
-        "correctCount must be between 0 and totalCount");
-    final Integer score = command.score();
-    violations.check(
-        score != null && score >= 0 && score <= MAX_SCORE,
-        "score",
-        VideoValidationCodes.OUT_OF_RANGE,
-        "score must be between 0 and 100");
+    if (command.kind() == PracticeExerciseKind.DICTATION) {
+      violations.check(
+          command.typed() != null && !command.typed().isBlank(),
+          "typed",
+          VideoValidationCodes.UNANSWERED,
+          "only answered exercises are recorded");
+      violations.check(
+          command.typed() == null || command.typed().length() <= MAX_TYPED_LENGTH,
+          "typed",
+          VideoValidationCodes.TOO_LONG,
+          "typed is too long");
+    } else {
+      violations.check(
+          command.typed() == null,
+          "typed",
+          VideoValidationCodes.NOT_ALLOWED,
+          "typed is for a dictation");
+    }
+    if (command.kind() == PracticeExerciseKind.FILL_BLANK) {
+      violations.check(
+          PracticeBlankRules.isAnswered(command.blanks()),
+          "blanks",
+          VideoValidationCodes.UNANSWERED,
+          "only answered exercises are recorded");
+    } else {
+      violations.check(
+          command.blanks().isEmpty(),
+          "blanks",
+          VideoValidationCodes.NOT_ALLOWED,
+          "blanks are for a fill-in");
+    }
   }
 }

@@ -199,10 +199,8 @@ class MistakeNotebookTest {
             Map.of(
                 "clientRunId",
                 "run-1",
-                "score",
-                0,
-                "outcomes",
-                List.of(Map.of("questionId", questionId, "isKnown", false)))),
+                "answers",
+                List.of(Map.of("questionId", questionId, "choiceIds", List.of("2"))))),
         200);
 
     // Then
@@ -234,17 +232,18 @@ class MistakeNotebookTest {
                 Map.of("title", "Ties", "subject", "", "text", "text", "questions", questions),
                 UUID.randomUUID().toString()),
             201);
-    val outcomes = new ArrayList<Map<String, Object>>();
+    val answers = new ArrayList<Map<String, Object>>();
     set.path("questions")
         .forEach(
             question ->
-                outcomes.add(
-                    Map.of("questionId", question.path("id").asString(), "isKnown", false)));
+                answers.add(
+                    Map.of(
+                        "questionId", question.path("id").asString(), "choiceIds", List.of("2"))));
     api.json(
         api.post(
             author,
             SETS + "/" + set.path("id").asString() + "/runs",
-            Map.of("clientRunId", "tie-run", "score", 0, "outcomes", outcomes)),
+            Map.of("clientRunId", "tie-run", "answers", answers)),
         200);
 
     for (val sort : List.of("RECENT", "MOST_MISSED")) {

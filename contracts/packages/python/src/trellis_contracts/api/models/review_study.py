@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from datetime import date
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
@@ -36,6 +37,14 @@ class AnswerView(BaseModel):
     scheduled_days: Annotated[int, Field(alias="scheduledDays")]
 
 
+class CheckReviewCardAnswerRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    typed: str
+
+
 class QueueCountsView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -54,6 +63,20 @@ class QueueLeftView(BaseModel):
     new_cards: Annotated[int, Field(alias="newCards")]
     reviews: int
     sentences: int
+
+
+class Result(StrEnum):
+    RIGHT = "RIGHT"
+    NEAR = "NEAR"
+    WRONG = "WRONG"
+
+
+class TypedAnswerCheckView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    result: Result
 
 
 class ReviewQueueView(BaseModel):
