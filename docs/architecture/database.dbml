@@ -168,6 +168,30 @@ CONSTRAINT ck_platform_maintenance_message_required CHECK (NOT enabled OR length
 '''
 }
 
+Table platform_seo {
+  id smallint [pk, not null]
+  google_site_verification varchar(200) [not null]
+  bing_site_verification varchar(200) [not null]
+  extra_meta_tags jsonb [not null]
+  indexing_allowed boolean [not null]
+  title_vi varchar(70) [not null]
+  description_vi varchar(170) [not null]
+  title_en varchar(70) [not null]
+  description_en varchar(170) [not null]
+  title_zh varchar(70) [not null]
+  description_zh varchar(170) [not null]
+  default_share_image_url varchar(500) [not null]
+  version bigint [not null]
+  updated_at timestamptz [not null]
+  updated_by bigint [null]
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/platform/seo/001-seo-setting.sql
+Site-wide SEO values an administrator edits. A singleton row (id = 1); version guards concurrent edits; updated_by is the users.id of the editor, NULL for the seed and system actors (no foreign key, ADR 0004). Blank text means not set.
+CONSTRAINT ck_platform_seo_singleton CHECK (id = 1)
+CONSTRAINT ck_platform_seo_extra_meta_tags CHECK (jsonb_typeof(extra_meta_tags) = 'array')
+'''
+}
+
 Table users {
   id bigint [pk, not null, default: `nextval('users_id_seq')`]
   type varchar(16) [not null]
@@ -2492,6 +2516,7 @@ TableGroup platform {
   outbox_event
   processed_event
   platform_maintenance
+  platform_seo
   media
   media_ref
 }

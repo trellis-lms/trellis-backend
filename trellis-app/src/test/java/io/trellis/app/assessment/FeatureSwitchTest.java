@@ -87,6 +87,7 @@ class FeatureSwitchTest {
           "PublicVideoController",
           "RoleGrantController",
           "SecurityEventController",
+          "SeoController",
           "UserAdminController",
           "VideoAssignmentController",
           "VideoLessonController",

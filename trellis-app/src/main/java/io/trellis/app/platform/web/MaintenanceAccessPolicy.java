@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * Which requests the maintenance gate lets through for everyone: probes, sign-in (an administrator
- * must be able to authenticate to turn the mode off), the status the maintenance page reads, and
- * the data the sign-in screen needs.
+ * must be able to authenticate to turn the mode off), the status the maintenance page reads, the
+ * SEO tags every page renders, and the data the sign-in screen needs.
  */
 final class MaintenanceAccessPolicy {
   private static final String GET = "GET";
@@ -14,11 +14,14 @@ final class MaintenanceAccessPolicy {
   private static final List<String> OPEN_ROOTS =
       List.of("/actuator", "/api/auth", "/api/me", "/api/app-config");
 
+  private static final List<String> OPEN_READS =
+      List.of(MaintenanceController.PATH, SeoController.PATH);
+
   private MaintenanceAccessPolicy() {}
 
   static boolean isOpen(final HttpServletRequest request) {
     final String path = request.getRequestURI().substring(request.getContextPath().length());
-    if (GET.equals(request.getMethod()) && path.equals(MaintenanceController.PATH)) {
+    if (GET.equals(request.getMethod()) && OPEN_READS.contains(path)) {
       return true;
     }
     return OPEN_ROOTS.stream().anyMatch(root -> isUnder(path, root));

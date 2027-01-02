@@ -536,6 +536,14 @@ class SecurityEventPaths:
     SEARCH_SECURITY_EVENTS: Final = "/api/platform/security-events"
 
 
+class SeoPaths:
+    """Paths of the ``seo`` operations."""
+
+    GET_SEO: Final = "/api/platform/seo"
+    GET_SEO_SETTINGS: Final = "/api/platform/seo/settings"
+    UPDATE_SEO_SETTINGS: Final = "/api/platform/seo/settings"
+
+
 class TranslationProviderPaths:
     """Paths of the ``translation-provider`` operations."""
 

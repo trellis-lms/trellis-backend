@@ -31,6 +31,21 @@ public final class AppMessages {
   public static final String S3_SETTING_BLANK = "S3 %s must not be blank";
   public static final String S3_TIMEOUT_NOT_POSITIVE = "S3 %s timeout must be positive";
 
+  public static final String SEO_CACHE_TTL_INVALID = "SEO cache TTL must not be negative";
+  public static final String SEO_STALE_VERSION =
+      "SEO settings were changed by someone else; reload and try again";
+  public static final String SEO_SETTING_MISSING = "The platform_seo singleton row is missing";
+  public static final String SEO_TOO_LONG = "%s must be at most %s characters";
+  public static final String SEO_TOO_MANY_TAGS = "%s takes at most %s tags";
+  public static final String SEO_VERIFICATION_INVALID =
+      "Expected the verification code or its whole meta tag";
+  public static final String SEO_KEY_INVALID =
+      "A key is 1 to 100 letters, digits, colons, dots, underscores or hyphens";
+  public static final String SEO_KEY_RESERVED = "This tag is already written by the site";
+  public static final String SEO_CONTENT_REQUIRED = "Content is required";
+  public static final String SEO_CONTENT_INVALID = "Content must not contain angle brackets";
+  public static final String SEO_SHARE_IMAGE_INVALID = "Expected an absolute https URL";
+
   public static final String SETUP_ENABLED_NOT_BOOLEAN =
       "TRELLIS_SETUP_ENABLED must be true or false";
 
@@ -47,7 +62,15 @@ public final class AppMessages {
           + "\"TrellisLMS/1.0 (ops@your-domain)\"";
 
   public static final class Fields {
+    public static final String BING_SITE_VERIFICATION = "bingSiteVerification";
     public static final String CLOCK = "clock";
+    public static final String DEFAULT_SHARE_IMAGE_URL = "defaultShareImageUrl";
+    public static final String EXTRA_META_TAGS = "extraMetaTags";
+    public static final String EXTRA_META_TAG_CONTENT = "extraMetaTags[%s].content";
+    public static final String EXTRA_META_TAG_KEY = "extraMetaTags[%s].key";
+    public static final String GOOGLE_SITE_VERIFICATION = "googleSiteVerification";
+    public static final String LOCALE_DESCRIPTION = "locales.%s.description";
+    public static final String LOCALE_TITLE = "locales.%s.title";
     public static final String HTTP = "http";
     public static final String MESSAGE = "message";
     public static final String PROPERTIES = "properties";
