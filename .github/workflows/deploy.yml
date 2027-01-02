@@ -1,0 +1,80 @@
+# Deploys one published commit to production (docs/architecture/delivery.md, "Deploy from GitHub").
+# The environment `production` holds the key and waits for a reviewer. The logs are public.
+name: Deploy
+
+run-name: Deploy ${{ inputs.part }} ${{ inputs.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: Part to deploy
+        type: choice
+        required: true
+        options: [backend, web, ai]
+      sha:
+        description: Full 40-character commit SHA on main of that part's repository
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    name: Deploy to production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    env:
+      PART: ${{ inputs.part }}
+      SHA: ${{ inputs.sha }}
+    steps:
+      - name: Check the inputs
+        run: |
+          [[ $PART =~ ^(backend|web|ai)$ ]] || { echo "::error::unknown part"; exit 1; }
+          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be 40 lowercase hex characters"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the images are published
+        run: |
+          case $PART in
+            backend) images="trellis-backend trellis-backup" ;;
+            web) images=trellis-web ;;
+            ai) images=$(grep -oE 'trellis/worker-[a-z-]+' build-logic/deploy/compose.prod.yml | sort -u | sed 's|/|-|') ;;
+          esac
+          for image in $images; do
+            docker manifest inspect "ghcr.io/trellis-lms/$image:$SHA" >/dev/null ||
+              { echo "::error::no image $image for $SHA: did CI on main publish it?"; exit 1; }
+          done
+      - name: Deploy
+        env:
+          DEPLOY_KEY: ${{ secrets.TRELLIS_DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.TRELLIS_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.TRELLIS_DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.TRELLIS_DEPLOY_PORT }}
+          KNOWN_HOSTS: ${{ vars.TRELLIS_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          (umask 077; printf '%s\n' "$DEPLOY_KEY" >"$RUNNER_TEMP/deploy-key")
+          printf '%s\n' "$KNOWN_HOSTS" >"$RUNNER_TEMP/known-hosts"
+          status=0
+          # shellcheck disable=SC2029 # both words were validated above
+          ssh -i "$RUNNER_TEMP/deploy-key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known-hosts" \
+            -o ServerAliveInterval=30 -p "${DEPLOY_PORT:-22}" \
+            "$DEPLOY_USER@$DEPLOY_HOST" "deploy $PART $SHA" || status=$?
+          # 42 is SMOKE_FAILED of the deploy scripts.
+          if [ "$status" = 42 ]; then echo "::error::the new version IS running, but smoke.sh failed"; fi
+          exit "$status"
+      - name: Remove the key
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/deploy-key"

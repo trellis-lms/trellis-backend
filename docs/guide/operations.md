@@ -279,8 +279,10 @@ Do this once a month.
 ### Upgrade and rollback
 
 Follow [delivery, upgrade](../architecture/delivery.md#upgrade) and
-[rollback](../architecture/delivery.md#rollback). In short: use the deploy tool; it dumps first and runs
-`./smoke.sh`.
+[rollback](../architecture/delivery.md#rollback). In short: **Actions → Deploy** in `trellis-backend`
+([deploy from GitHub](../architecture/delivery.md#deploy-from-github)), or the deploy tool; both dump first
+and run `./smoke.sh`. Rollback is the same run with the older SHA. Without GitHub:
+`~/trellis-deploy/scripts/remote.sh deploy <part> <sha>` on the server, or the tool.
 
 ## Dictionary lookup
 

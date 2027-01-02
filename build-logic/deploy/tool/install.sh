@@ -174,3 +174,5 @@ start_tool
 site
 echo "$COMMIT" >"$BASE/state/deploy-commit"
 say "Đã cài tool và stack của $COMMIT"
+say "Deploy từ GitHub: tự thêm dòng sau vào ~/.ssh/authorized_keys (delivery.md, \"Deploy from GitHub\")"
+echo "restrict,command=\"$BASE/scripts/remote.sh\" <public key of the GitHub deploy key>"

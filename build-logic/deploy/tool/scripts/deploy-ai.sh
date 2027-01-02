@@ -7,6 +7,7 @@ check_sizes
 if have_images ai "$SHA$SUFFIX"; then
   say "Image worker $SHA$SUFFIX đã có trên server, dùng lại"
 else
+  no_build "$SHA"
   workdir
   export_commit trellis-ai "$SHA"
   BACKEND=$(version TRELLIS_VERSION)

@@ -2,6 +2,9 @@
 # Builds the worker images of the compose file from a trellis-ai checkout.
 #
 #   build-logic/deploy/build-workers.sh <trellis-ai directory> <tag> [platform, default linux/amd64]
+#
+# With TRELLIS_IMAGE_REGISTRY (GitHub Actions) the images are pushed to <registry>/trellis-worker-<name>
+# instead of loaded here; TRELLIS_IMAGE_VERSION then names the version label when it is not the tag.
 set -eu
 
 [ $# -ge 2 ] || { echo "usage: $0 <trellis-ai directory> <tag> [platform]" >&2; exit 2; }
@@ -29,9 +32,22 @@ for image, extras in images.items():
     print(image.split("/worker-", 1)[1], extras)
 ')
 
+# $1 worker name, then the docker build arguments.
+build() {
+  name=$1
+  shift
+  if [ -z "${TRELLIS_IMAGE_REGISTRY:-}" ]; then
+    docker build -t "trellis/worker-$name:$TAG" "$@"
+  else
+    docker buildx build --push --provenance=false \
+      --cache-from "type=gha,scope=worker-$name" --cache-to "type=gha,mode=max,scope=worker-$name" \
+      -t "$TRELLIS_IMAGE_REGISTRY/trellis-worker-$name:$TAG" "$@"
+  fi
+}
+
 printf '%s\n' "$workers" | while read -r worker extras; do
-  docker build --platform "$PLATFORM" \
+  build "$worker" --platform "$PLATFORM" \
     --build-arg WORKER_PACKAGE="trellis-$worker" --build-arg WORKER_NAME="$worker" \
-    --build-arg WORKER_EXTRAS="$extras" --build-arg VERSION="$TAG" \
-    -t "trellis/worker-$worker:$TAG" "$AI" </dev/null
+    --build-arg WORKER_EXTRAS="$extras" --build-arg VERSION="${TRELLIS_IMAGE_VERSION:-$TAG}" \
+    "$AI" </dev/null
 done

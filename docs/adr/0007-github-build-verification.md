@@ -6,6 +6,10 @@ Accepted 2026-11-28. The "no release or package publication" clause is supersede
 Amended 2026-12-24: CI no longer runs on pull requests or merge queues, only on pushes to `main`
 and manual dispatch, and its jobs are not required checks. The local gate runs before every merge.
 
+Amended 2027-01-02: CI on `main` also publishes the production images to GHCR, and a manual workflow
+deploys one of them after approval with an SSH key limited to one command
+([delivery](../architecture/delivery.md#deploy-from-github)).
+
 ## Context
 
 The three repositories are hosted on GitHub. Their GitLab pipelines assumed a registry, deployment
