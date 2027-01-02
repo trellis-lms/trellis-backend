@@ -39,7 +39,8 @@ class DeadSessionOnPublicEndpointTest {
 
     for (val token : dead) {
       // When, then
-      for (val path : List.of("/api/app-config", "/api/platform/maintenance")) {
+      for (val path :
+          List.of("/api/app-config", "/api/platform/maintenance", "/api/platform/seo")) {
         assertStatus(HttpStatus.OK, get(path, token));
       }
       assertStatus(HttpStatus.NOT_FOUND, get("/api/guest/exam-links/ZZZZZZ", token));

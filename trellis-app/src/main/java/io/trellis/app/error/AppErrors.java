@@ -17,6 +17,11 @@ public final class AppErrors {
         PlatformErrorCode.MAINTENANCE_CONFLICT, AppMessages.MAINTENANCE_STALE_VERSION);
   }
 
+  public static TrellisException seoConflict() {
+    return new TrellisException(
+        PlatformErrorCode.SEO_SETTINGS_CONFLICT, AppMessages.SEO_STALE_VERSION);
+  }
+
   public static TrellisException auditExportTooLarge(final int maxRows) {
     return new TrellisException(
         PlatformErrorCode.AUDIT_EXPORT_TOO_LARGE,

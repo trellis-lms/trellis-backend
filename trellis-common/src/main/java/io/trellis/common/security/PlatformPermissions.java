@@ -20,6 +20,9 @@ public final class PlatformPermissions {
   /** Turn platform maintenance mode on or off; holders keep full access while it is on. */
   public static final String MAINTENANCE_MANAGE = "platform.maintenance:manage";
 
+  /** Edit the site's verification tags and search defaults. */
+  public static final String SEO_MANAGE = "platform.seo:manage";
+
   /** Create, list and revoke stored role grants. */
   public static final String ROLE_GRANTS_MANAGE = "platform.role-grants:manage";
 

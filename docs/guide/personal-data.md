@@ -247,6 +247,7 @@ video, review and study-day tables are `video_learner` ids.
 | outbox_event | | DELETE | events about the person |
 | permission | | NONE | |
 | platform_maintenance | updated_by | KEEP | administrator |
+| platform_seo | updated_by | KEEP | administrator |
 | practice_study_day | learner_id | DELETE | |
 | preview_session | user_id | DELETE | |
 | processed_event | | NONE | event ids |

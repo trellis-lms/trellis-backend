@@ -273,3 +273,8 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/042-word-meaning.sql
   - include:
       file: db/changelog/schema/identity/031-user-delete-and-email-change.sql
+  # Platform SEO setting.
+  - include:
+      file: db/changelog/schema/platform/seo/001-seo-setting.sql
+  - include:
+      file: db/changelog/schema/platform/seo/002-seo-permission.sql

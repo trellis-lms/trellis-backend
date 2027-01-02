@@ -22,6 +22,7 @@ spring:
       - classpath:config/video.yml
       - classpath:config/audit.yml
       - classpath:config/maintenance.yml
+      - classpath:config/seo.yml
       - classpath:config/notification.yml
       - classpath:config/assessment.yml
       - classpath:config/media.yml

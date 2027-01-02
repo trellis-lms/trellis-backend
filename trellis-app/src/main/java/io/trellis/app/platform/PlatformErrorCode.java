@@ -10,7 +10,8 @@ public enum PlatformErrorCode implements ErrorCode {
   AUDIT_EXPORT_TOO_LARGE(ErrorCategory.UNPROCESSABLE_ENTITY, "Audit export exceeds the row limit"),
   INVALID_TIME_RANGE(ErrorCategory.VALIDATION, "Invalid time range"),
   MAINTENANCE_MODE(ErrorCategory.UNAVAILABLE, "The platform is in maintenance"),
-  MAINTENANCE_CONFLICT(ErrorCategory.CONFLICT, "Maintenance settings were changed by someone else");
+  MAINTENANCE_CONFLICT(ErrorCategory.CONFLICT, "Maintenance settings were changed by someone else"),
+  SEO_SETTINGS_CONFLICT(ErrorCategory.CONFLICT, "SEO settings were changed by someone else");
 
   private final ErrorCategory category;
   private final String title;
