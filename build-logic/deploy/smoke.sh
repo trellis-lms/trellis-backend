@@ -11,7 +11,8 @@
 # are checked too.
 #
 # TRELLIS_ENV_FILE (default: .env beside this script), TRELLIS_SMOKE_URL (default:
-# https://$TRELLIS_API_DOMAIN), TRELLIS_SMOKE_CURL_OPTS (extra curl options, for a rehearsal).
+# https://$TRELLIS_API_DOMAIN), TRELLIS_SMOKE_CURL_OPTS (extra curl options, for a rehearsal),
+# TRELLIS_DLQ_ACK (dead letters already accepted, written by the deploy tool's dlq-ack.sh).
 set -u
 
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -22,11 +23,19 @@ case "$ENV_FILE" in
   /*) ;;
   *) ENV_FILE="$PWD/$ENV_FILE" ;;
 esac
-setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
+# The deploy tool writes the running versions to versions.env.
+VERSIONS="$DIR/versions.env"
+[ -r "$VERSIONS" ] || VERSIONS=$ENV_FILE
+setting() { cat "$ENV_FILE" "$VERSIONS" | sed -n "s/^$1=//p" | tail -1; }
 files=$(setting COMPOSE_FILE)
 files=${files:-compose.prod.yml}
 # File names in COMPOSE_FILE are relative to this directory.
-compose() { (cd "$DIR" && COMPOSE_FILE="$files" docker compose --env-file "$ENV_FILE" "$@"); }
+compose() {
+  (cd "$DIR" && COMPOSE_FILE="$files" docker compose --env-file "$ENV_FILE" --env-file "$VERSIONS" "$@")
+}
+db_user=$(setting TRELLIS_DB_USER)
+db_name=$(setting TRELLIS_DB_NAME)
+DLQ_ACK="${TRELLIS_DLQ_ACK:-$HOME/trellis-deploy/state/dlq-ack.json}"
 
 URL="${TRELLIS_SMOKE_URL:-https://$(setting TRELLIS_API_DOMAIN)}"
 failures=0
@@ -38,7 +47,7 @@ warn() { echo "warn  $1"; }
 # shellcheck disable=SC2086
 public() { curl --silent --show-error --max-time 8 ${TRELLIS_SMOKE_CURL_OPTS:-} "$@"; }
 inside() { compose exec -T backend curl --silent --fail --max-time 8 "http://127.0.0.1:8081$1"; }
-sql() { compose exec -T postgres psql -X -At -U trellis -d trellis -c "$1" | tr -d '\r'; }
+sql() { compose exec -T postgres psql -X -At -U "${db_user:-trellis}" -d "${db_name:-trellis}" -c "$1" | tr -d '\r'; }
 
 if inside /actuator/health/readiness | grep -q '"UP"'; then
   ok "backend ready (database reachable)"
@@ -183,18 +192,34 @@ else
   fi
 fi
 
-# Records waiting in a dead-letter topic: end offset less start offset of each partition.
+# Dead letters from the start (or the acknowledged offset) to the end offset of each partition.
 offsets() { kafka kafka-get-offsets.sh --topic '.*\.dlq' --time "$1" | tr -d '\r'; }
 latest=$(offsets -1)
 earliest=$(offsets -2)
+accepted=$(sed -n 's/^ *"\(.*\.dlq\):\([0-9]*\)": *\([0-9]*\),*$/\1:\2:\3/p' "$DLQ_ACK" 2>/dev/null)
 if [ -n "$latest" ] && [ -n "$earliest" ]; then
-  dead=$({ printf '%s\n' "$earliest"; echo --; printf '%s\n' "$latest"; } | awk -F: '
-    $0 == "--" { later = 1; next }
-    !later { start[$1 ":" $2] = $3; next }
-    $3 > start[$1 ":" $2] { n[$1] += $3 - start[$1 ":" $2] }
-    END { for (t in n) printf "%s=%d ", t, n[t] }')
+  counted=$({ printf '%s\n' "$earliest"; echo --; printf '%s\n' "$accepted"; echo --
+    printf '%s\n' "$latest"; } | awk -F: '
+    $0 == "--" { part++; next }
+    NF < 3 { next }
+    part == 0 { start[$1 ":" $2] = $3; next }
+    part == 1 { ack[$1 ":" $2] = $3; next }
+    {
+      key = $1 ":" $2
+      from = start[key] + 0
+      # An accepted offset beyond the end means the topic was created again.
+      if (key in ack && ack[key] + 0 <= $3 + 0 && ack[key] + 0 > from) { old[$1] += ack[key] - from; from = ack[key] + 0 }
+      if ($3 + 0 > from) new[$1] += $3 - from
+    }
+    END {
+      for (t in new) printf "new %s=%d\n", t, new[t]
+      for (t in old) printf "old %s=%d\n", t, old[t]
+    }')
+  dead=$(printf '%s\n' "$counted" | sed -n 's/^new //p' | tr '\n' ' ')
+  known=$(printf '%s\n' "$counted" | sed -n 's/^old //p' | tr '\n' ' ')
+  [ -z "$known" ] || warn "acknowledged dead letters: $known"
   if [ -z "$dead" ]; then
-    ok "no dead letters"
+    ok "no new dead letters"
   else
     bad "dead letters: $dead"
   fi

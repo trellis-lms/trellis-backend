@@ -1,0 +1,50 @@
+# tool/install.sh sets TRELLIS_DEPLOY_DOMAIN here and stops at the https line until a certificate exists.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name deploy.example.test;
+    server_tokens off;
+    access_log off;
+    error_log /var/log/nginx/trellis-deploy.error.log emerg;
+    add_header X-Trellis-Proxy "";
+    gzip off;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+# --- https ---
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name deploy.example.test;
+    server_tokens off;
+    access_log off;
+    error_log /var/log/nginx/trellis-deploy.error.log emerg;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    gzip off;
+
+    ssl_certificate     /etc/letsencrypt/live/trellis-deploy/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/trellis-deploy/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    client_max_body_size 1m;
+
+    location / {
+        proxy_pass http://127.0.0.1:9810;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # The tool locks out by the last hop, so what a client sent is replaced.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+}
