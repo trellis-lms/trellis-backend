@@ -7,7 +7,7 @@ lock
 tag=${DEPLOY_REF:-${2:-$(cat "$BASE/state/$part.prev" 2>/dev/null || true)}}
 [ -n "$tag" ] || die "chưa ghi bản trước của $part: nhập tag vào ô (xem 'docker images' trong README)"
 case $tag in *[!A-Za-z0-9._-]*) die "tag không hợp lệ: $tag" ;; esac
-# Only the running version keeps its images, so an older one is normally built again first.
+# Only the last deployed versions keep their images; an older one is built again first.
 if ! have_images "$part" "$tag"; then
   say "Image của $part $tag không còn trên server: build lại (vài phút)"
   TRELLIS_LOCKED=1 NO_DEPLOY=1 BUILD_ONLY='' DEPLOY_REF=$tag bash "$BASE/scripts/deploy-$part.sh"

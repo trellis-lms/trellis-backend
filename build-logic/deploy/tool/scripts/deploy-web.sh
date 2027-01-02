@@ -8,9 +8,10 @@ check_sizes
 ENVSUM=$(sha256sum "$BASE/.env" | cut -c1-16)
 label=$(docker image inspect -f '{{index .Config.Labels "trellis.buildenv"}}' "$IMAGE" 2>/dev/null || true)
 # Reuse, unless this tool built it with other build arguments.
-if have_image "$IMAGE" && { [ -z "$label" ] || [ "$label" = "$ENVSUM" ]; }; then
+if have_image "$IMAGE" && { [ -n "${TRELLIS_PREBUILT:-}" ] || [ -z "$label" ] || [ "$label" = "$ENVSUM" ]; }; then
   say "Image $IMAGE đã có trên server, dùng lại"
 else
+  no_build "$SHA"
   workdir
   export_commit trellis-web "$SHA"
   use_builder

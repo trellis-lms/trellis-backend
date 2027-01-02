@@ -10,6 +10,7 @@ check_sizes
 if have_image "$IMAGE" && have_image "$BACKUP_IMAGE"; then
   say "Image $SHA$SUFFIX đã có trên server, dùng lại"
 else
+  no_build "$SHA"
   workdir
   export_commit trellis-backend "$SHA"
   SRC=$WORK/trellis-backend

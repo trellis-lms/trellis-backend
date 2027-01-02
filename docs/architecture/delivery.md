@@ -2,8 +2,8 @@
 
 GitHub Actions builds and verifies this repository under
 [ADR 0007](../adr/0007-github-build-verification.md). Contract packages are released from tags under
-[ADR 0008](../adr/0008-publish-contract-packages.md). No workflow deploys; production is deployed by hand,
-see [Production on one server](#production-on-one-server).
+[ADR 0008](../adr/0008-publish-contract-packages.md). Production is deployed from GitHub with an approval
+([Deploy from GitHub](#deploy-from-github)) or on the server ([Deploy tool](#deploy-tool)).
 
 ## GitHub Actions
 
@@ -26,8 +26,8 @@ still run, while JUnit, ArchUnit and the Docker-backed API export check are skip
 
 Reports are uploaded even after failure (unless cancelled), with seven-day retention. The JAR and
 contract distributions are downloadable artifacts. Container images are built locally and discarded
-with the runner; the CI workflow has no login, push, package publish, release, SSH or deploy step.
-Only the release workflow below publishes, and only the contract packages.
+with the runner. The one exception is `publish-image`: after a push to `main` has passed the other jobs it
+pushes the production images to GHCR ([Deploy from GitHub](#deploy-from-github)). CI never deploys.
 
 ## Security and maintenance
 
@@ -41,13 +41,13 @@ publication is enabled. Superseded runs on other branches are cancelled and ever
 ## Repository setup
 
 1. In **Settings → Actions → General**, enable Actions and permit the pinned `actions/*`,
-   `gradle/actions` and `jdx/mise-action` actions. Choose read-only workflow
-   permissions. No repository secret is required.
+   `gradle/actions`, `jdx/mise-action`, `docker/*` and `crazy-max/ghaction-github-runtime` actions. Choose read-only workflow
+   permissions. CI needs no repository secret.
 2. Merge the workflow into the default branch to expose **Actions → CI → Run workflow**.
 3. Run once with `run_tests=true`. Do not make CI jobs required checks in the branch ruleset: they do
    not run on pull requests. Require pull requests and prevent direct pushes as appropriate.
-4. Review Dependabot action updates. Contract release settings: see below. Deployment settings
-   belong to a later approved workflow.
+4. Review Dependabot action updates. Contract release settings: see below. Deployment settings:
+   [Deploy from GitHub](#deploy-from-github).
 
 ## Contract releases
 
@@ -306,6 +306,52 @@ recreates every container once (they gain labels), so expect a short outage.
 **Accepted dead letters.** `kafka.sh dlq-ack "<why>"` records the current end of each dead-letter topic in
 `state/dlq-ack.json`; `smoke.sh` then warns about those and fails only on newer ones.
 
+### Deploy from GitHub
+
+CI on `main` of each repository pushes `ghcr.io/trellis-lms/trellis-<name>:<full commit SHA>`
+(`backend`, `backup`, `web`, `worker-<name>`), built from the same Dockerfiles and arguments the server
+uses. **Actions → Deploy → Run workflow** in `trellis-backend` takes the part and that SHA, waits for the
+reviewer of the environment `production`, and sends `deploy <part> <sha>` over SSH. The key can run
+nothing but `tool/scripts/remote.sh`, which pulls the images, tags them `trellis/<name>:<short SHA>` and
+runs the deploy script of the part without its build: same lock, checks, backup, switch, `smoke.sh` and
+way back. The tool and the workflow can be used in turn.
+
+- The server keeps the images of the last 3 deployed versions of each part.
+- **Rollback** is the same workflow with an older SHA. A backend rollback does not undo migrations
+  ([Rollback](#rollback)).
+- A SHA without an image cannot be deployed: re-run its CI run. Pushes in quick succession can leave a
+  commit unpublished.
+- **Without GitHub**, over your own SSH login: `~/trellis-deploy/scripts/remote.sh deploy <part> <sha>`
+  (it still needs the images, on the server or on GHCR), or the deploy tool, which builds.
+- The repository is public, so are the run logs. A deploy started this way keeps the logs of `setup` and
+  the backend on the server, in `~/trellis-deploy/state/last-setup.log` and `last-backend.log`.
+- `remote.sh` and the other scripts change only when `install.sh` runs; a deploy does not update them.
+
+**Owner setup, once**, in this order:
+
+1. `trellis-web` → Settings → Environments → `production-build`, deployment branches `main` only, no
+   reviewer, **variables** `TRELLIS_RELEASE_BUILD`, `TRELLIS_LIVE_ORIGINS`, `TRELLIS_MEDIA_ORIGINS`,
+   `TRELLIS_PUBLIC_ORIGIN`, `NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_CONTACT_EMAIL`: the values of the
+   server's `~/trellis-deploy/.env`, without the quotes. A changed value needs a new CI run of `main`.
+2. Merge `trellis-backend` first (the CI of `trellis-ai` uses its `build-workers.sh`), then the others.
+3. After the first publish: organization → Packages → each `trellis-*` container → **public**. The
+   workflow and the server read them without a login.
+4. On the server, [install or update](#deploy-tool) from a commit with `remote.sh`.
+5. Make a key pair for this only, on your own machine: `ssh-keygen -t ed25519 -N '' -C github-deploy -f deploy-key`.
+   Add the line `install.sh` printed, with the content of `deploy-key.pub`, to the server's
+   `~/.ssh/authorized_keys`:
+   `restrict,command="/home/<user>/trellis-deploy/scripts/remote.sh" ssh-ed25519 AAAA... github-deploy`.
+6. `trellis-backend` → Settings → Environments → `production`, **before the first run** (GitHub would
+   create it unprotected): required reviewer, deployment branches `main` only, and
+
+   | Name | Kind | Value |
+   | --- | --- | --- |
+   | `TRELLIS_DEPLOY_SSH_KEY` | secret | content of `deploy-key`; then delete both key files |
+   | `TRELLIS_DEPLOY_HOST` | secret | the server's address |
+   | `TRELLIS_DEPLOY_USER` | variable | the SSH user of the deploy tool |
+   | `TRELLIS_DEPLOY_PORT` | variable | only when not 22 |
+   | `TRELLIS_DEPLOY_KNOWN_HOSTS` | variable | `ssh-keyscan -t ed25519 <host>` (with `-p <port>`), after comparing its fingerprint with the server's |
+
 ### Shared host
 
 For a host that already runs other applications behind its own nginx (ports 80 and 443, certbot).
@@ -397,7 +443,7 @@ Not covered: a restart loop of Caddy or of the monitoring itself is seen only wh
 
 ### Upgrade
 
-Short downtime, about one minute. With the deploy tool: deploy the backend, then AI workers and web; it
+Short downtime, about one minute. From GitHub or with the deploy tool: deploy the backend, then AI workers and web; it
 dumps, installs the commit's files, stops the backend when there is a migration, and runs `smoke.sh`.
 By hand: load the new images, copy that commit's `build-logic/deploy/`, set the versions, then
 
@@ -412,7 +458,7 @@ The old backend is stopped first so it never serves a schema it was not built fo
 
 ### Rollback
 
-With the deploy tool, `Rollback - <part>` (or `rollback.sh <part> [tag]`); a backend rollback also
+From GitHub, deploy the older SHA. With the deploy tool, `Rollback - <part>` (or `rollback.sh <part> [tag]`); a backend rollback also
 installs that commit's stack files, unless the commit predates the part labels. By hand, set the old versions
 (with that commit's files) and repeat `stop backend` and `up -d --wait`.
 

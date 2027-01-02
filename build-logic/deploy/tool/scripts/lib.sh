@@ -31,6 +31,8 @@ set_version() {
   mv "$tmp" "$STACK/versions.env"
 }
 have_image() { docker image inspect "$1" >/dev/null 2>&1; }
+# TRELLIS_PREBUILT (remote.sh): the images come from GitHub, so a deploy never builds.
+no_build() { [ -z "${TRELLIS_PREBUILT:-}" ] || die "thiếu image $1 trên server"; }
 
 manifest() {
   compose --profile '*' config --format json | python3 -I -c '
@@ -184,6 +186,14 @@ protected() {
 
 backup() { say "Backup database"; compose exec -T backup trellis-backup run; }
 
+# A deploy started from GitHub prints into a public log, and setup names account addresses.
+run_setup() {
+  set -- compose up --no-deps --no-build --exit-code-from setup setup
+  if [ -z "${TRELLIS_PREBUILT:-}" ]; then "$@"; return; fi
+  say "Log setup chỉ ghi trên server: $BASE/state/last-setup.log"
+  "$@" >"$BASE/state/last-setup.log" 2>&1
+}
+
 # A switch that did not come up goes back by itself, files and version. $1 version key, $2 old tag.
 revert() {
   echo "LỖI: bản mới không chạy được, trả về $2" >&2
@@ -219,6 +229,16 @@ wait_monitoring() {
   say "Giám sát đã ổn"
 }
 
+# A rollback to one of these needs no pull and no build.
+KEEP_VERSIONS=3
+# $1 part, $2 old tag, $3 new tag: the last deployed tags, newest first.
+remember() {
+  file=$BASE/state/$1.history
+  { printf '%s\n' "$3" "$2"; cat "$file" 2>/dev/null || true; } |
+    awk -v n="$KEEP_VERSIONS" 'NF && !seen[$0]++ && ++count <= n' >"$file.tmp"
+  mv "$file.tmp" "$file"
+}
+
 prune_images() {
   case $1 in
     backend) key=TRELLIS_VERSION titles=trellis-backend ;;
@@ -227,11 +247,13 @@ prune_images() {
   esac
   keep=$(version "$key")
   [ -n "$keep" ] || return 0
+  kept=" $keep $(cat "$BASE/state/$1.history" 2>/dev/null | tr '\n' ' ') "
   for img in $(images "$1" "$keep"); do
     repo=${img%:*}
     [ "$1" != ai ] || titles="$titles trellis-${repo##*/}"
     docker images --filter "reference=$repo" --format '{{.Repository}}:{{.Tag}}' | while read -r old; do
-      case $old in *":$keep" | *":<none>") continue ;; esac
+      case $kept in *" ${old##*:} "*) continue ;; esac
+      case $old in *":<none>") continue ;; esac
       # A finished one-off container (setup) would hold its old image.
       for c in $(docker ps -aq --filter status=exited --filter label=com.docker.compose.project=trellis --filter "ancestor=$old"); do
         docker rm "$c" >/dev/null || true
@@ -248,6 +270,7 @@ prune_images() {
 finish() {
   switched=$(date +%s)
   [ "$2" = "$3" ] || echo "$2" >"$BASE/state/$1.prev"
+  remember "$1" "$2" "$3" || echo "warn: không ghi được lịch sử bản của $1"
   say "$1: $2 -> $3"
   say "Quay lại: project 'Rollback - $1' (ô để trống), hoặc: bash $BASE/scripts/rollback.sh $1 $2"
   prune_images "$1" || echo "warn: chưa dọn được image cũ của $1"
@@ -277,13 +300,18 @@ switch_backend() {
   else
     say "Có migration: dừng backend, chạy setup, bật lại"
     compose stop backend
-    if ! compose up --no-deps --no-build --exit-code-from setup setup; then
+    if ! run_setup; then
       echo "CẢNH BÁO: setup lỗi giữa chừng, database có thể đã nhận một phần migration (delivery.md, \"Rollback\")" >&2
       revert TRELLIS_VERSION "$old"
     fi
   fi
   if ! apply; then
-    compose logs --no-color --tail 80 backend || true
+    if [ -z "${TRELLIS_PREBUILT:-}" ]; then
+      compose logs --no-color --tail 80 backend || true
+    else
+      compose logs --no-color --tail 80 backend >"$BASE/state/last-backend.log" 2>&1 || true
+      echo "Log backend chỉ ghi trên server: $BASE/state/last-backend.log" >&2
+    fi
     revert TRELLIS_VERSION "$old"
   fi
   finish backend "$old" "$new"

@@ -119,3 +119,57 @@ jobs:
             contracts/packages/python/dist/
           if-no-files-found: error
           retention-days: 7
+
+  publish-image:
+    name: Publish images
+    needs: [backend, contracts]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the tested JAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: trellis-app/build/libs
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Shorten the SHA
+        id: version
+        run: echo "short=${GITHUB_SHA::8}" >>"$GITHUB_OUTPUT"
+      - name: Build and push the backend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          # Without it the action builds the git tree, not this workspace.
+          context: .
+          file: build-logic/docker/backend.Dockerfile
+          build-args: |
+            VERSION=${{ steps.version.outputs.short }}
+            REVISION=${{ steps.version.outputs.short }}
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+          tags: ghcr.io/trellis-lms/trellis-backend:${{ github.sha }}
+      - name: Build and push the backup job
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          # Without it the action builds the git tree, not this workspace.
+          context: build-logic/deploy/backup
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          cache-from: type=gha,scope=backup
+          cache-to: type=gha,mode=max,scope=backup
+          tags: ghcr.io/trellis-lms/trellis-backup:${{ github.sha }}
