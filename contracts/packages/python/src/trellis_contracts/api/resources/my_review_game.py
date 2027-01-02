@@ -6,11 +6,13 @@ from urllib.parse import quote
 
 from trellis_contracts.api.endpoints.http_names import HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import MyReviewGamePaths
+from trellis_contracts.api.models.common import PracticeCheckView
 from trellis_contracts.api.models.my_review_game import (
-    ReviewGameBestView,
+    ReviewGameCheckRequest,
     ReviewGameDeckView,
     ReviewGamePageView,
-    SaveReviewGameScoreRequest,
+    ReviewGameRunView,
+    SaveReviewGameRunRequest,
 )
 from trellis_contracts.transport import HttpTransport
 
@@ -45,13 +47,26 @@ class MyReviewGameResource:
         )
         return ReviewGameDeckView.model_validate_json(response.content)
 
-    def save_review_game_score(
-        self, round_id: str, body: SaveReviewGameScoreRequest
-    ) -> ReviewGameBestView:
-        """``PUT /api/me/review-games/{roundId}/best``."""
+    def check_review_game_answer(
+        self, round_id: str, question_id: str, body: ReviewGameCheckRequest
+    ) -> PracticeCheckView:
+        """``POST /api/me/review-games/{roundId}/questions/{questionId}/check``."""
         response = self._http.request(
-            HttpMethod.PUT,
-            MyReviewGamePaths.SAVE_REVIEW_GAME_SCORE.format(roundId=quote(str(round_id), safe="")),
+            HttpMethod.POST,
+            MyReviewGamePaths.CHECK_REVIEW_GAME_ANSWER.format(
+                roundId=quote(str(round_id), safe=""), questionId=quote(str(question_id), safe="")
+            ),
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
-        return ReviewGameBestView.model_validate_json(response.content)
+        return PracticeCheckView.model_validate_json(response.content)
+
+    def save_review_game_run(
+        self, round_id: str, body: SaveReviewGameRunRequest
+    ) -> ReviewGameRunView:
+        """``POST /api/me/review-games/{roundId}/runs``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            MyReviewGamePaths.SAVE_REVIEW_GAME_RUN.format(roundId=quote(str(round_id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return ReviewGameRunView.model_validate_json(response.content)

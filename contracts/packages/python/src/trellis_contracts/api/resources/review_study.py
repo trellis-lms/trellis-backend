@@ -10,8 +10,10 @@ from trellis_contracts.api.endpoints.paths import ReviewStudyPaths
 from trellis_contracts.api.models.common import ReviewCardView
 from trellis_contracts.api.models.review_study import (
     AnswerReviewCardRequest,
+    CheckReviewCardAnswerRequest,
     ReviewAnswerView,
     ReviewQueueView,
+    TypedAnswerCheckView,
 )
 from trellis_contracts.transport import HttpTransport
 
@@ -40,6 +42,17 @@ class ReviewStudyResource:
             ),
         )
         return ReviewCardView.model_validate_json(response.content)
+
+    def check_review_card_answer(
+        self, id: str, body: CheckReviewCardAnswerRequest
+    ) -> TypedAnswerCheckView:
+        """``POST /api/review/cards/{id}/check``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            ReviewStudyPaths.CHECK_REVIEW_CARD_ANSWER.format(id=quote(str(id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return TypedAnswerCheckView.model_validate_json(response.content)
 
     def review_queue(
         self,

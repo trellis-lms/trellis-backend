@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.trellis.app.support.ReadyTranscripts;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.common.http.HttpHeaderNames;
@@ -54,6 +55,7 @@ class ReviewHistoryTest {
   private static final String GOOD = "GOOD";
   private static final String AGAIN = "AGAIN";
   private static final String DICTATION = "DICTATION";
+  private static final String LINE = "A sentence to practise";
   private static final LocalDate TODAY = LocalDate.of(2027, 1, 15);
 
   @LocalServerPort private int port;
@@ -63,6 +65,9 @@ class ReviewHistoryTest {
   private final MutableClock clock;
   // Cards in a given state and answers of past days have no API; this is test data only.
   private final JdbcClient jdbc;
+
+  private final String video = UUID.randomUUID().toString().replace("-", "").substring(0, 11);
+  private String transcriptId;
 
   @Test
   void answersAt0359And0401AreTwoStudyDays() throws Exception {
@@ -582,23 +587,32 @@ class ReviewHistoryTest {
     clock.set(instant(zone, local));
   }
 
+  private String transcript() throws Exception {
+    if (transcriptId == null) {
+      transcriptId =
+          ReadyTranscripts.create(http, port, video, new ReadyTranscripts.Line(1_000, 2_500, LINE));
+    }
+    return transcriptId;
+  }
+
   private void practise(final Learner learner, final String kind) throws Exception {
     val response = send("POST", PRACTICE, learner.bearer(), practiceAnswer(kind));
     assertEquals(HttpStatus.CREATED.value(), response.statusCode(), response.body());
   }
 
-  private static Map<String, Object> practiceAnswer(final String kind) {
+  private Map<String, Object> practiceAnswer(final String kind) throws Exception {
     val answer = new HashMap<String, Object>();
-    answer.put("videoId", "aaaaaaaaaaa");
+    answer.put("videoId", video);
     answer.put("language", "en");
     answer.put("kind", kind);
     answer.put("segmentStartMs", 1_000);
     answer.put("segmentEndMs", 2_500);
-    answer.put("sentence", "A sentence to practise");
-    answer.put("answers", List.of("Typed"));
-    answer.put("correctCount", 2);
-    answer.put("totalCount", 2);
-    answer.put("score", 100);
+    answer.put("transcriptId", transcript());
+    if (kind.equals(DICTATION)) {
+      answer.put("typed", LINE);
+    } else {
+      answer.put("blanks", List.of(Map.of("start", 2, "end", 10, "typed", "sentence")));
+    }
     return answer;
   }
 

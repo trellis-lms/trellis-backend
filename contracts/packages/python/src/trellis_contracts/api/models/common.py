@@ -147,6 +147,17 @@ class Privacy(StrEnum):
     PRIVATE = "PRIVATE"
 
 
+class BlankView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    accent_slip: Annotated[bool, Field(alias="accentSlip")]
+    correct: bool
+    expected: str
+    position: int
+
+
 class CardSourceView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -568,27 +579,6 @@ class LiveStanding(BaseModel):
     rank: int
 
 
-class MistakeOptionView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    correct: bool
-    id: str
-    text: str
-
-
-class MistakeQuestionView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    accepted: list[str]
-    explanation: str | None = None
-    options: list[MistakeOptionView]
-    prompt: str
-
-
 class Kind12(StrEnum):
     SINGLE = "SINGLE"
     MULTIPLE = "MULTIPLE"
@@ -602,6 +592,13 @@ class Kind12(StrEnum):
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
     LISTEN_REPEAT = "LISTEN_REPEAT"
+
+
+class Mark(StrEnum):
+    CORRECT = "CORRECT"
+    PARTIAL = "PARTIAL"
+    WRONG = "WRONG"
+    SELF_CHECK = "SELF_CHECK"
 
 
 class MyClassListItemView(BaseModel):
@@ -704,6 +701,22 @@ class PermissionCode(StrEnum):
     VIDEO_LESSON_READ = "video-lesson:read"
     VIDEO_STUDY_USE = "video-study:use"
     VIDEO_TRANSCRIPT_RECORD = "video-transcript:record"
+
+
+class Outcome2(StrEnum):
+    MISSED = "MISSED"
+    SHAKY = "SHAKY"
+    FINE = "FINE"
+
+
+class PracticeCheckView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answer: str | None = None
+    correct_choice_ids: Annotated[list[str], Field(alias="correctChoiceIds")]
+    mark: Mark
 
 
 class ProblemCode(StrEnum):
@@ -862,7 +875,9 @@ class ProblemCode(StrEnum):
     PASSWORD_NOT_SUPPORTED = "PASSWORD_NOT_SUPPORTED"
     PASSWORD_UNCHANGED = "PASSWORD_UNCHANGED"
     PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
+    PRACTICE_QUESTION_NOT_FOUND = "PRACTICE_QUESTION_NOT_FOUND"
     PRACTICE_RUN_CONFLICT = "PRACTICE_RUN_CONFLICT"
+    PRACTICE_SENTENCE_UNKNOWN = "PRACTICE_SENTENCE_UNKNOWN"
     PRACTICE_SET_NOT_FOUND = "PRACTICE_SET_NOT_FOUND"
     PRECONDITION_FAILED = "PRECONDITION_FAILED"
     PREVIEW_NOT_ACTIVE = "PREVIEW_NOT_ACTIVE"
@@ -889,6 +904,7 @@ class ProblemCode(StrEnum):
     REVIEW_CARD_NOT_FOUND = "REVIEW_CARD_NOT_FOUND"
     REVIEW_CARD_VERSION_MISMATCH = "REVIEW_CARD_VERSION_MISMATCH"
     REVIEW_GAME_NOT_FOUND = "REVIEW_GAME_NOT_FOUND"
+    REVIEW_GAME_QUESTION_NOT_FOUND = "REVIEW_GAME_QUESTION_NOT_FOUND"
     REVIEW_INVALID_PRECONDITION = "REVIEW_INVALID_PRECONDITION"
     REVIEW_SENTENCE_KEPT = "REVIEW_SENTENCE_KEPT"
     REVIEW_SETTINGS_VERSION_MISMATCH = "REVIEW_SETTINGS_VERSION_MISMATCH"
@@ -1106,7 +1122,7 @@ class ReadingsView(BaseModel):
     zhuyin: str | None = None
 
 
-class Mark1(StrEnum):
+class Mark2(StrEnum):
     RIGHT = "RIGHT"
     PARTLY = "PARTLY"
     WRONG = "WRONG"
@@ -1195,6 +1211,24 @@ class StatementValue(BaseModel):
     )
     statement_id: Annotated[str | None, Field(alias="statementId")] = None
     value: bool | None = None
+
+
+class State15(StrEnum):
+    CORRECT = "CORRECT"
+    WRONG = "WRONG"
+    MISSING = "MISSING"
+    EXTRA = "EXTRA"
+    UNCHECKED = "UNCHECKED"
+    ACCENT = "ACCENT"
+
+
+class TokenView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    state: State15
+    text: str
 
 
 class OnDevice(StrEnum):
@@ -1301,6 +1335,15 @@ class AttemptSectionView(BaseModel):
     title: str
 
 
+class DictationView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    accuracy: int
+    tokens: list[TokenView]
+
+
 class LiveChallengeHeadView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -1392,6 +1435,19 @@ class LiveSnapshotMessage(BaseModel):
     you: LivePlayer | None = None
 
 
+class PracticeGradingView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    blanks: list[BlankView]
+    correct_count: Annotated[int, Field(alias="correctCount")]
+    dictation: DictationView | None = None
+    outcome: Outcome2
+    score: int
+    total_count: Annotated[int, Field(alias="totalCount")]
+
+
 class Problem(BaseModel):
     """
     RFC 7807 problem details plus Trellis extensions
@@ -1479,7 +1535,7 @@ class ResultQuestionView(BaseModel):
     content: QuestionContent
     explanation: str | None = None
     feedback: str | None = None
-    mark: Mark1 | None = None
+    mark: Mark2 | None = None
     max_points: Annotated[float, Field(alias="maxPoints")]
     points: float | None = None
     prompt: str

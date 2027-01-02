@@ -1,9 +1,10 @@
 package io.trellis.assessment.infrastructure.persistence.selfstudy;
 
-import io.trellis.assessment.domain.selfstudy.model.PracticeOutcome;
+import io.trellis.assessment.domain.selfstudy.model.MockMark;
 import io.trellis.assessment.domain.selfstudy.model.PracticeQuestion;
 import io.trellis.assessment.domain.selfstudy.model.PracticeQuestions;
 import io.trellis.assessment.domain.selfstudy.model.PracticeRun;
+import io.trellis.assessment.domain.selfstudy.model.PracticeRunAnswer;
 import io.trellis.assessment.domain.selfstudy.model.PracticeSet;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +16,6 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 class SelfStudyEntityMapper {
   private static final TypeReference<List<PracticeQuestion>> QUESTIONS = new TypeReference<>() {};
-  private static final TypeReference<List<PracticeOutcome>> OUTCOMES = new TypeReference<>() {};
 
   private final JsonMapper json;
 
@@ -34,16 +34,48 @@ class SelfStudyEntityMapper {
         entity.getBestScore());
   }
 
-  PracticeRun toDomain(final SelfStudyRunEntity entity) {
+  PracticeRun toDomain(
+      final SelfStudyRunEntity entity, final List<SelfStudyRunAnswerEntity> answers) {
     return new PracticeRun(
         entity.getId(),
         entity.getSetId(),
         entity.getLearnerId(),
         entity.getClientRunId(),
         entity.getScore(),
-        json.readValue(entity.getOutcomes(), OUTCOMES),
+        answers.stream()
+            .map(
+                answer ->
+                    new PracticeRunAnswer(
+                        answer.getQuestionId(),
+                        answer.getStatementId(),
+                        List.of(),
+                        answer.getTyped(),
+                        MockMark.valueOf(answer.getMark()),
+                        answer.isKnown()))
+            .toList(),
         entity.getPractisedAt(),
         entity.getRecordedAt());
+  }
+
+  SelfStudyRunAnswerEntity toEntity(
+      final Long runId, final int position, final PracticeRunAnswer answer) {
+    final SelfStudyRunAnswerEntity entity = new SelfStudyRunAnswerEntity();
+    entity.setRunId(runId);
+    entity.setPosition(position);
+    entity.setQuestionId(answer.questionId());
+    entity.setStatementId(answer.statementId());
+    entity.setTyped(answer.typed());
+    entity.setMark(answer.mark().name());
+    entity.setKnown(answer.known());
+    return entity;
+  }
+
+  SelfStudyRunChoiceEntity toEntity(final Long runId, final int position, final String choiceId) {
+    final SelfStudyRunChoiceEntity entity = new SelfStudyRunChoiceEntity();
+    entity.setRunId(runId);
+    entity.setPosition(position);
+    entity.setChoiceId(choiceId);
+    return entity;
   }
 
   List<PracticeQuestion> questions(final SelfStudySetEntity entity) {
@@ -52,9 +84,5 @@ class SelfStudyEntityMapper {
 
   String write(final PracticeQuestions questions) {
     return json.writeValueAsString(questions.items());
-  }
-
-  String write(final List<PracticeOutcome> outcomes) {
-    return json.writeValueAsString(outcomes);
   }
 }

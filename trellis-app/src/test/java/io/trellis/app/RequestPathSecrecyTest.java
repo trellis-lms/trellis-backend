@@ -55,6 +55,7 @@ class RequestPathSecrecyTest {
           "inviteId",
           "itemId",
           "mediaId",
+          "questionId",
           "roundId",
           "sessionId",
           "shareId",

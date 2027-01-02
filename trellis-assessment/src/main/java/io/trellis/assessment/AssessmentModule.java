@@ -1,7 +1,7 @@
 package io.trellis.assessment;
 
 import io.trellis.assessment.application.bank.validation.BankDetails;
-import io.trellis.assessment.application.reviewgame.usecase.recording.SaveReviewGameScoreCommand;
+import io.trellis.assessment.application.reviewgame.usecase.recording.SaveReviewGameRunCommand;
 import io.trellis.assessment.application.round.validation.RoundCandidate;
 import io.trellis.assessment.application.selfstudy.validation.MockAnswersCommand;
 import io.trellis.assessment.application.selfstudy.validation.PracticeRunCommand;
@@ -9,6 +9,8 @@ import io.trellis.assessment.application.selfstudy.validation.PracticeSetContent
 import io.trellis.assessment.application.selfstudy.validation.StartMockExamCommand;
 import io.trellis.assessment.domain.question.model.QuestionBody;
 import io.trellis.assessment.domain.questionset.model.ExamContent;
+import io.trellis.assessment.domain.reviewgame.model.ReviewGameReply;
+import io.trellis.assessment.domain.selfstudy.model.PracticeReply;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
 import java.util.List;
@@ -61,6 +63,12 @@ public class AssessmentModule {
   }
 
   @Bean
+  ValidationPipeline<PracticeReply> practiceReplyValidationPipeline(
+      final List<CommandValidator<PracticeReply>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
   ValidationPipeline<StartMockExamCommand> mockExamStartValidationPipeline(
       final List<CommandValidator<StartMockExamCommand>> validators) {
     return new ValidationPipeline<>(validators);
@@ -79,8 +87,14 @@ public class AssessmentModule {
   }
 
   @Bean
-  ValidationPipeline<SaveReviewGameScoreCommand> reviewGameScoreValidationPipeline(
-      final List<CommandValidator<SaveReviewGameScoreCommand>> validators) {
+  ValidationPipeline<SaveReviewGameRunCommand> reviewGameRunValidationPipeline(
+      final List<CommandValidator<SaveReviewGameRunCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<ReviewGameReply> reviewGameReplyValidationPipeline(
+      final List<CommandValidator<ReviewGameReply>> validators) {
     return new ValidationPipeline<>(validators);
   }
 }

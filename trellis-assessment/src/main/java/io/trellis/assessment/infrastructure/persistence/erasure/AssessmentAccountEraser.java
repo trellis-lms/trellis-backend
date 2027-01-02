@@ -80,7 +80,10 @@ class AssessmentAccountEraser implements AccountDataEraser {
     rows.deleteMistakeEvents(userId);
     rows.deleteMistakeItems(userId);
     rows.deleteGameBests(userId);
+    rows.deleteGameRuns(userId);
     rows.deleteMocks(userId);
+    rows.deleteRunChoices(userId);
+    rows.deleteRunAnswers(userId);
     rows.deleteRuns(userId);
     rows.deletePracticeSets(userId);
     rows.deleteReceivedShares(userId);

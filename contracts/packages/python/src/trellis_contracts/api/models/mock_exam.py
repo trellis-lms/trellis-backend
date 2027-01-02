@@ -4,12 +4,11 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import Kind12
+from trellis_contracts.api.models.common import Kind12, Mark
 
 
 class MockChoiceView(BaseModel):
@@ -45,13 +44,6 @@ class MockExamPageView(BaseModel):
     page: int
     size: int
     total: int
-
-
-class Mark(StrEnum):
-    CORRECT = "CORRECT"
-    PARTIAL = "PARTIAL"
-    WRONG = "WRONG"
-    SELF_CHECK = "SELF_CHECK"
 
 
 class MockQuestionView(BaseModel):

@@ -76,11 +76,7 @@ class SentenceCardReadingsTest {
     answer.put("kind", "DICTATION");
     answer.put("segmentStartMs", 0);
     answer.put("segmentEndMs", 900);
-    answer.put("sentence", "今日は行った");
-    answer.put("answers", List.of("typed"));
-    answer.put("correctCount", 0);
-    answer.put("totalCount", 1);
-    answer.put("score", 0);
+    answer.put("typed", "typed");
 
     // When
     val made = body("POST", ANSWERS, learner, answer, HttpStatus.CREATED);

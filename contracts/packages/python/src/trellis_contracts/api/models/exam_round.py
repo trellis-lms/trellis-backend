@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import LatePolicy, Mode, RichDocument
+from trellis_contracts.api.models.common import LatePolicy, RichDocument
 
 
 class CloseRoundRequest(BaseModel):
@@ -49,6 +49,12 @@ class Audience4(StrEnum):
     LINK = "LINK"
 
 
+class Mode3(StrEnum):
+    EXAM = "EXAM"
+    PRACTICE = "PRACTICE"
+    HOMEWORK = "HOMEWORK"
+
+
 class State13(StrEnum):
     DRAFT = "DRAFT"
     SCHEDULED = "SCHEDULED"
@@ -71,7 +77,7 @@ class RoundListItemView(BaseModel):
     due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None
     exam: RoundExamView
     id: str
-    mode: Mode
+    mode: Mode3
     name: str
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     participant_count: Annotated[int | None, Field(alias="participantCount")] = None
@@ -168,7 +174,7 @@ class RoundSettingsRequest(BaseModel):
     late_policy: Annotated[LatePolicy, Field(alias="latePolicy")]
     leave_limit: Annotated[float | None, Field(alias="leaveLimit")] = None
     max_attempts: Annotated[float | None, Field(alias="maxAttempts")] = None
-    mode: Mode
+    mode: Mode3
     name: str
     notice: RichDocument | None = None
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
@@ -198,7 +204,7 @@ class RoundSettingsView(BaseModel):
     late_policy: Annotated[LatePolicy, Field(alias="latePolicy")]
     leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
     max_attempts: Annotated[int | None, Field(alias="maxAttempts")] = None
-    mode: Mode
+    mode: Mode3
     name: str
     notice: RichDocument
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None

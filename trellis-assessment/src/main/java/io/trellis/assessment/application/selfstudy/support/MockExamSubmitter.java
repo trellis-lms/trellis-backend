@@ -4,9 +4,9 @@ import io.trellis.assessment.application.selfstudy.port.MockExamRepository;
 import io.trellis.assessment.domain.selfstudy.model.MockAnswer;
 import io.trellis.assessment.domain.selfstudy.model.MockExam;
 import io.trellis.assessment.domain.selfstudy.model.MockMark;
-import io.trellis.assessment.domain.selfstudy.model.PracticeOutcome;
 import io.trellis.assessment.domain.selfstudy.model.PracticeQuestion;
 import io.trellis.assessment.domain.selfstudy.model.PracticeRun;
+import io.trellis.assessment.domain.selfstudy.model.PracticeRunAnswer;
 import io.trellis.assessment.domain.selfstudy.model.PracticeSet;
 import io.trellis.assessment.domain.selfstudy.policy.MockExamMarking;
 import io.trellis.common.context.RequestContext;
@@ -56,7 +56,7 @@ public class MockExamSubmitter {
     final Set<String> stillAsked =
         set.questions().items().stream().map(PracticeQuestion::id).collect(Collectors.toSet());
     final Map<String, MockAnswer> answers = MockExamMarking.byQuestion(exam.answers());
-    final List<PracticeOutcome> outcomes =
+    final List<PracticeRunAnswer> marked =
         exam.questions().stream()
             .filter(question -> stillAsked.contains(question.id()))
             .flatMap(
@@ -64,7 +64,14 @@ public class MockExamSubmitter {
                   final MockMark mark = MockExamMarking.mark(question, answers.get(question.id()));
                   return mark == MockMark.SELF_CHECK
                       ? Stream.empty()
-                      : Stream.of(new PracticeOutcome(question.id(), mark == MockMark.CORRECT));
+                      : Stream.of(
+                          new PracticeRunAnswer(
+                              question.id(),
+                              null,
+                              List.of(),
+                              null,
+                              mark,
+                              mark == MockMark.CORRECT));
                 })
             .toList();
     recorder.record(
@@ -76,7 +83,7 @@ public class MockExamSubmitter {
             set.learnerId(),
             RUN_ID_PREFIX + exam.id(),
             null,
-            outcomes,
+            marked,
             exam.submittedAt(),
             exam.submittedAt()));
   }

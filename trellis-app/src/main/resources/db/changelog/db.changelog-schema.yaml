@@ -239,6 +239,14 @@ databaseChangeLog:
       file: db/changelog/schema/assessment/032-mock-exam.sql
   - include:
       file: db/changelog/schema/assessment/033-mock-exam-due-index.sql
+  - include:
+      file: db/changelog/schema/assessment/034-practice-run-answer.sql
+  - include:
+      file: db/changelog/schema/assessment/035-review-game-run.sql
+  - include:
+      file: db/changelog/schema/assessment/036-drop-practice-run-outcomes.sql
+  - include:
+      file: db/changelog/schema/assessment/037-practice-run-statement.sql
   # Classroom (ADR 0020).
   - include:
       file: db/changelog/schema/classroom/001-teaching-class.sql
@@ -271,6 +279,10 @@ databaseChangeLog:
       file: db/changelog/schema/learning-content/041-public-video-sort-outcome.sql
   - include:
       file: db/changelog/schema/learning-content/042-word-meaning.sql
+  - include:
+      file: db/changelog/schema/learning-content/043-server-graded-practice.sql
+  - include:
+      file: db/changelog/schema/learning-content/044-drop-practice-answer-json.sql
   - include:
       file: db/changelog/schema/identity/031-user-delete-and-email-change.sql
   # Platform SEO setting.

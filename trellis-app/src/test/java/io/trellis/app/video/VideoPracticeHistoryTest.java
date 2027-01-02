@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.trellis.app.support.ReadyTranscripts;
 import io.trellis.app.support.SecurityTestContext;
 import io.trellis.app.support.TestApiClient;
 import io.trellis.common.http.HttpHeaderNames;
@@ -13,9 +14,11 @@ import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.LongStream;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
@@ -30,10 +33,9 @@ class VideoPracticeHistoryTest {
   private static final String ANSWERS = "/api/video-practice/answers";
   private static final String ME = "/api/video-study/me";
   private static final String HISTORY = ME + "/practice";
-  private static final String TRANSCRIPTS = "/api/video-transcripts";
   private static final String LEARNER_ROLE = "learner";
-  private static final String FIRST_VIDEO = "aaaaaaaaaaa";
-  private static final String SECOND_VIDEO = "bbbbbbbbbbb";
+  private static final String LINE = "A sentence to practise";
+  private static final long LINE_MS = 900;
   private static final String DICTATION = "DICTATION";
   private static final String FILL_BLANK = "FILL_BLANK";
   private static final String PROGRESS = "/api/review/progress";
@@ -45,12 +47,16 @@ class VideoPracticeHistoryTest {
   private final JsonMapper json;
   private final MutableClock clock;
 
+  private final String firstVideo = videoId();
+  private final String secondVideo = videoId();
+  private final Map<String, String> transcripts = new HashMap<>();
+
   @Test
   void aRetriedAnswerWithTheSameKeyIsStoredOnce() throws Exception {
     // Given
     val learner = learner();
     val headers = Map.of(HttpHeaderNames.IDEMPOTENCY_KEY, UUID.randomUUID().toString());
-    val answer = answer(FIRST_VIDEO, DICTATION, 1_000, 90);
+    val answer = answer(firstVideo, DICTATION, 1_000, 90);
 
     // When
     val first = http.request(port, "POST", ANSWERS, learner, answer, headers);
@@ -66,9 +72,8 @@ class VideoPracticeHistoryTest {
   void aTranscriptOfAnotherVideoIsRefusedWithAFieldError() throws Exception {
     // Given
     val learner = learner();
-    val transcript = body(send("POST", TRANSCRIPTS, learner, requestTranscript(SECOND_VIDEO)));
-    val mismatched = answer(FIRST_VIDEO, DICTATION, 1_000, 90);
-    mismatched.put("transcriptId", transcript.path("id").asString());
+    val mismatched = answer(firstVideo, DICTATION, 1_000, 90);
+    mismatched.put("transcriptId", transcriptOf(secondVideo));
 
     // When
     val response = send("POST", ANSWERS, learner, mismatched);
@@ -84,18 +89,18 @@ class VideoPracticeHistoryTest {
     // Given
     val learner = learner();
     val recorded = new ArrayList<String>();
-    recorded.add(record(learner, FIRST_VIDEO, DICTATION, 1_000, 10));
-    recorded.add(record(learner, SECOND_VIDEO, FILL_BLANK, 2_000, 20));
-    recorded.add(record(learner, FIRST_VIDEO, FILL_BLANK, 3_000, 30));
-    recorded.add(record(learner, FIRST_VIDEO, DICTATION, 4_000, 40));
-    recorded.add(record(learner, SECOND_VIDEO, DICTATION, 5_000, 50));
+    recorded.add(record(learner, firstVideo, DICTATION, 1_000, 10));
+    recorded.add(record(learner, secondVideo, FILL_BLANK, 2_000, 20));
+    recorded.add(record(learner, firstVideo, FILL_BLANK, 3_000, 30));
+    recorded.add(record(learner, firstVideo, DICTATION, 4_000, 40));
+    recorded.add(record(learner, secondVideo, DICTATION, 5_000, 50));
 
     // When
     val firstPage = history(learner, "?first=2");
     val secondPage = history(learner, "?first=2&after=" + cursorOf(firstPage));
     val lastPage = history(learner, "?first=2&after=" + cursorOf(secondPage));
-    val ofVideo = history(learner, "?videoId=" + FIRST_VIDEO);
-    val ofKind = history(learner, "?videoId=" + FIRST_VIDEO + "&kind=" + DICTATION);
+    val ofVideo = history(learner, "?videoId=" + firstVideo);
+    val ofKind = history(learner, "?videoId=" + firstVideo + "&kind=" + DICTATION);
 
     // Then
     assertEquals(List.of(recorded.get(4), recorded.get(3)), idsOf(firstPage));
@@ -119,15 +124,15 @@ class VideoPracticeHistoryTest {
   void theLatestReadKeepsTheNewestAnswerOfEachKindAndSegment() throws Exception {
     // Given
     val learner = learner();
-    record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
-    val newestDictation = record(learner, FIRST_VIDEO, DICTATION, 1_000, 80);
-    val otherSegment = record(learner, FIRST_VIDEO, DICTATION, 2_000, 60);
-    val otherKind = record(learner, FIRST_VIDEO, FILL_BLANK, 1_000, 70);
-    record(learner, SECOND_VIDEO, DICTATION, 1_000, 99);
+    record(learner, firstVideo, DICTATION, 1_000, 10);
+    val newestDictation = record(learner, firstVideo, DICTATION, 1_000, 80);
+    val otherSegment = record(learner, firstVideo, DICTATION, 2_000, 60);
+    val otherKind = record(learner, firstVideo, FILL_BLANK, 1_000, 70);
+    record(learner, secondVideo, DICTATION, 1_000, 99);
 
     // When
     val latest =
-        body(send("GET", ME + "/videos/" + FIRST_VIDEO + "/practice/latest", learner, null));
+        body(send("GET", ME + "/videos/" + firstVideo + "/practice/latest", learner, null));
 
     // Then
     val items = latest.path("items").valueStream().toList();
@@ -136,13 +141,14 @@ class VideoPracticeHistoryTest {
         List.of(newestDictation, otherSegment, otherKind).stream().sorted().toList(),
         items.stream().map(i -> i.path("id").asString()).sorted().toList());
     assertEquals(
-        80,
+        "Typed 80",
         items.stream()
             .filter(i -> i.path("id").asString().equals(newestDictation))
             .findFirst()
             .orElseThrow()
-            .path("score")
-            .asInt());
+            .path("answers")
+            .get(0)
+            .asString());
   }
 
   @Test
@@ -150,13 +156,13 @@ class VideoPracticeHistoryTest {
     // Given
     val owner = learner();
     val stranger = learner();
-    record(owner, FIRST_VIDEO, DICTATION, 1_000, 10);
+    record(owner, firstVideo, DICTATION, 1_000, 10);
 
     // When
     val strangerHistory = history(stranger, "");
-    val strangerOfVideo = history(stranger, "?videoId=" + FIRST_VIDEO);
+    val strangerOfVideo = history(stranger, "?videoId=" + firstVideo);
     val strangerLatest =
-        body(send("GET", ME + "/videos/" + FIRST_VIDEO + "/practice/latest", stranger, null));
+        body(send("GET", ME + "/videos/" + firstVideo + "/practice/latest", stranger, null));
 
     // Then
     assertTrue(strangerHistory.path("items").isEmpty());
@@ -170,10 +176,10 @@ class VideoPracticeHistoryTest {
     // Given
     at(NOON);
     val learner = learner();
-    record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
+    record(learner, firstVideo, DICTATION, 1_000, 10);
 
     // When
-    record(learner, FIRST_VIDEO, DICTATION, 2_000, 20);
+    record(learner, firstVideo, DICTATION, 2_000, 20);
 
     // Then
     assertEquals(1, streakOf(learner));
@@ -184,11 +190,11 @@ class VideoPracticeHistoryTest {
     // Given
     val learner = learner();
     at(NOON.minus(1, ChronoUnit.DAYS));
-    record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
+    record(learner, firstVideo, DICTATION, 1_000, 10);
 
     // When
     at(NOON);
-    record(learner, FIRST_VIDEO, DICTATION, 2_000, 20);
+    record(learner, firstVideo, DICTATION, 2_000, 20);
 
     // Then
     assertEquals(2, streakOf(learner));
@@ -199,13 +205,13 @@ class VideoPracticeHistoryTest {
     // Given: two days in a row, then two days without study.
     val learner = learner();
     at(NOON.minus(4, ChronoUnit.DAYS));
-    record(learner, FIRST_VIDEO, DICTATION, 1_000, 10);
+    record(learner, firstVideo, DICTATION, 1_000, 10);
     at(NOON.minus(3, ChronoUnit.DAYS));
-    record(learner, FIRST_VIDEO, DICTATION, 2_000, 20);
+    record(learner, firstVideo, DICTATION, 2_000, 20);
 
     // When
     at(NOON);
-    record(learner, FIRST_VIDEO, DICTATION, 3_000, 30);
+    record(learner, firstVideo, DICTATION, 3_000, 30);
 
     // Then
     assertEquals(1, streakOf(learner));
@@ -232,24 +238,38 @@ class VideoPracticeHistoryTest {
     return body(response).path("id").asString();
   }
 
-  private static Map<String, Object> answer(
-      final String videoId, final String kind, final long startMs, final int score) {
-    val answer = new java.util.HashMap<String, Object>();
+  /** The transcript of a video, holding the same line at each of the first five seconds. */
+  private String transcriptOf(final String videoId) throws Exception {
+    val known = transcripts.get(videoId);
+    if (known != null) {
+      return known;
+    }
+    val lines =
+        LongStream.rangeClosed(1, 5)
+            .mapToObj(
+                second -> new ReadyTranscripts.Line(second * 1_000, second * 1_000 + LINE_MS, LINE))
+            .toArray(ReadyTranscripts.Line[]::new);
+    val id = ReadyTranscripts.create(http, port, videoId, lines);
+    transcripts.put(videoId, id);
+    return id;
+  }
+
+  private Map<String, Object> answer(
+      final String videoId, final String kind, final long startMs, final int score)
+      throws Exception {
+    val answer = new HashMap<String, Object>();
     answer.put("videoId", videoId);
     answer.put("language", "en");
     answer.put("kind", kind);
     answer.put("segmentStartMs", startMs);
-    answer.put("segmentEndMs", startMs + 1_500);
-    answer.put("sentence", "A sentence to practise");
-    answer.put("answers", List.of("Typed " + score));
-    answer.put("correctCount", 1);
-    answer.put("totalCount", 2);
-    answer.put("score", score);
+    answer.put("segmentEndMs", startMs + LINE_MS);
+    answer.put("transcriptId", transcriptOf(videoId));
+    if (kind.equals(DICTATION)) {
+      answer.put("typed", "Typed " + score);
+    } else {
+      answer.put("blanks", List.of(Map.of("start", 2, "end", 10, "typed", "Typed " + score)));
+    }
     return answer;
-  }
-
-  private static Map<String, Object> requestTranscript(final String videoId) {
-    return Map.of("videoId", videoId, "language", "en");
   }
 
   private JsonNode history(final String bearer, final String query) throws Exception {
@@ -272,6 +292,10 @@ class VideoPracticeHistoryTest {
 
   private JsonNode body(final HttpResponse<String> response) {
     return json.readTree(response.body());
+  }
+
+  private static String videoId() {
+    return UUID.randomUUID().toString().replace("-", "").substring(0, 11);
   }
 
   private static String learner() {

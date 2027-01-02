@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
 
-from trellis_contracts.api.models.common import Kind12, MistakeQuestionView
+from trellis_contracts.api.models.common import Kind12
 
 
 class Kind10(StrEnum):
@@ -45,6 +45,16 @@ class MistakeAnswerView(BaseModel):
     text: str | None = None
 
 
+class MistakeOptionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    correct: bool
+    id: str
+    text: str
+
+
 class Source6(StrEnum):
     EXAM = "EXAM"
     VIDEO = "VIDEO"
@@ -64,6 +74,17 @@ class MistakeOriginView(BaseModel):
     set_id: Annotated[str | None, Field(alias="setId")] = None
     source: Source6
     title: str
+
+
+class MistakeQuestionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    accepted: list[str]
+    explanation: str | None = None
+    options: list[MistakeOptionView]
+    prompt: str
 
 
 class MistakeSentenceView(BaseModel):

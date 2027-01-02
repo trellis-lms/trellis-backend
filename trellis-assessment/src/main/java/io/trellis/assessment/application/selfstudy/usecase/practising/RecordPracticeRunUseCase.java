@@ -5,18 +5,22 @@ import io.trellis.assessment.api.error.AssessmentErrors;
 import io.trellis.assessment.api.security.AssessmentPermissions;
 import io.trellis.assessment.application.selfstudy.mapper.PracticeSetMapper;
 import io.trellis.assessment.application.selfstudy.port.PracticeRunRepository;
+import io.trellis.assessment.application.selfstudy.support.PracticeRunGrading;
 import io.trellis.assessment.application.selfstudy.support.PracticeRunRecorder;
 import io.trellis.assessment.application.selfstudy.support.PracticeSets;
 import io.trellis.assessment.application.selfstudy.validation.PracticeRunCommand;
 import io.trellis.assessment.application.selfstudy.view.PracticeRunView;
 import io.trellis.assessment.domain.selfstudy.model.PracticeRun;
+import io.trellis.assessment.domain.selfstudy.model.PracticeRunAnswer;
 import io.trellis.assessment.domain.selfstudy.model.PracticeSet;
+import io.trellis.assessment.domain.selfstudy.policy.PracticeRunMarking;
 import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,6 +32,7 @@ public class RecordPracticeRunUseCase {
   private final PracticeRunRecorder recorder;
   private final PracticeRunRepository runs;
   private final PracticeSets practiceSets;
+  private final PracticeRunGrading grading;
   private final ValidationPipeline<PracticeRunCommand> validationPipeline;
   private final Clock clock;
 
@@ -40,14 +45,15 @@ public class RecordPracticeRunUseCase {
     validationPipeline.validate(ctx, command);
 
     final Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+    final List<PracticeRunAnswer> answers = grading.grade(set, command.mode(), command.answers());
     final PracticeRun run =
         new PracticeRun(
             null,
             set.id(),
             set.learnerId(),
             command.clientRunId(),
-            command.score(),
-            command.outcomes(),
+            PracticeRunMarking.score(command.mode(), answers),
+            answers,
             practisedAt(command, now),
             now);
     final Optional<PracticeRun> saved = recorder.record(ctx, set, run);

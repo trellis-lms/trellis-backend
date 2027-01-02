@@ -9,15 +9,35 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from trellis_contracts.api.models.common import MistakeQuestionView
 
-
-class ReviewGameBestView(BaseModel):
+class Answer(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    best_score: Annotated[int, Field(alias="bestScore")]
+    choice_ids: Annotated[list[str] | None, Field(alias="choiceIds")] = None
+    question_id: Annotated[str, Field(alias="questionId")]
+    statement_id: Annotated[str | None, Field(alias="statementId")] = None
+    typed: str | None = None
+
+
+class ReviewGameCheckRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choice_ids: Annotated[list[str] | None, Field(alias="choiceIds")] = None
+    statement_id: Annotated[str | None, Field(alias="statementId")] = None
+    typed: str | None = None
+
+
+class ReviewGameOptionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    id: str
+    text: str
 
 
 class Kind20(StrEnum):
@@ -35,16 +55,13 @@ class Kind20(StrEnum):
     LISTEN_REPEAT = "LISTEN_REPEAT"
 
 
-class ReviewGameQuestionView(BaseModel):
+class ReviewGameRunView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    correct: bool
-    id: str
-    kind: Kind20
-    number: int
-    question: MistakeQuestionView
+    best_score: Annotated[int, Field(alias="bestScore")]
+    score: int
 
 
 class ReviewGameView(BaseModel):
@@ -63,21 +80,23 @@ class ReviewGameView(BaseModel):
     round_id: Annotated[str, Field(alias="roundId")]
 
 
-class SaveReviewGameScoreRequest(BaseModel):
+class SaveReviewGameRunRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    score: int
+    answers: list[Answer]
+    client_run_id: Annotated[str, Field(alias="clientRunId")]
 
 
-class ReviewGameDeckView(BaseModel):
+class ReviewGameAskedView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    game: ReviewGameView
-    questions: list[ReviewGameQuestionView]
+    explanation: str | None = None
+    options: list[ReviewGameOptionView]
+    prompt: str
 
 
 class ReviewGamePageView(BaseModel):
@@ -89,3 +108,24 @@ class ReviewGamePageView(BaseModel):
     page: int
     size: int
     total: int
+
+
+class ReviewGameQuestionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    correct: bool
+    id: str
+    kind: Kind20
+    number: int
+    question: ReviewGameAskedView
+
+
+class ReviewGameDeckView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    game: ReviewGameView
+    questions: list[ReviewGameQuestionView]

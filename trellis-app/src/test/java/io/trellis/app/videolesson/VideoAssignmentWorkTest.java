@@ -42,6 +42,10 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 class VideoAssignmentWorkTest {
   private static final String MINE = "/api/me/video-assignments/";
+  private static final List<String> KEY_SENTENCES =
+      List.of(
+          "one two three four five six seven eight nine ten",
+          "red orange yellow green blue indigo violet black white grey");
   private static final String GOOD = "GOOD";
   private static final String HARD = "HARD";
 
@@ -102,6 +106,24 @@ class VideoAssignmentWorkTest {
   }
 
   @Test
+  void aLessonDictationIsGradedByTheServerNotByWhatTheBrowserClaims() throws Exception {
+    // Given
+    val student = student();
+    val id = assigned(in(2), "DICTATION");
+    val forged = dictation(0, key(), 30);
+    forged.put("score", 100);
+
+    // When
+    val answered = api.json(post(student, id, 0, forged), 200);
+
+    // Then
+    assertEquals(30, answered.path("grading").path("score").asInt());
+    assertEquals("MISSED", answered.path("grading").path("outcome").asString());
+    assertEquals(
+        30, answered.path("progress").path("sentences").get(0).path("dictationBest").asInt());
+  }
+
+  @Test
   void aLessonNotYetOpenShowsItsPlanAndTakesNoWrite() throws Exception {
     // Given
     val student = student();
@@ -110,7 +132,7 @@ class VideoAssignmentWorkTest {
     // When
     val before = mine(student, id);
     val watched = put(student, id, 0);
-    val answered = post(student, id, 0, dictation(key(), 100));
+    val answered = post(student, id, 0, dictation(0, key(), 100));
 
     // Then
     assertFalse(before.path("open").asBoolean());
@@ -128,20 +150,20 @@ class VideoAssignmentWorkTest {
     // Given
     val student = student();
     val id = assigned(in(2), "DICTATION");
-    val noTyped = dictation(key(), 50);
+    val noTyped = dictation(0, key(), 50);
     noTyped.remove("typed");
-    val noId = dictation("", 50);
-    val overScore = dictation(key(), 101);
+    val noId = dictation(0, "", 50);
+    val blankTyped = dictation(0, key(), 0);
 
     // Then
     assertCode(put(student, id, 0), 409, "VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED");
     assertCode(
         post(student, id, 0, rating(key(), GOOD)), 409, "VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED");
     assertCode(
-        post(student, id, 2, dictation(key(), 50)), 404, "VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND");
+        post(student, id, 2, dictation(0, key(), 50)), 404, "VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND");
     assertEquals(400, post(student, id, 0, noTyped).statusCode());
     assertEquals(400, post(student, id, 0, noId).statusCode());
-    assertEquals(400, post(student, id, 0, overScore).statusCode());
+    assertEquals(400, post(student, id, 0, blankTyped).statusCode());
     assertEquals(0, answers(student));
   }
 
@@ -214,7 +236,7 @@ class VideoAssignmentWorkTest {
     // Given
     val student = student();
     val id = assigned(in(2), "DICTATION");
-    val answer = dictation(key(), 70);
+    val answer = dictation(0, key(), 70);
     val calls = new ArrayList<Callable<Integer>>();
     for (int i = 0; i < 5; i++) {
       calls.add(() -> post(student, id, 0, answer).statusCode());
@@ -246,11 +268,11 @@ class VideoAssignmentWorkTest {
       try (val insert =
           connection.prepareStatement(
               "INSERT INTO video_practice_answer (learner_id, youtube_video_id, language,"
-                  + " exercise_kind, segment_start_ms, segment_end_ms, sentence, answers,"
+                  + " exercise_kind, segment_start_ms, segment_end_ms, sentence, typed_text,"
                   + " correct_count, total_count, score, answered_at, study_date, outcome, context,"
                   + " client_answer_id)"
                   + " SELECT learner_id, youtube_video_id, language, exercise_kind,"
-                  + " segment_start_ms, segment_end_ms, sentence, answers, correct_count,"
+                  + " segment_start_ms, segment_end_ms, sentence, typed_text, correct_count,"
                   + " total_count, score, answered_at, study_date, outcome, context, ?"
                   + " FROM video_practice_answer WHERE learner_id ="
                   + " (SELECT id FROM video_learner WHERE user_id = ?)")) {
@@ -260,7 +282,7 @@ class VideoAssignmentWorkTest {
       }
 
       // When
-      val response = executor.submit(() -> post(student, id, 1, dictation(shared, 90)));
+      val response = executor.submit(() -> post(student, id, 1, dictation(1, shared, 90)));
       Awaitility.await()
           .atMost(Duration.ofSeconds(30))
           .until(
@@ -289,9 +311,9 @@ class VideoAssignmentWorkTest {
     val statuses =
         together(
             List.<Callable<Integer>>of(
-                () -> post(student, id, 0, dictation(key(), 20)).statusCode(),
-                () -> post(student, id, 1, dictation(key(), 90)).statusCode(),
-                () -> post(student, id, 0, dictation(key(), 60)).statusCode()));
+                () -> post(student, id, 0, dictation(0, key(), 20)).statusCode(),
+                () -> post(student, id, 1, dictation(1, key(), 90)).statusCode(),
+                () -> post(student, id, 0, dictation(0, key(), 60)).statusCode()));
 
     // Then
     assertEquals(List.of(200, 200, 200), statuses);
@@ -460,7 +482,8 @@ class VideoAssignmentWorkTest {
   private String assignedFrom(final Instant opens, final Instant due, final String... steps)
       throws Exception {
     val content = LessonApi.content("Work");
-    content.put("cues", List.of(cue(0, "Good morning"), cue(1, "See you"), cue(2, "Bye")));
+    content.put(
+        "cues", List.of(cue(0, KEY_SENTENCES.get(0)), cue(1, KEY_SENTENCES.get(1)), cue(2, "Bye")));
     content.put("keyCueIndexes", List.of(0, 1));
     val lesson = api.created(teacher, content).path("id").asString();
     api.json(api.save(teacher, lesson, 1, content), 201);
@@ -496,7 +519,7 @@ class VideoAssignmentWorkTest {
   private JsonNode dictate(
       final LessonApi.Person person, final String id, final int cue, final int score)
       throws Exception {
-    return api.json(post(person, id, cue, dictation(key(), score)), 200);
+    return api.json(post(person, id, cue, dictation(cue, key(), score)), 200);
   }
 
   private static String key() {
@@ -507,21 +530,12 @@ class VideoAssignmentWorkTest {
     return new HashMap<>(Map.of("clientAnswerId", key, "kind", "SHADOWING", "selfRating", rating));
   }
 
-  private static Map<String, Object> dictation(final String key, final int score) {
-    return new HashMap<>(
-        Map.of(
-            "clientAnswerId",
-            key,
-            "kind",
-            "DICTATION",
-            "typed",
-            "good morning",
-            "correctCount",
-            1,
-            "totalCount",
-            2,
-            "score",
-            score));
+  /** Types the first words of a ten-word key sentence, so that many of every hundred are right. */
+  private static Map<String, Object> dictation(final int cue, final String key, final int score) {
+    val words = KEY_SENTENCES.get(cue).split(" ");
+    val typed =
+        score == 0 ? " " : String.join(" ", List.of(words).subList(0, score / words.length));
+    return new HashMap<>(Map.of("clientAnswerId", key, "kind", "DICTATION", "typed", typed));
   }
 
   private JsonNode mine(final LessonApi.Person person, final String id) throws Exception {

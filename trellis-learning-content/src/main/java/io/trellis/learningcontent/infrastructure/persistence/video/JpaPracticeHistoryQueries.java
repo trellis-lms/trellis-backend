@@ -6,6 +6,7 @@ import io.trellis.common.page.CursorPage;
 import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
 import io.trellis.learningcontent.application.video.port.PracticeHistoryQueries;
 import io.trellis.learningcontent.application.video.view.PracticeHistoryEntryView;
+import io.trellis.learningcontent.domain.video.model.PracticeAnswer;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import io.trellis.platform.persistence.keyset.FilteredSelect;
 import io.trellis.platform.persistence.keyset.KeyType;
@@ -16,10 +17,10 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Implements the practice-history read port. A page is one keyset statement and the latest-per-
@@ -28,7 +29,6 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 @RequiredArgsConstructor
 class JpaPracticeHistoryQueries implements PracticeHistoryQueries {
-  private static final TypeReference<List<String>> ANSWER_LIST = new TypeReference<>() {};
   private static final String SELECT_OWN_ANSWERS =
       "SELECT a.* FROM video_practice_answer a WHERE TRUE";
   private static final String OWNED_BY_LEARNER = "a.learner_id = :learnerId";
@@ -48,7 +48,7 @@ class JpaPracticeHistoryQueries implements PracticeHistoryQueries {
 
   private final VideoPracticeAnswerJpaRepository answers;
   private final CursorCodec cursors;
-  private final JsonMapper json;
+  private final VideoPracticeBlankJpaRepository blanks;
 
   @Override
   public CursorPage<PracticeHistoryEntryView> page(
@@ -74,20 +74,40 @@ class JpaPracticeHistoryQueries implements PracticeHistoryQueries {
       rows.add((VideoPracticeAnswerEntity) row);
     }
 
+    final Map<Long, List<String>> words = typedBlanks(rows);
     return NEWEST_FIRST
         .page(rows, limit, row -> List.of(row.getAnsweredAt(), row.getId()), cursors)
-        .map(this::toView);
+        .map(row -> toView(row, words));
   }
 
   @Override
   public List<PracticeHistoryEntryView> latestPerSegment(
       final Long learnerId, final YoutubeVideoId videoId) {
-    return answers.latestPerSegment(learnerId, videoId.value(), MAX_LATEST).stream()
-        .map(this::toView)
-        .toList();
+    final List<VideoPracticeAnswerEntity> rows =
+        answers.latestPerSegment(learnerId, videoId.value(), MAX_LATEST);
+    final Map<Long, List<String>> words = typedBlanks(rows);
+    return rows.stream().map(row -> toView(row, words)).toList();
   }
 
-  private PracticeHistoryEntryView toView(final VideoPracticeAnswerEntity row) {
+  /** The words typed into the blanks of the fill-in answers among {@code rows}, in one read. */
+  private Map<Long, List<String>> typedBlanks(final List<VideoPracticeAnswerEntity> rows) {
+    final List<Long> filled =
+        rows.stream()
+            .filter(row -> row.getExerciseKind() == PracticeExerciseKind.FILL_BLANK)
+            .map(VideoPracticeAnswerEntity::getId)
+            .toList();
+    if (filled.isEmpty()) {
+      return Map.of();
+    }
+    return blanks.ofAnswers(filled).stream()
+        .collect(
+            Collectors.groupingBy(
+                VideoPracticeBlankEntity::getAnswerId,
+                Collectors.mapping(VideoPracticeBlankEntity::getTyped, Collectors.toList())));
+  }
+
+  private static PracticeHistoryEntryView toView(
+      final VideoPracticeAnswerEntity row, final Map<Long, List<String>> words) {
     return new PracticeHistoryEntryView(
         String.valueOf(row.getId()),
         row.getYoutubeVideoId(),
@@ -97,7 +117,11 @@ class JpaPracticeHistoryQueries implements PracticeHistoryQueries {
         row.getSegmentStartMs(),
         row.getSegmentEndMs(),
         row.getSentence(),
-        json.readValue(row.getAnswers(), ANSWER_LIST),
+        PracticeAnswer.given(
+            row.getExerciseKind(),
+            row.getTypedText(),
+            words.getOrDefault(row.getId(), List.of()),
+            row.getSelfRating()),
         row.getCorrectCount(),
         row.getTotalCount(),
         row.getScore(),

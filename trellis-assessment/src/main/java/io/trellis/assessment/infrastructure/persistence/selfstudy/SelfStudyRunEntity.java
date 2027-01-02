@@ -11,8 +11,6 @@ import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** Row of {@code self_study_run}: one practice of a set, written once. */
 @Entity
@@ -42,10 +40,6 @@ public class SelfStudyRunEntity {
 
   @Column(name = "score", nullable = true)
   private Integer score;
-
-  @Column(name = "outcomes", nullable = false, columnDefinition = "jsonb")
-  @JdbcTypeCode(SqlTypes.JSON)
-  private String outcomes;
 
   @Column(name = "practised_at", nullable = false)
   private Instant practisedAt;

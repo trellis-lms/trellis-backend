@@ -2031,6 +2031,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/practice-sets/{id}/questions/{questionId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkPracticeAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/practice-sets/{id}/runs": {
         parameters: {
             query?: never;
@@ -2143,7 +2159,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/me/review-games/{roundId}/best": {
+    "/api/me/review-games/{roundId}/questions/{questionId}/check": {
         parameters: {
             query?: never;
             header?: never;
@@ -2151,8 +2167,24 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["saveReviewGameScore"];
-        post?: never;
+        put?: never;
+        post: operations["checkReviewGameAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/review-games/{roundId}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saveReviewGameRun"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3001,6 +3033,22 @@ export interface paths {
         get: operations["getReviewCard"];
         put: operations["updateReviewCard"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/cards/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkReviewCardAnswer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4404,6 +4452,12 @@ export interface components {
             /** @enum {string} */
             type: "USER" | "SERVICE";
         };
+        Answer: {
+            choiceIds?: string[];
+            questionId: string;
+            statementId?: string;
+            typed?: string;
+        };
         AnswerKey: {
             acceptedAnswers?: string[];
             correct?: boolean;
@@ -4414,16 +4468,10 @@ export interface components {
         };
         AnswerLessonSentenceRequest: {
             clientAnswerId: string;
-            /** Format: int32 */
-            correctCount?: number;
             /** @enum {string} */
             kind: "FILL_BLANK" | "DICTATION" | "SHADOWING" | "LISTEN_REPEAT";
-            /** Format: int32 */
-            score?: number;
             /** @enum {string} */
             selfRating?: "HARD" | "OK" | "GOOD";
-            /** Format: int32 */
-            totalCount?: number;
             typed?: string;
         };
         AnswerRequest: {
@@ -4701,6 +4749,13 @@ export interface components {
             /** @enum {string} */
             privacy?: "PUBLIC" | "UNLISTED" | "PRIVATE";
         };
+        BlankView: {
+            accentSlip: boolean;
+            correct: boolean;
+            expected: string;
+            /** Format: int32 */
+            position: number;
+        };
         CaptionChangePage: {
             hasNext: boolean;
             items: components["schemas"]["CaptionChangeSetView"][];
@@ -4860,6 +4915,9 @@ export interface components {
         ChangeVideoAssignmentDueRequest: {
             /** Format: date-time */
             dueAt: string;
+        };
+        CheckReviewCardAnswerRequest: {
+            typed: string;
         };
         ChooseVideoGroupsRequest: {
             /** @enum {string} */
@@ -5148,6 +5206,11 @@ export interface components {
             roundId: string;
             roundName: string;
             studentId?: string;
+        };
+        DictationView: {
+            /** Format: int32 */
+            accuracy: number;
+            tokens: components["schemas"]["TokenView"][];
         };
         ExamAssignmentDetail: {
             /** Format: int32 */
@@ -5629,6 +5692,7 @@ export interface components {
             state: "RUNNING" | "HANDED_IN";
         };
         LessonAnswerView: {
+            grading?: components["schemas"]["PracticeGradingView"];
             progress: components["schemas"]["MyLessonProgressView"];
             sentenceCardCreated: boolean;
         };
@@ -6650,13 +6714,44 @@ export interface components {
             /** Format: int32 */
             width?: number;
         };
+        PracticeAnswerRequest: {
+            choiceIds?: string[];
+            isKnown?: boolean;
+            questionId: string;
+            statementId?: string;
+            typed?: string;
+        };
         PracticeAnswerView: {
             /** Format: date-time */
             answeredAt: string;
+            grading: components["schemas"]["PracticeGradingView"];
             id: string;
             /** @enum {string} */
             outcome: "MISSED" | "SHAKY" | "FINE";
             sentenceCard?: components["schemas"]["PracticeSentenceCardView"];
+        };
+        PracticeCheckRequest: {
+            choiceIds?: string[];
+            statementId?: string;
+            typed?: string;
+        };
+        PracticeCheckView: {
+            answer?: string;
+            correctChoiceIds: string[];
+            /** @enum {string} */
+            mark: "CORRECT" | "PARTIAL" | "WRONG" | "SELF_CHECK";
+        };
+        PracticeGradingView: {
+            blanks: components["schemas"]["BlankView"][];
+            /** Format: int32 */
+            correctCount: number;
+            dictation?: components["schemas"]["DictationView"];
+            /** @enum {string} */
+            outcome: "MISSED" | "SHAKY" | "FINE";
+            /** Format: int32 */
+            score: number;
+            /** Format: int32 */
+            totalCount: number;
         };
         PracticeHistoryEntryView: {
             /** Format: date-time */
@@ -6685,10 +6780,6 @@ export interface components {
             items: components["schemas"]["PracticeHistoryEntryView"][];
             nextCursor?: string;
         };
-        PracticeOutcomeRequest: {
-            isKnown: boolean;
-            questionId: string;
-        };
         PracticeOutcomeView: {
             isKnown: boolean;
             questionId: string;
@@ -6716,12 +6807,12 @@ export interface components {
             id: string;
         };
         PracticeRunRequest: {
+            answers?: components["schemas"]["PracticeAnswerRequest"][];
             clientRunId: string;
-            outcomes: components["schemas"]["PracticeOutcomeRequest"][];
+            /** @enum {string} */
+            mode?: "QUIZ" | "RACE" | "FLASHCARD";
             /** Format: date-time */
             practisedAt?: string;
-            /** Format: int32 */
-            score?: number;
         };
         PracticeRunView: {
             clientRunId: string;
@@ -6823,7 +6914,7 @@ export interface components {
          * @description Every code a Problem of this server can carry.
          * @enum {string}
          */
-        ProblemCode: "ACCESS_DENIED" | "ACCOUNT_DELETED" | "ACCOUNT_PROTECTED" | "ACCOUNT_READ_ONLY" | "ACTION_TOKEN_INVALID" | "ASSESSMENT_INVALID_PRECONDITION" | "ASSESSMENT_OWNER_REQUIRED" | "ASSESSMENT_VERSION_MISMATCH" | "ATTEMPT_BLOCKED" | "ATTEMPT_INVALID" | "ATTEMPT_LIMIT_REACHED" | "ATTEMPT_LINK_CLOSED" | "ATTEMPT_NOT_ALLOWED" | "ATTEMPT_NOT_FOUND" | "ATTEMPT_OVER" | "ATTEMPT_WINDOW_OVER" | "AUDIT_EXPORT_TOO_LARGE" | "AUTH_LAST_METHOD_REQUIRED" | "AUTH_METHOD_DISABLED" | "AUTH_PASSWORD_REQUIRED" | "AUTH_PROVIDER_NOT_CONFIGURED" | "AUTH_SETTINGS_CONFLICT" | "CAPTION_INVALID_PRECONDITION" | "CAPTION_POLICY_CONFLICT" | "CAPTION_RESERVATION_KEY_REUSED" | "CAPTION_RESERVATION_NOT_FOUND" | "CAPTION_USAGE_PERIOD_UNSUPPORTED" | "CLASS_ACCOUNT_REQUIRED" | "CLASS_ARCHIVED" | "CLASS_ARCHIVE_BLOCKED" | "CLASS_INVALID_PRECONDITION" | "CLASS_INVITE_NOT_FOUND" | "CLASS_INVITE_NOT_PENDING" | "CLASS_MEMBER_NOT_FOUND" | "CLASS_NOT_ARCHIVED" | "CLASS_NOT_FOUND" | "CLASS_POST_ALREADY_PUBLISHED" | "CLASS_POST_NOT_FOUND" | "CLASS_POST_NOT_PUBLISHED" | "CLASS_POST_PIN_LIMIT" | "CLASS_VERSION_MISMATCH" | "CONCURRENT_MODIFICATION" | "COURSE_INVALID_PRECONDITION" | "COURSE_INVALID_TRANSITION" | "COURSE_NOT_FOUND" | "COURSE_VERSION_MISMATCH" | "DEVICE_MONITOR_FILTER_INVALID" | "EMAIL_MANAGED_EXTERNALLY" | "EMAIL_NOT_VERIFIED" | "EMAIL_TAKEN" | "EXAM_ATTEMPT_DEVICE_MISMATCH" | "EXAM_ATTEMPT_NOT_BOUND" | "EXAM_DEVICE_IN_USE" | "EXAM_GRADE_INVALID" | "EXAM_GRADE_STALE" | "EXAM_GUEST_ATTEMPT_RUNNING" | "EXAM_GUEST_DETAILS_CLEARED" | "EXAM_GUEST_INVALID" | "EXAM_GUEST_LIMIT_REACHED" | "EXAM_LINK_NOT_FOUND" | "EXAM_RELEASE_REFUSED" | "EXAM_ROUND_ATTEMPTS_RUNNING" | "EXAM_ROUND_CLASS_ARCHIVED" | "EXAM_ROUND_CLASS_NOT_FOUND" | "EXAM_ROUND_INVALID" | "EXAM_ROUND_IN_USE" | "EXAM_ROUND_LOCKED" | "EXAM_ROUND_NOT_FOUND" | "EXAM_ROUND_NO_AUDIENCE" | "EXAM_ROUND_NO_STUDENTS" | "EXAM_ROUND_PAPERS_WAITING" | "EXAM_ROUND_PARTICIPANT_NOT_FOUND" | "EXAM_ROUND_PARTICIPANT_STATE" | "EXAM_ROUND_REASON_REQUIRED" | "EXAM_ROUND_STATE" | "EXAM_ROUND_STUDENT_UNKNOWN" | "EXAM_ROUND_WINDOW_INVALID" | "EXAM_TOO_MANY_PICTURES" | "FEATURE_DISABLED" | "FEEDBACK_INVALID_PRECONDITION" | "FEEDBACK_VERSION_MISMATCH" | "GRADEBOOK_EXPORT_TOO_LARGE" | "GRADEBOOK_FILTER_INVALID" | "GRANT_RESOURCE_NOT_FOUND" | "GRANT_SUBJECT_NOT_FOUND" | "GUIDE_KEY_INVALID" | "GUIDE_LIMIT_REACHED" | "IDEMPOTENCY_IN_PROGRESS" | "INBOX_ITEM_NOT_FOUND" | "INTERNAL_ERROR" | "INVALID_CLIENT_ADDRESS" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_EXPIRY" | "INVALID_GRANT_SCOPE" | "INVALID_GRANT_SUBJECT" | "INVALID_PAGE_SIZE" | "INVALID_TIME_RANGE" | "LAST_ADMIN_ACCOUNT" | "LIVE_CHALLENGE_CLASS_BUSY" | "LIVE_CHALLENGE_EXAM_IN_USE" | "LIVE_CHALLENGE_FULL" | "LIVE_CHALLENGE_INVALID" | "LIVE_CHALLENGE_NOT_FOUND" | "LIVE_CHALLENGE_NO_QUESTION" | "LIVE_CHALLENGE_OVER" | "LIVE_CHALLENGE_TAKEN_OVER" | "LIVE_CHALLENGE_UNAVAILABLE" | "LOCK_NOT_ACQUIRED" | "MAIL_HOST_NOT_ALLOWED" | "MAIL_HOST_UNRESOLVED" | "MAIL_NOT_AVAILABLE" | "MAIL_PASSWORD_REQUIRED" | "MAIL_PORT_NOT_ALLOWED" | "MAIL_SETTINGS_INVALID_PRECONDITION" | "MAIL_SETTINGS_VERSION_MISMATCH" | "MAIL_USERNAME_REQUIRED" | "MAINTENANCE_CONFLICT" | "MAINTENANCE_MODE" | "MALFORMED_REQUEST" | "MEDIA_NOT_FOUND" | "MEDIA_OWNER_REQUIRED" | "MEDIA_REF_NOT_FOUND" | "MEDIA_STORAGE_UNAVAILABLE" | "MEDIA_TOO_LARGE" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_UPLOAD_INCOMPLETE" | "METHOD_NOT_ALLOWED" | "MISSING_PARAMETER" | "MISTAKE_NOT_FOUND" | "MISTAKE_RETRY_CONFLICT" | "MOCK_EXAM_CLOSED" | "MOCK_EXAM_CONFLICT" | "MOCK_EXAM_EMPTY" | "MOCK_EXAM_NOT_FOUND" | "NOTIFICATION_INVALID_PRECONDITION" | "NOTIFICATION_INVALID_TRANSITION" | "NOTIFICATION_NOT_FOUND" | "NOTIFICATION_VERSION_MISMATCH" | "NOT_ACCEPTABLE" | "OAUTH_ACCOUNT_CONFLICT" | "OAUTH_EMAIL_NOT_VERIFIED" | "OAUTH_LINK_REQUIRED" | "OAUTH_LINK_TOKEN_INVALID" | "OAUTH_PROVIDER_UNAVAILABLE" | "OAUTH_REDIRECT_URI_NOT_ALLOWED" | "OAUTH_SIGN_IN_REJECTED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_NOT_SUPPORTED" | "PASSWORD_UNCHANGED" | "PAYLOAD_TOO_LARGE" | "PRACTICE_RUN_CONFLICT" | "PRACTICE_SET_NOT_FOUND" | "PRECONDITION_FAILED" | "PREVIEW_NOT_ACTIVE" | "PREVIEW_NOT_ALLOWED" | "PREVIEW_READ_ONLY" | "PREVIEW_SCOPE_INVALID" | "PREVIEW_SIDE_EFFECT_FORBIDDEN" | "QUESTION_BANK_ARCHIVED" | "QUESTION_BANK_NOT_FOUND" | "QUESTION_NOT_FOUND" | "QUESTION_SET_NOTHING_TO_COPY" | "QUESTION_SET_NOT_FOUND" | "QUESTION_SET_REVISION_NOT_FOUND" | "QUESTION_SET_SHARE_LIMIT" | "QUESTION_SET_SHARE_NOT_FOUND" | "QUESTION_SET_SHARE_REFUSED" | "RATE_LIMITED" | "REFRESH_TOKEN_INVALID" | "REFRESH_TOKEN_SUPERSEDED" | "RESOURCE_NOT_FOUND" | "REVIEW_ANSWER_ID_REUSED" | "REVIEW_ANSWER_NOT_FOUND" | "REVIEW_CARD_CHANGED" | "REVIEW_CARD_NOT_FOUND" | "REVIEW_CARD_VERSION_MISMATCH" | "REVIEW_GAME_NOT_FOUND" | "REVIEW_INVALID_PRECONDITION" | "REVIEW_SENTENCE_KEPT" | "REVIEW_SETTINGS_VERSION_MISMATCH" | "REVIEW_SOURCE_NOT_FOUND" | "REVIEW_UNDO_REFUSED" | "ROLE_GRANT_NOT_FOUND" | "ROUTE_NOT_FOUND" | "SELF_DELETE" | "SELF_PASSWORD_SET" | "SELF_SUSPEND" | "SEO_SETTINGS_CONFLICT" | "SERVER_OVERLOADED" | "SERVICE_UNAVAILABLE" | "SESSION_REPLACED" | "TEACHING_REMOVED" | "TEACHING_START_DISABLED" | "TRANSLATION_PROVIDER_CONFLICT" | "TRANSLATION_PROVIDER_INVALID_PRECONDITION" | "TRANSLATION_PROVIDER_KEY_MISSING" | "TYPE_MISMATCH" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "USER_ALREADY_DISABLED" | "USER_DISABLED" | "USER_NOT_DISABLED" | "VALIDATION_FAILED" | "VIDEO_ASSIGNMENT_ALL_FINISHED" | "VIDEO_ASSIGNMENT_ALREADY_GIVEN" | "VIDEO_ASSIGNMENT_CANCELLED" | "VIDEO_ASSIGNMENT_CHANGED" | "VIDEO_ASSIGNMENT_CLASS_ARCHIVED" | "VIDEO_ASSIGNMENT_CLASS_NOT_FOUND" | "VIDEO_ASSIGNMENT_EMBED_REFUSED" | "VIDEO_ASSIGNMENT_NOT_FOUND" | "VIDEO_ASSIGNMENT_NOT_OPEN" | "VIDEO_ASSIGNMENT_NOT_SAVED" | "VIDEO_ASSIGNMENT_QUIZ_NOT_FOUND" | "VIDEO_ASSIGNMENT_QUIZ_NOT_USABLE" | "VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND" | "VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED" | "VIDEO_ASSIGNMENT_STUDENT_FINISHED" | "VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND" | "VIDEO_ASSIGNMENT_WORD_NOT_FOUND" | "VIDEO_LEARNER_REQUIRED" | "VIDEO_LESSON_INVALID_PRECONDITION" | "VIDEO_LESSON_NOT_FOUND" | "VIDEO_LESSON_OWNER_REQUIRED" | "VIDEO_LESSON_VERSION_MISMATCH" | "VIDEO_LIBRARY_ENTRY_NOT_FOUND" | "VIDEO_NOTE_INVALID_PRECONDITION" | "VIDEO_NOTE_NOT_FOUND" | "VIDEO_NOTE_VERSION_MISMATCH" | "VIDEO_PUBLIC_NOT_FOUND" | "VIDEO_PUBLIC_SORT_RUNNING" | "VIDEO_TRANSCRIPT_DAILY_LIMIT" | "VIDEO_TRANSCRIPT_INVALID_TRANSITION" | "VIDEO_TRANSCRIPT_NOT_FOUND" | "VIDEO_TRANSCRIPT_NOT_READY" | "VIDEO_TRANSCRIPT_READINGS_LANGUAGE_UNSUPPORTED" | "VIDEO_TRANSCRIPT_READINGS_NOT_FOUND" | "VIDEO_TRANSCRIPT_RESULT_STALE" | "VIDEO_TRANSLATION_DAILY_LIMIT" | "VIDEO_TRANSLATION_NOT_FOUND" | "VIDEO_TRANSLATION_PLATFORM_LIMIT" | "VIDEO_TRANSLATION_REQUEST_NOT_FOUND" | "VIDEO_TRANSLATION_SERVER_OFF" | "VIDEO_TRANSLATION_SHARING_OFF" | "VIDEO_TRANSLATION_TOO_LONG" | "VIDEO_WORD_MEANING_FAILED" | "VIDEO_WORD_MEANING_UNAVAILABLE";
+        ProblemCode: "ACCESS_DENIED" | "ACCOUNT_DELETED" | "ACCOUNT_PROTECTED" | "ACCOUNT_READ_ONLY" | "ACTION_TOKEN_INVALID" | "ASSESSMENT_INVALID_PRECONDITION" | "ASSESSMENT_OWNER_REQUIRED" | "ASSESSMENT_VERSION_MISMATCH" | "ATTEMPT_BLOCKED" | "ATTEMPT_INVALID" | "ATTEMPT_LIMIT_REACHED" | "ATTEMPT_LINK_CLOSED" | "ATTEMPT_NOT_ALLOWED" | "ATTEMPT_NOT_FOUND" | "ATTEMPT_OVER" | "ATTEMPT_WINDOW_OVER" | "AUDIT_EXPORT_TOO_LARGE" | "AUTH_LAST_METHOD_REQUIRED" | "AUTH_METHOD_DISABLED" | "AUTH_PASSWORD_REQUIRED" | "AUTH_PROVIDER_NOT_CONFIGURED" | "AUTH_SETTINGS_CONFLICT" | "CAPTION_INVALID_PRECONDITION" | "CAPTION_POLICY_CONFLICT" | "CAPTION_RESERVATION_KEY_REUSED" | "CAPTION_RESERVATION_NOT_FOUND" | "CAPTION_USAGE_PERIOD_UNSUPPORTED" | "CLASS_ACCOUNT_REQUIRED" | "CLASS_ARCHIVED" | "CLASS_ARCHIVE_BLOCKED" | "CLASS_INVALID_PRECONDITION" | "CLASS_INVITE_NOT_FOUND" | "CLASS_INVITE_NOT_PENDING" | "CLASS_MEMBER_NOT_FOUND" | "CLASS_NOT_ARCHIVED" | "CLASS_NOT_FOUND" | "CLASS_POST_ALREADY_PUBLISHED" | "CLASS_POST_NOT_FOUND" | "CLASS_POST_NOT_PUBLISHED" | "CLASS_POST_PIN_LIMIT" | "CLASS_VERSION_MISMATCH" | "CONCURRENT_MODIFICATION" | "COURSE_INVALID_PRECONDITION" | "COURSE_INVALID_TRANSITION" | "COURSE_NOT_FOUND" | "COURSE_VERSION_MISMATCH" | "DEVICE_MONITOR_FILTER_INVALID" | "EMAIL_MANAGED_EXTERNALLY" | "EMAIL_NOT_VERIFIED" | "EMAIL_TAKEN" | "EXAM_ATTEMPT_DEVICE_MISMATCH" | "EXAM_ATTEMPT_NOT_BOUND" | "EXAM_DEVICE_IN_USE" | "EXAM_GRADE_INVALID" | "EXAM_GRADE_STALE" | "EXAM_GUEST_ATTEMPT_RUNNING" | "EXAM_GUEST_DETAILS_CLEARED" | "EXAM_GUEST_INVALID" | "EXAM_GUEST_LIMIT_REACHED" | "EXAM_LINK_NOT_FOUND" | "EXAM_RELEASE_REFUSED" | "EXAM_ROUND_ATTEMPTS_RUNNING" | "EXAM_ROUND_CLASS_ARCHIVED" | "EXAM_ROUND_CLASS_NOT_FOUND" | "EXAM_ROUND_INVALID" | "EXAM_ROUND_IN_USE" | "EXAM_ROUND_LOCKED" | "EXAM_ROUND_NOT_FOUND" | "EXAM_ROUND_NO_AUDIENCE" | "EXAM_ROUND_NO_STUDENTS" | "EXAM_ROUND_PAPERS_WAITING" | "EXAM_ROUND_PARTICIPANT_NOT_FOUND" | "EXAM_ROUND_PARTICIPANT_STATE" | "EXAM_ROUND_REASON_REQUIRED" | "EXAM_ROUND_STATE" | "EXAM_ROUND_STUDENT_UNKNOWN" | "EXAM_ROUND_WINDOW_INVALID" | "EXAM_TOO_MANY_PICTURES" | "FEATURE_DISABLED" | "FEEDBACK_INVALID_PRECONDITION" | "FEEDBACK_VERSION_MISMATCH" | "GRADEBOOK_EXPORT_TOO_LARGE" | "GRADEBOOK_FILTER_INVALID" | "GRANT_RESOURCE_NOT_FOUND" | "GRANT_SUBJECT_NOT_FOUND" | "GUIDE_KEY_INVALID" | "GUIDE_LIMIT_REACHED" | "IDEMPOTENCY_IN_PROGRESS" | "INBOX_ITEM_NOT_FOUND" | "INTERNAL_ERROR" | "INVALID_CLIENT_ADDRESS" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_EXPIRY" | "INVALID_GRANT_SCOPE" | "INVALID_GRANT_SUBJECT" | "INVALID_PAGE_SIZE" | "INVALID_TIME_RANGE" | "LAST_ADMIN_ACCOUNT" | "LIVE_CHALLENGE_CLASS_BUSY" | "LIVE_CHALLENGE_EXAM_IN_USE" | "LIVE_CHALLENGE_FULL" | "LIVE_CHALLENGE_INVALID" | "LIVE_CHALLENGE_NOT_FOUND" | "LIVE_CHALLENGE_NO_QUESTION" | "LIVE_CHALLENGE_OVER" | "LIVE_CHALLENGE_TAKEN_OVER" | "LIVE_CHALLENGE_UNAVAILABLE" | "LOCK_NOT_ACQUIRED" | "MAIL_HOST_NOT_ALLOWED" | "MAIL_HOST_UNRESOLVED" | "MAIL_NOT_AVAILABLE" | "MAIL_PASSWORD_REQUIRED" | "MAIL_PORT_NOT_ALLOWED" | "MAIL_SETTINGS_INVALID_PRECONDITION" | "MAIL_SETTINGS_VERSION_MISMATCH" | "MAIL_USERNAME_REQUIRED" | "MAINTENANCE_CONFLICT" | "MAINTENANCE_MODE" | "MALFORMED_REQUEST" | "MEDIA_NOT_FOUND" | "MEDIA_OWNER_REQUIRED" | "MEDIA_REF_NOT_FOUND" | "MEDIA_STORAGE_UNAVAILABLE" | "MEDIA_TOO_LARGE" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_UPLOAD_INCOMPLETE" | "METHOD_NOT_ALLOWED" | "MISSING_PARAMETER" | "MISTAKE_NOT_FOUND" | "MISTAKE_RETRY_CONFLICT" | "MOCK_EXAM_CLOSED" | "MOCK_EXAM_CONFLICT" | "MOCK_EXAM_EMPTY" | "MOCK_EXAM_NOT_FOUND" | "NOTIFICATION_INVALID_PRECONDITION" | "NOTIFICATION_INVALID_TRANSITION" | "NOTIFICATION_NOT_FOUND" | "NOTIFICATION_VERSION_MISMATCH" | "NOT_ACCEPTABLE" | "OAUTH_ACCOUNT_CONFLICT" | "OAUTH_EMAIL_NOT_VERIFIED" | "OAUTH_LINK_REQUIRED" | "OAUTH_LINK_TOKEN_INVALID" | "OAUTH_PROVIDER_UNAVAILABLE" | "OAUTH_REDIRECT_URI_NOT_ALLOWED" | "OAUTH_SIGN_IN_REJECTED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_NOT_SUPPORTED" | "PASSWORD_UNCHANGED" | "PAYLOAD_TOO_LARGE" | "PRACTICE_QUESTION_NOT_FOUND" | "PRACTICE_RUN_CONFLICT" | "PRACTICE_SENTENCE_UNKNOWN" | "PRACTICE_SET_NOT_FOUND" | "PRECONDITION_FAILED" | "PREVIEW_NOT_ACTIVE" | "PREVIEW_NOT_ALLOWED" | "PREVIEW_READ_ONLY" | "PREVIEW_SCOPE_INVALID" | "PREVIEW_SIDE_EFFECT_FORBIDDEN" | "QUESTION_BANK_ARCHIVED" | "QUESTION_BANK_NOT_FOUND" | "QUESTION_NOT_FOUND" | "QUESTION_SET_NOTHING_TO_COPY" | "QUESTION_SET_NOT_FOUND" | "QUESTION_SET_REVISION_NOT_FOUND" | "QUESTION_SET_SHARE_LIMIT" | "QUESTION_SET_SHARE_NOT_FOUND" | "QUESTION_SET_SHARE_REFUSED" | "RATE_LIMITED" | "REFRESH_TOKEN_INVALID" | "REFRESH_TOKEN_SUPERSEDED" | "RESOURCE_NOT_FOUND" | "REVIEW_ANSWER_ID_REUSED" | "REVIEW_ANSWER_NOT_FOUND" | "REVIEW_CARD_CHANGED" | "REVIEW_CARD_NOT_FOUND" | "REVIEW_CARD_VERSION_MISMATCH" | "REVIEW_GAME_NOT_FOUND" | "REVIEW_GAME_QUESTION_NOT_FOUND" | "REVIEW_INVALID_PRECONDITION" | "REVIEW_SENTENCE_KEPT" | "REVIEW_SETTINGS_VERSION_MISMATCH" | "REVIEW_SOURCE_NOT_FOUND" | "REVIEW_UNDO_REFUSED" | "ROLE_GRANT_NOT_FOUND" | "ROUTE_NOT_FOUND" | "SELF_DELETE" | "SELF_PASSWORD_SET" | "SELF_SUSPEND" | "SEO_SETTINGS_CONFLICT" | "SERVER_OVERLOADED" | "SERVICE_UNAVAILABLE" | "SESSION_REPLACED" | "TEACHING_REMOVED" | "TEACHING_START_DISABLED" | "TRANSLATION_PROVIDER_CONFLICT" | "TRANSLATION_PROVIDER_INVALID_PRECONDITION" | "TRANSLATION_PROVIDER_KEY_MISSING" | "TYPE_MISMATCH" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "USER_ALREADY_DISABLED" | "USER_DISABLED" | "USER_NOT_DISABLED" | "VALIDATION_FAILED" | "VIDEO_ASSIGNMENT_ALL_FINISHED" | "VIDEO_ASSIGNMENT_ALREADY_GIVEN" | "VIDEO_ASSIGNMENT_CANCELLED" | "VIDEO_ASSIGNMENT_CHANGED" | "VIDEO_ASSIGNMENT_CLASS_ARCHIVED" | "VIDEO_ASSIGNMENT_CLASS_NOT_FOUND" | "VIDEO_ASSIGNMENT_EMBED_REFUSED" | "VIDEO_ASSIGNMENT_NOT_FOUND" | "VIDEO_ASSIGNMENT_NOT_OPEN" | "VIDEO_ASSIGNMENT_NOT_SAVED" | "VIDEO_ASSIGNMENT_QUIZ_NOT_FOUND" | "VIDEO_ASSIGNMENT_QUIZ_NOT_USABLE" | "VIDEO_ASSIGNMENT_SENTENCE_NOT_FOUND" | "VIDEO_ASSIGNMENT_STEP_NOT_ASSIGNED" | "VIDEO_ASSIGNMENT_STUDENT_FINISHED" | "VIDEO_ASSIGNMENT_STUDENT_NOT_FOUND" | "VIDEO_ASSIGNMENT_WORD_NOT_FOUND" | "VIDEO_LEARNER_REQUIRED" | "VIDEO_LESSON_INVALID_PRECONDITION" | "VIDEO_LESSON_NOT_FOUND" | "VIDEO_LESSON_OWNER_REQUIRED" | "VIDEO_LESSON_VERSION_MISMATCH" | "VIDEO_LIBRARY_ENTRY_NOT_FOUND" | "VIDEO_NOTE_INVALID_PRECONDITION" | "VIDEO_NOTE_NOT_FOUND" | "VIDEO_NOTE_VERSION_MISMATCH" | "VIDEO_PUBLIC_NOT_FOUND" | "VIDEO_PUBLIC_SORT_RUNNING" | "VIDEO_TRANSCRIPT_DAILY_LIMIT" | "VIDEO_TRANSCRIPT_INVALID_TRANSITION" | "VIDEO_TRANSCRIPT_NOT_FOUND" | "VIDEO_TRANSCRIPT_NOT_READY" | "VIDEO_TRANSCRIPT_READINGS_LANGUAGE_UNSUPPORTED" | "VIDEO_TRANSCRIPT_READINGS_NOT_FOUND" | "VIDEO_TRANSCRIPT_RESULT_STALE" | "VIDEO_TRANSLATION_DAILY_LIMIT" | "VIDEO_TRANSLATION_NOT_FOUND" | "VIDEO_TRANSLATION_PLATFORM_LIMIT" | "VIDEO_TRANSLATION_REQUEST_NOT_FOUND" | "VIDEO_TRANSLATION_SERVER_OFF" | "VIDEO_TRANSLATION_SHARING_OFF" | "VIDEO_TRANSLATION_TOO_LONG" | "VIDEO_WORD_MEANING_FAILED" | "VIDEO_WORD_MEANING_UNAVAILABLE";
         PublicVideoFacetsView: {
             captionKind: components["schemas"]["FacetCountView"][];
             kind: components["schemas"]["FacetCountView"][];
@@ -7115,27 +7206,23 @@ export interface components {
             readModel?: string;
         };
         RecordPracticeAnswerRequest: {
-            answers: string[];
+            blanks?: components["schemas"]["TypedBlankRequest"][];
             /** @enum {string} */
             context?: "SELF_STUDY" | "REVIEW" | "LESSON";
-            /** Format: int32 */
-            correctCount: number;
             /** @enum {string} */
             kind: "FILL_BLANK" | "DICTATION" | "SHADOWING" | "LISTEN_REPEAT";
             language: string;
-            /** Format: int32 */
-            score: number;
+            reviewCardId?: string;
             /** Format: int64 */
             segmentEndMs: number;
             /** Format: int64 */
             segmentStartMs: number;
             /** @enum {string} */
             selfRating?: "HARD" | "OK" | "GOOD";
-            sentence: string;
-            /** Format: int32 */
-            totalCount: number;
+            sentence?: string;
             transcriptId?: string;
             translation?: string;
+            typed?: string;
             videoId: string;
             videoTitle?: string;
         };
@@ -7420,13 +7507,23 @@ export interface components {
             minutes: number;
             ratings: components["schemas"]["DayRatingsView"];
         };
-        ReviewGameBestView: {
-            /** Format: int32 */
-            bestScore: number;
+        ReviewGameAskedView: {
+            explanation?: string;
+            options: components["schemas"]["ReviewGameOptionView"][];
+            prompt: string;
+        };
+        ReviewGameCheckRequest: {
+            choiceIds?: string[];
+            statementId?: string;
+            typed?: string;
         };
         ReviewGameDeckView: {
             game: components["schemas"]["ReviewGameView"];
             questions: components["schemas"]["ReviewGameQuestionView"][];
+        };
+        ReviewGameOptionView: {
+            id: string;
+            text: string;
         };
         ReviewGamePageView: {
             items: components["schemas"]["ReviewGameView"][];
@@ -7444,7 +7541,13 @@ export interface components {
             kind: "SINGLE" | "MULTIPLE" | "TRUE_FALSE" | "STATEMENTS" | "FILL_BLANK" | "ESSAY" | "MATCHING" | "ORDERING" | "VIDEO_FILL_BLANK" | "DICTATION" | "SHADOWING" | "LISTEN_REPEAT";
             /** Format: int32 */
             number: number;
-            question: components["schemas"]["MistakeQuestionView"];
+            question: components["schemas"]["ReviewGameAskedView"];
+        };
+        ReviewGameRunView: {
+            /** Format: int32 */
+            bestScore: number;
+            /** Format: int32 */
+            score: number;
         };
         ReviewGameView: {
             /** Format: int32 */
@@ -7868,9 +7971,9 @@ export interface components {
         SaveProviderKeyRequest: {
             key: string;
         };
-        SaveReviewGameScoreRequest: {
-            /** Format: int32 */
-            score: number;
+        SaveReviewGameRunRequest: {
+            answers: components["schemas"]["Answer"][];
+            clientRunId: string;
         };
         SaveSentenceRequest: {
             /** Format: int64 */
@@ -8189,6 +8292,11 @@ export interface components {
         TestTranslationProviderRequest: {
             model?: string;
         };
+        TokenView: {
+            /** @enum {string} */
+            state: "CORRECT" | "WRONG" | "MISSING" | "EXTRA" | "UNCHECKED" | "ACCENT";
+            text: string;
+        };
         TopicsView: {
             topics: components["schemas"]["TopicView"][];
             /** Format: int32 */
@@ -8375,6 +8483,17 @@ export interface components {
             lineIndex: number;
             meaning: string;
             word: string;
+        };
+        TypedAnswerCheckView: {
+            /** @enum {string} */
+            result: "RIGHT" | "NEAR" | "WRONG";
+        };
+        TypedBlankRequest: {
+            /** Format: int32 */
+            end: number;
+            /** Format: int32 */
+            start: number;
+            typed: string;
         };
         UnreadCountView: {
             /** Format: int32 */
@@ -13635,6 +13754,42 @@ export interface operations {
             };
         };
     };
+    checkPracticeAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeCheckView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     recordPracticeRun: {
         parameters: {
             query?: never;
@@ -13855,7 +14010,43 @@ export interface operations {
             };
         };
     };
-    saveReviewGameScore: {
+    checkReviewGameAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionId: string;
+                roundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewGameCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeCheckView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveReviewGameRun: {
         parameters: {
             query?: never;
             header?: never;
@@ -13866,7 +14057,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SaveReviewGameScoreRequest"];
+                "application/json": components["schemas"]["SaveReviewGameRunRequest"];
             };
         };
         responses: {
@@ -13876,7 +14067,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ReviewGameBestView"];
+                    "*/*": components["schemas"]["ReviewGameRunView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
@@ -16067,6 +16258,41 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReviewCardView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkReviewCardAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckReviewCardAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TypedAnswerCheckView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */

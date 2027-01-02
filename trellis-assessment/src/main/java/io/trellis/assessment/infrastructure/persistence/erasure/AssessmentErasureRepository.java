@@ -27,6 +27,7 @@ public interface AssessmentErasureRepository extends Repository<ExamAttemptEntit
               OR EXISTS (SELECT 1 FROM mistake_item WHERE learner_id = :userId)
               OR EXISTS (SELECT 1 FROM mistake_paper WHERE learner_id = :userId)
               OR EXISTS (SELECT 1 FROM review_game_best WHERE learner_id = :userId)
+              OR EXISTS (SELECT 1 FROM review_game_run WHERE learner_id = :userId)
               OR EXISTS (SELECT 1 FROM self_study_set WHERE learner_id = :userId)
               OR EXISTS (SELECT 1 FROM self_study_run WHERE learner_id = :userId)
               OR EXISTS (SELECT 1 FROM self_study_mock WHERE learner_id = :userId)
@@ -188,9 +189,38 @@ public interface AssessmentErasureRepository extends Repository<ExamAttemptEntit
       nativeQuery = true,
       value =
           """
+          DELETE FROM review_game_run WHERE learner_id = :userId
+          """)
+  void deleteGameRuns(long userId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      nativeQuery = true,
+      value =
+          """
           DELETE FROM self_study_mock WHERE learner_id = :userId
           """)
   void deleteMocks(long userId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+          DELETE FROM self_study_run_choice
+           WHERE run_id IN (SELECT id FROM self_study_run WHERE learner_id = :userId)
+          """)
+  void deleteRunChoices(long userId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+          DELETE FROM self_study_run_answer
+           WHERE run_id IN (SELECT id FROM self_study_run WHERE learner_id = :userId)
+          """)
+  void deleteRunAnswers(long userId);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(

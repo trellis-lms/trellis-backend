@@ -6,7 +6,9 @@ from urllib.parse import quote
 
 from trellis_contracts.api.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_contracts.api.endpoints.paths import PracticeSetPaths
+from trellis_contracts.api.models.common import PracticeCheckView
 from trellis_contracts.api.models.practice_set import (
+    PracticeCheckRequest,
     PracticeProgressView,
     PracticeRunRequest,
     PracticeRunView,
@@ -95,6 +97,19 @@ class PracticeSetResource:
             PracticeSetPaths.GET_PRACTICE_PROGRESS.format(id=quote(str(id), safe="")),
         )
         return PracticeProgressView.model_validate_json(response.content)
+
+    def check_practice_answer(
+        self, id: str, question_id: str, body: PracticeCheckRequest
+    ) -> PracticeCheckView:
+        """``POST /api/me/practice-sets/{id}/questions/{questionId}/check``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            PracticeSetPaths.CHECK_PRACTICE_ANSWER.format(
+                id=quote(str(id), safe=""), questionId=quote(str(question_id), safe="")
+            ),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return PracticeCheckView.model_validate_json(response.content)
 
     def record_practice_run(self, id: str, body: PracticeRunRequest) -> PracticeRunView:
         """``POST /api/me/practice-sets/{id}/runs``."""

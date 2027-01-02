@@ -788,7 +788,6 @@ Table self_study_run {
   learner_id bigint [not null]
   client_run_id varchar(100) [not null]
   score integer [null]
-  outcomes jsonb [not null]
   practised_at timestamptz [not null]
   recorded_at timestamptz [not null]
   indexes {
@@ -798,6 +797,40 @@ Table self_study_run {
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/017-practice-set.sql
 One practice of a set, stored once per client id; deleted with its set.
+Changed by: trellis-app/src/main/resources/db/changelog/schema/assessment/036-drop-practice-run-outcomes.sql (outcomes moved into self_study_run_answer and dropped).
+'''
+}
+
+Table self_study_run_answer {
+  id bigint [pk, not null, default: `nextval('self_study_run_answer_id_seq')`]
+  run_id bigint [not null]
+  position integer [not null]
+  question_id varchar(10) [not null]
+  statement_id varchar(10) [null, note: 'the statement answered on its own; null when answered whole']
+  typed varchar(10000) [null]
+  mark varchar(10) [not null, note: 'CORRECT, PARTIAL, WRONG or SELF_CHECK']
+  is_known boolean [not null]
+  indexes {
+    (run_id, position) [unique, name: 'ux_self_study_run_answer']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/034-practice-run-answer.sql
+One answer of a run as the server marked it; deleted with its set or learner.
+Changed by: trellis-app/src/main/resources/db/changelog/schema/assessment/037-practice-run-statement.sql (statement_id).
+'''
+}
+
+Table self_study_run_choice {
+  id bigint [pk, not null, default: `nextval('self_study_run_choice_id_seq')`]
+  run_id bigint [not null]
+  position integer [not null]
+  choice_id varchar(10) [not null]
+  indexes {
+    (run_id, position, choice_id) [unique, name: 'ux_self_study_run_choice']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/034-practice-run-answer.sql
+One option chosen in an answer of a run.
 '''
 }
 
@@ -905,6 +938,22 @@ Table review_game_best {
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/assessment/024-review-game-best.sql
 A student's best score in the timed review game of a round. CHECK best_score >= 0.
+'''
+}
+
+Table review_game_run {
+  id bigint [pk, not null, default: `nextval('review_game_run_id_seq')`]
+  learner_id bigint [not null]
+  round_id bigint [not null]
+  client_run_id varchar(100) [not null]
+  score integer [not null]
+  played_at timestamptz [not null]
+  indexes {
+    (learner_id, round_id, client_run_id) [unique, name: 'ux_review_game_run_client']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/assessment/035-review-game-run.sql
+One finished timed review game and the score the server gave it. CHECK score >= 0.
 '''
 }
 
@@ -2008,7 +2057,6 @@ Table video_practice_answer {
   segment_start_ms bigint [not null]
   segment_end_ms bigint [not null]
   sentence varchar(1000) [not null]
-  answers jsonb [not null]
   correct_count integer [not null]
   total_count integer [not null]
   score integer [not null]
@@ -2019,12 +2067,16 @@ Table video_practice_answer {
   context varchar(16) [not null, default: 'SELF_STUDY']
   sentence_key varchar(1000) [null, note: 'normalized sentence, the sentence card key; null on rows before 013']
   client_answer_id varchar(64) [null, note: 'the browser id of a lesson answer, so a resend counts once']
+  typed_text varchar(1000) [null, note: 'a dictation as typed; null for other kinds and rows before 043']
+  grader_version varchar(32) [null, note: 'the comparer rules that graded the answer; null before 043']
+  review_card_id bigint [null, note: 'the review card a review exercise was done for']
   indexes {
     (learner_id, answered_at, id) [name: 'ix_video_practice_answer_learner']
     (learner_id, youtube_video_id, answered_at) [name: 'ix_video_practice_answer_learner_video']
     (learner_id, youtube_video_id, `md5(sentence_key)`, answered_at, id) [name: 'ix_video_practice_answer_sentence']
     (learner_id, study_date) [name: 'ix_video_practice_answer_learner_day']
     (learner_id, client_answer_id) [unique, name: 'ux_video_practice_answer_client']
+    (learner_id, review_card_id, answered_at, id) [name: 'ix_video_practice_answer_review_card']
   }
   Note: '''
 Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/004-video-practice-answer.sql
@@ -2036,12 +2088,35 @@ CONSTRAINT ck_video_practice_answer_self_rating CHECK (self_rating IS NULL OR se
 CONSTRAINT ck_video_practice_answer_context CHECK (context IN ('SELF_STUDY', 'REVIEW', 'LESSON'))
 CONSTRAINT ck_video_practice_answer_segment CHECK ( segment_start_ms >= 0 AND segment_end_ms > segment_start_ms)
 CONSTRAINT ck_video_practice_answer_counts CHECK ( correct_count >= 0 AND total_count >= correct_count AND score BETWEEN 0 AND 100)
-CONSTRAINT ck_video_practice_answer_answers CHECK (jsonb_typeof(answers) = 'array')
 INDEX ix_video_practice_answer_learner: (learner_id, answered_at DESC, id DESC)
 INDEX ix_video_practice_answer_learner_video: (learner_id, youtube_video_id, answered_at DESC)
 INDEX ix_video_practice_answer_sentence: (learner_id, youtube_video_id, md5(sentence_key), answered_at DESC, id DESC) WHERE sentence_key IS NOT NULL
 Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/014-study-day-at-four.sql (study_date recomputed to the 04:00 day; index (learner_id, study_date) for the streak's distinct days).
 Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/020-lesson-practice.sql (client_answer_id; its unique index is partial, WHERE client_answer_id IS NOT NULL).
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/043-server-graded-practice.sql (typed_text, grader_version, review_card_id; the server grades every typed answer).
+Changed by: trellis-app/src/main/resources/db/changelog/schema/learning-content/044-drop-practice-answer-json.sql (answers dropped).
+CONSTRAINT ck_video_practice_answer_typed_text CHECK (typed_text IS NULL OR exercise_kind = 'DICTATION')
+INDEX ix_video_practice_answer_review_card: (learner_id, review_card_id, answered_at DESC, id DESC) WHERE review_card_id IS NOT NULL
+'''
+}
+
+Table video_practice_blank {
+  id bigint [pk, not null, default: `nextval('video_practice_blank_id_seq')`]
+  answer_id bigint [not null, note: 'video_practice_answer.id']
+  position integer [not null, note: 'the blank among the answer\'s blanks, from 0']
+  start_offset integer [not null, note: 'UTF-16 offset of the blank in the sentence']
+  end_offset integer [not null]
+  expected varchar(1000) [not null, note: 'the words the sentence has there']
+  typed varchar(1000) [not null]
+  is_correct boolean [not null]
+  indexes {
+    (answer_id, position) [unique, name: 'ux_video_practice_blank']
+  }
+  Note: '''
+Source: trellis-app/src/main/resources/db/changelog/schema/learning-content/043-server-graded-practice.sql
+Each blank of a fill-in-the-blank practice answer as the server marked it. No foreign keys (ADR 0004).
+CONSTRAINT ck_video_practice_blank_position CHECK (position >= 0)
+CONSTRAINT ck_video_practice_blank_offsets CHECK (start_offset >= 0 AND end_offset > start_offset)
 '''
 }
 
@@ -2742,3 +2817,5 @@ Ref logical_197: translation_provider_policy.updated_by > users.id
 Ref logical_198: translation_provider_change.changed_by > users.id
 Ref logical_199: translation_provider_key.saved_by > users.id
 Ref logical_200: video_translation_request_usage.user_id > users.id
+Ref logical_203: self_study_run_answer.run_id > self_study_run.id
+Ref logical_204: self_study_run_choice.run_id > self_study_run.id

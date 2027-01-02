@@ -172,6 +172,9 @@ WITH x AS (DELETE FROM review_card_source WHERE learner_id IN (SELECT id FROM le
 INSERT INTO changed SELECT 'review_card_source deleted', count(*) FROM x;
 WITH x AS (DELETE FROM review_card WHERE learner_id IN (SELECT id FROM learners) RETURNING 1)
 INSERT INTO changed SELECT 'review_card deleted', count(*) FROM x;
+WITH x AS (DELETE FROM video_practice_blank WHERE answer_id IN
+    (SELECT id FROM video_practice_answer WHERE learner_id IN (SELECT id FROM learners)) RETURNING 1)
+INSERT INTO changed SELECT 'video_practice_blank deleted', count(*) FROM x;
 WITH x AS (DELETE FROM video_practice_answer WHERE learner_id IN (SELECT id FROM learners) RETURNING 1)
 INSERT INTO changed SELECT 'video_practice_answer deleted', count(*) FROM x;
 WITH x AS (DELETE FROM video_note WHERE learner_id IN (SELECT id FROM learners) RETURNING 1)
@@ -205,6 +208,8 @@ WITH x AS (DELETE FROM mistake_item WHERE learner_id = (SELECT uid FROM subject)
 INSERT INTO changed SELECT 'mistake_item deleted', count(*) FROM x;
 WITH x AS (DELETE FROM review_game_best WHERE learner_id = (SELECT uid FROM subject) RETURNING 1)
 INSERT INTO changed SELECT 'review_game_best deleted', count(*) FROM x;
+WITH x AS (DELETE FROM review_game_run WHERE learner_id = (SELECT uid FROM subject) RETURNING 1)
+INSERT INTO changed SELECT 'review_game_run deleted', count(*) FROM x;
 -- Without their references the pictures are removed by the application's picture clean-up.
 WITH x AS (DELETE FROM media_ref
     WHERE owner_module = 'assessment' AND owner_type = 'PRACTICE_SET' AND owner_id IN
@@ -212,6 +217,12 @@ WITH x AS (DELETE FROM media_ref
 INSERT INTO changed SELECT 'media_ref of own practice sets deleted', count(*) FROM x;
 WITH x AS (DELETE FROM self_study_mock WHERE learner_id = (SELECT uid FROM subject) RETURNING 1)
 INSERT INTO changed SELECT 'self_study_mock deleted', count(*) FROM x;
+WITH x AS (DELETE FROM self_study_run_choice WHERE run_id IN
+    (SELECT id FROM self_study_run WHERE learner_id = (SELECT uid FROM subject)) RETURNING 1)
+INSERT INTO changed SELECT 'self_study_run_choice deleted', count(*) FROM x;
+WITH x AS (DELETE FROM self_study_run_answer WHERE run_id IN
+    (SELECT id FROM self_study_run WHERE learner_id = (SELECT uid FROM subject)) RETURNING 1)
+INSERT INTO changed SELECT 'self_study_run_answer deleted', count(*) FROM x;
 WITH x AS (DELETE FROM self_study_run WHERE learner_id = (SELECT uid FROM subject) RETURNING 1)
 INSERT INTO changed SELECT 'self_study_run deleted', count(*) FROM x;
 WITH x AS (DELETE FROM self_study_set WHERE learner_id = (SELECT uid FROM subject) RETURNING 1)

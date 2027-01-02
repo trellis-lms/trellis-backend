@@ -261,6 +261,7 @@ video, review and study-day tables are `video_learner` ids.
 | review_card | learner_id | DELETE | |
 | review_card_source | learner_id | DELETE | |
 | review_game_best | learner_id | DELETE | |
+| review_game_run | learner_id | DELETE | |
 | review_log | learner_id | DELETE | |
 | role | | NONE | |
 | role_grant | user_id, granted_by | DELETE | |
@@ -269,6 +270,8 @@ video, review and study-day tables are `video_learner` ids.
 | security_event | actor_id | KEEP | ids only |
 | self_study_mock | learner_id | DELETE | |
 | self_study_run | learner_id | DELETE | |
+| self_study_run_answer | | DELETE | answers of own practice runs |
+| self_study_run_choice | | DELETE | |
 | self_study_set | learner_id | DELETE | |
 | teaching_class | owner_id | KEEP | archived for a teacher |
 | teaching_class_invite | created_by, accepted_by | KEEP | pending ones revoked for a teacher |
@@ -300,6 +303,7 @@ video, review and study-day tables are `video_learner` ids.
 | video_library_entry | learner_id | DELETE | |
 | video_note | learner_id | DELETE | |
 | video_practice_answer | learner_id | DELETE | |
+| video_practice_blank | | DELETE | typed blanks |
 | video_source | | NONE | |
 | video_study_day | learner_id | DELETE | |
 | video_transcript | | NONE | |

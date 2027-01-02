@@ -9,13 +9,9 @@ public record AnswerLessonSentenceRequest(
     @NotNull String clientAnswerId,
     @NotNull PracticeExerciseKind kind,
     SelfRating selfRating,
-    String typed,
-    Integer correctCount,
-    Integer totalCount,
-    Integer score) {
+    String typed) {
 
   public AnswerLessonSentenceCommand toCommand() {
-    return new AnswerLessonSentenceCommand(
-        clientAnswerId, kind, selfRating, typed, correctCount, totalCount, score);
+    return new AnswerLessonSentenceCommand(clientAnswerId, kind, selfRating, typed);
   }
 }

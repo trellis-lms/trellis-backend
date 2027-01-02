@@ -1,8 +1,8 @@
 package io.trellis.assessment.application.selfstudy.validation;
 
+import io.trellis.assessment.api.dto.PracticeRunMode;
 import io.trellis.assessment.api.error.AssessmentMessages;
 import io.trellis.assessment.api.error.AssessmentViolationCodes;
-import io.trellis.assessment.domain.selfstudy.model.PracticeOutcome;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.Violations;
@@ -15,16 +15,14 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class PracticeRunCommandValidator implements CommandValidator<PracticeRunCommand> {
-  static final int MAX_OUTCOMES = 2_000;
-  static final int MAX_SCORE = 1_000_000;
+  static final int MAX_ANSWERS = 2_000;
 
   /** How late a run may arrive, for a device that was offline; older days are not filled in. */
   static final int MAX_AGE_DAYS = 7;
 
   private static final Pattern CLIENT_ID = Pattern.compile("[A-Za-z0-9_-]{1,100}");
-  private static final Pattern QUESTION_ID = Pattern.compile("[1-9][0-9]{0,9}");
-
   private final Clock clock;
+  private final PracticeReplyValidator replies;
 
   @Override
   public void validate(
@@ -35,28 +33,18 @@ public class PracticeRunCommandValidator implements CommandValidator<PracticeRun
         AssessmentViolationCodes.INVALID_ID,
         AssessmentMessages.FIELD_OUT_OF_RANGE.formatted(AssessmentMessages.Fields.CLIENT_RUN_ID));
     violations.check(
-        command.score() == null || command.score() >= 0 && command.score() <= MAX_SCORE,
-        AssessmentMessages.Fields.SCORE,
-        AssessmentViolationCodes.RANGE,
-        AssessmentMessages.FIELD_OUT_OF_RANGE.formatted(AssessmentMessages.Fields.SCORE));
-    violations.check(
-        command.score() != null || !command.outcomes().isEmpty(),
-        AssessmentMessages.Fields.OUTCOMES,
-        AssessmentViolationCodes.REQUIRED,
-        AssessmentMessages.RUN_EMPTY.formatted(AssessmentMessages.Fields.OUTCOMES));
-    violations.check(
-        command.outcomes().size() <= MAX_OUTCOMES,
-        AssessmentMessages.Fields.OUTCOMES,
+        command.answers().size() <= MAX_ANSWERS,
+        AssessmentMessages.Fields.ANSWERS,
         AssessmentViolationCodes.COUNT,
         AssessmentMessages.FIELD_COUNT_OUT_OF_RANGE.formatted(
-            AssessmentMessages.Fields.OUTCOMES, 0, MAX_OUTCOMES));
+            AssessmentMessages.Fields.ANSWERS, 0, MAX_ANSWERS));
+    command.answers().forEach(reply -> replies.validate(ctx, reply, violations));
     violations.check(
-        command.outcomes().stream()
-            .map(PracticeOutcome::questionId)
-            .allMatch(id -> id != null && QUESTION_ID.matcher(id).matches()),
-        AssessmentMessages.Fields.OUTCOMES,
-        AssessmentViolationCodes.INVALID_ID,
-        AssessmentMessages.FIELD_OUT_OF_RANGE.formatted(AssessmentMessages.Fields.OUTCOMES));
+        command.mode() != PracticeRunMode.FLASHCARD
+            || command.answers().stream().allMatch(reply -> reply.isKnown() != null),
+        AssessmentMessages.Fields.ANSWERS,
+        AssessmentViolationCodes.REQUIRED,
+        AssessmentMessages.FLASHCARD_VERDICT_REQUIRED.formatted(AssessmentMessages.Fields.ANSWERS));
     violations.check(
         command.practisedAt() == null
             || !command

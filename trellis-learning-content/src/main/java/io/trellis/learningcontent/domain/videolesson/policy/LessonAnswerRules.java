@@ -5,11 +5,12 @@ import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
 import io.trellis.learningcontent.api.dto.SelfRating;
 
 /**
- * What a lesson answer must carry before anything is read. Sizes and counts are then checked as for
- * any practice answer.
+ * What a lesson answer must carry before anything is read; the server grades it against the
+ * lesson's sentence.
  */
 public final class LessonAnswerRules {
   public static final int MAX_CLIENT_ANSWER_ID = 64;
+  public static final int MAX_TYPED_LENGTH = 1_000;
 
   private LessonAnswerRules() {}
 
@@ -46,5 +47,10 @@ public final class LessonAnswerRules {
         "typed",
         LessonContentRules.REQUIRED,
         "typed is required for a dictation");
+    violations.check(
+        typed == null || typed.length() <= MAX_TYPED_LENGTH,
+        "typed",
+        LessonContentRules.TOO_LONG,
+        "typed is too long");
   }
 }

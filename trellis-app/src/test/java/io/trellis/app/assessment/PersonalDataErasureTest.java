@@ -449,9 +449,14 @@ class PersonalDataErasureTest {
       }
     }
 
-    val members = api.json(api.get(keeper, CLASSES + "/" + keptClass + "/members"), 200).toString();
-    assertTrue(members.contains(classmate.id().toString()), members);
-    assertFalse(members.contains(student.id().toString()), members);
+    val members =
+        api.json(api.get(keeper, CLASSES + "/" + keptClass + "/members"), 200)
+            .path("items")
+            .valueStream()
+            .map(member -> member.path("studentId").asString())
+            .toList();
+    assertTrue(members.contains(classmate.id().toString()), members.toString());
+    assertFalse(members.contains(student.id().toString()), members.toString());
     val gradebook = api.json(api.get(keeper, "/api/gradebook?roundId=" + keptRound), 200);
     assertTrue(gradebook.toString().contains("Deleted account"), gradebook.toString());
     val result = api.get(classmate, AttemptApi.path(classmatePaper) + "/result");

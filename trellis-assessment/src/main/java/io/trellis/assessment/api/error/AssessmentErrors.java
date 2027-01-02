@@ -38,6 +38,12 @@ public final class AssessmentErrors {
         AssessmentMessages.PRACTICE_SET_NOT_FOUND.formatted(id));
   }
 
+  public static NotFoundException practiceQuestionNotFound(final String id) {
+    return new NotFoundException(
+        AssessmentErrorCode.PRACTICE_QUESTION_NOT_FOUND,
+        AssessmentMessages.PRACTICE_QUESTION_NOT_FOUND.formatted(id));
+  }
+
   public static NotFoundException mistakeNotFound(final String id) {
     return new NotFoundException(
         AssessmentErrorCode.MISTAKE_NOT_FOUND, AssessmentMessages.MISTAKE_NOT_FOUND.formatted(id));
@@ -48,6 +54,12 @@ public final class AssessmentErrors {
     return new NotFoundException(
         AssessmentErrorCode.REVIEW_GAME_NOT_FOUND,
         AssessmentMessages.REVIEW_GAME_NOT_FOUND.formatted(roundId));
+  }
+
+  public static NotFoundException reviewGameQuestionNotFound(final String id) {
+    return new NotFoundException(
+        AssessmentErrorCode.REVIEW_GAME_QUESTION_NOT_FOUND,
+        AssessmentMessages.REVIEW_GAME_QUESTION_NOT_FOUND.formatted(id));
   }
 
   public static TrellisException mistakeRetryConflict(final String clientRetryId) {
