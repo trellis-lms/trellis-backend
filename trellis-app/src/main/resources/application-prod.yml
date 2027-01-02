@@ -27,6 +27,10 @@ logging:
     format:
       console: ecs
 trellis:
+  dictionary:
+    wiktionary:
+      # No default here: Wikimedia asks for a way to reach whoever runs the installation.
+      user-agent: ${TRELLIS_WIKTIONARY_USER_AGENT}
   video:
     caption-sources:
       encryption-keys: ${TRELLIS_PROVIDER_KEY_ENCRYPTION_KEYS}

@@ -11,6 +11,7 @@ public record VideoSavedView(
    * One saved word, at the sentence it was saved from.
    *
    * @param meaning empty when the learner wrote none
+   * @param pronunciation how the card's word is said; empty when not known
    */
   public record SavedWordView(
       @NotNull String cardId,
@@ -20,7 +21,8 @@ public record VideoSavedView(
       @NotNull long startMs,
       @NotNull long endMs,
       @NotNull String sentence,
-      @NotNull String meaning) {}
+      @NotNull String meaning,
+      @NotNull List<String> pronunciation) {}
 
   /**
    * One sentence card of the video.

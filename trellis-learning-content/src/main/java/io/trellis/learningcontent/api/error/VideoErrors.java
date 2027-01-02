@@ -76,6 +76,18 @@ public final class VideoErrors {
         LearningContentMessages.VIDEO_TRANSLATION_SERVER_OFF);
   }
 
+  public static TrellisException wordMeaningUnavailable() {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_WORD_MEANING_UNAVAILABLE,
+        LearningContentMessages.VIDEO_WORD_MEANING_UNAVAILABLE);
+  }
+
+  public static TrellisException wordMeaningFailed() {
+    return new TrellisException(
+        VideoErrorCode.VIDEO_WORD_MEANING_FAILED,
+        LearningContentMessages.VIDEO_WORD_MEANING_FAILED);
+  }
+
   public static TrellisException translationSharingOff() {
     return new TrellisException(
         VideoErrorCode.VIDEO_TRANSLATION_SHARING_OFF,

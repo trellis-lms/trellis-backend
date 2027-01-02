@@ -1,0 +1,22 @@
+{
+ "ja": [
+  {
+   "partOfSpeech": "Verb",
+   "language": "Japanese",
+   "definitions": [
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\"><a class=\"extiw\">formal</a> of <span class=\"form-of-definition-link\"><i class=\"Jpan mention\" lang=\"ja\"><a href=\"/wiki/いく#Japanese\" title=\"いく\">いく</a></i> <span class=\"mention-gloss-paren annotation-paren\">(</span><span class=\"mention-tr tr\">iku</span><span class=\"mention-gloss-paren annotation-paren\">)</span></span></span>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Verb",
+   "language": "Japanese",
+   "definitions": [
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\"><a class=\"extiw\">formal</a> of <span class=\"form-of-definition-link\"><i class=\"Jpan mention\" lang=\"ja\"><a href=\"/wiki/いきる#Japanese\" title=\"いきる\">いきる</a></i> <span class=\"mention-gloss-paren annotation-paren\">(</span><span class=\"mention-tr tr\">ikiru</span><span class=\"mention-gloss-paren annotation-paren\">)</span></span></span>"
+    }
+   ]
+  }
+ ]
+}

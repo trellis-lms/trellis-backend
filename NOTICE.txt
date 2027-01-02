@@ -37,5 +37,10 @@ Files ported from them (each carries the copyright line and its licence):
     FsrsModel.java, FsrsScheduler.java, FsrsParameters.java
     from ts-fsrs dist/fsrs-6-*.mjs and the default middleware chain of dist/index.mjs
 
+The word meanings shown to learners draw on Wiktionary (https://en.wiktionary.org), text available
+under the Creative Commons Attribution-ShareAlike 4.0 licence
+(https://creativecommons.org/licenses/by-sa/4.0/) and the GNU Free Documentation License. Entries are
+read from the site when a learner asks about a word, not kept in this repository.
+
 Named NOTICE.txt, not NOTICE: the sample module originally lived in notice/, and a case-insensitive
 filesystem could not hold both.

@@ -24,6 +24,9 @@ public interface ReviewCardRepository {
 
   Optional<ReviewCard> lockWord(long learnerId, String language, String lemma);
 
+  /** Stores the pronunciation of a locked card that has none; no other column changes. */
+  void fillPronunciation(ReviewCard card);
+
   Optional<ReviewCard> lockSentence(long learnerId, String videoId, String sentenceKey);
 
   /** Inserts the card unless its word or sentence key exists; empty when it did. */

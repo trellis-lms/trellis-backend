@@ -3,6 +3,7 @@ package io.trellis.app.config;
 import io.trellis.app.error.AppMessages;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.Ordered;
@@ -22,6 +23,10 @@ public final class ProductionSettingsCheck implements EnvironmentPostProcessor, 
   private static final String VIDEO_FLAG = "trellis.features.video-transcripts.enabled";
   private static final String TRANSLATION_TEST_URL_PROPERTY =
       "trellis.video.translation-providers.test-url";
+  private static final String USER_AGENT_PROPERTY = "trellis.dictionary.wiktionary.user-agent";
+  // An email address or a web address with a dot in its host.
+  private static final Pattern CONTACT =
+      Pattern.compile("[^\\s@()]+@[^\\s@()]+\\.[a-zA-Z]{2,}|https?://[^\\s/()]+\\.[a-zA-Z]{2,}");
 
   /** A property and the environment variable {@code application-prod.yml} fills it from. */
   private record Setting(String property, String variable) {}
@@ -49,7 +54,8 @@ public final class ProductionSettingsCheck implements EnvironmentPostProcessor, 
           new Setting(
               "trellis.identity.mail.encryption-key", "TRELLIS_IDENTITY_MAIL_ENCRYPTION_KEY"),
           new Setting("trellis.identity.verify-email-uri", "TRELLIS_IDENTITY_VERIFY_EMAIL_URI"),
-          new Setting("trellis.identity.web-uri", "TRELLIS_IDENTITY_WEB_URI"));
+          new Setting("trellis.identity.web-uri", "TRELLIS_IDENTITY_WEB_URI"),
+          new Setting(USER_AGENT_PROPERTY, "TRELLIS_WIKTIONARY_USER_AGENT"));
 
   @Override
   public void postProcessEnvironment(
@@ -75,6 +81,9 @@ public final class ProductionSettingsCheck implements EnvironmentPostProcessor, 
     if (!missing.isEmpty()) {
       throw new IllegalStateException(
           AppMessages.PRODUCTION_SETTINGS_MISSING.formatted(String.join(", ", missing)));
+    }
+    if (!CONTACT.matcher(read(environment, USER_AGENT_PROPERTY)).find()) {
+      throw new IllegalStateException(AppMessages.PRODUCTION_WIKTIONARY_CONTACT);
     }
     if (video && !kafka) {
       throw new IllegalStateException(AppMessages.PRODUCTION_VIDEO_NEEDS_KAFKA);

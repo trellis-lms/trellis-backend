@@ -234,6 +234,20 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
       nativeQuery = true)
   void copyReadings(@Param("transcriptId") long transcriptId, @Param("cardId") Long cardId);
 
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          """
+          UPDATE review_card
+             SET pronunciation = CAST(:pronunciation AS jsonb), search_text = :searchText
+           WHERE id = :id
+          """,
+      nativeQuery = true)
+  void fillPronunciation(
+      @Param("id") long id,
+      @Param("pronunciation") String pronunciation,
+      @Param("searchText") String searchText);
+
   /** Everything a card change may touch; the key, type and video never change. */
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query(
@@ -439,7 +453,8 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
           """
           SELECT c.id AS "cardId", s.id AS "sourceId", c.surface AS "surface",
                  c.card_key AS "lemma", s.segment_start_ms AS "startMs",
-                 s.segment_end_ms AS "endMs", s.sentence AS "sentence", c.meaning AS "meaning"
+                 s.segment_end_ms AS "endMs", s.sentence AS "sentence", c.meaning AS "meaning",
+                 CAST(c.pronunciation AS text) AS "pronunciation"
             FROM review_card_source s
             JOIN review_card c ON c.id = s.card_id
            WHERE s.learner_id = :learnerId AND s.youtube_video_id = :videoId
@@ -531,5 +546,7 @@ public interface ReviewCardJpaRepository extends JpaRepository<ReviewCardEntity,
     String getSentence();
 
     String getMeaning();
+
+    String getPronunciation();
   }
 }

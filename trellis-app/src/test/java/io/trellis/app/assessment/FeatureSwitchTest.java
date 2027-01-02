@@ -95,7 +95,8 @@ class FeatureSwitchTest {
           "VideoPracticeController",
           "VideoPracticeHistoryController",
           "VideoStudyMeController",
-          "VideoTranscriptController");
+          "VideoTranscriptController",
+          "WordMeaningController");
 
   /** Handlers switched one by one inside a controller that is otherwise not, or is differently. */
   private static final Map<String, String> SWITCHED_HANDLERS =

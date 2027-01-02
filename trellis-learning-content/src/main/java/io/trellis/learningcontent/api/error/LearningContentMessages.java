@@ -23,6 +23,10 @@ public final class LearningContentMessages {
       "The transcript is longer than the %s characters that are translated";
   public static final String VIDEO_TRANSLATION_SERVER_OFF =
       "Translation by the server is switched off on this platform";
+  public static final String VIDEO_WORD_MEANING_UNAVAILABLE =
+      "No AI provider that can explain words is set up";
+  public static final String VIDEO_WORD_MEANING_FAILED =
+      "The AI provider could not explain the word; try again later";
   public static final String VIDEO_TRANSLATION_SHARING_OFF =
       "Browser translations are not shared on this platform";
   public static final String TRANSLATION_NOT_A_CHAT_PROVIDER =

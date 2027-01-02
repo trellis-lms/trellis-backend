@@ -1,0 +1,22 @@
+{
+ "ja": [
+  {
+   "partOfSpeech": "Adjective",
+   "language": "Japanese",
+   "definitions": [
+    {
+     "definition": "<style>.mw-parser-output .defdate{font-size:smaller}</style> <a href=\"/wiki/pretty\" title=\"pretty\">pretty</a>, <a href=\"/wiki/gorgeous\" title=\"gorgeous\">gorgeous</a>, <a href=\"/wiki/beautiful\" title=\"beautiful\">beautiful</a>"
+    },
+    {
+     "definition": "<link href=\"mw-data:TemplateStyles:r90144991\"> <a href=\"/wiki/clear\" title=\"clear\">clear</a>, <a href=\"/wiki/clean\" title=\"clean\">clean</a>, <a href=\"/wiki/pure\" title=\"pure\">pure</a>"
+    },
+    {
+     "definition": "<link href=\"mw-data:TemplateStyles:r90144991\"> <a href=\"/wiki/clean\" title=\"clean\">clean</a>, not <a href=\"/wiki/dirty\" title=\"dirty\">dirty</a>"
+    },
+    {
+     "definition": "<link href=\"mw-data:TemplateStyles:r90144991\"> <a href=\"/wiki/tidy\" title=\"tidy\">tidy</a>, <a href=\"/wiki/neat\" title=\"neat\">neat</a>, everything <a href=\"/wiki/put_away\" title=\"put away\">put away</a>"
+    }
+   ]
+  }
+ ]
+}

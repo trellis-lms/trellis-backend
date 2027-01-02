@@ -26,6 +26,10 @@ final class ReviewEntities {
 
   private ReviewEntities() {}
 
+  static List<String> strings(final String stored, final JsonMapper json) {
+    return json.readValue(stored, STRINGS);
+  }
+
   static ReviewCard toDomain(final ReviewCardEntity row, final JsonMapper json) {
     return new ReviewCard(
         row.getId(),

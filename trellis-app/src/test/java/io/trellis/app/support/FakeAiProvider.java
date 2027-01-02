@@ -12,8 +12,10 @@ import lombok.val;
 public final class FakeAiProvider implements AutoCloseable {
   private final HttpServer server;
   private final List<Call> calls = new CopyOnWriteArrayList<>();
+  private final List<String> requests = new CopyOnWriteArrayList<>();
   private volatile int status = 200;
   private volatile String body = "{}";
+  private volatile long delayMs;
 
   public record Call(String path, String geminiKey, String anthropicKey, String authorization) {}
 
@@ -30,8 +32,11 @@ public final class FakeAiProvider implements AutoCloseable {
                   headers.getFirst("x-api-key"),
                   headers.getFirst("Authorization")));
           val bytes = body.getBytes(StandardCharsets.UTF_8);
-          exchange.getRequestBody().readAllBytes();
-          exchange.sendResponseHeaders(status, bytes.length);
+          val answerStatus = status;
+          requests.add(
+              new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+          pause();
+          exchange.sendResponseHeaders(answerStatus, bytes.length);
           try (val out = exchange.getResponseBody()) {
             out.write(bytes);
           }
@@ -46,7 +51,27 @@ public final class FakeAiProvider implements AutoCloseable {
   public void answer(final int nextStatus, final String nextBody) {
     status = nextStatus;
     body = nextBody;
+    delayMs = 0;
     calls.clear();
+    requests.clear();
+  }
+
+  /** Every later answer is this late, until {@link #answer} is set again. */
+  public void delay(final long millis) {
+    delayMs = millis;
+  }
+
+  private void pause() {
+    try {
+      Thread.sleep(delayMs);
+    } catch (final InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  /** What each call sent, in the order of {@link #calls}. */
+  public List<String> requests() {
+    return requests;
   }
 
   public List<Call> calls() {

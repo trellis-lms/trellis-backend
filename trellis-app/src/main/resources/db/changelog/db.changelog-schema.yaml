@@ -270,4 +270,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/schema/learning-content/041-public-video-sort-outcome.sql
   - include:
+      file: db/changelog/schema/learning-content/042-word-meaning.sql
+  - include:
       file: db/changelog/schema/identity/031-user-delete-and-email-change.sql

@@ -70,6 +70,37 @@ public record ReviewCard(
     return suspendedAt != null;
   }
 
+  public boolean lacksPronunciation() {
+    return pronunciation.stream().allMatch(String::isBlank);
+  }
+
+  /** The same version of the card, said as {@code said}. */
+  public ReviewCard withPronunciation(final List<String> said) {
+    return new ReviewCard(
+        id,
+        learnerId,
+        cardType,
+        language,
+        cardKey,
+        surface,
+        meaning,
+        note,
+        partOfSpeech,
+        said,
+        topic,
+        topicChoice,
+        topicSuggestions,
+        deckKind,
+        lesson,
+        sentence,
+        schedule,
+        suspendedAt,
+        buriedUntil,
+        createdAt,
+        updatedAt,
+        version);
+  }
+
   public boolean isAnswered() {
     return schedule.reps() > 0 || schedule.lastReviewedAt() != null;
   }

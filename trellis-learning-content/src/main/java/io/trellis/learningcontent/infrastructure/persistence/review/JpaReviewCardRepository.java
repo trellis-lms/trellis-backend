@@ -82,6 +82,12 @@ class JpaReviewCardRepository implements ReviewCardRepository {
   }
 
   @Override
+  public void fillPronunciation(final ReviewCard card) {
+    cards.fillPronunciation(
+        card.id(), json.writeValueAsString(card.pronunciation()), searchTextOf(card));
+  }
+
+  @Override
   public Optional<ReviewCard> lockSentence(
       final long learnerId, final String videoId, final String sentenceKey) {
     return cards.lockSentence(learnerId, videoId, sentenceKey).map(this::toDomain);

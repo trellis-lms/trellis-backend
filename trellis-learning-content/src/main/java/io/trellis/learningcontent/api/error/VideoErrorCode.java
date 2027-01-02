@@ -45,6 +45,10 @@ public enum VideoErrorCode implements ErrorCode {
   /** The transcript is longer than what is sent to a translation provider. */
   VIDEO_TRANSLATION_TOO_LONG(
       ErrorCategory.UNPROCESSABLE_ENTITY, "Video transcript is too long to translate"),
+  /** No language model is turned on with a usable key, so no word can be explained. */
+  VIDEO_WORD_MEANING_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "Word meanings are not available"),
+  /** Every provider asked was over its limit, overloaded, unreachable or answered nonsense. */
+  VIDEO_WORD_MEANING_FAILED(ErrorCategory.UNAVAILABLE, "The word could not be explained right now"),
   /** Another admin saved first; the problem carries what is stored now. */
   TRANSLATION_PROVIDER_CONFLICT(
       ErrorCategory.CONFLICT, "Translation providers were changed by someone else"),

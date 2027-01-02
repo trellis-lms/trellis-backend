@@ -1,0 +1,25 @@
+{
+ "ja": [
+  {
+   "partOfSpeech": "Noun",
+   "language": "Japanese",
+   "definitions": [
+    {
+     "definition": "<span class=\"usage-label-sense\"></span> a <a href=\"/wiki/call\" title=\"call\">call</a> for an <a href=\"/wiki/open\" title=\"open\">open</a> <i class=\"Jpan mention\" lang=\"ja\"><a href=\"/wiki/順子#Japanese\" title=\"順子\">順子</a></i><span> </span><span class=\"mention-gloss-paren annotation-paren\">(</span><span class=\"mention-tr tr\">shuntsu</span><span>, </span><span class=\"mention-gloss-double-quote\">“</span><span class=\"mention-gloss\"><a href=\"/wiki/sequence\" title=\"sequence\">sequence</a> of <a href=\"/wiki/three\" title=\"three\">three</a> <a href=\"/wiki/suited\" title=\"suited\">suited</a> <a href=\"/wiki/tile\" title=\"tile\">tiles</a></span><span class=\"mention-gloss-double-quote\">”</span><span class=\"mention-gloss-paren annotation-paren\">)</span>, compare <span class=\"etyl\"><a class=\"extiw\">English</a></span><span> </span><i class=\"Latn mention\" lang=\"en\"><a href=\"/wiki/chow#English\" title=\"chow\">chow</a></i>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Noun",
+   "language": "Japanese",
+   "definitions": [
+    {
+     "definition": "<a href=\"/wiki/stammer\" title=\"stammer\">stammering</a>, <a href=\"/wiki/stutter\" title=\"stutter\">stuttering</a>"
+    },
+    {
+     "definition": "a <a href=\"/wiki/stutterer\" title=\"stutterer\">stutterer</a>"
+    }
+   ]
+  }
+ ]
+}

@@ -49,6 +49,7 @@ class SavedWordView(BaseModel):
     end_ms: Annotated[int, Field(alias="endMs")]
     lemma: str
     meaning: str
+    pronunciation: list[str]
     sentence: str
     source_id: Annotated[str, Field(alias="sourceId")]
     start_ms: Annotated[int, Field(alias="startMs")]

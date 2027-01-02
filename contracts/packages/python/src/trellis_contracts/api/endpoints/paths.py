@@ -661,3 +661,9 @@ class VideoTranscriptPaths:
     )
     GET_TRANSLATION: Final = "/api/video-transcripts/{id}/translations/{language}"
     SAVE_TRANSLATION: Final = "/api/video-transcripts/{id}/translations/{language}"
+
+
+class WordMeaningPaths:
+    """Paths of the ``word-meaning`` operations."""
+
+    LOOK_UP: Final = "/api/video-word-meanings"

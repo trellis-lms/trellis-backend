@@ -71,6 +71,17 @@ public class SecurityTestConfiguration {
     return registry -> registry.add("trellis.video.translation-providers.test-url", provider::url);
   }
 
+  @Bean(destroyMethod = "close")
+  FakeWiktionary fakeWiktionary() throws IOException {
+    return new FakeWiktionary();
+  }
+
+  /** Tapped words are looked up in recorded pages; no test reaches Wiktionary. */
+  @Bean
+  DynamicPropertyRegistrar fakeWiktionaryProperties(final FakeWiktionary wiktionary) {
+    return registry -> registry.add("trellis.dictionary.wiktionary.base-url", wiktionary::url);
+  }
+
   @Bean
   HibernatePropertiesCustomizer captureSqlStatements() {
     return properties ->

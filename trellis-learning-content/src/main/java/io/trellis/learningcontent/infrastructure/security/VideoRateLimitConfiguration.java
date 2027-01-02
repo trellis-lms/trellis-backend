@@ -53,6 +53,15 @@ public class VideoRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.video-translation-test:5/PT1M}")
   private String translationTest;
 
+  @Value("${trellis.rate-limit.policies.video-word-meaning:30/PT1M,300/PT1H}")
+  private String wordMeaning;
+
+  @Bean
+  RateLimitPolicy videoWordMeaningPolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.WORD_MEANING, SUBJECT_ACTOR, value -> value, wordMeaning);
+  }
+
   @Bean
   RateLimitPolicy videoTranslationAdminPolicy() {
     return RateLimitPolicies.parse(

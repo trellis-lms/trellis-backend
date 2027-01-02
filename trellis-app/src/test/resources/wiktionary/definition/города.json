@@ -1,0 +1,22 @@
+{
+ "ru": [
+  {
+   "partOfSpeech": "Noun",
+   "language": "Russian",
+   "definitions": [
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\"><a href=\"/wiki/Appendix:Glossary#genitive_case\">genitive</a> <a href=\"/wiki/Appendix:Glossary#singular_number\">singular</a> of <span class=\"form-of-definition-link\"><i class=\"Cyrl mention\" lang=\"ru\"><a href=\"/wiki/город#Russian\" title=\"город\">го́род</a></i> <span class=\"mention-gloss-paren annotation-paren\">(</span><span lang=\"ru-Latn\" class=\"mention-tr tr Latn\">górod</span><span class=\"mention-gloss-paren annotation-paren\">)</span></span></span>"
+    }
+   ]
+  },
+  {
+   "partOfSpeech": "Noun",
+   "language": "Russian",
+   "definitions": [
+    {
+     "definition": "<span class=\"form-of-definition use-with-mention\"><span class=\"inflection-of-conjoined\"><a href=\"/wiki/Appendix:Glossary#nominative_case\">nominative</a><span class=\"inflection-of-sep\">/</span><a href=\"/wiki/Appendix:Glossary#accusative_case\">accusative</a></span> <a href=\"/wiki/Appendix:Glossary#plural_number\">plural</a> of <span class=\"form-of-definition-link\"><i class=\"Cyrl mention\" lang=\"ru\"><a href=\"/wiki/город#Russian\" title=\"город\">го́род</a></i> <span class=\"mention-gloss-paren annotation-paren\">(</span><span lang=\"ru-Latn\" class=\"mention-tr tr Latn\">górod</span><span class=\"mention-gloss-paren annotation-paren\">)</span></span></span>"
+    }
+   ]
+  }
+ ]
+}

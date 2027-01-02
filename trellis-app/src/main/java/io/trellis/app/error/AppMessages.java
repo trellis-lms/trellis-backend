@@ -42,6 +42,9 @@ public final class AppMessages {
           + "are made by workers that read the broker, so no video would ever get one";
   public static final String PRODUCTION_TRANSLATION_TEST_URL =
       "TRELLIS_VIDEO_TRANSLATION_TEST_URL is for tests; unset it in production";
+  public static final String PRODUCTION_WIKTIONARY_CONTACT =
+      "TRELLIS_WIKTIONARY_USER_AGENT names no contact: add an email address or a web address, such as "
+          + "\"TrellisLMS/1.0 (ops@your-domain)\"";
 
   public static final class Fields {
     public static final String CLOCK = "clock";
